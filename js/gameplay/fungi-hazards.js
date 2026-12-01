@@ -10,7 +10,7 @@
   function preload(){
     if(typeof Image==='undefined')return;
     for(const [key,name]of Object.entries({spore:'contact-spore',base:'turret-base',head:'turret-head',toad:'toadstool',shot:'poison-spore',cloud:'confusion-cloud'}))if(!art[key]){
-      const image=new Image(),path=`assets/hazards/fungi-v1/${name}.webp`;image.decoding='async';image.src=window.SlimeGameAssets?.versionedAsset(path)||path;art[key]=image;
+      const image=new Image(),path=`assets/worlds/sky/hazards/${name}.webp`;image.decoding='async';image.src=window.SlimeGameAssets?.versionedAsset(path)||path;art[key]=image;
       if(key==='cloud')image.onload=warmFog;
     }
     if(!fx.glow){

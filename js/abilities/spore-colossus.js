@@ -3,10 +3,10 @@
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const mix=(a,b,t)=>a+(b-a)*t;
   const ease=t=>t*t*(3-2*t);
-  const HERO='assets/vfx/spores-giant-mushroom-v2.webp';
-  const SEED='assets/vfx/spores-giant-seed-v1.webp';
-  const POD='assets/vfx/spores-giant-pod-v1.webp';
-  const CLOUD='assets/vfx/spores-impact-cloud-v1.webp';
+  const HERO='assets/powers/spores/effects/spores-giant-mushroom.webp';
+  const SEED='assets/powers/spores/effects/spores-giant-seed.webp';
+  const POD='assets/powers/spores/effects/spores-giant-pod.webp';
+  const CLOUD='assets/powers/spores/effects/spores-impact-cloud.webp';
   const sprite=path=>window.SlimeGameAssets.projectSprite(path);
   let shadow;
   function shadowSprite(){

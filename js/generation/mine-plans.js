@@ -48,11 +48,10 @@
   }
   function read() {
     try {
-      const fromEditor = location.pathname.replace(/\\/g, '/').includes('/tools/generation/');
       const local = localStorage.getItem(KEY);
       const generated = window.SlimeGeneratedData?.plans;
       const hasGeneratedEdits = generated && ['changed', 'created', 'deleted'].some(key => generated[key]?.length);
-      const value = fromEditor && local ? JSON.parse(local) : hasGeneratedEdits ? generated : JSON.parse(local || '{}');
+      const value = hasGeneratedEdits ? generated : JSON.parse(local || '{}');
       return { changed: Array.isArray(value.changed) ? value.changed : [],
         created: Array.isArray(value.created) ? value.created : [],
         deleted: Array.isArray(value.deleted) ? value.deleted : [] };

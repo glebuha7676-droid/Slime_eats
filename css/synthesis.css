@@ -45,7 +45,7 @@ html body #homeScreen .synthesizer .synthesis-machine{
   overflow:visible!important;
   border:0!important;
   border-radius:0!important;
-  background:url("../assets/ui/synthesis-triple-v2-lossless.webp?v=20261008-optimized-v1") center/100% 100% no-repeat!important;
+  background:url("../assets/ui/synthesis-triple.webp?v=20261008-optimized-v1") center/100% 100% no-repeat!important;
   box-shadow:none!important;
 }
 html body #homeScreen .synthesizer .synthesis-machine:before,
@@ -291,7 +291,7 @@ html body #homeScreen .quick-mutation-picker{
   position:absolute;z-index:100;left:50%;top:calc(100% - 78px);
   box-sizing:border-box;width:min(384px,calc(100% - 8px));height:132px;
   padding:26px 18px 20px;
-  border:0;background:url('../assets/ui/quick-mutation-panel-soft-v2.webp?v=570') center/100% 100% no-repeat;
+  border:0;background:url('../assets/ui/quick-mutation-panel-soft.webp?v=570') center/100% 100% no-repeat;
   filter:none;
   transform:translate(-50%,-50%);
   animation:quickMutationOpen .22s cubic-bezier(.17,.85,.24,1.13) both;

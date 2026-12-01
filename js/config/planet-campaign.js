@@ -1,17 +1,15 @@
 /* Planet presentation/progression is separate from legacy mine slot numbers. */
 (() => {
   'use strict';
-  // New art currently has two states. Keep all gameplay milestones while
-  // showing the same infected world until its core is fully cleansed.
-  const floraFrames=id=>Object.freeze(Object.fromEntries([100,75,50,25,0].map(stage=>
-    [stage,`assets/ui/planets/mutation-flora-v1/${id}-${stage===0?0:100}.webp`])));
+  const frames=id=>Object.freeze(Object.fromEntries([100,75,50,25,0].map(stage=>
+    [stage,`assets/worlds/${id}/planet.webp`])));
   const planets=Object.freeze([
-    {id:'home',worldId:1,name:'СЛАЙМОВЫЙ МИР',theme:'Заражён мутагеном',frames:floraFrames('home')},
-    {id:'candy',worldId:3,name:'КОНФЕТНЫЙ МИР',theme:'Заражён мутагеном',frames:floraFrames('candy')},
-    {id:'magma',worldId:4,name:'МАГМОВЫЙ МИР',theme:'Заражён мутагеном',frames:floraFrames('magma')},
+    {id:'home',worldId:1,name:'СЛАЙМОВЫЙ МИР',theme:'В глубинах планеты',frames:frames('slime')},
+    {id:'candy',worldId:3,name:'КОНФЕТНЫЙ МИР',theme:'В глубинах планеты',frames:frames('candy')},
+    {id:'magma',worldId:4,name:'МАГМОВЫЙ МИР',theme:'В глубинах планеты',frames:frames('magma')},
     // Keep the legacy ID so existing core damage, unlocks and pending rewards survive.
-    {id:'desert',worldId:5,name:'НЕБЕСНЫЙ МИР',theme:'Заражён мутагеном',frames:floraFrames('sky')},
-    {id:'source',worldId:6,name:'МАТЕРИНСКИЙ АСТЕРОИД',theme:'Очаг Аномалии',frames:floraFrames('source')}
+    {id:'desert',worldId:5,name:'НЕБЕСНЫЙ МИР',theme:'В глубинах планеты',frames:frames('sky')},
+    {id:'source',worldId:6,name:'МАТЕРИНСКИЙ АСТЕРОИД',theme:'Очаг Аномалии',frames:frames('asteroid')}
   ]);
   const ids=planets.map(p=>p.id),milestones=Object.freeze([75,50,25,0]);
   const get=id=>planets.find(p=>p.id===id)||planets[0];

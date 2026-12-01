@@ -331,7 +331,7 @@
     info.innerHTML = `<b class="console-mutation-name"></b>
       <span id="homeMutationStage" class="console-stage-row"><img alt=""><span></span></span>
       <span class="lab-progress console-xp" role="progressbar" aria-label="Опыт мутации" aria-valuemin="0">
-        <span class="lab-progress-track"><i></i></span><span class="lab-progress-icon" aria-hidden="true"><img src="assets/ui/lab-v3/xp.webp" alt=""></span><b></b>
+        <span class="lab-progress-track"><i></i></span><span class="lab-progress-icon" aria-hidden="true"><img src="assets/ui/lab/xp.webp" alt=""></span><b></b>
       </span>
       <span class="console-mutation-action" hidden><span class="console-mutation-action-label"></span></span>`;
     $('conveyor').append(info);

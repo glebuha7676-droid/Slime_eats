@@ -114,10 +114,10 @@ html body[data-screen="home"] #app #homeScreen .terminal-launch.hungry>.terminal
    Both light arrows retain their bevels without a corner highlight. */
 html body[data-screen="home"] #app #homeScreen .world-terminal-arrow::after,
 html body[data-screen="home"] #app #homeScreen .world-terminal-arrow:disabled::after{
-  background-image:url("../assets/ui/world-terminal/arrow-clean-right-v1.svg")!important;
+  background-image:url("../assets/ui/home/world-picker/arrow-clean-right.svg")!important;
   inset:-8%!important;filter:none!important;transform:scaleX(.86)!important;
 }
-html body[data-screen="home"] #app #homeScreen .world-terminal-arrow.previous::after{background-image:url("../assets/ui/world-terminal/arrow-clean-left-v1.svg")!important;transform:scaleX(.86)!important}
+html body[data-screen="home"] #app #homeScreen .world-terminal-arrow.previous::after{background-image:url("../assets/ui/home/world-picker/arrow-clean-left.svg")!important;transform:scaleX(.86)!important}
 html body[data-screen="home"] #app #homeScreen .world-terminal-arrow.next:not(:disabled):active::after{transform:scale(.93) scaleX(.86)!important}
 html body[data-screen="home"] #app #homeScreen .world-terminal-arrow.previous:not(:disabled):active::after{transform:scale(.93) scaleX(.86)!important}
 html body[data-screen="home"] #app #homeScreen .world-terminal-arrow:disabled::after{opacity:.65!important}

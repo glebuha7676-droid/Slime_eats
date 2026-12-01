@@ -1,7 +1,7 @@
 /* World-one sentries and tethered seekers. Movement uses the game simulation clock. */
 (() => {
   'use strict';
-  const art={},paths={body:'assets/hazards/thorns-v1/sentry-body.webp',eyes:'assets/hazards/thorns-v1/sentry-eyes.webp',chaser:'assets/hazards/thorns-red-v2/chaser.webp'};
+  const art={},paths={body:'assets/worlds/slime/hazards/sentry-body.webp',eyes:'assets/worlds/slime/hazards/sentry-eyes.webp',chaser:'assets/worlds/slime/hazards/chaser.webp'};
   function preload(){
     if(typeof Image==='undefined')return;
     for(const [key,path]of Object.entries(paths))if(!art[key]){

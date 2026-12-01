@@ -62,7 +62,7 @@
       cancelAnimationFrame(raf);raf=0;last=0;owner=run;shown=clamp(run.energy);distanceShown=remaining;eventId=run.energyEvent?.id||0;pickups=run.energyStats?.pickups||0;warning='';wasExhausted=false;
       clearFeedback();
       root.dataset.mutation=run.elementalAbilityType||run.mutationId||'neutral';
-      const source=run.strengthEmblem||'assets/ui/anomaly-energy-v1/pickup.webp';
+      const source=run.strengthEmblem||'assets/worlds/shared/pickups/energy.webp';
       emblem.src=window.SlimeGameAssets?.versionedAsset(source)||source;
     }
     target=clamp(run.energy);distanceTarget=remaining;

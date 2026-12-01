@@ -82,11 +82,10 @@
 
   function readStore() {
     try {
-      const fromEditor = location.pathname.replace(/\\/g, '/').includes('/tools/generation/');
       const local = localStorage.getItem(STORAGE_KEY);
       const generated = window.SlimeGeneratedData?.sections;
       const hasGeneratedEdits = generated && ['changed', 'created', 'deleted'].some(key => generated[key]?.length);
-      const raw = fromEditor && local ? JSON.parse(local) : hasGeneratedEdits ? generated : JSON.parse(local || '{}');
+      const raw = hasGeneratedEdits ? generated : JSON.parse(local || '{}');
       return {
         changed: Array.isArray(raw.changed) ? raw.changed : [],
         created: Array.isArray(raw.created) ? raw.created : [],

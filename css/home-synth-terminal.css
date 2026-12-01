@@ -1,6 +1,6 @@
 /* The synthesizer and world terminal share one uninterrupted illustrated shell. */
 html body[data-screen="home"] #app{
-  background:#9ac8ca url("../assets/ui/home-laboratory-soft-v6.webp") center top/100% 365px no-repeat!important;
+  background:#9ac8ca url("../assets/ui/home-laboratory-soft.webp") center top/100% 365px no-repeat!important;
 }
 /* The generated laboratory already contains the pedestal in the original position. */
 html body #homeScreen .slime-center-stage::before{display:none!important}
@@ -10,7 +10,6 @@ html body #homeScreen .lab-portal-frame{
   height:196px;
   opacity:.7;
 }
-html body #homeScreen>#slimeStage .stage-foliage{display:none!important}
 html body #homeScreen .slime-mutation-summary,
 html body #homeScreen .slime-feed-count,
 html body #homeScreen #conveyorChoiceCount,
@@ -54,7 +53,7 @@ body[data-screen="home"] #homeScreen.active::before{
   min-width:0;
   min-height:0;
   margin:-5px -5px -5px;
-  background:url("../assets/ui/synth-terminal-soft-v2.webp?v=569") center/100% 100% no-repeat;
+  background:url("../assets/ui/synth-terminal-soft.webp?v=569") center/100% 100% no-repeat;
   pointer-events:none;
 }
 body[data-screen="home"] #homeScreen.active::after{
@@ -68,7 +67,7 @@ body[data-screen="home"] #homeScreen.active::after{
   width:70%;
   height:56px;
   margin-top:-34px;
-  background:url("../assets/ui/world-terminal/synthesis-count-plate-v2.webp?v=20261008-optimized-v1") center/contain no-repeat;
+  background:url("../assets/ui/home/world-picker/synthesis-count-plate.webp?v=20261008-optimized-v1") center/contain no-repeat;
   pointer-events:none;
 }
 body[data-screen="home"] #homeScreen>#slimeStage{grid-column:1;grid-row:1}
@@ -225,7 +224,7 @@ body[data-screen="home"] #homeScreen>.play-setup-card{
   content:"";
   position:absolute;
   inset:0;
-  background:url("../assets/ui/world-terminal/arrow-right-v2.webp?v=20261008-optimized-v1") center/contain no-repeat;
+  background:url("../assets/ui/home/world-picker/arrow-right.webp?v=20261008-optimized-v1") center/contain no-repeat;
   pointer-events:none;
   transition:transform .12s ease;
 }
@@ -237,7 +236,7 @@ body[data-screen="home"] #homeScreen>.play-setup-card{
   display:block;
   inset:0;
   border-radius:0;
-  background:url("../assets/ui/world-terminal/arrow-right-v2.webp?v=20261008-optimized-v1") center/contain no-repeat;
+  background:url("../assets/ui/home/world-picker/arrow-right.webp?v=20261008-optimized-v1") center/contain no-repeat;
   filter:grayscale(.7) brightness(.75);
 }
 .terminal-launch{
@@ -262,7 +261,7 @@ body[data-screen="home"] #homeScreen>.play-setup-card{
   box-sizing:border-box;
   border:0 solid transparent;
   border-inline-width:32px;
-  border-image-source:url("../assets/ui/world-terminal/play-insert-v5.webp?v=20261008-optimized-v1");
+  border-image-source:url("../assets/ui/home/world-picker/play-insert.webp?v=20261008-optimized-v1");
   border-image-slice:0 110 fill;
   border-image-width:0 32px;
   border-image-repeat:stretch;

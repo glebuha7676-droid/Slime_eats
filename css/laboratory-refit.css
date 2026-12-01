@@ -51,7 +51,7 @@ html body #panelOverlay .panel-modal:is(.wardrobe-modal, :has(.mutation-lab-v2.l
   background-clip: padding-box !important;
   border-radius: 26px !important;
   border: 20px solid transparent !important;
-  border-image: url('../assets/ui/lab-panel-metal-v1.webp') 68 fill / 43px / 0 stretch !important;
+  border-image: url('../assets/ui/lab-panel-metal.webp') 68 fill / 43px / 0 stretch !important;
   padding-top: 10px !important;
   padding-inline: 10px !important;
   padding-bottom: 14px !important;
@@ -251,7 +251,7 @@ html body #panelOverlay:has(.lab-refit, .wardrobe) #panelTitle .mutation-panel-b
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: url('../assets/ui/lab-v3/swap.webp') center / 100% auto no-repeat;
+  background: url('../assets/ui/lab/swap.webp') center / 100% auto no-repeat;
   color: #fffafa;
   font: 950 13px/1.05 'Slime Nunito', sans-serif;
   text-shadow: 0 2px #66234e;
@@ -362,13 +362,13 @@ html body #panelOverlay .lab-refit .lab-upgrade:not(:disabled) {
   box-shadow: inset 0 2px #c6f7a5, inset 0 -4px #369b2e, 0 2px #173d29 !important;
   text-shadow: none;
 }
-.lab-refit .lab-upgrade:not(:disabled)::after { content: ''; position: absolute; left: 6px; top: 3px; width: 9px; height: 4px; background: url('../assets/ui/button-oval-highlight-v4.svg') center / contain no-repeat; pointer-events: none; }
+.lab-refit .lab-upgrade:not(:disabled)::after { content: ''; position: absolute; left: 6px; top: 3px; width: 9px; height: 4px; background: url('../assets/ui/button-oval-highlight.svg') center / contain no-repeat; pointer-events: none; }
 .lab-upgrade b { font-weight: 1000; }
 .lab-upgrade .lab-price { min-width: 48px; min-height: 15px; padding: 0 4px; }
 .lab-upgrade .lab-price img { width: 14px; height: 14px; }
-html body #panelOverlay .lab-refit .lab-choose { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; padding: 4px 8px 6px; border: 0; border-radius: 13px; background: url('../assets/ui/lab-refit/synthesis-action-v5.webp') center / 100% 100% no-repeat; color: #15475e; box-shadow: none !important; text-shadow: none; font-size: 17px; -webkit-text-stroke: 0; }
+html body #panelOverlay .lab-refit .lab-choose { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; padding: 4px 8px 6px; border: 0; border-radius: 13px; background: url('../assets/ui/lab/synthesis-action.webp') center / 100% 100% no-repeat; color: #15475e; box-shadow: none !important; text-shadow: none; font-size: 17px; -webkit-text-stroke: 0; }
 html body #panelOverlay .lab-refit .lab-choose:is(#mutationChooseBtn,#labGoSynthesis) {
-  background: url('../assets/ui/lab-refit/synthesis-action-v5.webp') center / 100% 100% no-repeat !important;
+  background: url('../assets/ui/lab/synthesis-action.webp') center / 100% 100% no-repeat !important;
 }
 html body #panelOverlay .lab-refit .lab-choose::after { content: none !important; }
 html body #panelOverlay .lab-refit .lab-choose.is-selected { border-color: #4e7a69; background: #c3e4cf; color: #2c5c4d; box-shadow: inset 0 2px #e9f7e9, inset 0 -3px #90baa1 !important; opacity: 1; cursor: default; }
@@ -395,7 +395,7 @@ html body #panelOverlay .lab-refit .lab-move[aria-pressed='true'] { border: 0; b
   z-index: -1;
   inset: auto 0 0;
   height: min(100%, 248px);
-  background: url('../assets/ui/lab-refit/tray-room.webp') center bottom / 100% 100% no-repeat;
+  background: url('../assets/ui/lab/tray-room.webp') center bottom / 100% 100% no-repeat;
   mask-image: linear-gradient(transparent, #0008 55%, #000);
   opacity: .67;
   pointer-events: none;

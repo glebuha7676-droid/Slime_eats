@@ -44,10 +44,10 @@
     glitch: ['Превращает колючку в полезный блок.', 'Даёт выбрать сбой и изменить блоки впереди.', 'Даёт выбрать усиленный сбой для большого участка.']
   });
   const previewImages = Object.freeze({
-    fire: [null, null, 'assets/ui/laboratory-refined/phoenix-feather.webp'],
-    frost: ['assets/vfx/frost-storm-flake-v1-lossless.webp', null, 'assets/vfx/frost-storm-flake-v1-lossless.webp'],
-    cloning: ['assets/vfx/spores-mini-mushroom-v1-lossless.webp', 'assets/vfx/spores-burst-v1.webp'],
-    phantom: ['assets/vfx/phantom-v4/soul.webp', 'assets/vfx/phantom-v4/soul.webp', 'assets/vfx/phantom-express-train-v1-lossless.webp']
+    fire: [null, null, 'assets/powers/fire/ui/phoenix-feather.webp'],
+    frost: ['assets/powers/frost/effects/frost-storm-flake.webp', null, 'assets/powers/frost/effects/frost-storm-flake.webp'],
+    cloning: ['assets/powers/spores/effects/spores-mini-mushroom.webp', 'assets/powers/spores/effects/spores-burst.webp'],
+    phantom: [null, null, 'assets/legacy/powers/phantom/effects/phantom-express-train.webp']
   });
   function presentation(type, stage) {
     const index = Math.max(0, Math.min(2, Math.floor(Number(stage) || 1) - 1));

@@ -91,8 +91,8 @@
   const FIRE_FINAL_BURN_MS = 640;
   const ACTIVE_ATTACK_COOLDOWN_MS = 6000;
   const ARCHIVED_MUTATION_IDS = new Set(['glitch', 'phantom', 'cosmos']);
-  const ANOMALY_EMBLEM = 'assets/ui/recipe-categories/emblem-anomaly-core-light-v3.webp';
-  const TECHNO_EMBLEM = 'assets/ui/techno-v3/emblem-spores-style-v1.webp';
+  const ANOMALY_EMBLEM = 'assets/powers/anomaly/ui/emblem.webp';
+  const TECHNO_EMBLEM = 'assets/powers/techno/ui/emblem.webp';
   const ANOMALY_BODY_VARIANTS = ['', 'anomalyBase', 'anomalyEvolved', 'anomalyAbsolute'];
   const ANOMALY_ATTACKS = Object.freeze({
     fire: 'Огненная вспышка', frost: 'Снежинка', electric: 'Электрорывок',
@@ -160,11 +160,11 @@
   const ELECTRIC_STORM_BOLT_MS = 59;
   const ELECTRIC_STORM_EXIT_MS = 720;
   const phoenixUltimateSprite = new Image();
-  phoenixUltimateSprite.src = versionedAsset('assets/vfx/fire-phoenix-ultimate-v1-lossless.webp');
+  phoenixUltimateSprite.src = versionedAsset('assets/powers/fire/effects/fire-phoenix-ultimate.webp');
   const technoMechSprite = new Image();
   technoMechSprite.src = versionedAsset('assets/vfx/techno-drill-mech-blue-v2.webp');
   const frostStormFlakeSprite = new Image();
-  frostStormFlakeSprite.src = versionedAsset('assets/vfx/frost-storm-flake-v1-lossless.webp');
+  frostStormFlakeSprite.src = versionedAsset('assets/powers/frost/effects/frost-storm-flake.webp');
 
   const WORLD_CONTENT = window.SlimeWorldCatalog?.load?.() || { worlds: [] };
   let GAME_BALANCE = window.SlimeBalance?.load?.() || window.SlimeBalance?.defaults?.() || null;
@@ -289,17 +289,17 @@
   ]);
 
   const STARTER_MUTATIONS = Object.freeze([
-    { id: 'fire', name: 'ОГОНЬ', image: 'assets/ui/recipe-categories/emblem-v2-fire.webp' },
-    { id: 'frost', name: 'МОРОЗ', image: 'assets/ui/recipe-categories/emblem-v2-frost.webp' },
-    { id: 'electric', name: 'ЭЛЕКТРО', image: 'assets/ui/recipe-categories/emblem-v2-electric.webp' }
+    { id: 'fire', name: 'ОГОНЬ', image: 'assets/powers/fire/ui/emblem.webp' },
+    { id: 'frost', name: 'МОРОЗ', image: 'assets/powers/frost/ui/emblem.webp' },
+    { id: 'electric', name: 'ЭЛЕКТРО', image: 'assets/powers/electric/ui/emblem.webp' }
   ]);
   const MUTATION_DISCOVERIES = Object.freeze([
-    { id: 'cosmos', name: 'КОСМОС', image: 'assets/ui/recipe-categories/emblem-v4-cosmos.webp' },
+    { id: 'cosmos', name: 'КОСМОС', image: 'assets/legacy/powers/cosmos/ui/emblem.webp' },
     { id: 'nano', name: 'ТЕХНО', image: TECHNO_EMBLEM },
-    { id: 'telekinesis', name: 'ПСИОНИКА', image: 'assets/ui/recipe-categories/emblem-v4-psionics.webp' },
-    { id: 'cloning', name: 'СПОРЫ', image: 'assets/ui/recipe-categories/emblem-v3-spores.webp' },
-    { id: 'phantom', name: 'ФАНТОМ', image: 'assets/ui/recipe-categories/emblem-v7-phantom-lossless.webp' },
-    { id: 'glitch', name: 'ГЛИТЧ', image: 'assets/ui/recipe-categories/emblem-v4-glitch.webp' },
+    { id: 'telekinesis', name: 'ПСИОНИКА', image: 'assets/powers/psionics/ui/emblem.webp' },
+    { id: 'cloning', name: 'СПОРЫ', image: 'assets/powers/spores/ui/emblem.webp' },
+    { id: 'phantom', name: 'ФАНТОМ', image: 'assets/legacy/powers/phantom/ui/emblem.webp' },
+    { id: 'glitch', name: 'ГЛИТЧ', image: 'assets/legacy/powers/glitch/ui/emblem.webp' },
     { id: 'anomaly', name: 'АНОМАЛИЯ', image: ANOMALY_EMBLEM }
   ]);
   const MUTATION_DETAILS = Object.freeze({
@@ -325,16 +325,16 @@
     glitch: 'Заражает блоки и передаёт урон между ними.'
   });
   const FORM_INDEX = Object.freeze([
-    { id: 'fire', name: 'Феникс', mutation: 'ОГОНЬ', ultra: ['Феникс', ''], art: 'effects-lab/assets/fire-ultra-phoenix-body-v4-lossless.webp', color: '#ff8741' },
-    { id: 'frost', name: 'Ледяная форма', mutation: 'МОРОЗ', ultra: ['Вьюга', ''], art: 'effects-lab/assets/frost-ultra-body-v1.webp', color: '#83eaff' },
-    { id: 'electric', name: 'Повелитель бури', mutation: 'ЭЛЕКТРО', ultra: ['Громовержец', ''], art: 'assets/ui/slime/forms/slime-body-electric-storm-v1.webp', color: '#ffe46a' },
-    { id: 'cosmos', name: 'Космическая форма', mutation: 'КОСМОС', ultra: ['Кометный прорыв', 'Летит и пробивает блоки на пути.'], art: 'effects-lab/assets/cosmos-ultra-body-v2-lossless.webp', color: '#b998ff' },
+    { id: 'fire', name: 'Феникс', mutation: 'ОГОНЬ', ultra: ['Феникс', ''], art: 'assets/powers/fire/slime/ultra-phoenix-body.webp', color: '#ff8741' },
+    { id: 'frost', name: 'Ледяная форма', mutation: 'МОРОЗ', ultra: ['Вьюга', ''], art: 'assets/powers/frost/slime/ultra-body.webp', color: '#83eaff' },
+    { id: 'electric', name: 'Повелитель бури', mutation: 'ЭЛЕКТРО', ultra: ['Громовержец', ''], art: 'assets/powers/electric/slime/storm.webp', color: '#ffe46a' },
+    { id: 'cosmos', name: 'Космическая форма', mutation: 'КОСМОС', ultra: ['Кометный прорыв', 'Летит и пробивает блоки на пути.'], art: 'assets/legacy/powers/cosmos/slime/ultra-body.webp', color: '#b998ff' },
     { id: 'nano', name: 'Мех-бурильщик', mutation: 'ТЕХНО', ultra: ['Мех-бурильщик', 'Шесть секунд бурит породу вниз.'], art: 'assets/vfx/techno-drill-mech-blue-v2.webp', color: '#6edcff' },
-    { id: 'telekinesis', name: 'Псионическая форма', mutation: 'ПСИОНИКА', ultra: ['Псионический пресс', 'Сжимает и ломает 80 м шахты.'], art: 'effects-lab/assets/psionics-ultra-body-v1-lossless.webp', color: '#dbadff' },
-    { id: 'cloning', name: 'Грибница', mutation: 'СПОРЫ', ultra: ['Грибница', 'Ульта в разработке.'], art: 'effects-lab/assets/spores-ultra-body-v5-lossless.webp', color: '#b8f879' },
-    { id: 'phantom', name: 'Призрачная форма', mutation: 'ФАНТОМ', ultra: ['Призрачный экспресс', 'Поезд сносит 4 клетки в ширину и 12 рядов вперёд.'], art: 'effects-lab/assets/phantom-ultra-body-v7-lossless.webp', color: '#8dffe0' },
-    { id: 'glitch', name: 'Аркадная форма', mutation: 'ГЛИТЧ', ultra: ['Выбор сбоя', 'Выбери один из четырёх сбоев.'], art: 'effects-lab/assets/glitch-ultra-body-v3-lossless.webp', color: '#ff80e8' },
-    { id: 'anomaly', name: 'Абсолютная Аномалия', mutation: 'АНОМАЛИЯ', ultra: ['Абсолютная Аномалия', 'Применяет случайную ульту.'], art: 'assets/ui/slime/anomaly/body-3.webp', color: '#b988ff' }
+    { id: 'telekinesis', name: 'Псионическая форма', mutation: 'ПСИОНИКА', ultra: ['Псионический пресс', 'Сжимает и ломает 80 м шахты.'], art: 'assets/powers/psionics/slime/ultra-body.webp', color: '#dbadff' },
+    { id: 'cloning', name: 'Грибница', mutation: 'СПОРЫ', ultra: ['Грибница', 'Ульта в разработке.'], art: 'assets/powers/spores/slime/ultra-body.webp', color: '#b8f879' },
+    { id: 'phantom', name: 'Призрачная форма', mutation: 'ФАНТОМ', ultra: ['Призрачный экспресс', 'Поезд сносит 4 клетки в ширину и 12 рядов вперёд.'], art: 'assets/legacy/powers/phantom/slime/ultra-body.webp', color: '#8dffe0' },
+    { id: 'glitch', name: 'Аркадная форма', mutation: 'ГЛИТЧ', ultra: ['Выбор сбоя', 'Выбери один из четырёх сбоев.'], art: 'assets/legacy/powers/glitch/slime/ultra-body.webp', color: '#ff80e8' },
+    { id: 'anomaly', name: 'Абсолютная Аномалия', mutation: 'АНОМАЛИЯ', ultra: ['Абсолютная Аномалия', 'Применяет случайную ульту.'], art: 'assets/powers/anomaly/slime/body-3.webp', color: '#b988ff' }
   ]);
   const PLAYABLE_FORMS = FORM_INDEX.filter(form => mutationIsPlayable(form.id));
   const MUTATION_SYNTH_COLORS = Object.freeze({
@@ -1072,7 +1072,7 @@
     for (let index = 0; index < 5; index += 1) {
       const flask = document.createElement('img');
       flask.className = 'tutorial-flask-flight';
-      flask.src = versionedAsset('assets/ui/anomaly-core-v56/currency.webp');
+      flask.src = versionedAsset('assets/worlds/shared/ores/currency.webp');
       flask.alt = '';
       flask.style.left = `${source?.left || innerWidth / 2}px`;
       flask.style.top = `${source?.top || innerHeight / 2}px`;
@@ -1195,7 +1195,7 @@
     const narrator = card.querySelector('.tutorial-narrator');
     if (narrator) {
       const pose = kind === 'fire' || kind === 'crossing' || title.includes('форма') ? 'happy' : 'explain';
-      const portraits = { explain:'assets/ui/tutorial/narrator-explain-v1.webp', happy:'assets/ui/tutorial/narrator-happy-v1.webp' };
+      const portraits = { explain:'assets/ui/tutorial/narrator-explain.webp', happy:'assets/ui/tutorial/narrator-happy.webp' };
       narrator.src = versionedAsset(portraits[pose]);
     }
     card.style.removeProperty('left'); card.style.removeProperty('top');
@@ -1293,7 +1293,7 @@
     card.dataset.kind = kind;
     card.querySelector('strong').textContent = title;
     card.querySelector('p').textContent = text;
-    card.querySelector('img').src = versionedAsset(kind === 'success' ? 'assets/ui/tutorial/narrator-happy-v1.webp' : 'assets/ui/tutorial/narrator-explain-v1.webp');
+    card.querySelector('img').src = versionedAsset(kind === 'success' ? 'assets/ui/tutorial/narrator-happy.webp' : 'assets/ui/tutorial/narrator-explain.webp');
     card.hidden = false;
     card.classList.remove('is-entering'); void card.offsetWidth; card.classList.add('is-entering');
     queueTutorialRender();
@@ -1924,10 +1924,14 @@
     return index >= 0 ? index + 1 : 0;
   }
   function worldIconSource(worldId) {
-    if (Number(worldId) === 6) return versionedAsset('assets/ui/planets/source-v3/planet-100.webp');
-    if (Number(worldId) === 5) return versionedAsset('assets/ui/planets/sky-v4/sky-0.webp');
-    const suffix = Number(worldId) === 3 || Number(worldId) === 4 ? '-v2' : '';
-    return versionedAsset(`assets/ui/world-icons/world-${worldId}${suffix}.webp`);
+    if (Number(worldId) === 6) return versionedAsset('assets/worlds/asteroid/planet.webp');
+    if (Number(worldId) === 5) return versionedAsset('assets/worlds/sky/planet.webp');
+    const icon = {
+      1: 'assets/worlds/slime/icon.webp',
+      3: 'assets/worlds/candy/icon.webp',
+      4: 'assets/worlds/magma/icon.webp'
+    };
+    return versionedAsset(icon[worldId] || icon[1]);
   }
   function currentWorld() { return WORLDS.find(world => world.id === Number(save.world)) || ACTIVE_WORLDS[0]; }
 
@@ -2028,9 +2032,9 @@
     const locked = !worldIsUnlocked(world.id);
     const requiredLevel = index;
     const previews = {
-      1: 'assets/ui/world-terminal/preview-stone-v4.webp',
-      3: 'assets/ui/world-terminal/preview-candy-v4.webp',
-      4: 'assets/ui/world-terminal/preview-magma-v4.webp'
+      1: 'assets/worlds/slime/preview.webp',
+      3: 'assets/worlds/candy/preview.webp',
+      4: 'assets/worlds/magma/preview.webp'
     };
     const preview = previews[world.id] || previews[1];
     if (els.worldTerminalPreview && els.worldTerminalPreview.getAttribute('src') !== preview) els.worldTerminalPreview.src = preview;
@@ -2459,7 +2463,7 @@
         const liftAt = .45 + index * .022;
         const image = document.createElement('img');
         image.className = `home-reward-particle home-reward-${kind}`;
-        image.src = kind === 'experience' ? 'assets/ui/player-level-star-v2.webp' : versionedAsset('assets/ui/anomaly-core-v56/currency.webp');
+        image.src = kind === 'experience' ? 'assets/ui/player-level-star.webp' : versionedAsset('assets/worlds/shared/ores/currency.webp');
         image.alt = '';
         image.style.left = `${startX}px`;
         image.style.top = `${startY}px`;
@@ -3046,17 +3050,17 @@
     if (saveOffer) persist();
   }
 
-  const NANO_DRONE_SPRITE = 'assets/ui/techno-v3/drone.webp';
+  const NANO_DRONE_SPRITE = 'assets/powers/techno/effects/drone.webp';
   const MUTATION_REVEAL_BACKGROUNDS = Object.freeze({
-    fire: 'assets/ui/mutation-reveal/fire-scene-v2-lossless.webp',
-    electric: 'assets/ui/mutation-reveal/electric-scene-v2-lossless.webp',
-    frost: 'assets/ui/mutation-reveal/frost-scene-v2-lossless.webp',
-    cosmos: 'assets/ui/mutation-reveal/cosmos-scene-v2-lossless.webp',
-    nano: 'assets/ui/mutation-reveal/nano-scene-v4-lossless.webp',
-    telekinesis: 'assets/ui/mutation-reveal/telekinesis-scene-v2-lossless.webp',
-    cloning: 'assets/ui/mutation-reveal/cloning-scene-v2-lossless.webp',
-    phantom: 'assets/ui/mutation-reveal/phantom-scene-v2-lossless.webp',
-    glitch: 'assets/ui/mutation-reveal/glitch-scene-v2-lossless.webp'
+    fire: 'assets/powers/fire/ui/unlock.webp',
+    electric: 'assets/powers/electric/ui/unlock.webp',
+    frost: 'assets/powers/frost/ui/unlock.webp',
+    cosmos: 'assets/legacy/powers/cosmos/ui/unlock.webp',
+    nano: 'assets/powers/techno/ui/unlock.webp',
+    telekinesis: 'assets/powers/psionics/ui/unlock.webp',
+    cloning: 'assets/powers/spores/ui/unlock.webp',
+    phantom: 'assets/legacy/powers/phantom/ui/unlock.webp',
+    glitch: 'assets/legacy/powers/glitch/ui/unlock.webp'
   });
 
   function technoMiniDronesMarkup(extraClass) {
@@ -3199,15 +3203,15 @@
   const RECIPE_FAMILY_ICONS = Object.freeze({
     anomaly: ANOMALY_EMBLEM,
     infinity: INFINITY.EMBLEM,
-    fire: 'assets/ui/recipe-categories/emblem-v2-fire.webp',
-    ice: 'assets/ui/recipe-categories/emblem-v2-frost.webp',
-    electric: 'assets/ui/recipe-categories/emblem-v2-electric.webp',
-    cosmos: 'assets/ui/recipe-categories/emblem-v4-cosmos.webp',
+    fire: 'assets/powers/fire/ui/emblem.webp',
+    ice: 'assets/powers/frost/ui/emblem.webp',
+    electric: 'assets/powers/electric/ui/emblem.webp',
+    cosmos: 'assets/legacy/powers/cosmos/ui/emblem.webp',
     nano: TECHNO_EMBLEM,
-    telekinesis: 'assets/ui/recipe-categories/emblem-v4-psionics.webp',
-    cloning: 'assets/ui/recipe-categories/emblem-v3-spores.webp',
-    phantom: 'assets/ui/recipe-categories/emblem-v7-phantom-lossless.webp',
-    glitch: 'assets/ui/recipe-categories/emblem-v4-glitch.webp',
+    telekinesis: 'assets/powers/psionics/ui/emblem.webp',
+    cloning: 'assets/powers/spores/ui/emblem.webp',
+    phantom: 'assets/legacy/powers/phantom/ui/emblem.webp',
+    glitch: 'assets/legacy/powers/glitch/ui/emblem.webp',
   });
 
   function foodRecipeFamily(food) {
@@ -4115,7 +4119,6 @@
     if (run.ultimateIntro) run.ultimateIntro.startedAt += delta;
     if (run.phoenixUltimate) run.phoenixUltimate.startedAt += delta;
     if (run.ultimateAudioCue) run.ultimateAudioCue.startedAt += delta;
-    window.SlimeBrambleObstacles.shiftClock(run,delta);
     if (run.cosmosUltimate) {
       for (const key of ['startedAt', 'chargeUntil', 'fadeStartedAt', 'launchUntil', 'fadeUntil', 'lastSampleAt', 'ignitedAt', 'finishedAt', 'invulnerableBefore']) {
         if (run.cosmosUltimate[key] > 0) run.cosmosUltimate[key] += delta;
@@ -4768,9 +4771,9 @@
         const centerOffset = planned.fungi?.kind === 'toadstool' || (planned.tech?.kind === 'slowCore' && runState.columns % 2 === 0) ? .5 : 0;
         const x = runState.gridOffsetX + (col + centerOffset) * cell;
         const y = originY + row * cell;
-        const breakableHazard=Boolean(planned.fungi||planned.tech||(planned.ice&&planned.ice.kind!=='frostSpike')||(planned.water&&planned.water.kind!=='vortex'));
+        const breakableHazard=Boolean(planned.fungi||planned.tech||(planned.ice&&planned.ice.kind!=='frostSpike'));
         const baseMaxHp=blockHpForTier(planned.tier,runState.world,row/layout.rows,row,col,planned.path);
-        const maxHp = planned.fungi ? {spore:1,fungusTurret:2,toadstool:1}[planned.fungi.kind] : planned.ice ? {frostSpike:1,iceMortar:2,iceBlock:2}[planned.ice.kind] : planned.bramble ? (planned.bramble.core?1:4) : planned.water ? {vortex:1,tentacle:2,seaMine:1}[planned.water.kind] : planned.tech ? {mine:1,turret:2,laser:3,slowCore:1}[planned.tech.kind] : planned.hazard || planned.special ? 1 : baseMaxHp;
+        const maxHp = planned.fungi ? {spore:1,fungusTurret:2,toadstool:1}[planned.fungi.kind] : planned.ice ? {frostSpike:1,iceMortar:2,iceBlock:2}[planned.ice.kind] : planned.tech ? {mine:1,turret:2,laser:3,slowCore:1}[planned.tech.kind] : planned.hazard || planned.special ? 1 : baseMaxHp;
         const block = {
           id: blocks.length, row, col, x, y, w: cell, h: cell,
           hp: maxHp, maxHp, tier: planned.tier, special: planned.special,
@@ -4779,8 +4782,7 @@
               : chooseMaterial(runState.world, row / layout.rows, planned.special, planned.tier),
           dead: planned.dead, path: planned.path, segment: 'descent',
           hazard: planned.hazard, unbreakable: planned.hazard&&!breakableHazard, breakableHazard,
-          tech:planned.tech?{...planned.tech}:null,water:planned.water?{...planned.water}:null,
-          bramble:planned.bramble?{...planned.bramble,baseMaxHp}:null,
+          tech:planned.tech?{...planned.tech}:null,
           ice:planned.ice?{...planned.ice}:null,
           fungi:planned.fungi?{...planned.fungi}:null,
           hazardKind:planned.hazardKind||'static', hazardVariant: null, frozen: false, visualId: '', environmentRemoved: planned.environment || '',
@@ -4808,34 +4810,10 @@
       }
     }
     runState.movingHazards = movingHazards;
-    window.SlimeBrambleObstacles.init(runState,blocks);
     window.SlimeTechHazards.init(runState,blocks);
-    window.SlimeWaterHazards.init(runState,blocks);
     window.SlimeIceHazards.init(runState,blocks);
     window.SlimeFungiHazards.init(runState,blocks);
     return blocks;
-  }
-
-  function waterHazardImmune(timestamp){
-    return mechSuitActive()||psionicBarrierActive(timestamp)||phantomActive(timestamp)||speedDrillActive(timestamp)
-      ||Boolean(run.cosmosUltimate&&!run.cosmosUltimate.finishedAt&&timestamp<run.cosmosUltimate.fadeUntil);
-  }
-  function hurtFromWaterHazard(x,y,timestamp){
-    if(!waterHazardImmune(timestamp))return hurtFromTechHazard(x,y,timestamp);
-    return false;
-  }
-  function detonateWaterMine(block,timestamp){
-    return window.SlimeWaterHazards.detonate(run,block,{
-      hurt:(x,y)=>hurtFromWaterHazard(x,y,timestamp),
-      detonate:source=>{
-        if(!source.dead)destroyBlock(source,'waterMine',timestamp);
-        explodeBomb(source,0,false);
-        if(source.y>run.cameraY-150&&source.y<run.cameraY+VIEW_H+150){
-          spawnSpecialBurst('cryo',source.x+source.w/2,source.y+source.h/2,0,-1,1.3);
-          sound('hitHard');feedback([12,18]);run.shake=Math.max(run.shake,7);
-        }
-      }
-    });
   }
 
   function hurtFromTechHazard(x,y,timestamp){
@@ -4915,7 +4893,7 @@
         && (hit.penetration > margin || slime.vx * hit.nx + slime.vy * hit.ny < 0)) near = hit;
     };
     for (const block of blocksNearY(slime.y, slime.radius + margin)) {
-      if (awake(block) && (block.hazard || block.ice || block.tech || block.water || block.fungi)) {
+      if (awake(block) && (block.hazard || block.ice || block.tech || block.fungi)) {
         consider(circleRectCollision(slime, block, slime.radius + margin));
       }
     }
@@ -5109,7 +5087,7 @@
     const key = `${artWorld}-${size}`;
     if (!flaskSprites.has(key)) {
       const image = new Image();
-      image.src = versionedAsset('assets/ui/anomaly-core-v56/currency.webp');
+      image.src = versionedAsset('assets/worlds/shared/ores/currency.webp');
       flaskSprites.set(key, image);
     }
     return flaskSprites.get(key);
@@ -5516,11 +5494,6 @@
         if(block.y>run.cameraY-150&&block.y<run.cameraY+VIEW_H+150){sound('hitHard');feedback([12,18]);}
       }
     },hazardDt);
-    window.SlimeWaterHazards.update(run,simulationDt,fallSteeringVector(),{
-      hurt:(x,y)=>hurtFromWaterHazard(x,y,timestamp),immune:waterHazardImmune(timestamp),
-      deflected:()=>Boolean(run.infinity?.shieldStopUntil),
-      mine:block=>detonateWaterMine(block,timestamp)
-    });
     window.SlimeIceHazards.update(run,simulationDt,{hurt:(x,y)=>hurtFromIceHazard(x,y,timestamp)},hazardDt);
     window.SlimeFungiHazards.update(run,simulationDt,{
       poison:(x,y)=>applyFungiPoison(x,y,timestamp),drain:amount=>drainFungiPoison(amount,timestamp)
@@ -5961,8 +5934,8 @@
   let phantomExpressTrain=null,phantomExpressRails=null;
   function ensurePhantomExpressSprites() {
     if(phantomExpressTrain)return;
-    phantomExpressTrain=new Image();phantomExpressTrain.src=versionedAsset('assets/vfx/phantom-express-train-v1-lossless.webp');
-    phantomExpressRails=new Image();phantomExpressRails.src=versionedAsset('assets/vfx/phantom-express-rails-v1-lossless.webp');
+    phantomExpressTrain=new Image();phantomExpressTrain.src=versionedAsset('assets/legacy/powers/phantom/effects/phantom-express-train.webp');
+    phantomExpressRails=new Image();phantomExpressRails.src=versionedAsset('assets/legacy/powers/phantom/effects/phantom-express-rails.webp');
   }
 
   function startPhantomExpress(timestamp) {
@@ -6524,7 +6497,6 @@
       s.vx *= Math.pow(.48, dt);
       s.vy = lerp(s.vy, 86, clamp(dt * 3.8, 0, 1));
     }
-    if(!electricFlight&&!ghost&&!drillActive&&!mechSuitActive())window.SlimeWaterHazards.applyForces(run,dt,fallSteeringVector());
     if(run.phantomExpress){
       const expressAge=timestamp-run.phantomExpress.startedAt;
       s.vy=clamp(s.vy,-40,expressAge<640?24:125);
@@ -8705,7 +8677,7 @@
       elementalDamageable(block)
       && !block.hazard
       && !block.special
-      && !block.bramble
+
       && !block.frozenOre
     );
   }
@@ -8933,7 +8905,7 @@
     block.fireIgnitedAt = timestamp;
     const upgradedFire = elementalLevel('fire') >= 2;
     const normalRock = (block.tier === 'hard' || block.tier === 'ore')
-      && !block.hazard && !block.special && !block.ice && !block.bramble;
+      && !block.hazard && !block.special && !block.ice;
     block.fireBurnsThrough = upgradedFire && normalRock;
     block.fireIntervalMs = FIRE_BURN_INTERVAL_MS[upgradedFire ? 1 : 0];
     const fragile = !block.hazard && !block.special && (block.tier === 'dense' || block.tier === 'soft') && block.hp <= 1;
@@ -9354,8 +9326,6 @@
     if(block.fungi?.kind==='spore'&&window.SlimeFungiHazards.detonate(run,block,{
       destroy:b=>destroyBlock(b,'fungiContact',timestamp),poison:(x,y)=>applyFungiPoison(x,y,timestamp)
     }))return false;
-    if(block.water?.kind==='vortex')return false;
-    if(block.water?.kind==='seaMine'){detonateWaterMine(block,timestamp);return false;}
     const s = run.slime;
     const drillActive = speedDrillActive(timestamp);
     if (block.glitchNeutralized && block.hazard) return transformGlitchHazard(block, collision, timestamp);
@@ -9672,7 +9642,6 @@
     const glitchBreak = block.glitchInfected || block.glitchHitUntil > timestamp || cause === 'glitchEcho';
     block.dead = true;
     run.phantomMarkedBlocks?.delete(block);
-    run.blocksDestroyed+=window.SlimeBrambleObstacles.collapse(run,block,timestamp);
     run.glitchInfectedBlocks?.delete(block);
     block.glitchInfected = false;
     run.blocksDestroyed += 1;
@@ -9683,7 +9652,6 @@
     if (['phantomSpirit', 'phantomSalvo', 'phantomRealm', 'phantomBurst', 'phantomUltimateBurst'].includes(cause)) recordMutationAction('phantom', block);
     awardRunExperience(block);
     registerBrokenBlock(block, cause === 'telekinesisPress' ? run.telekinesisPress?.rewardBatch : null);
-    if(block.water?.kind==='seaMine'&&cause!=='waterMine')detonateWaterMine(block,timestamp);
     if (cause === 'telekinesisPress') {
       if (block.special === 'boss') impact('СТРАЖ НЕДР ПОБЕЖДЁН!');
       return true;
@@ -9727,7 +9695,6 @@
   }
 
   function registerBrokenBlock(block, rewardBatch = null) {
-    if(run&&block?.dead)run.blocksDestroyed+=window.SlimeBrambleObstacles.collapse(run,block,performance.now());
     if (block?.dead && !block.hazard) recordMutationAction('cosmos', block);
     awardRunExperience(block);
     if ((run?.embeddedVeins || run?.worldId === 2 || block?.glitchReward) && block?.flaskTier && !block.flaskGranted) {
@@ -11088,7 +11055,6 @@
       return;
     }
     drawLaunchEntryPortal(world, timestamp);
-    window.SlimeWaterHazards.drawVortices(ctx,run,menuReducedMotion);
     drawHoneyZones(timestamp, false);
     drawJellyZones(timestamp, false);
     drawFreezeZones(timestamp, false);
@@ -11166,7 +11132,6 @@
 
     // A thin shared grid keeps every tile aligned without blending their art.
     drawBlockTransitions(visibleBlocks);
-    window.SlimeBrambleObstacles.draw(ctx,run,timestamp);
     if (!menuReducedMotion && run.infinity?.cast?.kind === 'blue') {
       for (const block of run.infinity.cast.pull) {
         if (block.dead) continue;
@@ -11207,7 +11172,6 @@
     drawMeteorShowers(timestamp);
     drawSpecialEffects(false);
     window.SlimeTechHazards.draw(ctx,run,menuReducedMotion);
-    window.SlimeWaterHazards.draw(ctx,run,false,menuReducedMotion);
     window.SlimeIceHazards.draw(ctx,run,menuReducedMotion||graphicsBudget<.8||isLowPowerDevice());
     window.SlimeFungiHazards.drawFields(ctx,run,menuReducedMotion||graphicsBudget<.8||isLowPowerDevice());
     window.SlimeFungiHazards.draw(ctx,run,menuReducedMotion||graphicsBudget<.8||isLowPowerDevice());
@@ -11310,7 +11274,6 @@
     drawSlime(timestamp);
     drawSporeBlasts(timestamp, true);
     INFINITY.draw(ctx, run, timestamp, menuReducedMotion || isLowPowerDevice(), false);
-    window.SlimeWaterHazards.draw(ctx,run,true,menuReducedMotion);
     window.SlimeIceHazards.drawStatus(ctx,run,menuReducedMotion);
     drawMiniSlimes(timestamp);
     drawNanoDrones(timestamp);
@@ -12205,18 +12168,12 @@
           ctx.beginPath(); ctx.arc(blastX, blastY, 16 + progress * 18, 0, Math.PI * 2); ctx.fill();
         }
       } else if (effect.type === 'spring') {
-        const direction = Math.atan2(effect.ny, effect.nx);
-        const gustWidth = 168 + progress * 94;
-        const gustHeight = gustWidth * .52;
         const travel = 16 + progress * 34;
         const gustX = effect.x + effect.nx * travel;
         const gustY = y + effect.ny * travel;
-        const gustScale = .82 + Math.sin(progress * Math.PI) * .25 + progress * .12;
-        if (!drawVfxSprite('spring-gust', gustX, gustY, gustWidth, gustHeight, alpha * .94, direction, gustScale, true)) {
-          ctx.globalAlpha = alpha * .55;
-          ctx.fillStyle = '#dffcff';
-          ctx.beginPath(); ctx.arc(gustX, gustY, 18 + progress * 20, 0, Math.PI * 2); ctx.fill();
-        }
+        ctx.globalAlpha = alpha * .55;
+        ctx.fillStyle = '#dffcff';
+        ctx.beginPath(); ctx.arc(gustX, gustY, 18 + progress * 20, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
     }
@@ -12376,16 +12333,6 @@
         base.addColorStop(1, '#2c9e50');
         ctx.fillStyle = base;
         ctx.fill();
-
-        const texture = VFX_SPRITES?.['jelly-zone-texture'];
-        if (texture?.complete && texture.naturalWidth) {
-          ctx.save();
-          jellyPath();
-          ctx.clip();
-          ctx.globalAlpha = .42;
-          ctx.drawImage(texture, zone.x, y, zone.w, zone.h);
-          ctx.restore();
-        }
 
         jellyPath();
         ctx.strokeStyle = '#17613a';
@@ -12705,7 +12652,6 @@
 
     if(block.fungi&&window.SlimeFungiHazards.drawBlock(ctx,run,block,sy,menuReducedMotion||graphicsBudget<.8||isLowPowerDevice())){drawBlockElementalOverlay(block,sy,timestamp);ctx.restore();return;}
     if(block.ice&&window.SlimeIceHazards.drawBlock(ctx,run,block,sy)){drawBlockElementalOverlay(block,sy,timestamp);ctx.restore();return;}
-    if(block.water&&window.SlimeWaterHazards.drawBlock(ctx,run,block,sy)){drawBlockElementalOverlay(block,sy,timestamp);ctx.restore();return;}
     if(block.tech&&window.SlimeTechHazards.drawBlock(ctx,run,block,sy,menuReducedMotion)){
       drawBlockElementalOverlay(block,sy,timestamp);ctx.restore();return;
     }
@@ -12889,7 +12835,6 @@
   }
 
   function drawBlockElementalOverlay(block, sy, timestamp) {
-    window.SlimeBrambleObstacles.drawBlock(ctx,run,block,sy,timestamp,menuReducedMotion);
     const x = block.x;
     const w = block.w;
     const h = block.h;
@@ -13099,10 +13044,7 @@
     const artwork = oreArtwork?.image ? oreArtwork : edited;
     const customSprite = firstWorldSpikeEnemy ? null : artwork?.image ? projectSprite(artwork.image) : null;
     const sprites = frostIsPrimary ? ensureWorldSprites(2) : WORLD_SPRITES[run.worldId];
-    const pandoraSprite = block.special === 'pandora' ? VFX_SPRITES?.['pandora-box'] : null;
-    const sprite = pandoraSprite?.complete && pandoraSprite.naturalWidth
-      ? pandoraSprite
-      : customSprite?.complete && customSprite.naturalWidth ? customSprite : sprites?.[spriteName];
+    const sprite = customSprite?.complete && customSprite.naturalWidth ? customSprite : sprites?.[spriteName];
     return {sprite, spriteName, artwork, customSprite, frostIsPrimary, frostTransformed, frostProgress,
       firstWorldSpikeEnemy, liquidVeinName};
   }
@@ -13222,7 +13164,7 @@
     const liveBlocks = new Map();
     for (const block of visibleBlocks) {
       // Floating round enemies are not stone tiles and must not acquire square seams.
-      if ((block.hazard && run.sharedDescent)||block.bramble) continue;
+      if ((block.hazard && run.sharedDescent)) continue;
       liveBlocks.set(`${block.row}:${block.col}`, block);
     }
 
@@ -15265,22 +15207,22 @@
   }
 
   const miniMushroomSprite = new Image();
-  miniMushroomSprite.src = versionedAsset('assets/vfx/spores-mini-mushroom-v1-lossless.webp');
+  miniMushroomSprite.src = versionedAsset('assets/powers/spores/effects/spores-mini-mushroom.webp');
   const sporeSeedSprite = new Image();
   const sporePodSprite = new Image();
   let sporeSpritesRequested = false;
   function ensureSporeSprites() {
     if (sporeSpritesRequested) return;
     sporeSpritesRequested = true;
-    sporeSeedSprite.src = versionedAsset('assets/vfx/spores-seed-v1.webp');
-    sporePodSprite.src = versionedAsset('assets/vfx/spores-pod-v5.webp');
+    sporeSeedSprite.src = versionedAsset('assets/powers/spores/effects/spores-seed.webp');
+    sporePodSprite.src = versionedAsset('assets/powers/spores/effects/spores-pod.webp');
   }
 
   function drawSporeEffects(timestamp) {
     if (!run.sporeProjectiles.length && !run.sporePods.length && !run.sporeBursts.length) return;
     const cell = run.cellSize;
     const seedReady = sporeSeedSprite.complete && sporeSeedSprite.naturalWidth > 0;
-    const flightSprite = ASSETS.projectSprite('assets/vfx/spores-giant-seed-v1.webp');
+    const flightSprite = ASSETS.projectSprite('assets/powers/spores/effects/spores-giant-seed.webp');
     const podReady = sporePodSprite.complete && sporePodSprite.naturalWidth > 0;
     for (const projectile of run.sporeProjectiles) {
       if (timestamp < projectile.launchedAt) continue;
@@ -16597,33 +16539,7 @@
     queueTutorialRender();
   }
 
-  const LAB_STAGE_BADGES = [null, 'assets/ui/lab-refit/stage-i.webp', 'assets/ui/lab-refit/stage-ii.webp', 'assets/ui/lab-refit/stage-iii.webp'];
-  const LAB_BACKDROPS = Object.freeze({
-    anomaly: 'assets/ui/lab-v3/backgrounds/anomaly-core-light-v1.webp',
-    cloning: 'assets/ui/lab-v3/backgrounds/cloning.webp',
-    cosmos: 'assets/ui/lab-v3/backgrounds/cosmos.webp',
-    electric: 'assets/ui/lab-v3/backgrounds/electric.webp',
-    fire: 'assets/ui/lab-v3/backgrounds/fire.webp',
-    frost: 'assets/ui/lab-v3/backgrounds/frost.webp',
-    glitch: 'assets/ui/lab-v3/backgrounds/glitch.webp',
-    infinity: 'assets/ui/lab-v3/backgrounds/infinity-space-warp-v1.webp',
-    nano: 'assets/ui/lab-v3/backgrounds/nano.webp',
-    phantom: 'assets/ui/lab-v3/backgrounds/phantom.webp',
-    telekinesis: 'assets/ui/lab-v3/backgrounds/telekinesis.webp'
-  });
-  const LAB_ABILITY_COPY = {
-    anomaly: ['После применения меняет приём', 'Применяет случайную базовую активку', 'Полный хаос. Перезарядка активки короче на 40%', 'Применяет случайную ульту'],
-    fire: ['Поджигает блоки', 'Поджигает блоки впереди', 'Средние блоки лучше горят', 'Призывает феникса'],
-    frost: ['Превращает породу в снег', 'Снежинка замораживает путь вперёд', 'Новая ледяная форма', 'Замораживает целые ряды'],
-    electric: ['Бьёт соседний блок током', 'Рывок сквозь породу и разряды', 'Молния бьёт ещё один блок', 'Обрушивает шесть молний'],
-    cosmos: ['Разгоняется сквозь хрупкие блоки', 'Гравитация. 3 секунды бьёт на 2 и разгоняется сквозь обычные блоки', 'На 220% разгона удар взрывает 3×3 блока', 'Пролетает сквозь породу кометой'],
-    nano: ['Дрон стреляет вниз раз в секунду', 'Дрон выпускает шесть выстрелов на дистанцию до 8 блоков', 'Неоновый луч проходит сквозь первый блок', 'Управляй мехом-бурильщиком 6 секунд'],
-    telekinesis: ['Бросает породу под себя', 'Сжимает 4 блока. Коснись цели для броска', 'Осколки передают лишний урон соседям', 'Сжимает породу псионическим прессом'],
-    cloning: ['Копит одну спору за 2 секунды, максимум три', 'Взрыв 3×3 и два грибочка за спору', 'На втором ударе грибочек взрывается и ломает блок', 'Ульта в разработке'],
-    phantom: ['Духи ставят взрывные метки', 'Выпускает восемь духов', 'Летит сквозь породу с метками', 'Призывает призрачный поезд'],
-    glitch: ['Связывает блоки общим уроном', 'Превращает колючку в полезный блок', 'Даёт выбрать сбой', 'Усиленный сбой меняет большую область'],
-    infinity: ['Щит каждые 8 секунд', 'Синяя сфера стягивает блоки', 'Открывает красную сферу', 'Фиолетовая сфера пробивает породу']
-  };
+  const { LAB_STAGE_BADGES, LAB_BACKDROPS, LAB_ABILITY_COPY } = window.SlimeLaboratoryConfig;
 
   function laboratoryFoodMarkup(id, stage, { incoming = false, particlesOnly = false } = {}) {
     const food = foodForMutation(id, stage);
@@ -16640,7 +16556,7 @@
     const food = id === 'infinity' ? foodForMutation(id, stage || 1) : null;
     return `<div class="lab-tray${stage ? '' : ' is-locked'}" ${food ? '' : 'aria-hidden="true"'} data-food-stage="${stage}">
       ${food ? `<span class="lab-infinity-food-name">${food.name}</span>` : ''}
-      <img class="lab-tray-machine" src="${versionedAsset('assets/ui/lab-refit/machine.webp')}" alt="">
+      <img class="lab-tray-machine" src="${versionedAsset('assets/ui/lab/machine.webp')}" alt="">
       <div class="lab-evolution-lights">
         <i class="lab-evolution-lens"></i><i class="lab-evolution-lens is-right"></i>
         <i class="lab-evolution-indicator"></i><i class="lab-evolution-indicator is-right"></i>
@@ -16660,14 +16576,11 @@
   }
 
   function laboratoryEmblem(id) {
-    if (id === 'anomaly') return versionedAsset(ANOMALY_EMBLEM);
-    if (id === 'infinity') return versionedAsset(INFINITY.EMBLEM);
-    if (id === 'nano') return versionedAsset(RECIPE_FAMILY_ICONS.nano);
-    return versionedAsset(`assets/ui/lab-v3/emblems/${id}.webp`);
+    return versionedAsset(mutationById(id)?.image);
   }
 
   function laboratoryCurrency(amount) {
-    return `<span class="lab-price"><img src="${versionedAsset('assets/ui/anomaly-core-v56/currency.webp')}" alt="">${amount}</span>`;
+    return `<span class="lab-price"><img src="${versionedAsset('assets/worlds/shared/ores/currency.webp')}" alt="">${amount}</span>`;
   }
 
   function laboratoryChooser(label) {
@@ -16704,7 +16617,7 @@
         <div class="lab-large-emblem"><img src="${laboratoryEmblem(id)}" alt="">${level ? '' : lock}${laboratoryChooser('Поменять мутацию')}</div>
         <div class="lab-skill-name ${mutation.name.length > 7 ? 'is-long' : ''}">
           <h3>${mutation.name}</h3><p>${isInfinity && !level ? 'Награда за 7-й день' : passive}</p>
-          <div class="lab-progress ${task.max && level ? 'is-max' : ''}" role="progressbar" aria-label="${!level ? 'Мутация закрыта' : task.max ? 'Все стадии открыты' : task.label}" aria-valuemin="0" aria-valuemax="${task.target}" aria-valuenow="${level ? Math.min(task.target,task.current) : 0}" title="${task.max && level ? 'Все стадии открыты' : task.label}"><span class="lab-progress-track"><i style="width:${level ? task.max ? 100 : task.percent : 0}%"></i></span><span class="lab-progress-icon" aria-hidden="true"><img src="${versionedAsset('assets/ui/lab-v3/xp.webp')}" alt=""></span><b>${!level ? 'Закрыто' : task.max ? 'Максимум' : `${Math.min(task.target,task.current)} / ${task.target}`}</b></div>
+          <div class="lab-progress ${task.max && level ? 'is-max' : ''}" role="progressbar" aria-label="${!level ? 'Мутация закрыта' : task.max ? 'Все стадии открыты' : task.label}" aria-valuemin="0" aria-valuemax="${task.target}" aria-valuenow="${level ? Math.min(task.target,task.current) : 0}" title="${task.max && level ? 'Все стадии открыты' : task.label}"><span class="lab-progress-track"><i style="width:${level ? task.max ? 100 : task.percent : 0}%"></i></span><span class="lab-progress-icon" aria-hidden="true"><img src="${versionedAsset('assets/ui/lab/xp.webp')}" alt=""></span><b>${!level ? 'Закрыто' : task.max ? 'Максимум' : `${Math.min(task.target,task.current)} / ${task.target}`}</b></div>
           ${level ? `<button id="mutationChooseBtn" class="lab-action lab-choose ${selected ? 'is-selected' : ''}" type="button" aria-pressed="${selected}" ${selected ? 'disabled' : ''}>${selected ? '<span aria-hidden="true">✓</span> Выбрано' : 'Выбрать'}</button>` : isInfinity ? '<button class="lab-action lab-choose" id="labGoRewards" type="button">К наградам</button>' : '<button class="lab-action lab-choose" id="labGoSynthesis" type="button">К синтезу</button>'}
         </div>
       </div>
@@ -16739,7 +16652,7 @@
       <div class="lab-synthesis-devices">
         <div class="lab-synthesis-machine">
           <div class="lab-synthesis-housing" aria-hidden="true"></div>
-          <span class="lab-core-reactor" aria-hidden="true"><i></i><img src="${versionedAsset('assets/ui/lab-refit/synthesis-core-v1.webp')}" alt=""></span>
+          <span class="lab-core-reactor" aria-hidden="true"><i></i><img src="${versionedAsset('assets/powers/anomaly/food/core.webp')}" alt=""></span>
           ${exhausted ? '' : `<button class="lab-synth-socket" data-synthesis-chooser type="button" aria-label="Выбрать силу. Сейчас ${mutation.name}${result ? '' : ', закрыта'}" aria-haspopup="dialog" ${candidates.length ? '' : 'disabled'}><img class="lab-dock-emblem" src="${laboratoryEmblem(id)}" alt=""><img class="lab-synth-lock" src="${versionedAsset('assets/ui/lock.webp')}" alt=""></button>`}
           ${candidates.length ? '<button class="lab-synth-change" data-synthesis-chooser type="button" aria-label="Выбрать другую силу" aria-haspopup="dialog"></button>' : ''}
           <i class="lab-dock-lamp" aria-hidden="true"></i><i class="lab-dock-lamp is-lower" aria-hidden="true"></i>
@@ -16871,7 +16784,7 @@
     const collectionCapacity = allMutations().length;
     const visibleUnlockedCount = allMutations().filter(mutation => unlocked.has(mutation.id)).length;
 
-    els.panelTitle.innerHTML = `<span class="lab-title-plaque">Лаборатория</span><span class="mutation-panel-balance" aria-label="${adminInfiniteResearch ? 'Бесконечные осколки Аномалии' : `Осколки Аномалии: ${save.researchUnits}`}"><img src="${versionedAsset('assets/ui/anomaly-core-v56/currency.webp')}" alt=""><b id="mutationPanelBalance">${researchBalance}</b></span>`;
+    els.panelTitle.innerHTML = `<span class="lab-title-plaque">Лаборатория</span><span class="mutation-panel-balance" aria-label="${adminInfiniteResearch ? 'Бесконечные осколки Аномалии' : `Осколки Аномалии: ${save.researchUnits}`}"><img src="${versionedAsset('assets/worlds/shared/ores/currency.webp')}" alt=""><b id="mutationPanelBalance">${researchBalance}</b></span>`;
 
     const collection = [...allMutations(), INFINITY_MUTATION].map(mutation => {
       const owned = Boolean(mutationLevel(mutation.id));
@@ -16894,8 +16807,8 @@
         ${tutorialSynthesis ? `<section id="labSynthesisPane" class="mutation-synth-pane" data-lab-pane="synthesis" role="tabpanel" aria-labelledby="labSynthesisTab">
           <button id="mutationCapsuleBtn" class="mutation-capsule mutation-capsule-v2 ${allUnlocked ? 'is-complete' : ''} ${readyToReveal ? 'is-ready-to-synthesize' : ''}" type="button" ${allUnlocked || readyToReveal ? 'disabled' : ''} aria-label="${allUnlocked ? 'Все мутации открыты' : readyToReveal ? 'Реактор заполнен' : `Добавить осколки: ${nextMutationInvestmentAmount()}. Осталось ${remaining}`}">
             <span class="mutation-machine-visual" aria-hidden="true">
-              <img class="mutation-machine-art machine-tall" src="${versionedAsset('assets/ui/laboratory-refined/synth-cabinet-v1-portrait.webp')}" alt="">
-              <img class="mutation-machine-art machine-wide" src="${versionedAsset('assets/ui/laboratory-refined/synth-cabinet-v1.webp')}" alt="">
+              <img class="mutation-machine-art machine-tall" src="${versionedAsset('assets/ui/lab/synth-cabinet-portrait.webp')}" alt="">
+              <img class="mutation-machine-art machine-wide" src="${versionedAsset('assets/ui/lab/synth-cabinet.webp')}" alt="">
               <span class="mutation-glass">
                 <span id="mutationLiquid" class="mutation-liquid-chamber" style="--liquid-fill:${liquidFillPercent}%"><span class="mutation-liquid-sprite"></span><span class="mutation-liquid-bubbles"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
                 
@@ -16919,7 +16832,7 @@
             <span id="mutationSynthProgressGain" class="mutation-synth-progress-gain" aria-hidden="true"></span>
           </div>
           <div class="mutation-synth-controls">
-            <span class="mutation-synth-balance"><img src="${versionedAsset('assets/ui/anomaly-core-v56/currency.webp')}" alt=""><span><small>ОСТАЛОСЬ</small><b id="mutationRemaining">${allUnlocked ? 0 : remaining}</b></span></span>
+            <span class="mutation-synth-balance"><img src="${versionedAsset('assets/worlds/shared/ores/currency.webp')}" alt=""><span><small>ОСТАЛОСЬ</small><b id="mutationRemaining">${allUnlocked ? 0 : remaining}</b></span></span>
             <button id="mutationSynthesizeBtn" class="mutation-synthesize-btn ${readyToReveal ? 'ready' : ''}" type="button" ${readyToReveal ? '' : 'disabled'}><span>СИНТЕЗ</span></button>
           </div>
         </section>` : renderLaboratorySynthesis(synthesisMutation, candidates)}
@@ -17120,7 +17033,7 @@
     prompt.innerHTML = `<section class="slime-evolution-prompt" role="alertdialog" aria-modal="true" aria-labelledby="evolutionPromptTitle" aria-describedby="evolutionPromptPrice">
       <h3 id="evolutionPromptTitle">Открыть стадию ${['I','II','III'][stage - 1]}?</h3>
       <p class="evolution-prompt-name">${mutationById(id).name}</p>
-      <div id="evolutionPromptPrice" class="evolution-prompt-price"><img src="${versionedAsset('assets/ui/anomaly-core-v56/currency.webp')}" alt="осколков"><b>${cost}</b></div>
+      <div id="evolutionPromptPrice" class="evolution-prompt-price"><img src="${versionedAsset('assets/worlds/shared/ores/currency.webp')}" alt="осколков"><b>${cost}</b></div>
       ${!canPay ? `<p class="evolution-prompt-missing">Нужно ещё ${Math.max(0, cost - save.researchUnits)} осколков</p>` : ''}
       <div class="evolution-prompt-actions"><button type="button" data-evolution-cancel>ПОЗЖЕ</button><button id="mutationEvolutionConfirmBtn" type="button" ${canPay ? '' : 'disabled'}>ОТКРЫТЬ</button></div>
     </section>`;
@@ -17360,7 +17273,7 @@
     const flyingFlask = document.createElement('span');
     flyingFlask.className = 'mutation-invest-flask';
     flyingFlask.setAttribute('aria-hidden', 'true');
-    flyingFlask.innerHTML = `<img src="${versionedAsset('assets/ui/anomaly-core-v56/currency.webp')}" alt=""><b>+${investedAmount}</b>`;
+    flyingFlask.innerHTML = `<img src="${versionedAsset('assets/worlds/shared/ores/currency.webp')}" alt=""><b>+${investedAmount}</b>`;
     const flightLayer = els.panelOverlay.querySelector('.panel-modal') || button;
     const sourceRect = els.panelTitle.querySelector('.mutation-panel-balance')?.getBoundingClientRect();
     const targetRect = $('#mutationInlet')?.getBoundingClientRect();
@@ -17665,7 +17578,7 @@
         if (unlockedByWorld && !save.unlockedSkins.includes(skin.id)) save.unlockedSkins.push(skin.id);
         const unlocked = save.unlockedSkins.includes(skin.id);
         const selected = save.selectedSkin === skin.id;
-        const price = !unlocked && skin.cost ? `<span class="shop-price"><img src="${versionedAsset('assets/ui/anomaly-core-v56/currency.webp')}" alt="" aria-hidden="true"><b>${formatCompactNumber(skin.cost)}</b></span>` : '';
+        const price = !unlocked && skin.cost ? `<span class="shop-price"><img src="${versionedAsset('assets/worlds/shared/ores/currency.webp')}" alt="" aria-hidden="true"><b>${formatCompactNumber(skin.cost)}</b></span>` : '';
         const reward = skin.world ? `<span class="shop-reward ${unlocked ? 'collected' : ''}"><b>${unlocked ? 'ПОЛУЧЕН' : 'НАГРАДА'}</b><i>ШАХТА ${Math.max(1, skin.world - 1)}</i></span>` : '';
         const label = selected ? 'ВЫБРАН' : unlocked ? 'ВЫБРАТЬ' : skin.cost ? 'КУПИТЬ' : 'ЗАКРЫТ';
         return `<div class="skin-card ${selected ? 'selected' : ''}">
@@ -17732,7 +17645,7 @@
       ${TRAILS.map(trail => {
         const unlocked = save.unlockedTrails.includes(trail.id);
         const selected = save.selectedTrail === trail.id;
-        const price = !unlocked && trail.cost ? `<span class="shop-price"><img src="${versionedAsset('assets/ui/anomaly-core-v56/currency.webp')}" alt="" aria-hidden="true"><b>${formatCompactNumber(trail.cost)}</b></span>` : '';
+        const price = !unlocked && trail.cost ? `<span class="shop-price"><img src="${versionedAsset('assets/worlds/shared/ores/currency.webp')}" alt="" aria-hidden="true"><b>${formatCompactNumber(trail.cost)}</b></span>` : '';
         const previewAsset = trail.id === 'none' ? 'assets/ui/trail-none.webp' : trail.asset;
         return `<div class="trail-card ${selected ? 'selected' : ''}">
           <div class="trail-preview"><img src="${versionedAsset(previewAsset)}" alt="" aria-hidden="true" loading="eager" decoding="async"></div>
@@ -17799,7 +17712,7 @@
   }
 
   function renderRewardsPanel() {
-    els.panelTitle.innerHTML=`<span>Подарки</span><span class="rewards-balance"><img src="${versionedAsset('assets/ui/anomaly-core-v56/currency.webp')}" alt="Осколки"><b>${formatCompactNumber(save.researchUnits)}</b></span>`;
+    els.panelTitle.innerHTML=`<span>Подарки</span><span class="rewards-balance"><img src="${versionedAsset('assets/worlds/shared/ores/currency.webp')}" alt="Осколки"><b>${formatCompactNumber(save.researchUnits)}</b></span>`;
     els.panelContent.innerHTML=window.SlimeRewardsPanel.markup({model:save.rewards,tab:rewardsTab,asset:versionedAsset});
     const root=els.panelContent.querySelector('.rewards-hub');
     const infinityPortrait = root.querySelector('#rewardInfinityAvatar');

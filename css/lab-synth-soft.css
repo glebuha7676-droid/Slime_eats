@@ -28,7 +28,7 @@ html body #panelOverlay .mutation-lab-v2 .mutation-dispenser-mouth{border-radius
 html body #panelOverlay .mutation-lab-v2 .mutation-door-clip{position:absolute;inset:0;z-index:5;overflow:hidden;border-radius:inherit;pointer-events:none}
 html body #panelOverlay .mutation-lab-v2 .mutation-dispenser-flap{
   inset:0!important;border:0!important;border-radius:12%!important;
-  background:url("../assets/ui/lab-synth-door-soft-v5.webp") center/100% 100% no-repeat!important;
+  background:url("../assets/ui/lab-synth-door-soft.webp") center/100% 100% no-repeat!important;
 }
 html body #panelOverlay .mutation-lab-v2 .mutation-dispenser-flap::before,
 html body #panelOverlay .mutation-lab-v2 .mutation-dispenser-flap::after,

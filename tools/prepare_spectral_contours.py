@@ -8,14 +8,14 @@ from PIL import Image
 root = Path(__file__).resolve().parent.parent
 avatar = (root / 'js/rendering/slime-avatar.js').read_text(encoding='utf-8')
 paths = set(re.findall(r"'(effects-lab/assets/[^']*body[^']*\.webp|assets/ui/slime/[^']*body[^']*\.webp)(?:\?[^']*)?'", avatar))
-paths.add('assets/ui/slime/slime-body-reference-v1.webp')
+paths.add('assets/ui/slime/slime-body-reference.webp')
 paths.update(p.relative_to(root).as_posix() for p in (root / 'assets/food').glob('*ghost*.webp'))
 paths.update([
-    'assets/ui/recipe-categories/emblem-v7-phantom-lossless.webp',
+    'assets/legacy/powers/phantom/ui/emblem.webp',
     'assets/vfx/phantom-spirit-mint-v3-lossless.webp',
     'assets/vfx/phantom-spirit-blue-v3-lossless.webp',
-    'assets/vfx/phantom-express-train-v1-lossless.webp',
-    'assets/vfx/phantom-express-rails-v1-lossless.webp',
+    'assets/legacy/powers/phantom/effects/phantom-express-train.webp',
+    'assets/legacy/powers/phantom/effects/phantom-express-rails.webp',
 ])
 contours = {}
 for path in sorted(paths):

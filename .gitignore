@@ -18,6 +18,7 @@ Thumbs.db
 node_modules/
 coverage/
 outputs/
+output/
 dist/
 
 # Editor settings

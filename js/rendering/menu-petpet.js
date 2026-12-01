@@ -63,7 +63,7 @@
       glove.onerror = () => reject(new Error('Petpet glove unavailable'));
     });
     ready.catch(() => {}); // Startup reports the error through the loading screen.
-    glove.src = window.SlimeGameAssets.versionedAsset('assets/ui/petpet-grip-v7-lossless.webp');
+    glove.src = window.SlimeGameAssets.versionedAsset('assets/ui/petpet-grip.webp');
   }
   function drawHand(target, pose, { x, top, radius }) {
     if (pose.opacity < .005 || !glove?.complete || !glove.naturalWidth) return;

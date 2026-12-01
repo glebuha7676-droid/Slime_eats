@@ -5,13 +5,13 @@
   const smooth=v=>{v=clamp(v);return v*v*(3-2*v);},TAU=Math.PI*2;
   const TIMES=Object.freeze({pressure:1900,tension:650,burst:600,evacuate:550,hold:2100});
   const PALETTES=Object.freeze({
-    source:['#322348','#7850af','#bde742','#fbffdc'],
-    home:['#113d38','#43db85','#b4ff8a','#f1ffdb'],
+    source:['#322348','#7850af','#c29cff','#fbf3ff'],
+    home:['#202c52','#667eae','#b8ceff','#f2f6ff'],
     candy:['#67235e','#fa61bb','#ffabd9','#fff0fb'],
     magma:['#641e29','#ff4b47','#ffab74','#fff1d2'],
     desert:['#164779','#4dbdff','#a7e7ff','#effdff']
   });
-  let art,key,source;const pieces=[],skyPieces=[],sourcePieces=[];
+  let art,key;
   const active=run=>!!run?.coreEncounter?.purification;
   const revealed=run=>active(run)&&run.coreEncounter.purification.burstAt!=null;
   const finished=run=>!!run?.coreEncounter?.purification?.finished;
@@ -20,25 +20,8 @@
   const palette=id=>(typeof window!=='undefined'&&window.SlimeCoreFractures?.palette(id))||PALETTES[id]||PALETTES.home;
   function canvas(w,h=w){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
   function field(size,stops){const c=canvas(size),x=c.getContext('2d'),g=x.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);for(const [p,color]of stops)g.addColorStop(p,color);x.fillStyle=g;x.fillRect(0,0,size,size);return c;}
-  function shellPieces(sky=false){
-    const anomaly=sky==='source';
-    const shell=anomaly?window.SlimeCoreEncounter?.shellArt(6,25):sky?window.SlimeCoreEncounter?.shellArt(5,25):source;
-    const parts=anomaly?sourcePieces:sky?skyPieces:pieces;
-    if(anomaly&&shell===window.SlimeCoreEncounter?.shellArt(1))return parts;
-    if(!shell?.width||(!sky&&!source.complete)||parts.length)return parts;
-    for(let i=0;i<24;i++){
-      const col=i%8,row=Math.floor(i/8),nx=-.88+col*.25,ny=-Math.sqrt(Math.max(.1,1-nx*nx))+.12+row*.20;
-      const c=canvas(96),x=c.getContext('2d');
-      x.beginPath();x.moveTo(13,9);x.lineTo(59,3);x.lineTo(91,29);x.lineTo(79,76);x.lineTo(37,93);x.lineTo(5,63);x.closePath();x.clip();
-      const sx=clamp((nx+1)/2-.075,0,.85)*shell.width,sy=clamp((ny+1)/2-.075,0,.85)*shell.height;
-      x.drawImage(shell,sx,sy,shell.width*.15,shell.height*.15,0,0,96,96);
-      parts.push({image:c,nx,ny,size:.18+(i*.373%1)*.13,spin:(i%2?1:-1)*(1.1+i%4*.4)});
-    }
-    return parts;
-  }
   function prepare(id='home'){
     if(typeof document==='undefined')return;
-    if(!source){source=new Image();source.decoding='async';source.onload=()=>shellPieces();const path='assets/vfx/hostile-cores-v27/shell-25.webp';source.src=window.SlimeGameAssets?.versionedAsset(path)||path;}
     if(art&&key===id)return;key=id;const colors=palette(id),[dark,mid,light,white]=colors;
     const core=canvas(768),x=core.getContext('2d');x.beginPath();x.arc(384,384,369,0,TAU);x.clip();
     const g=x.createRadialGradient(290,220,15,384,384,380);
@@ -55,7 +38,6 @@
       hot:field(192,[[0,white],[.2,white+'ee'],[.55,light+'80'],[1,mid+'00']]),
       wave:field(192,[[0,light+'00'],[.45,light+'00'],[.59,white+'80'],[.7,light+'45'],[1,mid+'00']]),
       dust:field(128,[[0,mid+'a0'],[.4,light+'55'],[1,mid+'00']])};
-    shellPieces(id==='source'?'source':id==='desert');
   }
   function update(run,dt,hooks={}){
     const e=run?.coreEncounter;if(!e?.hit||run.paused)return;
@@ -134,15 +116,6 @@
       const shock=clamp(age/TIMES.burst),flash=(1-clamp(age/600))**2;
       stamp(ctx,art.hot,cx,top+45,340+shock*640,270+shock*410,flash);
       stamp(ctx,art.wave,cx,top+60,120+Math.sqrt(shock)*1040,70+Math.sqrt(shock)*410,(1-shock)*.85);
-      const count=low?12:24;
-      const parts=f.planet==='desert'?shellPieces(true):pieces;
-      for(let j=0;j<count;j++){
-        const part=parts[low?j*2:j];if(!part)continue;
-        const delay=(j%4)*.018,q=Math.max(0,sec-delay),life=1-smooth((q-.5)/1.1);if(life<=0)continue;
-        const nx=part.nx,ny=part.ny,drift=(1-Math.exp(-q*2.4))*(160+j%5*27);
-        const x=cx+nx*(r+drift),y=cy+ny*r-drift*(.7+Math.abs(ny)) +q*q*180,sz=r*part.size*(1-q*.13);
-        stamp(ctx,part.image,x,y,sz,sz,life,part.spin*q);
-      }
       for(let j=0;j<(low?3:7);j++){
         const q=clamp((age-j*36)/1400),x=cx+Math.sin(j*3.7)*(110+q*150),y=top+45-q*65+j%3*35;
         stamp(ctx,art.dust,x,y,70+q*170,45+q*90,Math.sin(q*Math.PI)*.24);
@@ -156,13 +129,6 @@
     const stamp=window.SlimeCoreVfx.stamp;
     stamp(ctx,art.hot,cx,top+110,430+q*540,370+q*380,flash);
     stamp(ctx,art.wave,cx,top+100,130+Math.sqrt(q)*1050,85+Math.sqrt(q)*510,(1-q)*.9);
-    const parts=shellPieces('source');
-    for(let j=0;j<(low?12:24);j++){
-      const part=parts[low?j*2:j];if(!part)continue;
-      const t=Math.max(0,sec-(j%4)*.018),life=1-smooth((t-.35)/1.1),drift=(1-Math.exp(-t*2.2))*(175+j%5*35);
-      const size=r*part.size*(1-t*.2);
-      stamp(ctx,part.image,cx+part.nx*(r+drift),cy+part.ny*r-drift*(.7+Math.abs(part.ny))+t*t*185,size,size,life,part.spin*t);
-    }
     // Compact fluid droplets and vapour fade out; no surviving luminous sphere.
     for(let j=0;j<(low?9:22);j++){
       const angle=-Math.PI*.92+(j*.618%1)*Math.PI*.84,speed=100+j%6*27;
@@ -184,7 +150,7 @@
     const age=f.age-f.burstAt,fade=(1-clamp(age/420))**1.7;if(fade<=.002)return;
     ctx.save();ctx.globalAlpha=fade*(run.coreEncounter.reduced?.18:.88);ctx.drawImage(art.hot,-240,-100,920,1080);ctx.restore();
   }
-  const api=Object.freeze({TIMES,palette,planetId,prepare,update,active,revealed,finished,evacuationReady,applyCamera,draw,drawHud,drawFlash,ready:()=>!!art&&shellPieces(key==='source'?'source':key==='desert').length===24});
+  const api=Object.freeze({TIMES,palette,planetId,prepare,update,active,revealed,finished,evacuationReady,applyCamera,draw,drawHud,drawFlash,ready:()=>!!art});
   if(typeof window!=='undefined')window.SlimeCorePurification=api;
   if(typeof module!=='undefined')module.exports=api;
 })();

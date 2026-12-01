@@ -18,7 +18,7 @@
     for(let i=0;i<(low?3:6);i++){const a=i*TAU/(low?3:6)+.27,d=size*spread*(.24+(i%2)*.09),w=size*(.28+t*.2);halo(c,kind,x+Math.cos(a)*d,y+Math.sin(a)*d,w,fade*.5);}
     halo(c,kind,x,y,size*(.2+t*.4),clamp(1-t/.18,0,1)*.85);
   }
-  function flake(){return window.SlimeGameAssets.projectSprite('assets/vfx/frost-storm-flake-v1-lossless.webp');}
+  function flake(){return window.SlimeGameAssets.projectSprite('assets/powers/frost/effects/frost-storm-flake.webp');}
   function frostTouch(c,e,camera,cell,low=false){
     const t=clamp(1-e.life/e.maxLife,0,1),x=e.x,y=e.y-camera,size=cell*(e.ultimate?3.6:e.type==='frostPulse'?2:e.compact?1.4:1.6);
     burst(c,'frost',x,y,size,t,low);const art=flake();if(!art.complete||!art.naturalWidth)return;c.save();

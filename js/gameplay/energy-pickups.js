@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const ASSET='assets/ui/anomaly-energy-v1/pickup.webp';
+  const ASSET='assets/worlds/shared/pickups/energy.webp';
   let sprite,glow;
   function preload(){if(!sprite){sprite=new Image();sprite.decoding='async';sprite.src=window.SlimeGameAssets?.versionedAsset(ASSET)||ASSET;}}
   function build(run){
@@ -14,12 +14,12 @@
       for(const offset of offsets){
         const row=target+offset;
         if(row<2||row>=run.rowCount-2||result.some(p=>Math.abs(p.row-row)<5))continue;
-        const candidates=run.blocks.filter(b=>b.row===row&&!b.hazard&&!b.bramble&&!b.ice&&!b.special&&!b.flaskTier);
+        const candidates=run.blocks.filter(b=>b.row===row&&!b.hazard&&!b.ice&&!b.special&&!b.flaskTier);
         candidates.sort((a,b)=>(a.path?0:2)-(b.path?0:2)+Math.abs(a.col-(run.tutorialRoute?.[row]??2.5))-Math.abs(b.col-(run.tutorialRoute?.[row]??2.5)));
         for(const b of candidates){
           const pocket=run.blocks.filter(c=>c.col===b.col&&Math.abs(c.row-row)<=1);
-          const unsafe=run.blocks.some(c=>(c.hazard||c.bramble||c.ice)&&Math.abs(c.row-row)<=2&&Math.abs(c.col-b.col)<=1);
-          if(pocket.length!==3||unsafe||pocket.some(c=>c.hazard||c.bramble||c.ice||c.special||c.flaskTier||c.motion))continue;
+          const unsafe=run.blocks.some(c=>(c.hazard||c.ice)&&Math.abs(c.row-row)<=2&&Math.abs(c.col-b.col)<=1);
+          if(pocket.length!==3||unsafe||pocket.some(c=>c.hazard||c.ice||c.special||c.flaskTier||c.motion))continue;
           choice={b,pocket};break;
         }
         if(choice)break;

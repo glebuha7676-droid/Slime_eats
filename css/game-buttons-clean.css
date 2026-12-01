@@ -104,7 +104,7 @@ html body :is(#app,#panelOverlay,#runMenuOverlay,#adminToolsOverlay,.tutorial-di
 html body #panelOverlay button:is(#mutationChooseBtn,#mutationSynthesizeBtn,.slime-stage-open,.evolution-prompt-actions button):is(:enabled,:disabled),
 html body #panelOverlay .panel-modal:has(.mutation-lab-v2) #closePanelBtn,
 html body[data-screen="home"] #app #homeScreen .world-terminal-shell .terminal-launch:is(.ready,.hungry)::before{
-  background-image:var(--button-shine,url("../assets/ui/button-oval-highlight-v4.svg"))!important;
+  background-image:var(--button-shine,url("../assets/ui/button-oval-highlight.svg"))!important;
   background-origin:border-box!important;
   background-position:left 4px top 9%!important;
   background-size:auto 20%!important;

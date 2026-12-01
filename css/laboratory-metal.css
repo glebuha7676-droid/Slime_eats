@@ -4,7 +4,7 @@
 html body #panelOverlay:has(.mutation-lab-v2){padding:6px!important;align-items:stretch!important}
 html body #panelOverlay .panel-modal:has(.mutation-lab-v2){
   width:100%!important;max-width:100%!important;height:100%!important;max-height:100%!important;min-height:0!important;
-  margin:0!important;padding:8px!important;border:24px solid transparent!important;border-image:url("../assets/ui/lab-panel-metal-v1.webp") 68 fill / 48px / 0 stretch!important;
+  margin:0!important;padding:8px!important;border:24px solid transparent!important;border-image:url("../assets/ui/lab-panel-metal.webp") 68 fill / 48px / 0 stretch!important;
   border-radius:25px!important;background:#20526a!important;background-clip:padding-box!important;
   display:flex!important;flex-direction:column!important;overflow:hidden!important;transform:none!important;box-shadow:none!important;
   font-family:"Slime Nunito",sans-serif!important;color:#f4fdff!important;container:lab-window / size;
@@ -91,7 +91,7 @@ html body #panelOverlay .mutation-lab-v2 :is(.is-draining,.is-dispensing,.is-cor
 html body #panelOverlay .mutation-lab-v2 .mutation-dispenser{left:64.8%!important;top:38.9%!important;width:30.1%!important;height:28.4%!important}
 html body #panelOverlay .mutation-lab-v2 .mutation-dispenser-mouth{border-radius:10% / 9%!important}
 /* Compensate the generated alpha margin; the clip is the exact niche opening. */
-html body #panelOverlay .mutation-lab-v2 .mutation-dispenser-flap{border-radius:10% / 9%!important;background:url("../assets/ui/lab-synth-door-satin-v1.webp") center/108% 112% no-repeat!important}
+html body #panelOverlay .mutation-lab-v2 .mutation-dispenser-flap{border-radius:10% / 9%!important;background:url("../assets/ui/lab-synth-door-satin.webp") center/108% 112% no-repeat!important}
 html body #panelOverlay .mutation-lab-v2 .mutation-mystery{top:50%!important;width:76%!important;height:auto!important;aspect-ratio:1}
 html body #panelOverlay .mutation-lab-v2 .mutation-impact{left:1%!important;top:17%!important;width:56%!important;height:55%!important}
 html body #panelOverlay .mutation-lab-v2 .mutation-inlet-target{left:18%!important;top:2%!important;width:19%!important;height:3%!important}

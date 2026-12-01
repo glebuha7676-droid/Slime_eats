@@ -3,11 +3,11 @@
   'use strict';
   const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
   const palettes=Object.freeze({
-    home:['#123c32','#36c870','#a1ff94','#f2ffe9'],
+    home:['#202c52','#667eae','#b8ceff','#f2f6ff'],
     candy:['#572441','#ed54a8','#ffb4df','#fff1fa'],
     magma:['#592227','#ff4940','#ffae81','#fff4e9'],
     desert:['#183f6c','#39acfa','#9ce5ff','#f1fcff'],
-    source:['#322348','#7850af','#c4ed45','#f7ffd7']
+    source:['#322348','#7850af','#c29cff','#fbf3ff']
   });
   const paths=[
     {birth:0,points:[[.01,-.993],[-.045,-.91],[.025,-.83],[-.06,-.72],[.04,-.62],[-.01,-.50],[.09,-.34]]},

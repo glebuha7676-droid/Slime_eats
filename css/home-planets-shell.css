@@ -6,7 +6,7 @@ html body.home-console.home-shell-empty[data-screen="home"] #app {
   background:#258db0!important;
 }
 body.home-shell-empty #homeRoomBackdrop {
-  background:#258db0 url('../assets/ui/home-planets/generated-v1/laboratory-soft-v2.webp') center top/var(--console-room-width,100%) auto no-repeat;
+  background:#258db0 url('../assets/ui/home/laboratory-soft.webp') center top/var(--console-room-width,100%) auto no-repeat;
 }
 body.home-shell-empty #homeConsoleBody {
   background:none;
@@ -14,7 +14,7 @@ body.home-shell-empty #homeConsoleBody {
 }
 body.home-shell-empty #homeConsoleBody > i {
   display:block!important;
-  background-image:url('../assets/ui/home-planets/generated-v1/console-soft-v3.webp');
+  background-image:url('../assets/ui/home/console-soft.webp');
   background-repeat:no-repeat;
 }
 body.home-shell-empty #homeConsoleTop {background-size:100% auto;background-position:center top}

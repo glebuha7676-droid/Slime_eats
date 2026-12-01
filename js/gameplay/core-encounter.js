@@ -4,7 +4,6 @@
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
   const lerp=(a,b,t)=>a+(b-a)*t;
   const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
-  const CORE_ASSET='assets/vfx/hostile-cores-v27/shell-100.webp';
   const energy=typeof window!=='undefined'?window.SlimeAnomalyEnergy:require('./anomaly-energy.js');
   const soulWave=typeof window!=='undefined'?window.SlimePhantomCoreWave:require('./phantom-core-wave.js');
   const damage=power=>energy.coreDamage(power);
@@ -23,48 +22,17 @@
   let psionicPullSequence=0;
   const strikeKind=run=>run.infinity||run.mutationId==='infinity'?'infinity':run.mutationId==='fire'||run.elementalAbilityType==='fire'?'fire':run.mutationId==='electric'||run.elementalAbilityType==='electric'?'electric':run.mutationId==='frost'||run.elementalAbilityType==='frost'?'frost':run.mutationId==='cosmos'||run.elementalAbilityType==='cosmos'?'cosmos':run.mutationId==='nano'||run.elementalAbilityType==='nano'?'techno':run.mutationId==='phantom'||run.elementalAbilityType==='phantom'?'phantom':run.mutationId==='telekinesis'||run.elementalAbilityType==='telekinesis'?'psionic':run.mutationId==='glitch'||run.elementalAbilityType==='glitch'?'glitch':run.mutationId==='cloning'||run.elementalAbilityType==='cloning'?'spores':'';
   const fracture=hp=>hp<=0?4:hp<=25?3:hp<=50?2:hp<=75?1:0;
-  let sourceSprite,sourceGlow,sourceWhite,sprite,wallSprite,glow,coreGlow,skyGlow,impactGlow,impactWave,wallDust,coreWhite,limitGlow,criticalGlow,warmGlitch=false;const planetGlows=new Map(),shards=[],wallChips=[];
-  const damageSprites={shell:{},heart:{}};
+  let sourceGlow,wallSprite,glow,coreGlow,skyGlow,impactGlow,impactWave,wallDust,limitGlow,criticalGlow;const planetGlows=new Map(),wallChips=[];
   const asset=path=>typeof window!=='undefined'?window.SlimeGameAssets?.versionedAsset(path)||path:path;
   function preload(){
     if(typeof Image==='undefined')return;
-    if(!sprite){
-      for(const family of ['shell','heart'])for(const hp of [100,75,50,25]){
-        const image=new Image();image.decoding='async';
-        if(hp===100)image.onload=prewarmImpact;
-        damageSprites[family][hp]=image;
-        image.src=asset(`assets/vfx/hostile-cores-v27/${family}-${hp}.webp`);
-      }
-      sprite=damageSprites.shell[100];sourceSprite=damageSprites.heart[100];
-    }
-    if(!wallSprite){wallSprite=new Image();wallSprite.decoding='async';wallSprite.onload=prewarmImpact;wallSprite.src=asset('effects-lab/assets/telekinesis-rock-right-v1-lossless.webp');}
-  }
-  function shellArt(worldId,hp=100){
-    preload();
-    const family=Number(worldId)===6?'heart':'shell';
-    const stage=hp>75?100:hp>50?75:hp>25?50:25;
-    const image=damageSprites[family][stage],base=damageSprites[family][100];
-    // Sprites share one export-time frame. No local-image pixel reads in the renderer.
-    return image?.complete&&image.naturalWidth?image:base?.complete&&base.naturalWidth?base:null;
+    if(!wallSprite){wallSprite=new Image();wallSprite.decoding='async';wallSprite.onload=prewarmImpact;wallSprite.src=asset('assets/powers/psionics/effects/rock-right.webp');}
   }
   function prewarmImpact(){
     textures();
-    if(sprite?.complete&&sprite.naturalWidth){
-      if(!coreWhite){coreWhite=canvas(256,256);const x=coreWhite.getContext('2d');x.drawImage(sprite,0,0,256,256);x.globalCompositeOperation='source-in';x.fillStyle='#f5e7ff';x.fillRect(0,0,256,256);}
-      for(let i=0;i<21;i++)if(!shards[i]){
-        const shard=canvas(40,40),c=shard.getContext('2d');c.beginPath();c.moveTo(4,9);c.lineTo(24,2);c.lineTo(38,17);c.lineTo(29,37);c.lineTo(9,33);c.closePath();c.clip();
-        c.drawImage(sprite,sprite.naturalWidth*((i%3)*.19+.13),sprite.naturalHeight*(.1+(i%2)*.16),64,64,0,0,40,40);shards[i]=shard;
-      }
-      warmGlitchShell();
-    }
     if(wallSprite?.complete&&wallSprite.naturalWidth)for(let i=0;i<26;i++)if(!wallChips[i]){
       const chip=canvas(40,40),c=chip.getContext('2d');c.beginPath();c.moveTo(4,9);c.lineTo(25,2);c.lineTo(38,17);c.lineTo(28,38);c.lineTo(8,32);c.closePath();c.clip();
       c.drawImage(wallSprite,wallSprite.naturalWidth*(.25+i%3*.09),wallSprite.naturalHeight*(.28+i%2*.12),wallSprite.naturalWidth*.22,wallSprite.naturalHeight*.22,0,0,40,40);wallChips[i]=chip;
-    }
-  }
-  function warmGlitchShell(){
-    if(warmGlitch&&sprite?.complete&&sprite.naturalWidth&&typeof window!=='undefined'){
-      window.SlimeGlitchCoreStrike?.warmCore(sprite);warmGlitch=false;
     }
   }
   function arena(run,width=440,height=840){
@@ -91,7 +59,7 @@
     if(cosmos){run.coreEncounter.powerTier=cosmosTier(strikeEnergy);run.coreEncounter.power=run.coreEncounter.powerTier/4;}
     if(techno){run.coreEncounter.powerTier=cosmosTier(strikeEnergy);run.coreEncounter.power=(droneCount(strikeEnergy)-1)/6;}
     if(phantom){run.coreEncounter.powerTier=cosmosTier(strikeEnergy);run.coreEncounter.power=run.coreEncounter.powerTier/4;}
-    if(glitch){run.coreEncounter.powerTier=cosmosTier(strikeEnergy);run.coreEncounter.power=run.coreEncounter.powerTier/4;warmGlitch=true;warmGlitchShell();}
+    if(glitch){run.coreEncounter.powerTier=cosmosTier(strikeEnergy);run.coreEncounter.power=run.coreEncounter.powerTier/4;}
     if(spores){run.coreEncounter.powerTier=cosmosTier(strikeEnergy);run.coreEncounter.power=run.coreEncounter.powerTier/4;}
     if(psionic){const side=++psionicPullSequence%2?-1:1;run.coreEncounter.rock={size:rockSize(visualReserve(run.coreEncounter)),side,wallX:side<0?12:428,holdX:220+side*112,x:side<0?12:428,y:run.slime.y+150,angle:0,alpha:0,broken:false,torn:false};}
     return run.coreEncounter;
@@ -389,9 +357,9 @@
     if(typeof window!=='undefined'&&window.SlimeCorePurification?.revealed(run))return;
     const e=run.coreEncounter,y=a.centerY-run.cameraY,r=a.radius;
     if(y-r>840+80||y+r<0)return;
-    const sky=run.worldId===5,anomalous=run.worldId===6,shell=shellArt(run.worldId,e?.beforeHp??a.hp??100);
+    const sky=run.worldId===5,anomalous=run.worldId===6;
     if(sky)skyGlow??=field(256,[[0,'#91e3ff95'],[.55,'#58bdff55'],[1,'#2763bb00']]);
-    if(anomalous)sourceGlow??=field(256,[[0,'#e3ff8caa'],[.39,'#b6e94066'],[.68,'#9762d941'],[1,'#6545aa00']]);
+    if(anomalous)sourceGlow??=field(256,[[0,'#eed5ffaa'],[.39,'#af76ff66'],[.68,'#9762d941'],[1,'#6545aa00']]);
     if(!anomalous&&!sky&&!planetGlows.has(run.worldId)){
       const [,mid,light]=window.SlimeCoreFractures.palette(window.SlimeCoreFractures.forWorld(run.worldId));
       planetGlows.set(run.worldId,field(256,[[0,light+'85'],[.55,mid+'45'],[1,mid+'00']]));
@@ -407,19 +375,8 @@
     ctx.save();
     if(e?.hit){const push=reaction.compression+(secondary?.compression||0)*.22;ctx.translate(a.x,y+reaction.kick);ctx.scale(1+push,1-push*.72);ctx.translate(-a.x,-y);}
     ctx.globalAlpha=.58+Math.sin(age/800)*.08+(anomalous?pressure*(.07+instability*.08):0);ctx.drawImage(anomalous?sourceGlow:sky?skyGlow:planetGlows.get(run.worldId),a.x-r*1.3,y-r*1.35,r*2.6,r*2.6);ctx.globalAlpha=1;
-    const size=r*2*pulse*(1+impact*.013),left=a.x-size/2,top=y-size/2;
-    if(shell){
-      if(e?.glitch&&!run.evacuation&&window.SlimeGlitchCoreStrike)window.SlimeGlitchCoreStrike.drawShell(ctx,run,shell,left,top,size);
-      else ctx.drawImage(shell,left,top,size,size);
-    }
-    else{ctx.fillStyle=sky?'#245582':'#573174';ctx.beginPath();ctx.arc(a.x,y,r,0,Math.PI*2);ctx.fill();}
-    const damaged=e?.hit?shellArt(run.worldId,e.afterHp):null,reveal=e?.hit?smooth((hitAge-80)/540):0;
-    if(damaged&&damaged!==shell&&!e?.purification){ctx.globalAlpha=reveal;ctx.drawImage(damaged,left,top,size,size);ctx.globalAlpha=1;}
-    if(reaction.light>0&&sprite?.complete&&sprite.naturalWidth){
-      if(!coreWhite){coreWhite=canvas(256,256);const x=coreWhite.getContext('2d');x.drawImage(sprite,0,0,256,256);x.globalCompositeOperation='source-in';x.fillStyle='#f5e7ff';x.fillRect(0,0,256,256);}
-      if(anomalous&&!sourceWhite&&sourceSprite?.complete&&sourceSprite.naturalWidth){sourceWhite=canvas(256,256);const x=sourceWhite.getContext('2d');x.drawImage(shell,0,0,256,256);x.globalCompositeOperation='source-in';x.fillStyle='#f7ffe1';x.fillRect(0,0,256,256);}
-      ctx.globalAlpha=reaction.light;ctx.drawImage(anomalous&&sourceWhite?sourceWhite:coreWhite,left,top,size,size);ctx.globalAlpha=1;
-    }
+    ctx.fillStyle=sky?'#245582':'#573174';
+    ctx.beginPath();ctx.arc(a.x,y,r*pulse*(1+impact*.013),0,Math.PI*2);ctx.fill();
     if(hitAge<950){
       const q=clamp(hitAge/950),fx=e.contactX??a.x,fy=impactY;
       const width=110+profile.power*290+Math.sqrt(q)*(90+profile.power*190),height=width*.26;
@@ -427,18 +384,6 @@
       ctx.globalAlpha=reaction.light*.62;const w=150+profile.power*330;ctx.drawImage(impactGlow,fx-w/2,fy-w*.28,w,w*.56);ctx.globalAlpha=1;
     }
     if(hitAge<850&&!e?.cosmos){ctx.globalAlpha=Math.pow(1-clamp(hitAge/850),1.6);ctx.drawImage(glow,a.x-190,impactY-170,380,340);}
-    if(hitAge<1250&&sprite?.complete&&sprite.naturalWidth){
-      const t=hitAge/1000,count=e?.reduced?4:e?.lowPower?Math.ceil(profile.shards*.65):profile.shards;
-      for(let i=0;i<count;i++){
-        if(!shards[i]){
-          const shard=canvas(40,40),c=shard.getContext('2d');c.beginPath();c.moveTo(4,9);c.lineTo(24,2);c.lineTo(38,17);c.lineTo(29,37);c.lineTo(9,33);c.closePath();c.clip();
-          const sx=(i%3)*.19+.13,sy=.1+(i%2)*.16;c.drawImage(sprite,sprite.naturalWidth*sx,sprite.naturalHeight*sy,64,64,0,0,40,40);shards[i]=shard;
-        }
-        const angle=-Math.PI*.94+((i*.618+.13)%1)*Math.PI*.88,speed=profile.speed*(.65+(i*.373%1)*.7),sz=profile.size*(.65+(i*.217%1)*.7);
-        ctx.save();ctx.globalAlpha=Math.max(0,1-t/1.25);ctx.translate(a.x+Math.cos(angle)*speed*t,impactY+Math.sin(angle)*speed*t+100*t*t);
-        ctx.rotate(t*(i%2?3:-3));ctx.drawImage(shards[i],-sz/2,-sz/2,sz,sz);ctx.restore();
-      }
-    }
     ctx.restore();
     // Distant wall fragments sell the weight of the hit without making the core rubbery.
     if(e?.finisher&&e.hit&&!e.reduced){
@@ -450,20 +395,16 @@
         stamp(ctx,wallChips[i],px,py,sz,sz,Math.sin(q*Math.PI)*.84,side*q*2.5);
       }
     }
-    if(hitAge<1800&&sprite?.complete&&sprite.naturalWidth){
+    if(hitAge<1800&&wallChips.length){
       const count=e?.reduced?2:e?.lowPower?Math.ceil(profile.wallCount*.55):profile.wallCount,t=hitAge/1000;
       for(let i=0;i<count;i++){
-        if(!shards[i%profile.shards])continue;
-        if(!wallChips[i]&&wallSprite?.complete&&wallSprite.naturalWidth){
-          const chip=canvas(40,40),c=chip.getContext('2d');c.beginPath();c.moveTo(4,9);c.lineTo(25,2);c.lineTo(38,17);c.lineTo(28,38);c.lineTo(8,32);c.closePath();c.clip();
-          c.drawImage(wallSprite,wallSprite.naturalWidth*(.25+i%3*.09),wallSprite.naturalHeight*(.28+i%2*.12),wallSprite.naturalWidth*.22,wallSprite.naturalHeight*.22,0,0,40,40);wallChips[i]=chip;
-        }
+        if(!wallChips[i])continue;
         const delay=(i%5)*.045,age=t-delay;if(age<0)continue;
         const side=i%2?1:-1,sx=side<0?14:426,sy=115+(i*.317%1)*465;
         const size=profile.wallSize*(.6+(i*.217%1)*.9),inward=(28+profile.power*84)*(1+(i%3)*.22);
         const px=sx-side*inward*age,py=sy+age*(i%3*28-45)+170*age*age;if(py-size>860)continue;
         ctx.save();ctx.globalAlpha=Math.max(0,1-age/1.65)*(.52+profile.power*.40);ctx.translate(px,py);ctx.rotate(age*(i%2?2.2:-2.8));
-        ctx.drawImage(wallChips[i]||shards[i%profile.shards],-size/2,-size/2,size,size);ctx.restore();
+        ctx.drawImage(wallChips[i],-size/2,-size/2,size,size);ctx.restore();
       }
       if(!e?.reduced)for(let i=0;i<(e?.lowPower?Math.ceil(profile.dust/2):profile.dust);i++){
         const age=t-(i%4)*.055;if(age<0||age>1.55)continue;
@@ -532,8 +473,8 @@
     }
     ctx.restore();
   }
-  const ready=()=>!!(coreWhite&&shards.length===21&&wallChips.length===26&&Object.values(damageSprites).every(stages=>Object.values(stages).every(image=>image.complete&&image.naturalWidth)));
-  const api=Object.freeze({CORE_ASSET,FINISHER,FIRE,ELECTRIC,FROST,COSMOS,TECHNO,PHANTOM,PSIONIC,GLITCH,SPORES,rockSize,droneCount,strikeKind,damage,visualStrength,visualReserve,cosmosTier,impactProfile,impactResponse,preparationPose,fracture,arena,begin,requestStrike,update,applyCinematic,preload,ready,shellArt,drawCore,drawOverdrive,drawHud});
+  const ready=()=>wallChips.length===26;
+  const api=Object.freeze({FINISHER,FIRE,ELECTRIC,FROST,COSMOS,TECHNO,PHANTOM,PSIONIC,GLITCH,SPORES,rockSize,droneCount,strikeKind,damage,visualStrength,visualReserve,cosmosTier,impactProfile,impactResponse,preparationPose,fracture,arena,begin,requestStrike,update,applyCinematic,preload,ready,drawCore,drawOverdrive,drawHud});
   if(typeof window!=='undefined')window.SlimeCoreEncounter=api;
   if(typeof module!=='undefined')module.exports=api;
 })();

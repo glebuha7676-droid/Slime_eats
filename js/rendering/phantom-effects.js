@@ -4,7 +4,7 @@
   const mix = (a,b,t) => a+(b-a)*t;
   const palette = ['#d3fff6','#bcdaff'];
   const glowSprites = new Map();
-  let gateImage = null, gateSwirl = null, realmTexture = null;
+  let realmTexture = null;
   const trails = new WeakMap();
   const flightTrails = new WeakMap();
   function ensureGhosts(){window.SlimePhantomSoulVfx.prepare();}
@@ -70,45 +70,19 @@
   }
   function portal(ctx,x,y,width,time,alpha=1,layer='all') {
     if(width<1||alpha<=0)return;
-    ensureGate();const w=width*1.22*(1+.018*Math.sin(time/850)),h=width*.46;
+    const w=width*1.22*(1+.018*Math.sin(time/850)),h=width*.46;
     ctx.save();ctx.translate(x,y);ctx.globalAlpha=alpha*(.9+.05*Math.sin(time/510));
     if(layer==='front'){
       // Only the near lip covers the train; its centre stays the emergence point.
       ctx.beginPath();ctx.rect(-w/2,h*.19,w,h*.31);ctx.clip();
     }
-    if(gateImage.complete&&gateImage.naturalWidth)ctx.drawImage(gateImage,-w/2,-h/2,w,h);
+    ctx.drawImage(glowSprite(0),-w/2,-h/2,w,h);
     ctx.restore();
-  }
-  function ensureGate() {
-    if(gateImage)return;
-    gateImage=new Image();gateImage.decoding='async';gateImage.src=(window.SlimeGameAssets?.versionedAsset|| (p=>p))('assets/vfx/phantom-v4/portal.webp');
   }
   function gate(ctx,x,y,width,time,alpha=1) {
     if(alpha<=0)return;
-    ensureGate();
-    ctx.save();ctx.translate(x,y);
-    ctx.globalAlpha=alpha*.62;ctx.drawImage(glowSprite(0),-width*.8,-width*.8,width*1.6,width*1.6);
-    if(gateImage.complete&&gateImage.naturalWidth){
-      const w=width*(1.22+.025*Math.sin(time/740));
-      ctx.rotate(.018*Math.sin(time/1100));
-      ctx.globalAlpha=alpha*(.91+.06*Math.sin(time/570));ctx.drawImage(gateImage,-w/2,-w/2,w,w);
-      if(!gateSwirl){
-        gateSwirl=document.createElement('canvas');gateSwirl.width=gateSwirl.height=192;
-        const c=gateSwirl.getContext('2d'),iw=gateImage.naturalWidth,ih=gateImage.naturalHeight;
-        c.drawImage(gateImage,iw*.24,ih*.24,iw*.52,ih*.52,0,0,192,192);
-        const mask=c.createRadialGradient(96,96,48,96,96,94);
-        mask.addColorStop(0,'#fff');mask.addColorStop(1,'#ffffff00');
-        c.globalCompositeOperation='destination-in';c.fillStyle=mask;c.fillRect(0,0,192,192);
-      }
-      ctx.rotate(time/6000);ctx.globalAlpha=alpha*.48;
-      ctx.drawImage(gateSwirl,-w*.26,-w*.26,w*.52,w*.52);
-      // Small drifting lights soften the rim without vector rings or sharp rays.
-      for(let i=0;i<6;i++){
-        const a=i*2.399+time/1900,r=w*(.39+.025*Math.sin(time/430+i)),s=w*(.045+.012*Math.sin(time/310+i));
-        ctx.globalAlpha=alpha*(.40+.20*Math.sin(a*2));ctx.drawImage(glowSprite(i%2),Math.cos(a)*r-s/2,Math.sin(a)*r-s/2,s,s);
-      }
-    }
-    ctx.restore();
+    ctx.save();ctx.globalAlpha=alpha*.62;
+    ctx.drawImage(glowSprite(0),x-width/2,y-width/2,width,width);ctx.restore();
   }
   function burst(ctx,effect,camera,cell,time) {
     cell*=effect.scale || 1;

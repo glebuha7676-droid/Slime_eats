@@ -10,7 +10,7 @@
   function preload(){
     if(typeof Image==='undefined')return;
     for(const [key,name]of Object.entries(paths))if(!art[key]){
-      const path=`assets/hazards/techno-v1/${name}.webp`,image=new Image();
+      const path=`assets/worlds/candy/hazards/${name}.webp`,image=new Image();
       image.decoding='async';image.src=window.SlimeGameAssets?.versionedAsset(path)||path;art[key]=image;
     }
     if(glow)return;

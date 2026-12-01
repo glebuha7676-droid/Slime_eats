@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const EMBLEM = 'assets/ui/slime/infinity/emblem-three-spheres-v2.webp';
+  const EMBLEM = 'assets/powers/infinity/ui/emblem.webp';
   const SHIELD_MS = 8000;
   const SHIELD_HIT_STOP_MS = 105;
   const SHOTS = Object.freeze({

@@ -1,2 +1,63 @@
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
-(async()=>{const b=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});try{const p=await b.newPage({viewport:{width:390,height:844}}),errors=[],missing=[];p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400&&!r.url().includes('sdk.js')&&!r.url().includes('yandex'))missing.push({url:r.url(),status:r.status()})});await p.goto(process.env.RELEASE_URL||'http://127.0.0.1:8766/dist/yandex/');await p.waitForFunction(()=>window.SlimeGameDebug,null,{timeout:90000});await p.waitForTimeout(1100);await p.locator('#slime').click({force:true});await p.waitForFunction(()=>document.body.dataset.tutorialIntro==='emblem');await p.waitForTimeout(1100);await p.locator('#homeMutationSelector').click();await p.waitForFunction(()=>!SlimeTutorialIntro.active);const f=await p.locator('.conveyor-food-pick').boundingBox(),s=await p.locator('#slime').boundingBox();await p.mouse.move(f.x+f.width/2,f.y+f.height/2);await p.mouse.down();await p.mouse.move(s.x+s.width/2,s.y+s.height/2,{steps:12});await p.mouse.up();await p.waitForFunction(()=>!document.querySelector('#worldStartBtn').disabled);await p.locator('#worldStartBtn').click();await p.waitForFunction(()=>document.body.dataset.screen==='drop');await p.waitForTimeout(700);assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);const dir=process.env.RELEASE_URL?'outputs/release-700/live':'outputs/release-700/built';fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:dir+'/playing.png'});fs.writeFileSync(dir+'/checks.json',JSON.stringify({url:p.url(),errors,missing,version:await p.locator('script[src*="game-runtime"]').getAttribute('src')},null,2));console.log('Assembled release: bootstrap, all assets, introduction, feeding and playable first run passed. '+p.url());}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+
+async function checkRelease() {
+  const chrome = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+  const browser = await chromium.launch({ executablePath: chrome, headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    const missing = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('response', response => {
+      const url = new URL(response.url());
+      if (response.status() >= 400 && !url.pathname.endsWith('/sdk.js') && !url.hostname.includes('yandex')) {
+        missing.push({ url: response.url(), status: response.status() });
+      }
+    });
+
+    await page.goto(process.env.RELEASE_URL || 'http://127.0.0.1:8766/dist/yandex/');
+    await page.waitForFunction(
+      () => window.SlimeGameDebug && document.documentElement.classList.contains('app-ready'),
+      null, { timeout: 90000 }
+    );
+    if (await page.evaluate(() => !window.SlimeHomeConsole.tutorialSuspended)) {
+      await page.waitForFunction(() => window.SlimeTutorialIntro.active);
+      await page.waitForTimeout(1100);
+      await page.locator('#slime').click({ force: true });
+      await page.waitForFunction(() => document.body.dataset.tutorialIntro === 'emblem');
+      await page.waitForTimeout(1100);
+      await page.locator('#homeMutationSelector').click();
+      await page.waitForFunction(() => !window.SlimeTutorialIntro.active);
+    }
+
+    const food = await page.locator('.conveyor-food-pick').boundingBox();
+    const slime = await page.locator('#slime').boundingBox();
+    assert.ok(food && slime, 'First-run meal and slime must be visible');
+    await page.mouse.move(food.x + food.width / 2, food.y + food.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(slime.x + slime.width / 2, slime.y + slime.height / 2, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForFunction(() => !document.getElementById('worldStartBtn').disabled);
+    await page.locator('#worldStartBtn').click();
+    await page.waitForFunction(() => document.body.dataset.screen === 'drop');
+    await page.waitForTimeout(700);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(missing, []);
+
+    const directory = process.env.RELEASE_URL ? 'outputs/release-700/live' : 'outputs/release-700/built';
+    fs.mkdirSync(directory, { recursive: true });
+    await page.screenshot({ path: directory + '/playing.png' });
+    const version = await page.locator('script[src*="game-runtime"]').getAttribute('src');
+    fs.writeFileSync(directory + '/checks.json', JSON.stringify({ url: page.url(), errors, missing, version }, null, 2));
+    console.log('Assembled release: bootstrap, assets, feeding and playable first run passed.');
+  } finally {
+    await browser.close();
+  }
+}
+
+checkRelease().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

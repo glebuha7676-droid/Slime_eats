@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const VFX=window.SlimeCoreVfx;
-  const ROCK='effects-lab/assets/telekinesis-rock-right-v1-lossless.webp',TAU=Math.PI*2,FRAMES=16,auras=[],rocks=new Map();
+  const ROCK='assets/powers/psionics/effects/rock-right.webp',TAU=Math.PI*2,FRAMES=16,auras=[],rocks=new Map();
   let halo,hot,ring,mote,dust,vignette,mix;
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
   function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
@@ -13,7 +13,7 @@
     for(let i=0;i<3;i++){const angle=a+i*2.1,px=128+Math.cos(angle)*21,py=128+Math.sin(angle)*15;x.globalAlpha=.12;x.drawImage(halo,px-65,py-49,130,98);}
     x.globalAlpha=.42+Math.sin(a*2)*.025;x.drawImage(hot,81,79,94,98);return c;
   }
-  const WORLD_ROCKS={3:'candy',4:'magma',5:'desert'};
+  const WORLD_ROCKS={3:'candy',4:'magma'};
   const rockPath=worldId=>WORLD_ROCKS[worldId]?'assets/vfx/psionic-rocks/'+WORLD_ROCKS[worldId]+'.webp':ROCK;
   function loadRock(path){
     if(rocks.has(path))return;

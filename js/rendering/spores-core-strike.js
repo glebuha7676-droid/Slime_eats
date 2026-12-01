@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const VFX=window.SlimeCoreVfx;
-  const POD='assets/vfx/spores-core-graft-v2/graft.webp',SEED='assets/vfx/spores-giant-seed-v1.webp',CLOUD='assets/vfx/spores-impact-cloud-v1.webp';
+  const POD='assets/powers/spores/effects/graft.webp',SEED='assets/powers/spores/effects/spores-giant-seed.webp',CLOUD='assets/powers/spores/effects/spores-impact-cloud.webp';
   const TAU=Math.PI*2,puffs=[];
   let pod,seed,cloud,halo,hot,mote,particle,vignette;
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v);},lerp=(a,b,t)=>a+(b-a)*t;

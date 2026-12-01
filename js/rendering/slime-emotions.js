@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const images={};
-  for(const [name,path]of Object.entries({finger:'assets/ui/tutorial-pointer-v3-lossless.webp',heart:'assets/ui/heart-jelly.webp'})){
+  for(const [name,path]of Object.entries({finger:'assets/ui/tutorial-pointer.webp',heart:'assets/ui/heart-jelly.webp'})){
     const image=new Image();image.src=window.SlimeGameAssets.versionedAsset(path);images[name]=image;
   }
   const clamp=v=>Math.max(0,Math.min(1,v));

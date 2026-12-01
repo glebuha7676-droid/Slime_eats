@@ -2,22 +2,14 @@
 
 ## UI font library
 
-Original variable TrueType fonts in `assets/fonts/ui-kit/`, downloaded from
-the official Google Fonts repository for the separate UI style laboratory:
-
-- [Nunito](https://github.com/google/fonts/tree/main/ofl/nunito) — The Nunito Project Authors.
-- [Rubik](https://github.com/google/fonts/tree/main/ofl/rubik) — The Rubik Project Authors.
-- [Comfortaa](https://github.com/google/fonts/tree/main/ofl/comfortaa) — The Comfortaa Project Authors.
-
-Each family is distributed under SIL Open Font License 1.1. Its complete
-copyright and license are included in its `OFL.txt`. Fonts are unmodified;
-`sources.json` records download URLs, sizes and SHA-256 hashes. These fonts
-are compared in `editors/ui-style-lab.html`. Nunito is also used by the game's
-laboratory interface; its matching license is included in the game release.
+The game's UI uses the unmodified variable TrueType font
+[Nunito](https://github.com/google/fonts/tree/main/ofl/nunito) by The Nunito Project Authors.
+The SIL Open Font License 1.1 is included in `assets/fonts/ui-kit/nunito/OFL.txt`.
+`assets/fonts/ui-kit/sources.json` records the download URLs, sizes and SHA-256 hashes.
 
 ## Audio
 
-The sound effects in `assets/audio/` are selected and renamed from these Kenney packs:
+Some shared sound effects use samples from the Kenney packs below. Attribution for other cues is recorded in `assets/audio/credits/` and in the matching audio folders.
 
 - [Interface Sounds](https://kenney.nl/assets/interface-sounds)
 - [Impact Sounds](https://kenney.nl/assets/impact-sounds)

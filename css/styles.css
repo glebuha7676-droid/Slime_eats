@@ -316,13 +316,13 @@ body[data-world="3"] .slime-stage{background:linear-gradient(#ffd8ea 0 58%,#fff1
 .reroll-btn{
   position:relative;left:auto;top:auto;width:210px;height:66px;min-height:66px;display:grid;place-items:center;
   margin:8px auto 1px;padding:7px 14px 7px 72px;border:0;border-radius:21px;
-  background:transparent url("../assets/ui/reroll-button.webp?v=20261008-optimized-v1") center/100% 100% no-repeat;
+  background:transparent url("../assets/ui/reroll-frame.webp?v=20261008-optimized-v1") center/100% 100% no-repeat;
   box-shadow:none;transform:none;color:#fff;text-align:center;
 }
 .reroll-copy{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .reroll-copy b{font-size:11px;line-height:1;letter-spacing:.65px;text-shadow:0 1px #503188}
 .reroll-copy small{max-width:118px;font-size:8px;line-height:1.05;color:#f8f1ff;font-weight:1000;text-shadow:0 1px #503188}
-.reroll-btn.ad-mode{background:transparent url("../assets/ui/reroll-button.webp?v=20261008-optimized-v1") center/100% 100% no-repeat;color:#fff}
+.reroll-btn.ad-mode{background:transparent url("../assets/ui/reroll-frame.webp?v=20261008-optimized-v1") center/100% 100% no-repeat;color:#fff}
 .reroll-btn:active{transform:translateY(2px);box-shadow:none}.reroll-btn:disabled{transform:none!important;filter:grayscale(.35)}
 .food-mini-model{width:36px;height:36px;display:block;object-fit:contain}
 

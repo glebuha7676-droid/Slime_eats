@@ -2,7 +2,7 @@
   'use strict';
   const rules=window.SlimeDailyRewards;
   function markup({model,tab,asset}){
-    const s=rules.status(model),flask=asset('assets/ui/anomaly-core-v56/currency.webp'),gift=asset('assets/ui/gift.webp');
+    const s=rules.status(model),flask=asset('assets/worlds/shared/ores/currency.webp'),gift=asset('assets/ui/gift.webp');
     const emblem=asset(window.SlimeInfinity.EMBLEM);
     const infinityDay=s.day===7;
     const days=rules.DAILY.map((amount,i)=>{
@@ -35,7 +35,7 @@
   }
   async function drawWheel(canvas,asset){
     if(!canvas)return;await document.fonts.ready;
-    const image=new Image();image.src=asset('assets/ui/anomaly-core-v56/currency.webp');try{await image.decode()}catch(_){}
+    const image=new Image();image.src=asset('assets/worlds/shared/ores/currency.webp');try{await image.decode()}catch(_){}
     const ctx=canvas.getContext('2d'),size=640,c=size/2,r=c-3;
     const colors=[['#8fdce8','#54b6cc'],['#e7dfb6','#c9b976'],['#9ed9bb','#60b492'],['#aacfe8','#6ba4c9'],['#b7b9df','#858ebc'],['#9cdaca','#64b9ae'],['#edcea0','#d5a461'],['#efce72','#dbad45']];
     ctx.clearRect(0,0,size,size);
@@ -79,7 +79,7 @@
     source.animate([{transform:'scale(.94)',opacity:.7},{transform:'scale(1.04)',opacity:1,offset:.55},{transform:'none',opacity:1}],{duration:470,easing:'ease-out'});
     const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();
     for(let i=0;i<7;i++){
-      const img=document.createElement('img');img.src=asset('assets/ui/anomaly-core-v56/currency.webp');img.style.left=`${a.left+a.width/2}px`;img.style.top=`${a.top+a.height/2}px`;layer.append(img);
+      const img=document.createElement('img');img.src=asset('assets/worlds/shared/ores/currency.webp');img.style.left=`${a.left+a.width/2}px`;img.style.top=`${a.top+a.height/2}px`;layer.append(img);
       const dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height/2-a.top-a.height/2;
       const animation=img.animate([{transform:'translate(-50%,-50%) scale(.5)',opacity:0},{transform:`translate(calc(-50% + ${(i-3)*12}px),calc(-50% - 26px)) scale(1)`,opacity:1,offset:.22},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.35)`,opacity:0}],{duration:800,delay:i*65,easing:'cubic-bezier(.2,.6,.3,1)'});
       animation.finished.then(()=>img.remove()).catch(()=>img.remove());

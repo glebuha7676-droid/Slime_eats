@@ -64,7 +64,7 @@
       canvas.dataset.motion='upward-loop';
       canvas.dataset.texture='ready';drawn=0;wake();
     };
-    sample.src=window.SlimeGameAssets.versionedAsset('assets/ui/anomaly-fluid-v2/flow-strip-v3.webp');
+    sample.src=window.SlimeGameAssets.versionedAsset('assets/ui/lab/flow-strip.webp');
     const bubble=document.createElement('canvas');bubble.width=bubble.height=48;
     const bc=bubble.getContext('2d'),bg=bc.createRadialGradient(17,14,1,24,24,21);
     bg.addColorStop(0,'#f0ffcaaa');bg.addColorStop(.23,'#d3f58b80');bg.addColorStop(.62,'#87c26b44');bg.addColorStop(1,'#7ca98900');

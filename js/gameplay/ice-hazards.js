@@ -6,7 +6,7 @@
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
   function preload(){
     if(typeof Image==='undefined')return;
-    const paths={spike:'assets/hazards/ice-v2/frost-spike.webp',block:'assets/hazards/ice-v2/ice-block.webp',mortar:'assets/hazards/ice-v1/snow-mortar.webp',snow:'assets/vfx/frost-snowball-v2.webp'};
+    const paths={spike:'assets/worlds/magma/hazards/frost-spike.webp',block:'assets/worlds/magma/hazards/ice-block.webp',mortar:'assets/worlds/magma/hazards/snow-mortar.webp',snow:'assets/powers/frost/effects/frost-snowball.webp'};
     for(const [key,path]of Object.entries(paths))if(!art[key]){const image=new Image();image.decoding='async';image.src=window.SlimeGameAssets?.versionedAsset(path)||path;art[key]=image;}
     warmFx();
   }

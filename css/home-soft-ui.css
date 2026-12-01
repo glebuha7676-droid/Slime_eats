@@ -4,7 +4,7 @@ html body[data-screen="home"] #app{
   --lab-floor:#437fa4;
   --lab-scene-height:520px;
   background-color:var(--lab-floor)!important;
-  background-image:linear-gradient(to bottom,transparent calc(var(--lab-scene-height) - 60px),var(--lab-floor) var(--lab-scene-height)),url("../assets/ui/home-laboratory-soft-v6.webp")!important;
+  background-image:linear-gradient(to bottom,transparent calc(var(--lab-scene-height) - 60px),var(--lab-floor) var(--lab-scene-height)),url("../assets/ui/home-laboratory-soft.webp")!important;
   background-position:center top!important;
   background-size:100% 100%,100% var(--lab-scene-height)!important;
   background-repeat:no-repeat!important;
@@ -63,7 +63,7 @@ html body #homeScreen .world-terminal-title>small{
 }
 html body #homeScreen .world-terminal-arrow::after,
 html body #homeScreen .world-terminal-arrow:disabled::after{
-  background-image:url("../assets/ui/world-terminal/arrow-soft-v10.svg?v=583");
+  background-image:url("../assets/ui/home/world-picker/arrow-soft.svg?v=583");
   inset:-8%!important;
 }
 html body #homeScreen #worldPrevBtn{left:calc(var(--terminal-previous-left) - var(--terminal-previous-width) * .16)!important}

@@ -2,7 +2,7 @@
    only cached soft edge textures, a little depth and bounded motes move. */
 (() => {
   'use strict';
-  const LAB='assets/ui/portal-window-v2/laboratory-return.webp';
+  const LAB='assets/ui/lab/laboratory-return.webp';
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
   const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
   const TAU=Math.PI*2;

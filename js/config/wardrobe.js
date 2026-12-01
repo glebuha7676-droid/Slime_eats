@@ -2,20 +2,20 @@
 (() => {
   'use strict';
   const accessories = Object.freeze([
-    {id:'round',name:'Очки ботаника',image:'assets/ui/wardrobe/accessories/round-v2.webp'},
-    {id:'moustache',name:'Усы',image:'assets/ui/wardrobe/accessories/moustache-v1.webp'},
-    {id:'visor',name:'Киберочки',image:'assets/ui/wardrobe/accessories/visor-v1.webp'},
-    {id:'blindfold',name:'Повязка',image:'assets/ui/wardrobe/accessories/blindfold-v1.webp'},
-    {id:'aviator',name:'Очки пилота',image:'assets/ui/wardrobe/accessories/aviator-v2.webp'},
-    {id:'pixel',name:'Пиксельные очки',image:'assets/ui/wardrobe/accessories/pixel-v1.webp'},
-    {id:'pirate',name:'Повязка пирата',image:'assets/ui/wardrobe/accessories/pirate-v3.webp'},
-    {id:'lashes',name:'Ресницы',image:'assets/ui/wardrobe/accessories/lashes-code-v694.png'},
+    {id:'round',name:'Очки ботаника',image:'assets/ui/wardrobe/accessories/round.webp'},
+    {id:'moustache',name:'Усы',image:'assets/ui/wardrobe/accessories/moustache.webp'},
+    {id:'visor',name:'Киберочки',image:'assets/ui/wardrobe/accessories/visor.webp'},
+    {id:'blindfold',name:'Повязка',image:'assets/ui/wardrobe/accessories/blindfold.webp'},
+    {id:'aviator',name:'Очки пилота',image:'assets/ui/wardrobe/accessories/aviator.webp'},
+    {id:'pixel',name:'Пиксельные очки',image:'assets/ui/wardrobe/accessories/pixel.webp'},
+    {id:'pirate',name:'Повязка пирата',image:'assets/ui/wardrobe/accessories/pirate.webp'},
+    {id:'lashes',name:'Ресницы',image:'assets/ui/wardrobe/accessories/lashes-code.png'},
     {id:'infinityGlasses',name:'Очки Бесконечности',image:'assets/ui/wardrobe/accessories/infinity-glasses.webp'}
   ]);
   const emotions = Object.freeze([
-    {id:'laugh',name:'Тык-тык',description:'Палец тыкает с разных сторон. Слайм удивляется!',image:'assets/ui/tutorial-pointer-v3-lossless.webp'},
+    {id:'laugh',name:'Тык-тык',description:'Палец тыкает с разных сторон. Слайм удивляется!',image:'assets/ui/tutorial-pointer.webp'},
     {id:'love',name:'Сердечки',description:'Слайму нравится! Радуется и выпускает сердечки.',image:'assets/ui/heart-jelly.webp'},
-    {id:'petpet',name:'Тап-тап',description:'Ласковое поглаживание. Слайм довольно жмурится.',image:'assets/ui/wardrobe/emotions/petpet-icon-v698.webp'},
+    {id:'petpet',name:'Тап-тап',description:'Ласковое поглаживание. Слайм довольно жмурится.',image:'assets/ui/wardrobe/emotions/petpet-icon.webp'},
     {id:'proud',comingSoon:true,name:'Маленькая победа',description:'Гордо выпрямляется и празднует.'},
     {id:'shy',comingSoon:true,name:'Смущение',description:'Робко прячется и улыбается.'},
     {id:'surprise',comingSoon:true,name:'Вот это да!',description:'Удивляется и отскакивает назад.'},

@@ -64,7 +64,7 @@ html body #homeScreen #conveyorChoiceCount .conveyor-choice-label{
 body[data-screen="home"] #homeScreen.active::before{display:none!important;content:none!important}
 body[data-screen="home"] #homeScreen>.synth-terminal-art{
   grid-column:1;grid-row:2 / 4;position:relative;z-index:1;min-width:0;min-height:0;
-  margin:-5px;background:url("../assets/ui/synth-terminal-soft-v2.webp?v=569") center/100% 100% no-repeat;pointer-events:none;
+  margin:-5px;background:url("../assets/ui/synth-terminal-soft.webp?v=569") center/100% 100% no-repeat;pointer-events:none;
 }
 /* A native gel insert fills the measured recess; no image padding or stretching. */
 html body #homeScreen .synthesizer .conveyor-pipe-socket{
@@ -129,7 +129,7 @@ html body #homeScreen .synthesizer .conveyor-pipe-socket>img{
 /* Soft navigation overlaps the monitor edge by exactly half its width. */
 #homeScreen .world-terminal-arrow::after,
 #homeScreen .world-terminal-arrow:disabled::after{
-  background-image:url("../assets/ui/world-terminal/arrow-gel-v3.svg?v=20261008-optimized-v1");
+  background-image:url("../assets/ui/home/world-picker/arrow-gel.svg?v=20261008-optimized-v1");
   background-size:100% 100%;
 }
 #homeScreen .world-terminal-arrow:disabled::after{filter:grayscale(1) brightness(.76)}
@@ -294,7 +294,7 @@ html[data-keyboard-navigation] body button:focus{outline:3px solid #ffd95e!impor
 html body #closePanelBtn{
   flex:none!important;box-sizing:border-box!important;width:43px!important;height:43px!important;min-width:43px!important;min-height:43px!important;
   margin:0!important;padding:0!important;border:0!important;border-radius:12px!important;
-  background:url("../assets/ui/lab-close-button-v1.webp?v=20261008-optimized-v1") center/150% 150% no-repeat!important;
+  background:url("../assets/ui/lab-close-button.webp?v=20261008-optimized-v1") center/150% 150% no-repeat!important;
   box-shadow:none!important;color:transparent!important;font-size:0!important;text-shadow:none!important;
   display:grid;place-items:center;cursor:pointer;transition:transform .15s ease,filter .15s ease;
 }

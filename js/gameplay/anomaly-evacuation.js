@@ -6,7 +6,7 @@
   const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
   const TIMES=Object.freeze({release:340,open:400,pull:800,close:220});
   const TOTAL=Object.values(TIMES).reduce((sum,n)=>sum+n,0);
-  const PORTAL='assets/ui/portal-window-v2/laboratory-return.webp';
+  const PORTAL='assets/ui/lab/laboratory-return.webp';
   let flash;
   function preload(){if(typeof window!=='undefined')window.SlimePortalWindow?.preload('lab');}
   function floorAt(run,x,y,r){

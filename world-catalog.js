@@ -1,50 +1,44 @@
 (() => {
   'use strict';
   const WORLD1_ASSETS = {
-    'dirt-grass': 'assets/world1/slime-blocks-v6/block-fragile-porous-v10.webp',
-    'ground-weak': 'assets/world1/slime-blocks-v6/block-fragile-porous-v10.webp',
-    'stone': 'assets/world1/slime-blocks-v6/block-normal.webp',
-    'stone-reinforced': 'assets/world1/slime-blocks-v6/block-strong.webp',
-    'ground-weak-liquid': 'assets/ui/mutation-organic-v29/infection-1.webp',
-    'stone-liquid': 'assets/ui/mutation-organic-v29/infection-3.webp',
-    'stone-reinforced-liquid': 'assets/ui/mutation-growth-v24/infection-5.webp',
-    'stone-hazard': 'assets/hazards/thorns-red-v2/static-v3.webp',
-    'dynamite': 'assets/Мир 1/Динамит.webp',
-    'spring': 'assets/Мир 1/Пружина.webp',
-    'heal': 'assets/ui/blocks/heart-stone-v1.webp',
-    'portal': 'assets/ui/portals/world-1.webp'
+    'dirt-grass': 'assets/worlds/slime/blocks/fragile.webp',
+    'ground-weak': 'assets/worlds/slime/blocks/fragile.webp',
+    'stone': 'assets/worlds/slime/blocks/normal.webp',
+    'stone-reinforced': 'assets/worlds/slime/blocks/strong.webp',
+    'ground-weak-liquid': 'assets/worlds/shared/ores/ore-plus-1.webp',
+    'stone-liquid': 'assets/worlds/shared/ores/ore-plus-3.webp',
+    'stone-reinforced-liquid': 'assets/worlds/shared/ores/ore-plus-5.webp',
+    'stone-hazard': 'assets/worlds/slime/hazards/static.webp',
+    'heal': 'assets/worlds/shared/blocks/heart-stone.webp',
+    'portal': 'assets/worlds/slime/portal.webp'
   };
   const WORLD2_ASSETS = {
     // Legacy slot 2 supplies frost transformation sprites, not a playable world.
-    'snow-packed': 'assets/ui/blocks/frost-snow-front-v1.webp',
-    'snowflake': 'assets/Мир 2/Заморозка.webp'
+    'snow-packed': 'assets/powers/frost/effects/frost-snow-front.webp',
+    'snowflake': 'assets/powers/frost/effects/frost-snowflake.webp'
   };
   const WORLD3_ASSETS = {
-    'candy-light': 'assets/world3/candy-blocks-v2/cracker-fragile.webp',
-    'cookie-packed': 'assets/world3/candy-blocks-v2/cracker-fragile.webp',
-    'candy-normal': 'assets/world3/candy-blocks-v1/chocolate-normal.webp',
-    'candy-reinforced': 'assets/world3/candy-blocks-v2/caramel-strong.webp',
-    'candy-hazard': 'assets/Мир 3/опасный блок.webp',
-    'heal': 'assets/ui/blocks/heart-stone-v1.webp',
-    'portal': 'assets/ui/portals/world-3.webp'
+    'candy-light': 'assets/worlds/candy/blocks/fragile.webp',
+    'cookie-packed': 'assets/worlds/candy/blocks/fragile.webp',
+    'candy-normal': 'assets/worlds/candy/blocks/normal.webp',
+    'candy-reinforced': 'assets/worlds/candy/blocks/strong.webp',
+    'heal': 'assets/worlds/shared/blocks/heart-stone.webp',
+    'portal': 'assets/worlds/candy/portal.webp'
   };
   const WORLD4_ASSETS = {
-    'ash': 'assets/world4/rounded-blocks-v4/magma-fragile.webp',
-    'volcanic-earth': 'assets/world4/rounded-blocks-v4/magma-normal.webp',
-    'basalt': 'assets/world4/rounded-blocks-v4/magma-strong.webp',
-    'lava-hazard': 'assets/Мир 4/Опасный блок.webp',
-    'geyser': 'assets/Мир 4/Гейзер-заметный.webp',
-    'meteor': 'assets/Мир 4/Метеорит.webp',
-    'heal': 'assets/ui/blocks/heart-stone-v1.webp',
-    'portal': 'assets/ui/portals/world-4.webp'
+    'ash': 'assets/worlds/magma/blocks/fragile.webp',
+    'volcanic-earth': 'assets/worlds/magma/blocks/normal.webp',
+    'basalt': 'assets/worlds/magma/blocks/strong.webp',
+    'heal': 'assets/worlds/shared/blocks/heart-stone.webp',
+    'portal': 'assets/worlds/magma/portal.webp'
   };
   const assetSource = (worldId, sprite) => {
-    if (+worldId === 6 && ['dirt-grass','ground-weak','stone','stone-reinforced'].includes(sprite)) return 'assets/world6/asteroid-blocks-v26/'+(sprite==='stone-reinforced'?'block-strong':sprite==='stone'?'block-normal':'block-fragile')+'.webp';
+    if (+worldId === 6 && ['dirt-grass','ground-weak','stone','stone-reinforced'].includes(sprite)) return 'assets/worlds/asteroid/blocks/'+(sprite==='stone-reinforced'?'strong':sprite==='stone'?'normal':'fragile')+'.webp';
     if (+worldId === 6 && WORLD1_ASSETS[sprite]) return WORLD1_ASSETS[sprite];
     if (+worldId !== 2 && ['stone-hazard', 'ground-weak-liquid', 'stone-liquid', 'stone-reinforced-liquid'].includes(sprite)) return WORLD1_ASSETS[sprite];
     if (+worldId === 5) {
-      const sky = { sand: 'sky-fragile', sandstone: 'sky-normal', 'desert-bedrock': 'sky-strong' };
-      if (sky[sprite]) return `assets/world5/rounded-blocks-v4/${sky[sprite]}.webp`;
+      const sky = { sand: 'fragile', sandstone: 'normal', 'desert-bedrock': 'strong' };
+      if (sky[sprite]) return `assets/worlds/sky/blocks/${sky[sprite]}.webp`;
       if (WORLD1_ASSETS[sprite]) return WORLD1_ASSETS[sprite];
     }
     if (+worldId === 1 && WORLD1_ASSETS[sprite]) return WORLD1_ASSETS[sprite];
@@ -77,11 +71,6 @@
       block('hard', ice ? 'Обычный лёд' : candy ? 'Шоколад · обычный' : 'Окаменелая слизь · обычная', 'hard', ice ? 'glacier' : candy ? 'candy-normal' : 'stone'),
       block('reinforced', ice ? 'Прочный лёд' : candy ? 'Ягодный леденец · прочный' : 'Слизневый кварц · прочный', 'reinforced', ice ? 'ice-reinforced' : candy ? 'candy-reinforced' : 'stone-reinforced'),
       block('hazard', ice ? 'Ледяные шипы' : 'Колючий враг', 'hazard', ice ? 'ice-spikes' : 'stone-hazard', { hp: 1.2 }),
-      ...(candy ? [] : !ice && id !== 1 ? [
-        block('bomb', 'Динамит', 'bomb', 'dynamite', { hp: .68, explosionRadius: 125 })
-      ] : !ice ? [] : [
-        block('cryo', 'Крио-блок', 'cryo', 'cryo', { hp: 1 })
-      ]),
       block('heal', 'Лечебный блок', 'gel', 'heal', { hp: .44 }),
     ];
   };

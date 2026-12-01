@@ -143,15 +143,15 @@ html body #homeScreen #conveyorChoiceCount[data-mode="ultra"]{border-color:#d9ff
 .tutorial-fire-pair strong{font-size:20px}
 .tutorial-fire-spread{position:relative;display:flex;justify-content:space-between;width:196px;margin:23px auto;height:67px;--fire-demo-time:3.6s}
 .fire-demo-cell{position:relative;width:67px;height:67px;flex:none}
-.fire-demo-rock{position:absolute;inset:0;border-radius:7px;background:url('../assets/Мир 1/Обычный блок.webp') center/cover}
-.fire-demo-flame,.fire-demo-ember{position:absolute;pointer-events:none;background:url('../assets/vfx/fire-material-v1.webp') center/contain no-repeat}
+.fire-demo-rock{position:absolute;inset:0;border-radius:7px;background:url('../assets/worlds/slime/blocks/normal.webp') center/cover}
+.fire-demo-flame,.fire-demo-ember{position:absolute;pointer-events:none;background:url('../assets/powers/fire/effects/fire-material.webp') center/contain no-repeat}
 .fire-demo-flame{inset:-8px 4px 3px;opacity:.8}
 .is-source .fire-demo-rock{animation:fireDemoBreak var(--fire-demo-time) linear infinite}
 .is-source .fire-demo-flame{animation:fireDemoBurn var(--fire-demo-time) linear infinite}
 .is-next .fire-demo-flame{animation:fireDemoCatch var(--fire-demo-time) linear infinite}
 .fire-demo-ember{left:20px;top:18px;width:28px;height:34px;animation:fireDemoTransfer var(--fire-demo-time) ease-in-out infinite}
 .fire-demo-fragments{position:absolute;inset:0;pointer-events:none}
-.fire-demo-fragments>i{position:absolute;left:0;top:0;width:50%;height:50%;background:url('../assets/Мир 1/Обычный блок.webp') 0 0/200% 200%;opacity:0;animation:fireDemoFragment var(--fire-demo-time) ease-out infinite;--dx:-16px;--dy:-14px;--turn:-20deg}
+.fire-demo-fragments>i{position:absolute;left:0;top:0;width:50%;height:50%;background:url('../assets/worlds/slime/blocks/normal.webp') 0 0/200% 200%;opacity:0;animation:fireDemoFragment var(--fire-demo-time) ease-out infinite;--dx:-16px;--dy:-14px;--turn:-20deg}
 .fire-demo-fragments>i:nth-child(2){left:50%;background-position:100% 0;--dx:16px;--dy:-12px;--turn:24deg}
 .fire-demo-fragments>i:nth-child(3){top:50%;background-position:0 100%;--dx:-19px;--dy:20px;--turn:-29deg}
 .fire-demo-fragments>i:nth-child(4){left:50%;top:50%;background-position:100% 100%;--dx:19px;--dy:23px;--turn:30deg}

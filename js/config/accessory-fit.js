@@ -11,7 +11,7 @@ window.SlimeAccessoryFit=Object.freeze({
     "coversEyes": true
   },
   "round": {
-    "image": "assets/ui/wardrobe/accessories/round-v2.webp",
+    "image": "assets/ui/wardrobe/accessories/round.webp",
     "pixelWidth": 768,
     "pixelHeight": 350,
     "anchorX": 385.99232061035343,
@@ -23,7 +23,7 @@ window.SlimeAccessoryFit=Object.freeze({
     "magnification": 1.12
   },
   "mask": {
-    "image": "assets/ui/wardrobe/accessories/mask-v2.webp",
+    "image": "assets/ui/wardrobe/accessories/mask.webp",
     "pixelWidth": 768,
     "pixelHeight": 238,
     "anchorX": 315.17471702257615,
@@ -34,7 +34,7 @@ window.SlimeAccessoryFit=Object.freeze({
     "rotation": 0.0011753093091638727
   },
   "moustache": {
-    "image": "assets/ui/wardrobe/accessories/moustache-v1.webp",
+    "image": "assets/ui/wardrobe/accessories/moustache.webp",
     "pixelWidth": 768,
     "pixelHeight": 236,
     "anchorX": 384,
@@ -44,7 +44,7 @@ window.SlimeAccessoryFit=Object.freeze({
     "coversMouth": true
   },
   "visor": {
-    "image": "assets/ui/wardrobe/accessories/visor-v1.webp",
+    "image": "assets/ui/wardrobe/accessories/visor.webp",
     "pixelWidth": 768,
     "pixelHeight": 273,
     "anchorX": 384,
@@ -54,7 +54,7 @@ window.SlimeAccessoryFit=Object.freeze({
     "coversEyes": true
   },
   "stars": {
-    "image": "assets/ui/wardrobe/accessories/stars-v2.webp",
+    "image": "assets/ui/wardrobe/accessories/stars.webp",
     "pixelWidth": 768,
     "pixelHeight": 338,
     "anchorX": 383.3133467359322,
@@ -66,7 +66,7 @@ window.SlimeAccessoryFit=Object.freeze({
     "magnification": 0.8
   },
   "blindfold": {
-    "image": "assets/ui/wardrobe/accessories/blindfold-v1.webp",
+    "image": "assets/ui/wardrobe/accessories/blindfold.webp",
     "pixelWidth": 768,
     "pixelHeight": 281,
     "anchorX": 437.76,
@@ -76,7 +76,7 @@ window.SlimeAccessoryFit=Object.freeze({
     "coversEyes": true
   },
   "aviator": {
-    "image": "assets/ui/wardrobe/accessories/aviator-v2.webp",
+    "image": "assets/ui/wardrobe/accessories/aviator.webp",
     "pixelWidth": 768,
     "pixelHeight": 284,
     "anchorX": 384.285628660303,
@@ -87,7 +87,7 @@ window.SlimeAccessoryFit=Object.freeze({
     "rotation": 0.0010992102694979402
   },
   "pixel": {
-    "image": "assets/ui/wardrobe/accessories/pixel-v1.webp",
+    "image": "assets/ui/wardrobe/accessories/pixel.webp",
     "pixelWidth": 768,
     "pixelHeight": 195,
     "anchorX": 384,
@@ -97,7 +97,7 @@ window.SlimeAccessoryFit=Object.freeze({
     "coversEyes": true
   },
   "pirate": {
-    "image": "assets/ui/wardrobe/accessories/pirate-v3.webp",
+    "image": "assets/ui/wardrobe/accessories/pirate.webp",
     "pixelWidth": 768,
     "pixelHeight": 326,
     "anchorX": 275.03153936545243,
@@ -108,7 +108,7 @@ window.SlimeAccessoryFit=Object.freeze({
     "hiddenEyeSide": -1
   },
   "beard": {
-    "image": "assets/ui/wardrobe/accessories/beard-v692.webp",
+    "image": "assets/ui/wardrobe/accessories/beard.webp",
     "pixelWidth": 768,
     "pixelHeight": 435,
     "anchorX": 384,

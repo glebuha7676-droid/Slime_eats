@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const VFX=window.SlimeCoreVfx;
-  const GUN='assets/vfx/techno-core-v1/plasma-cannon-blue-v2.webp',DRONE='assets/ui/techno-v3/drone.webp';
+  const GUN='assets/powers/techno/effects/plasma-cannon-blue.webp',DRONE='assets/powers/techno/effects/drone.webp';
   const CANNON_ART = Object.freeze({ aspect: 520 / 556, width: 144, muzzleV: .935, reactorV: .316 });
   const TAU=Math.PI*2,FRAMES=16,auras=[],beams=[];
   // Staggered compact orbit: no aligned columns, and the face and strike prompt stay clear.

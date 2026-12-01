@@ -16,8 +16,7 @@
   const projectSprites = {};
   const thumbnailFitCache = new Map();
 
-  const worldBackgroundNames = Object.freeze({ 1: 'stone', 3: 'candy', 4: 'magma', 5: 'sky', 6: 'source' });
-  const worldCleansingFolders = Object.freeze({ 1: 'stone-red-cleansing-v2', 3: 'candy-cleansing-v2', 4: 'magma-cleansing-v2', 5: 'sky-cave-cleansing-v1', 6: 'anomaly-source-v2' });
+  const worldBackgroundNames = Object.freeze({ 1: 'slime', 3: 'candy', 4: 'magma', 5: 'sky', 6: 'asteroid' });
   const worldBackgrounds = {};
   const worldBackgroundLayers = {};
 
@@ -25,25 +24,18 @@
     const name = worldBackgroundNames[worldId];
     if (!name) return [];
     const asteroid = Number(worldId) === 6;
-    const modernCave = [1, 3, 4, 5, 6].includes(Number(worldId));
-    const infectedCave = modernCave && Number(stage) > 0;
-    const caveName = Number(worldId) === 1 ? 'slime' : name;
-    const stageFolder = (stage || Number(worldId) === 1) ? worldCleansingFolders[worldId] : null;
-    const key = `${worldId}:${stage}`;
+    const key = worldId;
     if (!worldBackgroundLayers[key]) {
       worldBackgroundLayers[key] = [
-        { suffix: 'far', speed: .08, opacity: 1, scale: modernCave ? 1.65 : 1 },
-        { suffix: 'near', speed: .26, opacity: 1, scale: modernCave ? 1.25 : 1 }
+        { suffix: 'far', speed: .08, opacity: 1, scale: 1.65 },
+        { suffix: 'near', speed: .26, opacity: 1, scale: 1.25 }
       ].map(({ suffix, ...settings }) => {
         const image = new Image();
         image.decoding = 'async';
-        const path = asteroid ? `asteroid-cave-v34/source-${infectedCave ? 'infected' : 'clean'}-${suffix}`
-          : modernCave ? `${infectedCave ? 'infected-caves-v20' : 'caves-v14'}/${caveName}-${suffix}`
-          : stageFolder ? `${stageFolder}/${name}-${stage}-${suffix}` : `parallax-v4/${name}-${suffix}`;
-        image.src = versionedAsset(`assets/backgrounds/${path}.webp`);
-        return Object.freeze({ image, directRepeat: modernCave || Boolean(stageFolder) || Number(worldId) === 5, loopBlend: modernCave && !asteroid ? .16 : 0, opaque: suffix === 'far', solidEdges: modernCave && !asteroid && suffix === 'near' && (infectedCave || Number(worldId) === 5), ...settings });
+        image.src = versionedAsset(`assets/worlds/${name}/background/${suffix}.webp`);
+        return Object.freeze({ image, directRepeat: true, loopBlend: asteroid ? 0 : .16, opaque: suffix === 'far', solidEdges: suffix === 'near' && Number(worldId) === 5, ...settings });
       });
-      if (stage === 0) worldBackgrounds[worldId] = worldBackgroundLayers[key][0].image;
+      worldBackgrounds[worldId] = worldBackgroundLayers[key][0].image;
     }
     return worldBackgroundLayers[key];
   }
@@ -79,13 +71,10 @@
 
   const vfxNames = new Set([
     'heal-cross',
-    'spring-gust',
     'cryo-1',
     'cryo-2',
     'cryo-3',
     'cryo-4',
-    'apple-grow',
-    'apple-shrink',
     'damage-splash',
     'bomb-1',
     'bomb-2',
@@ -97,9 +86,7 @@
     'geyser-compact-4',
     'meteor-flight',
     'meteor-impact-1',
-    'meteor-impact-2',
-    'pandora-box',
-    'jelly-zone-texture'
+    'meteor-impact-2'
   ]);
   const vfxSprites = new Proxy({}, {
     get(sprites, name) {
@@ -108,11 +95,7 @@
         const image = new Image();
         const geyserFrame = name.match(/^geyser-compact-(\d)$/)?.[1];
         image.src = versionedAsset(geyserFrame
-          ? `assets/vfx/geyser-compact/frame-${geyserFrame}.webp`
-            : name === 'pandora-box'
-              ? 'assets/vfx/pandora-box.webp'
-            : name === 'jelly-zone-texture'
-              ? 'assets/Мир 1/Желе текстура v4.webp'
+          ? `assets/worlds/magma/effects/geyser/frame-${geyserFrame}.webp`
             : `assets/vfx/${name}.webp`);
         sprites[name] = image;
       }
@@ -133,8 +116,7 @@
   function foodImageSource(food) {
     const customImage = String(food.image || '').trim();
     const isEmbeddedImage = /^data:image\/(?:png|jpe?g|webp|gif);base64,/i.test(customImage);
-    const isProjectAsset = customImage === 'assets/ui/lab-refit/synthesis-core-v1.webp'
-      || /^assets\/(?:ЕДА|food|runtime|ui\/recipe-categories)\/[\p{L}\p{N} _()./-]+\.(?:png|jpe?g|webp|gif)$/iu.test(customImage);
+    const isProjectAsset = /^assets\/(?:powers|legacy\/powers|ЕДА|food|runtime|ui\/recipe-categories)\/[\p{L}\p{N} _()./-]+\.(?:png|jpe?g|webp|gif)$/iu.test(customImage);
     if (isEmbeddedImage) return customImage;
     return versionedAsset(isProjectAsset ? customImage : `${FOOD_ASSET_ROOT}${food.id}.webp`);
   }

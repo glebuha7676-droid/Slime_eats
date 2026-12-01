@@ -38,7 +38,7 @@ html body #panelOverlay .lab-refit button.lab-synth-arrow {
   padding: 0;
   border: 0;
   border-radius: 12px;
-  background: url('../assets/ui/lab-refit/synthesis-arrow-v5.webp') center / 44px 44px no-repeat;
+  background: url('../assets/ui/lab/synthesis-arrow.webp') center / 44px 44px no-repeat;
   box-shadow: none !important;
   cursor: pointer;
   transition: transform .12s ease, filter .12s ease;
@@ -74,7 +74,7 @@ html body #panelOverlay .lab-refit button.lab-synth-arrow {
   border-color: transparent;
   border-width: 0;
   /* Extend the straight chamber walls. Keep the socket, plate and terminal proportional. */
-  border-image-source: url('../assets/ui/lab-refit/synthesis-machine-v5.webp');
+  border-image-source: url('../assets/ui/lab/synthesis-machine.webp');
   border-image-slice: 460 0 362 0 fill;
   border-image-width: 56.098cqw 0 44.146cqw 0;
   pointer-events: none;
@@ -133,7 +133,7 @@ html body #panelOverlay .lab-refit button.lab-synth-arrow {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: url('../assets/ui/lab-v3/swap.webp') center / 36px 36px no-repeat;
+  background: url('../assets/ui/lab/swap.webp') center / 36px 36px no-repeat;
   cursor: pointer;
 }
 .lab-refit .lab-synth-change:active:not(:disabled) { transform: translateY(2px) scale(.95); }
@@ -318,7 +318,7 @@ html body #panelOverlay .lab-refit .lab-synth-button {
   overflow: hidden;
   border: 0;
   border-radius: 18px;
-  background: url('../assets/ui/lab-refit/synthesis-action-v5.webp') center / 100% 100% no-repeat !important;
+  background: url('../assets/ui/lab/synthesis-action.webp') center / 100% 100% no-repeat !important;
   box-shadow: none !important;
   color: #12455c;
   text-shadow: none;

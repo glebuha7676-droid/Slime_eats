@@ -321,7 +321,7 @@
       ctx.fillStyle='#052d4a';ctx.beginPath();ctx.ellipse(3,1,textWidth/2+18,18,0,0,Math.PI*2);ctx.fill();
       ctx.lineWidth=4;ctx.strokeStyle='#031b34';ctx.strokeText(`+${e.value}`,-5,0);
       ctx.fillStyle='#ecffff';ctx.fillText(`+${e.value}`,-5,0);
-      const currency = window.SlimeGameAssets?.projectSprite('assets/ui/anomaly-core-v56/currency.webp');
+      const currency = window.SlimeGameAssets?.projectSprite('assets/worlds/shared/ores/currency.webp');
       if (currency?.complete && currency.naturalWidth) ctx.drawImage(currency, dx - 12, -12, 24, 24);
       return;
     }

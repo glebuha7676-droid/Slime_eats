@@ -4,40 +4,40 @@
   const defaultColors = window.SlimeGameConfig?.SKINS?.[0]?.colors || ['#e9ff9c', '#67d348', '#2fa345'];
   const referenceBodyImage = new Image();
   const formBodySources = Object.freeze({
-    infinity: 'assets/ui/slime/infinity/body-v2.webp',
-    anomalyBase: 'assets/ui/slime/anomaly/body-1.webp',
-    anomalyEvolved: 'assets/ui/slime/anomaly/body-2.webp',
-    anomalyAbsolute: 'assets/ui/slime/anomaly/body-3.webp',
-    frost: 'assets/ui/slime/forms/slime-body-frost-v1.webp?v=1',
-    cosmos: 'assets/ui/slime/forms/slime-body-cosmos-v1.webp?v=1',
-    electric: 'assets/ui/slime/forms/slime-body-electric-v1.webp?v=1',
-    electricSparks: 'assets/ui/slime/forms/slime-body-electric-sparks-v1.webp?v=1',
-    electricCharged: 'assets/ui/slime/forms/slime-body-electric-charged-v2.webp?v=671',
-    fire: 'assets/ui/slime/forms/slime-body-fire-v1.webp?v=1',
-    fireVolcano: 'assets/ui/slime/forms/slime-body-fire-volcano-v2.webp?v=2',
-    fireWarm: 'assets/ui/slime/forms/slime-body-fire-warm-v1.webp?v=1',
-    frostChilled: 'assets/ui/slime/forms/slime-body-frost-chilled-v1.webp?v=1',
-    frostFreezing: 'assets/ui/slime/forms/slime-body-frost-freezing-v1.webp?v=673',
-    frostUltra: 'effects-lab/assets/frost-ultra-body-v1.webp',
-    cosmosUltra: 'effects-lab/assets/cosmos-ultra-body-v2-lossless.webp',
-    cosmosPetrifying: 'assets/ui/slime/forms/slime-body-cosmos-petrifying-v2.webp?v=2',
-    technoUltra: 'assets/ui/techno-v3/slime-3.webp',
-    technoImplants: 'assets/ui/techno-v3/slime-1.webp',
-    technoUpgraded: 'assets/ui/techno-v3/slime-2.webp',
-    psionicsBudding: 'assets/ui/slime/forms/slime-body-psionics-budding-v1.webp?v=1',
-    psionicsCrowned: 'assets/ui/slime/forms/slime-body-psionics-crowned-v2.webp?v=2',
-    psionicsUltra: 'assets/ui/slime/forms/slime-body-psionics-ultra-v2.webp?v=2',
-    phantomAwakening: 'assets/ui/slime/forms/slime-body-phantom-awakening-v1.webp?v=1',
-    phantomShifting: 'assets/ui/slime/forms/slime-body-phantom-shifting-v2.webp?v=2',
-    phantomUltra: 'effects-lab/assets/phantom-ultra-body-v7-lossless.webp',
-    sporesStage1: 'effects-lab/assets/spores-stage1-body-v1-lossless.webp',
-    sporesStage2: 'assets/ui/slime/forms/slime-body-spores-growing-v2.webp?v=2',
-    sporesUltra: 'effects-lab/assets/spores-ultra-body-v5-lossless.webp',
-    electricUltra: 'assets/ui/slime/forms/slime-body-electric-storm-v1.webp?v=670',
-    fireUltra: 'effects-lab/assets/fire-ultra-phoenix-body-v4-lossless.webp',
-    glitchUltra: 'effects-lab/assets/glitch-ultra-body-v3-lossless.webp',
-    glitchFragments: 'assets/ui/slime/forms/slime-body-glitch-fragments-v1.webp?v=1',
-    glitchArcade: 'assets/ui/slime/forms/slime-body-glitch-arcade-v2.webp?v=2'
+    infinity: 'assets/powers/infinity/slime/body.webp',
+    anomalyBase: 'assets/powers/anomaly/slime/body-1.webp',
+    anomalyEvolved: 'assets/powers/anomaly/slime/body-2.webp',
+    anomalyAbsolute: 'assets/powers/anomaly/slime/body-3.webp',
+    frost: 'assets/powers/frost/slime/body.webp?v=1',
+    cosmos: 'assets/legacy/powers/cosmos/slime/body.webp?v=1',
+    electric: 'assets/powers/electric/slime/body.webp?v=1',
+    electricSparks: 'assets/powers/electric/slime/sparks.webp?v=1',
+    electricCharged: 'assets/powers/electric/slime/charged.webp?v=671',
+    fire: 'assets/powers/fire/slime/body.webp?v=1',
+    fireVolcano: 'assets/powers/fire/slime/volcano.webp?v=2',
+    fireWarm: 'assets/powers/fire/slime/warm.webp?v=1',
+    frostChilled: 'assets/powers/frost/slime/chilled.webp?v=1',
+    frostFreezing: 'assets/powers/frost/slime/freezing.webp?v=673',
+    frostUltra: 'assets/powers/frost/slime/ultra-body.webp',
+    cosmosUltra: 'assets/legacy/powers/cosmos/slime/ultra-body.webp',
+    cosmosPetrifying: 'assets/legacy/powers/cosmos/slime/petrifying.webp?v=2',
+    technoUltra: 'assets/powers/techno/slime/slime-3.webp',
+    technoImplants: 'assets/powers/techno/slime/slime-1.webp',
+    technoUpgraded: 'assets/powers/techno/slime/slime-2.webp',
+    psionicsBudding: 'assets/powers/psionics/slime/budding.webp?v=1',
+    psionicsCrowned: 'assets/powers/psionics/slime/crowned.webp?v=2',
+    psionicsUltra: 'assets/powers/psionics/slime/ultra.webp?v=2',
+    phantomAwakening: 'assets/legacy/powers/phantom/slime/awakening.webp?v=1',
+    phantomShifting: 'assets/legacy/powers/phantom/slime/shifting.webp?v=2',
+    phantomUltra: 'assets/legacy/powers/phantom/slime/ultra-body.webp',
+    sporesStage1: 'assets/powers/spores/slime/stage1-body.webp',
+    sporesStage2: 'assets/powers/spores/slime/growing.webp?v=2',
+    sporesUltra: 'assets/powers/spores/slime/ultra-body.webp',
+    electricUltra: 'assets/powers/electric/slime/storm.webp?v=670',
+    fireUltra: 'assets/powers/fire/slime/ultra-phoenix-body.webp',
+    glitchUltra: 'assets/legacy/powers/glitch/slime/ultra-body.webp',
+    glitchFragments: 'assets/legacy/powers/glitch/slime/fragments.webp?v=1',
+    glitchArcade: 'assets/legacy/powers/glitch/slime/arcade.webp?v=2'
   });
   const formBodyImages = Object.create(null);
   const formBodyReady = Object.create(null);
@@ -130,36 +130,36 @@
   glitchXImage.onload = () => { glitchXReady = true; };
   glitchOImage.onload = () => { glitchOReady = true; };
   glitchMouthImage.onload = () => { glitchMouthReady = true; };
-  referenceBodyImage.src = window.SlimeGameAssets.versionedAsset('assets/ui/slime/slime-body-reference-v1.webp?v=2');
-  referenceEyeSocketsImage.src = window.SlimeGameAssets.versionedAsset('assets/ui/slime/slime-eye-sockets-reference-v1.webp?v=1');
-  referencePupilsImage.src = window.SlimeGameAssets.versionedAsset('assets/ui/slime/slime-pupils-reference-v1.webp?v=1');
-  referenceCheeksImage.src = window.SlimeGameAssets.versionedAsset('assets/ui/slime/slime-cheeks-reference-v1.webp?v=1');
-  referenceEyeExpressionsImage.src = window.SlimeGameAssets.versionedAsset('assets/ui/slime/slime-eye-expressions-v1.webp?v=1');
-  referenceMouthExpressionsImage.src = window.SlimeGameAssets.versionedAsset('assets/ui/slime/slime-mouth-expressions-v1.webp?v=1');
+  referenceBodyImage.src = window.SlimeGameAssets.versionedAsset('assets/ui/slime/slime-body-reference.webp?v=2');
+  referenceEyeSocketsImage.src = window.SlimeGameAssets.versionedAsset('assets/ui/slime/slime-eye-sockets-reference.webp?v=1');
+  referencePupilsImage.src = window.SlimeGameAssets.versionedAsset('assets/ui/slime/slime-pupils-reference.webp?v=1');
+  referenceCheeksImage.src = window.SlimeGameAssets.versionedAsset('assets/ui/slime/slime-cheeks-reference.webp?v=1');
+  referenceEyeExpressionsImage.src = window.SlimeGameAssets.versionedAsset('assets/ui/slime/slime-eye-expressions.webp?v=1');
+  referenceMouthExpressionsImage.src = window.SlimeGameAssets.versionedAsset('assets/ui/slime/slime-mouth-expressions.webp?v=1');
   // Decode only the face/body currently in use, not every unlock at startup.
   const deferredImages = new Map([
-    [anomalyEyeBaseImage, 'assets/ui/slime/anomaly/eye-base.webp'],
-    [anomalyPupilsImage, 'assets/ui/slime/anomaly/pupils.webp'],
-    [electricEyeBaseImage, 'effects-lab/assets/electric-eye-base-v1-lossless.webp'],
-    [electricPupilImage, 'effects-lab/assets/electric-pupil-v1-lossless.webp'],
-    [fireEyeBaseImage, 'effects-lab/assets/fire-eye-base-v1-lossless.webp'],
-    [firePupilImage, 'effects-lab/assets/fire-pupil-v1-lossless.webp'],
-    [frostEyeBaseImage, 'effects-lab/assets/frost-eye-base-v1-lossless.webp'],
-    [frostPupilImage, 'effects-lab/assets/frost-pupil-v1-lossless.webp'],
-    [cosmosEyeBaseImage, 'effects-lab/assets/cosmos-eye-base-v1-lossless.webp'],
-    [cosmosPupilImage, 'effects-lab/assets/cosmos-pupil-v1-lossless.webp'],
-    [nanoCyborgEyeBaseImage, 'assets/ui/techno-v3/eye-socket.webp'],
-    [nanoCyborgPupilImage, 'assets/ui/techno-v3/eye-pupil.webp'],
-    [psionicsEyeBaseImage, 'effects-lab/assets/psionics-eye-base-v2-lossless.webp'],
-    [psionicsPupilImage, 'effects-lab/assets/psionics-pupil-v2-lossless.webp'],
-    [phantomPupilsImage, 'effects-lab/assets/phantom-pupils-v3-lossless.webp'],
-    [sporesEyeBaseImage, 'effects-lab/assets/spores-eye-base-v1-lossless.webp'],
-    [sporesPupilImage, 'effects-lab/assets/spores-pupil-v1-lossless.webp'],
-    [glitchEyeBaseImage, 'effects-lab/assets/glitch-eye-base-v3-lossless.webp'],
-    [glitchPupilImage, 'effects-lab/assets/glitch-pupil-v2-lossless.webp'],
-    [glitchXImage, 'effects-lab/assets/glitch-symbol-x-v1-lossless.webp'],
-    [glitchOImage, 'effects-lab/assets/glitch-symbol-o-v1-lossless.webp'],
-    [glitchMouthImage, 'effects-lab/assets/glitch-mouth-v1-lossless.webp']
+    [anomalyEyeBaseImage, 'assets/powers/anomaly/slime/eye-base.webp'],
+    [anomalyPupilsImage, 'assets/powers/anomaly/slime/pupils.webp'],
+    [electricEyeBaseImage, 'assets/powers/electric/slime/eye-base.webp'],
+    [electricPupilImage, 'assets/powers/electric/slime/pupil.webp'],
+    [fireEyeBaseImage, 'assets/powers/fire/slime/eye-base.webp'],
+    [firePupilImage, 'assets/powers/fire/slime/pupil.webp'],
+    [frostEyeBaseImage, 'assets/powers/frost/slime/eye-base.webp'],
+    [frostPupilImage, 'assets/powers/frost/slime/pupil.webp'],
+    [cosmosEyeBaseImage, 'assets/legacy/powers/cosmos/slime/eye-base.webp'],
+    [cosmosPupilImage, 'assets/legacy/powers/cosmos/slime/pupil.webp'],
+    [nanoCyborgEyeBaseImage, 'assets/powers/techno/slime/eye-socket.webp'],
+    [nanoCyborgPupilImage, 'assets/powers/techno/slime/eye-pupil.webp'],
+    [psionicsEyeBaseImage, 'assets/powers/psionics/slime/eye-base.webp'],
+    [psionicsPupilImage, 'assets/powers/psionics/slime/pupil.webp'],
+    [phantomPupilsImage, 'assets/legacy/powers/phantom/slime/pupils.webp'],
+    [sporesEyeBaseImage, 'assets/powers/spores/slime/eye-base.webp'],
+    [sporesPupilImage, 'assets/powers/spores/slime/pupil.webp'],
+    [glitchEyeBaseImage, 'assets/legacy/powers/glitch/slime/eye-base.webp'],
+    [glitchPupilImage, 'assets/legacy/powers/glitch/slime/pupil.webp'],
+    [glitchXImage, 'assets/legacy/powers/glitch/slime/symbol-x.webp'],
+    [glitchOImage, 'assets/legacy/powers/glitch/slime/symbol-o.webp'],
+    [glitchMouthImage, 'assets/legacy/powers/glitch/slime/mouth.webp']
   ]);
   const imageLoads = new WeakMap();
   function loadImage(image, source = deferredImages.get(image)) {
@@ -194,7 +194,7 @@
     if (appearanceLoads.has(key)) return appearanceLoads.get(key);
     const tasks = [];
     if (formBodySources[options.bodyVariant]) tasks.push(loadImage(formBodyImages[options.bodyVariant], formBodySources[options.bodyVariant]));
-    if (options.bodyVariant === 'infinity') tasks.push(loadImage(infinityPupilImage, 'assets/ui/slime/infinity/pupil.webp'));
+    if (options.bodyVariant === 'infinity') tasks.push(loadImage(infinityPupilImage, 'assets/powers/infinity/slime/pupil.webp'));
     const groups = [
       [options.bodyVariant === 'anomalyAbsolute', anomalyEyeBaseImage, anomalyPupilsImage],
       [options.fireEyes, fireEyeBaseImage, firePupilImage],

@@ -2,12 +2,18 @@
   'use strict';
 
   const SOUND_ROOT = 'assets/audio/';
+  function resolveSound(file) {
+    const source = file.startsWith('assets/') ? file : SOUND_ROOT + file;
+    return window.SlimeAssetPaths?.resolve(source) || source;
+  }
   // Increase this value whenever sound files are replaced under the same names.
   // The query string prevents phones and GitHub Pages from keeping stale audio.
   const SOUND_ASSET_VERSION = window.SlimeGameConfig.ASSET_REVISION;
   const ULTIMATE_ASSET_VERSION = 'elemental-cartoon-4';
-  const WORLD_ONE_MINE = 'mine-world1-v2';
-  const FIRE_MINE = 'mine-fire-v1';
+  const WORLD_ONE_MINE = 'assets/worlds/slime/audio';
+  const FIRE_MINE = 'assets/powers/fire/audio';
+  const DEFAULT_MINE = 'mining';
+  const TOY_MINE = 'mining-toy';
   const MINE_ASSETS = {
     breakFragile: { file: 'fragile', volume: .60, group: 'breakage', spacing: 48 },
     dryStone: { file: 'dry-chip', volume: .70, group: 'breakage', spacing: 48, directory: 'stone-ui-trial' },
@@ -62,14 +68,14 @@
     homeRewardBurst: { file: 'lab-controls/home-reward-burst.wav', volume: .46, size: 1 },
     homeRewardCollect: { file: 'lab-controls/home-reward-collect.wav', volume: .36, size: 2 },
     eatSwallow: { file: 'eat-swallow.ogg', volume: .38, size: 2 },
-    fireWindup: { file: 'abilities/fire-gather.wav', volume: .63, size: 1 },
-    fireRelease: { file: 'abilities/fire-bloom.wav', volume: .66, size: 1 },
-    frostThrow: { file: 'abilities/snowflake-breath.wav', volume: .63, size: 1 },
-    frostBurst: { file: 'abilities/snowflake-split.wav', volume: .64, size: 1 },
-    electricDash: { file: 'abilities/arc-dash.wav', volume: .65, size: 1 },
-    electricDischarge: { file: 'abilities/arc-break.wav', volume: .64, size: 1 },
-    technoShot: { file: 'abilities/techno-shot.wav', volume: .48, size: 2 },
-    technoPierceShot: { file: 'abilities/techno-pierce-shot.wav', volume: .55, size: 2 },
+    fireWindup: { file: 'assets/powers/fire/audio/fire-gather.wav', volume: .63, size: 1 },
+    fireRelease: { file: 'assets/powers/fire/audio/fire-bloom.wav', volume: .66, size: 1 },
+    frostThrow: { file: 'assets/powers/frost/audio/snowflake-breath.wav', volume: .63, size: 1 },
+    frostBurst: { file: 'assets/powers/frost/audio/snowflake-split.wav', volume: .64, size: 1 },
+    electricDash: { file: 'assets/powers/electric/audio/arc-dash.wav', volume: .65, size: 1 },
+    electricDischarge: { file: 'assets/powers/electric/audio/arc-break.wav', volume: .64, size: 1 },
+    technoShot: { file: 'assets/powers/techno/audio/techno-shot.wav', volume: .48, size: 2 },
+    technoPierceShot: { file: 'assets/powers/techno/audio/techno-pierce-shot.wav', volume: .55, size: 2 },
     happy: { file: 'happy.ogg', volume: .36, size: 2 },
     reroll: { file: 'reroll.ogg', volume: .32, size: 2 },
     bounce: { file: 'bounce.ogg', volume: .36, size: 2 },
@@ -79,18 +85,18 @@
     win: { file: 'win.ogg', volume: .38, size: 1 }
   };
   const ULTIMATE_ASSETS = {
-    infinityCharge: 'infinity-charge',
-    infinityFusion: 'infinity-fusion',
-    infinityLaunch: 'infinity-launch',
-    infinityTail: 'infinity-tail',
-    phoenixSummon: 'casual-phoenix-summon',
-    phoenixFlight: 'casual-phoenix-flight-emberwing-v2',
-    blizzardGather: 'blizzard-gather',
-    blizzardSurge: 'blizzard-surge',
-    thunderCharge: 'thunder-charge',
-    thunderWarning: 'thunder-warning',
-    thunderStrike: 'thunder-strike',
-    thunderFinale: 'thunder-finale'
+    infinityCharge: 'assets/powers/infinity/audio/infinity-charge.wav',
+    infinityFusion: 'assets/powers/infinity/audio/infinity-fusion.wav',
+    infinityLaunch: 'assets/powers/infinity/audio/infinity-launch.wav',
+    infinityTail: 'assets/powers/infinity/audio/infinity-tail.wav',
+    phoenixSummon: 'assets/powers/fire/audio/casual-phoenix-summon.wav',
+    phoenixFlight: 'assets/powers/fire/audio/casual-phoenix-flight-emberwing.wav',
+    blizzardGather: 'assets/powers/frost/audio/blizzard-gather.wav',
+    blizzardSurge: 'assets/powers/frost/audio/blizzard-surge.wav',
+    thunderCharge: 'assets/powers/electric/audio/thunder-charge.wav',
+    thunderWarning: 'assets/powers/electric/audio/thunder-warning.wav',
+    thunderStrike: 'assets/powers/electric/audio/thunder-strike.wav',
+    thunderFinale: 'assets/powers/electric/audio/thunder-finale.wav'
   };
   const ELEMENTAL_CUE_LEVELS = {
     phoenixSummon: .82, phoenixFlight: .86, blizzardGather: .78, blizzardSurge: .85,
@@ -103,6 +109,23 @@
     menu: { file: 'cozy-stage-menu', volume: .12 },
     anomaly: { file: 'tense-future', volume: .14 }
   };
+
+  function assetPaths() {
+    const files = Object.values(SOUND_ASSETS).map(cue => cue.file);
+    for (const file of Object.values(ULTIMATE_ASSETS)) files.push(file);
+    for (const { file } of Object.values(MUSIC)) files.push(`music/${file}.ogg`, `music/${file}.mp3`);
+    for (const [kind, cue] of Object.entries(MINE_ASSETS)) {
+      if (kind === 'crystal') {
+        files.push(...[1, 3, 5].map(value => `ore-field/ore-${value}.wav`));
+      } else if (cue.takes) {
+        for (let take = 0; take < cue.takes; take++) files.push(`${cue.directory}/${cue.file}-${take}.wav`);
+      } else {
+        const directories = cue.directory ? [cue.directory] : [WORLD_ONE_MINE, DEFAULT_MINE, TOY_MINE];
+        for (const directory of directories) files.push(`${directory}/${cue.file}.wav`);
+      }
+    }
+    return [...new Set(files.map(resolveSound))];
+  }
 
   function createAudioSystem({ isEnabled = () => true, mineSound = 'default', mineWorld = () => null } = {}) {
     let audioContext = null;
@@ -252,7 +275,7 @@
 
     function mineDirectory() {
       if (mineWorld() === 1) return WORLD_ONE_MINE;
-      return mineSound === 'toy' ? 'mine-toy-v1' : 'mine-v1';
+      return mineSound === 'toy' ? TOY_MINE : DEFAULT_MINE;
     }
 
     function preloadMineAudio({ fire = false } = {}) {
@@ -360,12 +383,13 @@
       const mineFile = mine ? `${directory}/${variant || mine.file}.wav` : null;
       const key = mineFile || kind;
       if (soundPools.has(key)) return soundPools.get(key);
-      const config = ultimate ? { file: `ultimates/${ultimate}.wav`, volume: ELEMENTAL_CUE_LEVELS[kind] ?? 1, size: 1 }
+      const config = ultimate ? { file: ultimate, volume: ELEMENTAL_CUE_LEVELS[kind] ?? 1, size: 1 }
         : mine ? { file: mineFile, volume: mine.volume, size: MINE_RATES.length } : SOUND_ASSETS[kind];
       if (!config || typeof Audio === 'undefined') return null;
       const version = ultimate ? ULTIMATE_ASSET_VERSION : ACTIVE_ABILITY_CUES.includes(kind) ? 'elemental-cartoon-4' : directory === 'materials' ? 'material-field-8' : SOUND_ASSET_VERSION;
       const pool = Array.from({ length: config.size }, () => {
-        const audio = new Audio(new URL(`${SOUND_ROOT}${config.file}?v=${version}`, document.baseURI).href);
+        const source = resolveSound(config.file);
+        const audio = new Audio(new URL(`${source}?v=${version}`, document.baseURI).href);
         audio.preload = SEEKABLE_ULTIMATE_CUES.has(kind) && location.protocol !== 'file:' ? 'none' : 'auto';
         audio.volume = config.volume;
         audio.loop = kind === 'machineProcess';
@@ -487,5 +511,5 @@
     return Object.freeze({ sound, stopSynthMotor, materialRows, stopAllSounds, preloadInterfaceAudio, preloadGameAudio, preloadMineAudio, playUltimateCue, stopUltimateAudio, setMusic });
   }
 
-  window.SlimeAudio = Object.freeze({ createAudioSystem });
+  window.SlimeAudio = Object.freeze({ createAudioSystem, assetPaths });
 })();
