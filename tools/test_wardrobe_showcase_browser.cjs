@@ -84,7 +84,7 @@ fs.mkdirSync(out,{recursive:true});
       await tab(p,'Капсулы').click();
       await assets(p,'.wardrobe-machine,.wardrobe-capsule img',3);
       assert.equal(await p.locator('.wardrobe-prize img[src]').count(),0,'Idle capsule does not give away the reward');
-      assert(await p.locator('.wardrobe-capsule').isVisible());
+      assert(await p.locator('.wardrobe-capsule').isHidden(),'An idle machine contains no pre-existing case');
       if(height>=568){
         const fit=await p.locator('#wardrobeSynthesize').evaluate(button=>{
           const panel=button.closest('.wardrobe-synthesis-panel').getBoundingClientRect();
@@ -198,31 +198,31 @@ fs.mkdirSync(out,{recursive:true});
       assert.equal(await p.locator('.wardrobe-appliance').getAttribute('data-rarity'),'');
       await p.locator('.wardrobe-appliance[data-step=scanning]').waitFor();
       const poses=await p.locator('.wardrobe-appliance').evaluate(e=>{
-        const capsule=e.querySelector('.wardrobe-capsule');
-        return {spin:capsule.getAnimations().map(a=>a.effect.getKeyframes()),
-          scene:[...e.querySelectorAll('.wardrobe-charge-light,.wardrobe-charge-ring')].map(n=>n.getAnimations()[0].effect.getKeyframes()),
-          shellFilters:[...e.querySelectorAll('.wardrobe-capsule,.wardrobe-capsule-shell,.wardrobe-capsule img')].map(n=>getComputedStyle(n).filter),
+        const tracks=q=>e.querySelector(q).getAnimations().map(a=>a.effect.getKeyframes());
+        return {case:tracks('.wardrobe-capsule'),paint:tracks('.wardrobe-case-imprint'),
+          beam:tracks('.wardrobe-charge-beam'),camera:e.getAnimations().map(a=>a.effect.getKeyframes()),
           particleMotion:e.querySelector('.wardrobe-motes').getAnimations({subtree:true}).length,
-          particleVisible:[...e.querySelectorAll('.wardrobe-mote')].some(n=>Number(getComputedStyle(n).opacity)>0),
           auraOpacity:getComputedStyle(e.querySelector('.wardrobe-chamber-burst')).opacity};
       });
-      if(opening)assert.deepEqual(poses,opening,'The charge and spin never vary with the prize');
+      if(opening)assert.deepEqual(poses,opening,'Formation and camera never spoil which item is inside');
       else opening=poses;
-      assert.deepEqual(poses.spin[0].map(k=>k.rotate),['0deg','360deg']);
-      assert(poses.shellFilters.every(v=>v==='none'));
-      assert(!poses.particleMotion&&!poses.particleVisible&&poses.auraOpacity==='0','No bubbles or rarity effects during charge');
+      assert(poses.case.flat().every(k=>!k.rotate&&!k.transform?.includes('rotate')),'Case is never spun');
+      assert(poses.paint[0].some(k=>k.clipPath==='inset(0px)')||poses.paint[0].at(-1).clipPath.includes('0%'));
+      assert(poses.beam[0].some(k=>+k.opacity>=.9));
+      assert.equal(poses.camera[0].at(-1).transform,'scale(1.075)');
+      assert(!poses.particleMotion&&poses.auraOpacity==='0','No prize effects before synthesis finishes');
       assert(await p.locator('#wardrobeScanRarity').isHidden());
       await p.locator('.wardrobe-appliance[data-step=holding]').waitFor();
       const quiet=await p.locator('.wardrobe-appliance').evaluate(e=>{
-        const c=e.querySelector('.wardrobe-capsule'),spin=c.getAnimations().find(a=>a.effect.getKeyframes()[0].rotate);
-        return {spin:spin.playState,color:e.dataset.rarity,hidden:e.querySelector('#wardrobeScanRarity').hidden,
+        const c=e.querySelector('.wardrobe-capsule');
+        return {hop:c.getAnimations().at(-1).effect.getKeyframes().some(k=>k.transform.includes('-33px')),
+          color:e.dataset.rarity,hidden:e.querySelector('#wardrobeScanRarity').hidden,
           sparks:e.querySelector('.wardrobe-motes').getAnimations({subtree:true}).length};
       });
-      assert.deepEqual(quiet,{spin:'finished',color:'',hidden:true,sparks:0},'One dead stop and a quiet, neutral pause before the result');
+      assert.deepEqual(quiet,{hop:true,color:'',hidden:true,sparks:0},'The formed case hops without spoiling the surprise');
       await p.locator('.wardrobe-appliance[data-step=settled]').waitFor();
       assert.equal(await p.locator('#wardrobeScanRarity').innerText(),label);
-      const stopped=await p.locator('.wardrobe-capsule').evaluate(e=>e.getAnimations().find(a=>a.effect.getKeyframes()[0].rotate).playState);
-      assert.equal(stopped,'finished','Color only after spin has come to a complete stop');
+      assert(await p.locator('.wardrobe-capsule-seam').evaluate(e=>e.getAnimations().length>0),'Rarity light comes through the case seam');
       assert.equal(await p.locator('.wardrobe-motes').evaluate(n=>n.getAnimations({subtree:true}).length),0);
 
       const alignment=await p.locator('#wardrobeScanRarity').evaluate(label=>{
@@ -236,9 +236,11 @@ fs.mkdirSync(out,{recursive:true});
       const particleBudget=await p.locator('.wardrobe-appliance').evaluate(e=>e.getAnimations({subtree:true}).length);
       assert(particleBudget>0&&particleBudget<=16,String(particleBudget));
       await phase(p,'reveal');
-      const elapsed=Date.now()-clock;assert(elapsed>=4700&&elapsed<6500,`${tier} ${elapsed}ms`);
+      const elapsed=Date.now()-clock;assert(elapsed>=3350&&elapsed<5100,`${tier} ${elapsed}ms`);
       assert.equal(await p.locator('.wardrobe-appliance').getAttribute('data-rarity'),tier);
       await assets(p,'.wardrobe-prize img,.wardrobe-chamber-burst',2);
+      assert(await p.locator('.wardrobe-appliance').evaluate(e=>new DOMMatrix(getComputedStyle(e).transform).a>1.05),
+        'Camera stays close during the reveal, then restores on claim');
       assert.equal(await p.locator('#wardrobePrizeRarity').innerText(),label);
       await p.waitForTimeout(1170);await saveImage(p,`rarity-${tier}`);
       await p.locator('#wardrobeClaim').click();

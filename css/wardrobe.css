@@ -477,19 +477,35 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
 .wardrobe-machine-deck {
   background:radial-gradient(ellipse at 50% 62%,#275c81,#16455f 66%,#14384e);
   border-color:#81bec8b0;
+  overflow:clip;
 }
-.wardrobe-appliance { width:min(98%,355px); aspect-ratio:.804; }
+.wardrobe-appliance { width:min(98%,355px); aspect-ratio:.804; transform-origin:50% 48%; }
 .wardrobe-appliance .wardrobe-machine { object-fit:contain; }
 .wardrobe-appliance .wardrobe-chamber { inset:26% 20% 27%; }
+.wardrobe-machine-lamps {
+  position:absolute; inset:0; pointer-events:none; opacity:0;
+  background:radial-gradient(ellipse 4% 2.4% at 12% 67.7%,#fffad1d9,transparent),
+    radial-gradient(ellipse 4% 2.4% at 87.6% 67.7%,#fffad1d9,transparent),
+    radial-gradient(ellipse 11% 3% at 50% 86.9%,#a6fff5c9,transparent);
+}
 .wardrobe-capsule {
   width:clamp(68px,31cqw,124px); aspect-ratio:1; position:relative;
   transform:translateY(12px); z-index:1; pointer-events:none;
 }
-.wardrobe-capsule-shell,.wardrobe-capsule img {
+.wardrobe-capsule-shell,.wardrobe-capsule img,.wardrobe-case-imprint {
   position:absolute; inset:0; width:100%;height:100%;
 }
 .wardrobe-capsule img { object-fit:contain; }
-.wardrobe-appliance:is([data-phase=reveal],[data-phase=collect],[data-phase=complete]) .wardrobe-capsule { display:none; }
+.wardrobe-capsule-shell,.wardrobe-case-imprint { opacity:0; }
+.wardrobe-case-imprint {
+  background:#eaffff;
+  mask-image:url('../assets/ui/wardrobe/capsule-upper.webp'),url('../assets/ui/wardrobe/capsule-lower.webp');
+  mask-size:100% 100%;
+  mask-repeat:no-repeat;
+  mask-composite:add;
+}
+.wardrobe-appliance:not([data-live-synthesis]) .wardrobe-capsule,
+.wardrobe-appliance[data-phase=collect] .wardrobe-capsule { visibility:hidden; }
 .wardrobe .wardrobe-scan-rarity {
   position:absolute;bottom:2%;left:50%;translate:-50% 0;z-index:3;
   font-size:clamp(9px,3.8cqw,15px);padding:3px 11px 4px;
@@ -570,12 +586,17 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
   border:1px solid #d5fffa;
   box-shadow:0 0 7px #65ffe8c9,inset 0 0 6px #9afff19a;
 }
-/* The beam originates at the lamp of the raster machine, not above the frame. */
+/* Light is tethered to the overhead emitter, with a bright core inside a softer wash. */
+.wardrobe-emitter-glow {
+  position:absolute; top:-2.1%; width:58%;height:22%;opacity:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 56%,#ecffff 0%,#b4ffedf2 18%,#51efff90 37%,transparent 73%);
+}
 .wardrobe-charge-beam {
-  top:4%; bottom:22%; width:74%;transform-origin:50% 0;
+  top:4%; bottom:22%; width:80%; transform-origin:50% 0;
   clip-path:polygon(25% 0,75% 0,100% 100%,0 100%);
-  background:radial-gradient(ellipse at 50% 0%,#bafff8a0,transparent 71%),
-    linear-gradient(#67e6ff55,transparent 88%);
+  background:radial-gradient(ellipse at 50% 0%,#efffffda,transparent 71%),
+    linear-gradient(90deg,transparent 2%,#62dfee2c 19%,#9cf8f96d 46%,#9cf8f96d 54%,#62dfee2c 81%,transparent 98%);
+  mask-image:linear-gradient(#000 62%,transparent);
 }
 .wardrobe-reveal-wave {
   width:78%; aspect-ratio:1.75; border:1px solid var(--badge-fill);border-radius:50%;
@@ -596,10 +617,11 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
   animation:wardrobeClaimIn .29s ease-out both;
 }
 @keyframes wardrobeCleanPrizeIn {
-  0% { opacity:0;transform:translateY(17px) scale(.49,.65); }
-  21% { opacity:1;transform:translateY(1px) scale(.89,.94); }
-  53% { transform:translateY(-8px) scale(1.075,1.04); }
-  78% { transform:translateY(1px) scale(.996,1.02); }
+  0% { opacity:0;transform:translateY(-13px) scale(.31,.43);animation-timing-function:cubic-bezier(.15,.55,.31,1); }
+  21% { opacity:1;transform:translateY(-28px) scale(.84,1.05); }
+  42% { transform:translateY(-16px) scale(1.09,1.02);animation-timing-function:ease-in-out; }
+  67% { transform:translateY(3px) scale(1.055,.94); }
+  84% { transform:translateY(-2px) scale(.992,1.02); }
   100% { transform:none; }
 }
 @keyframes wardrobeClaimIn {

@@ -47,8 +47,10 @@
             <header><span>ЛАБОРАТОРИЯ</span><span id="wardrobeSynthCount"></span></header>
             <div class="wardrobe-appliance" data-phase="idle">
               <img class="wardrobe-machine" src="assets/ui/wardrobe/capsule-station.webp" alt="" draggable="false">
+              <span class="wardrobe-machine-lamps" aria-hidden="true"></span>
               <div class="wardrobe-chamber">
                 <img class="wardrobe-chamber-burst" alt="" draggable="false" aria-hidden="true">
+                <span class="wardrobe-emitter-glow" aria-hidden="true"></span>
                 <span class="wardrobe-charge-beam" aria-hidden="true"></span>
                 <span class="wardrobe-charge-light" aria-hidden="true"></span>
                 <span class="wardrobe-charge-ring" aria-hidden="true"></span>
@@ -60,6 +62,7 @@
                     <img class="wardrobe-capsule-bottom" src="assets/ui/wardrobe/capsule-lower.webp" alt="" draggable="false">
                     <span class="wardrobe-capsule-seam"></span>
                   </div>
+                  <span class="wardrobe-case-imprint"></span>
                 </div>
                 <span class="wardrobe-scan-rarity wardrobe-rarity" id="wardrobeScanRarity" hidden></span>
                 <div class="wardrobe-motes" aria-hidden="true">${'<img class="wardrobe-mote" alt="" draggable="false">'.repeat(14)}</div>
@@ -73,7 +76,7 @@
             </div>
           </div>
           <div class="wardrobe-synth-controls">
-            <div class="wardrobe-synth-tip"><h3>Капсула с аксессуаром</h3><p id="wardrobeSynthHint" aria-live="polite"></p></div>
+            <div class="wardrobe-synth-tip"><h3>Синтез аксессуара</h3><p id="wardrobeSynthHint" aria-live="polite"></p></div>
             <button type="button" class="wardrobe-lab-action" id="wardrobeSynthesize"><span></span><span class="wardrobe-price">${flask}<b>${cost}</b></span></button>
             <button type="button" id="wardrobeClaim" hidden>Получить</button>
           </div>
@@ -183,15 +186,15 @@
         $('#wardrobePrizeName').textContent=prize.name;
         $('#wardrobePrizeRarity').textContent=model.rarities[prize.rarity];
       }
-      $('.wardrobe-synth-tip h3').textContent=prize?'Аксессуар найден':'Капсула с аксессуаром';
-      const stageHint={launch:'Капсула поднимается…',scanning:'Заряжаем капсулу…',holding:'Что внутри?',settled:'Редкость определена',opening:'Замок открыт…'};
-      $('#wardrobeSynthHint').textContent=collectItem?'Отправляем в коллекцию…':busy?stageHint[appliance.dataset.step]:prize?'Забери его в свою коллекцию.':!pool.length?'Все аксессуары открыты':missing?`Не хватает осколков: ${missing}`:'Внутри новый аксессуар. Без повторов.';
+      $('.wardrobe-synth-tip h3').textContent=prize?'Аксессуар найден':'Синтез аксессуара';
+      const stageHint={launch:'Машина запускается…',scanning:'Луч собирает кейс…',holding:'Кейс готов. Что внутри?',settled:'Редкость определена',opening:'Кейс открывается…'};
+      $('#wardrobeSynthHint').textContent=collectItem?'Отправляем в коллекцию…':busy?stageHint[appliance.dataset.step]:prize?'Забери его в свою коллекцию.':!pool.length?'Все аксессуары открыты':missing?`Не хватает осколков: ${missing}`:'Собери новый аксессуар. Без повторов.';
       claim.hidden=!prize;claim.setAttribute('aria-disabled',String(Boolean(collectItem)||claimLocked));button.hidden=!!prize;
       // Keep focus on the same button until the reward is ready to claim.
       button.disabled=!busy&&(!pool.length||missing>0);
       button.setAttribute('aria-disabled',String(busy||button.disabled));
-      button.querySelector('span').textContent=busy?'Открываем…':pool.length?'Открыть капсулу':'Коллекция собрана';
-      button.setAttribute('aria-label',busy?'Капсула открывается':!pool.length?'Коллекция собрана':`Открыть капсулу за ${cost} осколков`);
+      button.querySelector('span').textContent=busy?'Синтезируем…':pool.length?'Синтезировать':'Коллекция собрана';
+      button.setAttribute('aria-label',busy?'Идёт синтез аксессуара':!pool.length?'Коллекция собрана':`Синтезировать аксессуар за ${cost} осколков`);
       button.querySelector('.wardrobe-price').hidden=!pool.length||busy;
       updateScrollHint();
     }
@@ -219,13 +222,13 @@
       const preload=new Image();preload.src=artUrl(result.item);refresh();
       fx.preload(rarity);
       if(!still){
-        fx.spin();
+        fx.synthesize();
         const stage=(at,name,next)=>chargeCues.push(setTimeout(()=>{
           if(destroyed)return;
           appliance.dataset.step=name;refresh();next?.();
         },at));
         stage(fxKit.scanAt,'scanning',()=>sound('mealBeam'));
-        stage(fxKit.holdAt,'holding',()=>{fx.hold();sound('uiSelect');});
+        stage(fxKit.holdAt,'holding',()=>{fx.hop();sound('uiSelect');});
         stage(fxKit.settleAt,'settled',()=>{fx.seal(rarity);sound('mealSwitch');});
         stage(fxKit.splitAt,'opening',()=>{fx.open();sound('uiOpen');});
       }
@@ -286,12 +289,12 @@
       if(collectItem||claimLocked)return;
       const result=model.claimAccessory(getSave());
       if(!result.ok)return;
-      collectItem=result.item;commit();onChange();refresh();fx.stop();sound('uiConfirm');
+      collectItem=result.item;commit();onChange();refresh();sound('uiConfirm');
       // It is already saved even if the player leaves during the animation.
       const transfer=()=>{
         if(destroyed)return;
         const source=$('.wardrobe-prize img').getBoundingClientRect();
-        collectItem=null;viewId=previewId=result.item.id;happyUntil=performance.now()+1200;
+        fx.stop();collectItem=null;viewId=previewId=result.item.id;happyUntil=performance.now()+1200;
         selectTab('accessories',true);
         const card=cards.find(card=>card.dataset.item===viewId);
         card?.focus({preventScroll:true});flight?.stop();flyToCollection(source,card,result.item);
