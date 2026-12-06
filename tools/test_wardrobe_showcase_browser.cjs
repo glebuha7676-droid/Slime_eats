@@ -267,10 +267,10 @@ fs.mkdirSync(out,{recursive:true});
     const burst=await particles.first().evaluate(p=>new Promise(resolve=>{
       const card=document.querySelector('[data-item=moustache]'),scroller=card.closest('.wardrobe-grid-scroll');
       const bounds=card.getBoundingClientRect(),pill=card.querySelector('.wardrobe-rarity').getBoundingClientRect();
-      const f=p.getAnimations()[0];f.pause();f.currentTime=0;
+      const f=p.getAnimations()[0], timing=f.effect.getTiming();f.pause();f.currentTime=timing.delay;
       const origin=p.getBoundingClientRect();
       const scrollHeight=scroller.scrollHeight;
-      f.currentTime=f.effect.getTiming().duration*.70;
+      f.currentTime=timing.delay+timing.duration*.70;
       requestAnimationFrame(()=>{
         const tip=p.getBoundingClientRect(),style=getComputedStyle(p);
         const overflows=tip.top<bounds.top-2&&parseFloat(style.opacity)>.55;
