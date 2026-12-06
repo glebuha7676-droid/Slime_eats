@@ -93,7 +93,7 @@ fs.mkdirSync(out,{recursive:true});
       assert.equal(await p.locator('.wardrobe-preview-status').innerText(),'Аксессуар закрыт');
       measurements.push({width,height,...data});
       await tab(p,'Капсулы').click();
-      await assets(p,'.wardrobe-machine,.wardrobe-capsule img',3);
+      await assets(p,'.wardrobe-platform,.wardrobe-lab-room,.wardrobe-capsule img',4);
       assert.equal(await p.locator('.wardrobe-prize img[src]').count(),0,'Idle capsule does not give away the reward');
       assert(await p.locator('.wardrobe-capsule').isHidden(),'An idle machine contains no pre-existing case');
       if(height>=568){
@@ -221,13 +221,14 @@ fs.mkdirSync(out,{recursive:true});
       const poses=await p.locator('.wardrobe-appliance').evaluate(e=>{
         const tracks=q=>e.querySelector(q).getAnimations().map(a=>a.effect.getKeyframes());
         return {case:tracks('.wardrobe-capsule'),paint:tracks('.wardrobe-case-imprint'),
-          camera:e.getAnimations().map(a=>a.effect.getKeyframes())};
+          plate:tracks('.wardrobe-platform')};
       });
       if(opening)assert.deepEqual(poses,opening,'Formation never spoils which item is inside');
       else opening=poses;
       assert(poses.case.flat().some(k=>k.transform?.includes('rotateX')),'Continuous axes, no spritesheet');
       assert(poses.paint[0].some(k=>parseFloat(k.opacity)>.7));
-      assert.equal(poses.camera[0].at(-1).transform,'scale(1.033)');
+      assert(poses.plate[0].some(k=>k.filter==='brightness(1.4)'));
+      assert.equal(await p.locator('.wardrobe-machine').count(),0,'No upright synthesizer');
       await phase(p,'tapping');
       const forgeMs=Date.now()-clock;assert(forgeMs>=1300&&forgeMs<3200,forgeMs+'ms forge');
       assert(await p.locator('#wardrobeTapCase').isVisible());
@@ -251,7 +252,7 @@ fs.mkdirSync(out,{recursive:true});
           if(step!=='windup'&&step!=='opening')return;
           const lid=e.querySelector('.wardrobe-capsule-top').getAnimations().at(-1)?.effect.getKeyframes();
           if(window.__capsuleTimeline.at(-1)?.step!==step)window.__capsuleTimeline.push({
-            step,rarity:e.dataset.rarity,hinge:lid?.some(f=>f.transform?.includes('-68deg')),
+            step,rarity:e.dataset.rarity,hinge:lid?.some(f=>f.transform?.includes('-61deg')),
             tracks:e.getAnimations({subtree:true}).length
           });
           if(step==='opening')watcher.disconnect();
@@ -261,9 +262,9 @@ fs.mkdirSync(out,{recursive:true});
       await p.waitForTimeout(210);const last=Date.now();await tapCase(p);
       await phase(p,'reveal');
       const [windup,openingRecord]=await p.evaluate(()=>window.__capsuleTimeline);
-      assert.equal(windup?.step,'windup');assert.equal(windup.rarity,'');
+      assert.equal(windup?.step,'windup');assert.equal(windup.rarity,tier,'Rarity lights up on the final tap without showing the item');
       assert.equal(openingRecord?.step,'opening');assert.equal(openingRecord.rarity,tier);assert(openingRecord.hinge);
-      const {tracks}=openingRecord;assert(tracks>0&&tracks<=7,String(tracks));
+      const {tracks}=openingRecord;assert(tracks>0&&tracks<=9,String(tracks));
       const finalMs=Date.now()-last;assert(finalMs>=510&&finalMs<1850,`${tier} ${finalMs}ms`);
       assert.equal(await p.locator('.wardrobe-appliance').getAttribute('data-rarity'),tier);
       await assets(p,'.wardrobe-prize img',1);
@@ -286,6 +287,22 @@ fs.mkdirSync(out,{recursive:true});
     await calm.locator('[data-item=infinityGlasses]').waitFor({state:'visible'});
     assert.equal(await calm.locator('.wardrobe-transfer').count(),0);
     await calm.context().close();
+    // The final tap is durable before the emotional reveal, while an unclaimed reward remains reserved.
+    const interrupted=await setup({researchUnits:300,wardrobe:{accessories:ids.filter(x=>x!=='infinityGlasses')}},{width:320,height:568});
+    await open(interrupted);await tab(interrupted,'Капсулы').click();
+    await interrupted.emulateMedia({reducedMotion:'no-preference'});
+    await interrupted.locator('#wardrobeSynthesize').tap();await phase(interrupted,'tapping');
+    for(let i=0;i<2;i++){await tapCase(interrupted);await interrupted.waitForTimeout(210);}
+    await tapCase(interrupted);
+    assert(await interrupted.locator('.wardrobe-prize').isHidden());
+    assert.equal((await state(interrupted)).wardrobe.pendingAccessoryTaps,3);
+    await interrupted.locator('#closePanelBtn').tap();await interrupted.reload();await open(interrupted);
+    await phase(interrupted,'reveal');
+    const interruptedSave=await state(interrupted);
+    assert.equal(interruptedSave.researchUnits,270);assert.equal(interruptedSave.wardrobe.pendingAccessory,'infinityGlasses');
+    await interrupted.locator('#wardrobeClaim').click();await interrupted.locator('[data-item=infinityGlasses]').waitFor({state:'visible'});
+    assert.equal((await state(interrupted)).wardrobe.pendingAccessory,undefined);
+    await interrupted.context().close();
     const recovered=await setup({researchUnits:270,wardrobe:{pendingAccessory:'infinityGlasses'}},{width:320,height:568});
     await open(recovered);await phase(recovered,'reveal');
     await recovered.emulateMedia({reducedMotion:'no-preference'});

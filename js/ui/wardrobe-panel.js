@@ -44,16 +44,17 @@
       <section id="wardrobeSynthesis" class="wardrobe-synthesis-panel" role="tabpanel" aria-labelledby="wardrobeSynthesisTab" hidden>
         <div class="wardrobe-synthesis">
           <div class="wardrobe-machine-deck">
-            <header><span>ЛАБОРАТОРИЯ</span><span id="wardrobeSynthCount"></span></header>
+            <header><span>ПЛАТФОРМА СИНТЕЗА</span><span id="wardrobeSynthCount"></span></header>
             <div class="wardrobe-appliance" data-phase="idle">
-              <img class="wardrobe-machine" src="assets/ui/wardrobe/capsule-station.webp" alt="" draggable="false">
+              <img class="wardrobe-lab-room" src="assets/ui/wardrobe/pad/lab-room.webp" alt="" draggable="false">
               <div class="wardrobe-chamber">
+                <img class="wardrobe-platform" src="assets/ui/wardrobe/pad/platform.webp" alt="" draggable="false">
+                <span class="wardrobe-chest-shadow" aria-hidden="true"></span>
                 <canvas class="wardrobe-energy" aria-hidden="true"></canvas>
                 <div class="wardrobe-capsule" aria-hidden="true">
                   <div class="wardrobe-capsule-shell">
-                    <img class="wardrobe-capsule-top" src="assets/ui/wardrobe/capsule-upper.webp" alt="" draggable="false">
-                    <img class="wardrobe-capsule-bottom" src="assets/ui/wardrobe/capsule-lower.webp" alt="" draggable="false">
-                    <span class="wardrobe-capsule-seam"></span>
+                    <img class="wardrobe-capsule-top" src="assets/ui/wardrobe/pad/chest-lid.webp" alt="" draggable="false">
+                    <img class="wardrobe-capsule-bottom" src="assets/ui/wardrobe/pad/chest-base.webp" alt="" draggable="false">
                   </div>
                   <span class="wardrobe-case-imprint"></span>
                 </div>
@@ -168,7 +169,7 @@
       }
       const missing=Math.max(0,cost-save.researchUnits),button=$('#wardrobeSynthesize');
       appliance.dataset.phase=collectItem?'collect':busy?'mixing':waitingTap?'tapping':prize?'reveal':!pool.length?'complete':'idle';
-      appliance.dataset.rarity=prize||appliance.dataset.step==='opening'?pending?.rarity||'':'';
+      appliance.dataset.rarity=prize||['windup','opening'].includes(appliance.dataset.step)?pending?.rarity||'':'';
       const taps=state.pendingAccessoryTaps??0,showProgress=waitingTap||busy&&taps>0;
       caseButton.hidden=!waitingTap;
       caseButton.setAttribute('aria-label',`Нажать на кейс: ${taps} из ${model.accessoryTaps}`);
@@ -181,7 +182,7 @@
         $('#wardrobePrizeRarity').textContent=model.rarities[prize.rarity];
       }
       $('.wardrobe-synth-tip h3').textContent=prize?'Аксессуар найден':waitingTap?'Открой кейс':'Синтез аксессуара';
-      const stageHint={launch:'Луч собирает кейс…',windup:'Замок поддаётся…',opening:'Кейс открывается…'};
+      const stageHint={launch:'Кейс материализуется…',windup:'Энергия нарастает…',opening:'Кейс открывается…'};
       $('#wardrobeSynthHint').textContent=collectItem?'Отправляем в коллекцию…':busy?stageHint[appliance.dataset.step]:waitingTap?
         ['Коснись кейса на платформе.','Есть! Нажми ещё раз.','Последний замок!'][taps]:
         prize?'Забери его в свою коллекцию.':!pool.length?'Все аксессуары открыты':missing?`Не хватает осколков: ${missing}`:'Собери новый аксессуар. Без повторов.';
@@ -220,7 +221,7 @@
       if(!result.ok){refresh();return;}
       busy=true;lastTap=-Infinity;appliance.dataset.step='launch';
       commit();onChange();sound('machineFill');refresh();
-      const art=new Image();art.src=artUrl(result.item);fx.preload();
+      const art=new Image();art.src=artUrl(result.item);
       const still=noMotion();
       if(!still){fx.synthesize();sound('mealBeam');}
       timeout=setTimeout(()=>{
@@ -236,10 +237,10 @@
       const {ok,taps}=model.tapAccessoryCase(getSave());if(!ok)return;
       lastTap=performance.now();commit();onChange();
       const still=noMotion();
-      fx.tap(taps,still);
+      const pending=catalog.find(entry=>entry.id===getSave().wardrobe.pendingAccessory);
+      fx.tap(taps,still,pending.rarity);
       sound(taps===1?'uiSelect':taps===2?'mealSwitch':'machineFill');
       if(taps<model.accessoryTaps){refresh();return;}
-      const pending=catalog.find(entry=>entry.id===getSave().wardrobe.pendingAccessory);
       const timing=fxKit.looks[pending.rarity];
       waitingTap=false;busy=true;appliance.dataset.step='windup';refresh();
       if(pointerWasCase)$('#wardrobeSynthesize').focus({preventScroll:true});
