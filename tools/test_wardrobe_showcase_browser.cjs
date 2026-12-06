@@ -47,6 +47,10 @@ fs.mkdirSync(out,{recursive:true});
       await open(p);
       assert.deepEqual(await p.getByRole('tab').allTextContents(),['Синтез','Аксессуары']);
       assert.equal(await tab(p,'Аксессуары').getAttribute('aria-selected'),'true');
+      for(const selector of ['.wardrobe-modal .lab-title-plaque','.wardrobe-tabs','#wardrobeAccessoriesTab']){
+        assert(await p.locator(selector).evaluate(node=>node.scrollWidth<=node.clientWidth+2),
+          `Label fits ${width}×${height}: ${selector}`);
+      }
       await assets(p,'.wardrobe-card .wardrobe-item-art',9);
       const data=await p.locator('.wardrobe').evaluate(el=>{
         const box=q=>{const r=el.querySelector(q).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]};

@@ -256,13 +256,13 @@ html body #panelOverlay .wardrobe-modal .wardrobe { min-height:0 !important; }
   box-shadow:none; text-shadow:0 1px #276417;
 }
 @container wardrobe-window (max-width:225px) {
-  html body #panelOverlay .panel-modal.wardrobe-modal #panelTitle { grid-template-columns:minmax(0,1fr) 63px !important;gap:4px !important; }
-  html body #panelOverlay .panel-modal.wardrobe-modal #panelTitle .lab-title-plaque { font-size:13px !important; }
-  html body #panelOverlay .panel-modal.wardrobe-modal #panelTitle .wardrobe-balance { width:63px !important;min-width:0 !important;height:31px !important;padding-inline:1px !important; }
-  html body #panelOverlay .panel-modal.wardrobe-modal #panelTitle .wardrobe-balance img { width:20px !important;height:23px !important; }
-  html body #panelOverlay .panel-modal.wardrobe-modal #panelTitle .wardrobe-balance b { font-size:12px !important; }
-  html body #panelOverlay .panel-modal.wardrobe-modal #closePanelBtn { width:34px !important;height:34px !important;min-width:34px !important;min-height:34px !important; }
-  html body #panelOverlay .wardrobe .wardrobe-tabs { grid-template-columns:repeat(2,minmax(0,1fr));height:37px !important; }
-  html body #panelOverlay .wardrobe .wardrobe-tabs button { font-size:13px !important;height:37px !important; }
+  html body #panelOverlay .panel-modal.wardrobe-modal:has(.wardrobe .wardrobe-tabs) #panelTitle { grid-template-columns:minmax(0,1fr) 63px !important;gap:4px !important; }
+  html body #panelOverlay .panel-modal.wardrobe-modal:has(.wardrobe .wardrobe-tabs) #panelTitle .lab-title-plaque { font-size:13px !important; }
+  html body #panelOverlay .panel-modal.wardrobe-modal:has(.wardrobe .wardrobe-tabs) #panelTitle .wardrobe-balance { width:63px !important;min-width:0 !important;height:31px !important;padding-inline:1px !important; }
+  html body #panelOverlay .panel-modal.wardrobe-modal:has(.wardrobe .wardrobe-tabs) #panelTitle .wardrobe-balance img { width:20px !important;height:23px !important; }
+  html body #panelOverlay .panel-modal.wardrobe-modal:has(.wardrobe .wardrobe-tabs) #panelTitle .wardrobe-balance b { font-size:12px !important; }
+  html body #panelOverlay .panel-modal.wardrobe-modal:has(.wardrobe .wardrobe-tabs) #closePanelBtn { width:34px !important;height:34px !important;min-width:34px !important;min-height:34px !important; }
+  html body #panelOverlay .wardrobe-modal .wardrobe .wardrobe-tabs { grid-template-columns:repeat(2,minmax(0,1fr));height:37px !important; }
+  html body #panelOverlay .wardrobe-modal .wardrobe .wardrobe-tabs button { font-size:13px !important;height:37px !important; }
   .wardrobe-preview-status { min-width:76%; }
 }
