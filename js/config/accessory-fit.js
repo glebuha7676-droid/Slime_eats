@@ -87,7 +87,7 @@ window.SlimeAccessoryFit=Object.freeze({
     "rotation": 0.0010992102694979402
   },
   "pixel": {
-    "image": "assets/ui/wardrobe/accessories/pixel.webp",
+    "image": "assets/ui/wardrobe/accessories/pixel.webp?art=gloss",
     "pixelWidth": 768,
     "pixelHeight": 208,
     "anchorX": 384,

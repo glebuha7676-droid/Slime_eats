@@ -7,7 +7,7 @@
     {id:'visor',rarity:'epic',name:'Киберочки',description:'Синий визор из лаборатории.',image:'assets/ui/wardrobe/accessories/visor.webp'},
     {id:'blindfold',rarity:'common',name:'Повязка',description:'Тёмная повязка с узелком сбоку.',image:'assets/ui/wardrobe/accessories/blindfold.webp'},
     {id:'aviator',rarity:'rare',name:'Очки пилота',description:'Тёмные линзы в лёгкой оправе.',image:'assets/ui/wardrobe/accessories/aviator.webp'},
-    {id:'pixel',rarity:'rare',name:'Пиксельные очки',description:'Чёрные очки с пиксельным бликом.',image:'assets/ui/wardrobe/accessories/pixel.webp'},
+    {id:'pixel',rarity:'rare',name:'Пиксельные очки',description:'Тёмно-синяя оправа со ступенчатым бликом.',image:'assets/ui/wardrobe/accessories/pixel.webp?art=gloss'},
     {id:'pirate',rarity:'rare',name:'Повязка пирата',description:'Повязка на один глаз.',image:'assets/ui/wardrobe/accessories/pirate.webp'},
     {id:'lashes',rarity:'common',name:'Ресницы',description:'Две дуги с аккуратными ресничками.',image:'assets/ui/wardrobe/accessories/lashes-code.png'},
     {id:'infinityGlasses',rarity:'legendary',name:'Очки Бесконечности',description:'Сине-фиолетовые линзы с космическим бликом.',image:'assets/ui/wardrobe/accessories/infinity-glasses.webp'}
