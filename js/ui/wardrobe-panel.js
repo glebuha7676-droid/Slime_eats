@@ -30,7 +30,7 @@
           <div class="wardrobe-grid-scroll" tabindex="0" role="group" aria-label="Коллекция аксессуаров"><div class="wardrobe-grid">
             ${catalog.map(entry=>`<button type="button" class="wardrobe-card" data-item="${entry.id}" data-rarity="${entry.rarity}">
               <span class="wardrobe-art-well"><img class="wardrobe-item-art" data-art="${entry.id}" src="${artUrl(entry)}" alt="" draggable="false">${lock}<span class="wardrobe-equipped-mark" aria-hidden="true">✓</span></span>
-              <span class="wardrobe-card-label">${entry.name}</span><span class="wardrobe-card-meta"><span class="wardrobe-rarity">${entry.rarity==='prismatic'?'Призма':model.rarities[entry.rarity]}</span><small></small></span>
+              <span class="wardrobe-card-label">${entry.id==='infinityGlasses'?'Очки ∞':entry.id==='prismGlasses'?'Очки Призма':entry.name}</span><span class="wardrobe-card-meta"><span class="wardrobe-rarity">${entry.rarity==='legendary'?'<span class="wardrobe-rarity-full">Легендарная</span><span class="wardrobe-rarity-compact">Легенд.</span>':entry.rarity==='prismatic'?'Призма':model.rarities[entry.rarity]}</span><small></small></span>
             </button>`).join('')}
           </div></div><span class="wardrobe-scroll-hint" aria-hidden="true" hidden>⌄</span>
         </section>
@@ -41,6 +41,7 @@
             <button type="button" id="wardrobeEquip">${lock}<span></span></button>
           </div>
         </section>
+        <div class="wardrobe-card-fx" aria-hidden="true"></div>
       </section>
       <section id="wardrobeSynthesis" class="wardrobe-synthesis-panel" role="tabpanel" aria-labelledby="wardrobeSynthesisTab" hidden>
         <div class="wardrobe-synthesis">
@@ -85,7 +86,7 @@
     if(tab==='synthesis'){fx.preload();primeSound?.();}
     if(waitingTap)fx.restore(initial.pendingAccessoryTaps,reduce.matches);
     const cards=[...root.querySelectorAll('[data-item]')],tabs=[...root.querySelectorAll('[data-tab]')];
-    const scroller=$('.wardrobe-grid-scroll'),hint=$('.wardrobe-scroll-hint');
+    const scroller=$('.wardrobe-grid-scroll'),hint=$('.wardrobe-scroll-hint'),cardFX=$('.wardrobe-card-fx');
     let restorePrize=tab==='accessories'&&initial.lastPrize?.category==='accessories';
     function revealSelectedCard(){
       const card=cards.find(button=>button.dataset.item===viewId);
@@ -114,15 +115,24 @@
           {opacity:.6,offset:.38},
           {transform:'translateX(370%) skewX(-17deg)',opacity:0}
         ],{duration:duration-60,delay:35,easing:'ease-in-out'}));
+        const bounds=cardFX.getBoundingClientRect(),pill=badge.getBoundingClientRect(),tile=card.getBoundingClientRect();
+        const cx=pill.left+pill.width/2-bounds.left,cy=pill.top+pill.height/2-bounds.top;
+        const sign=cx<bounds.width/2?1:-1;
+        const left=Math.max(9,tile.left-bounds.left-13),right=Math.min(bounds.width-9,tile.right-bounds.left+13);
+        const limit=x=>Math.min(right,Math.max(left,x));
         for(let i=0;i<count;i++){
           const img=new Image();img.alt='';img.src=fxKit.motes[tier];img.className='wardrobe-card-glint';
-          well.append(img);accents.push(img);
-          const side=i%2?-1:1, x=side*(21+6*i),y=-9-(i%3)*7;
+          img.style.left=`${cx}px`;img.style.top=`${cy}px`;
+          cardFX.append(img);accents.push(img);
+          const side=i%2?-sign:sign,reach=tile.width*(.29+(i%3)*.10);
+          const dx=limit(cx+side*reach)-cx,dy=-tile.height*(.96+(i%3)*.09);
+          const pose=(x,y,s,a)=>`translate3d(calc(-50% + ${x}px),calc(-50% + ${y}px),0) rotate(${a}deg) scale(${s})`;
           actions.push(img.animate([
-            {opacity:0,transform:'translate(-50%,3px) scale(.30)'},
-            {opacity:.93,transform:`translate(${x}px,${y}px) scale(.90)`,offset:.40},
-            {opacity:0,transform:`translate(${x*1.21}px,${y-8}px) scale(.44)`}
-          ],{duration:duration-33*i,delay:i*33,easing:'cubic-bezier(.18,.62,.29,1)'}));
+            {opacity:0,transform:pose(0,0,.32,0),easing:'cubic-bezier(.22,.62,.48,1)'},
+            {opacity:1,transform:pose(dx*.53,dy*.56,1,side*12),offset:.32,easing:'ease-out'},
+            {opacity:.78,transform:pose(dx*.89,dy*.98,.92,side*22),offset:.70,easing:'ease-in'},
+            {opacity:0,transform:pose(dx,dy-9,.55,side*28)}
+          ],{duration:duration-44-i*40,delay:18+i*24,easing:'linear'}));
         }
       }
       const clean=()=>{accents.forEach(img=>img.remove());card.classList.remove('is-reacting');if(cardMotion?.card===card)cardMotion=null;};
@@ -180,7 +190,8 @@
       [...counter.children].forEach((dot,index)=>dot.classList.toggle('is-lit',index<taps));
       $('.wardrobe-prize').hidden=!prize;
       if(prize){
-        const art=$('.wardrobe-prize img');art.src=artUrl(prize);art.dataset.art=prize.id;
+        const art=$('.wardrobe-prize img');
+        if(art.dataset.art!==prize.id){art.src=artUrl(prize);art.dataset.art=prize.id;}
         $('.wardrobe-prize-banner').textContent=prize.rarity==='prismatic'?'Спектр собран!':'Новый аксессуар!';
         $('#wardrobePrizeName').textContent=prize.name;
         $('#wardrobePrizeRarity').textContent=model.rarities[prize.rarity];
@@ -259,6 +270,11 @@
       if(!document.hidden)sound(taps===1?'wardrobeTapLight':taps===2?'wardrobeTapDeep':'wardrobeTension');
       if(taps<model.accessoryTaps){refresh();return;}
       const timing=fxKit.looks[pending.rarity];
+      if(!still){
+        const art=$('.wardrobe-prize img');
+        art.src=artUrl(pending);art.dataset.art=pending.id;
+        art.decode?.().catch(()=>{});
+      }
       waitingTap=false;busy=true;appliance.dataset.step='windup';refresh();
       if(pointerWasCase)$('#wardrobeSynthesize').focus({preventScroll:true});
       const show=()=>{
@@ -445,7 +461,9 @@
     const wake=()=>{if(tab==='accessories'&&!destroyed&&!frame&&window.SlimeUIActivity.isActive(root))frame=requestAnimationFrame(draw)};
     document.addEventListener('slime:ui-visibility',wake);
     root.addEventListener('click',handle);root.addEventListener('keydown',handleTabs);
-    scroller.addEventListener('scroll',updateScrollHint,{passive:true});
+    const galleryScroll=()=>{cardMotion?.stop();updateScrollHint();};
+    scroller.addEventListener('scroll',galleryScroll,{passive:true});
+    scroller.closest('.wardrobe-accessories').addEventListener('scroll',galleryScroll,{passive:true});
     const observer=new ResizeObserver(entries=>{
       if(entries.some(entry=>entry.target===scene))fitFrame();
       if(restorePrize&&tab==='accessories'&&scroller.clientHeight){
@@ -460,7 +478,8 @@
       destroyed=true;flight?.stop();cardMotion?.stop();fx.destroy();fabTimers.forEach(clearTimeout);clearTimeout(readyCue);cancelAnimationFrame(openingFrame);clearTimeout(openingFallback);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
       window.SlimeTapEmotions.clear(tapEmotion);cancelAnimationFrame(frame);clearTimeout(timeout);
       root.removeEventListener('click',handle);root.removeEventListener('keydown',handleTabs);
-      observer.disconnect();scroller.removeEventListener('scroll',updateScrollHint);
+      observer.disconnect();scroller.removeEventListener('scroll',galleryScroll);
+      scroller.closest('.wardrobe-accessories').removeEventListener('scroll',galleryScroll);
     }};
   }
   window.SlimeWardrobePanel=Object.freeze({mount});

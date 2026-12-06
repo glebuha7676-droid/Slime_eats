@@ -37,7 +37,7 @@
   const trajectories={
     common:{curl:.09,lift:.39,drift:.10,linger:720},
     rare:{curl:.10,lift:.18,drift:.04,linger:610},
-    epic:{curl:.27,lift:.37,drift:.075,linger:545},
+    epic:{curl:.11,lift:.37,drift:.075,linger:545},
     legendary:{curl:.16,lift:.32,drift:.053,linger:540},
     prismatic:{curl:.115,lift:.23,drift:.042,linger:590}
   };
@@ -409,8 +409,10 @@
       const flare=pulse(age,start,peak,end);
       const visible=smooth((age-start)/330);
       c.globalCompositeOperation='screen';
-      halo(x-s*.32,y-s*.08,s*.83,.74,style.pair[0],flare*.48+visible*.22,true);
-      halo(x+s*.29,y-s*.22,s*.71,.71,style.pair[1],flare*.40+visible*.15,true);
+      const epic=tier==='epic';
+      const separation=epic?smooth((age-95)/395):1;
+      halo(x-s*.32*separation,y-s*.08,s*.83,.74,style.pair[0],flare*.48+visible*.22,true);
+      halo(x+s*.29*separation,y-s*.22,s*.71,.71,style.pair[1],flare*.40+visible*.15,true);
       for(const [i,[heading,gain,depth,bow,hue]] of style.folds.entries()){
         const delay=i*(tier==='legendary'?48:tier==='epic'?72:38);
         const beat=pulse(age,start+delay,peak+delay,end+delay);
@@ -418,7 +420,7 @@
         const angled=heading+(bow||.05)*((1-spread)*.28);
         const room=rayRoom(x,y,angled,w,h)-7;
         spectralFold(x,y,angled,Math.min(room,s*gain*(.53+.47*spread)),s*depth,s*depth*bow,hue,
-          beat*(tier==='common'?.51:tier==='rare'?.61:.70)+spread*.19);
+          (beat*(tier==='common'?.51:tier==='rare'?.61:.70)+spread*.19)*(epic?.22+.78*separation:1));
       }
       c.globalCompositeOperation='lighter';
     }
@@ -477,8 +479,11 @@
       }else if(rare){
         for(const side of [-1,1])halo(fx+side*s*.53,fy-s*.18,s*.49,.67,p.rgb,carry*.33);
       }else if(epic){
-        halo(fx+s*.43,fy-s*.38,s*.68,.66,'222,136,255',carry*.48);
-        halo(fx-s*.40,fy+s*.14,s*.58,.64,'124,108,255',carry*.42);
+        // Keep the first flash behind the relic, then open the two
+        // coloured edges as the sprite visibly clears the mouth.
+        const peel=smooth((age-105)/349);
+        halo(fx+s*.43*peel,fy-s*.38*peel,s*.68,.66,'222,136,255',carry*.48);
+        halo(fx-s*.40*peel,fy+s*.14*peel,s*.58,.64,'124,108,255',carry*.42);
       }else if(crown){
         halo(fx,fy-s*.48,s*.89,.84,'255,226,108',carry*.51);
         halo(fx,fy+s*.15,s*.41,.68,'255,253,232',flash*.79);
@@ -610,14 +615,14 @@
       const optical=prism?opalArray(t,age,s,drift/profile.linger,x,y,ex,ey,art,sockets):null;
       for(let i=0;i<art.length;i++){
         const [u,v]=art[i],optic=optical?.[i];
-        const start=prism?(i<3?opalOptics.find(o=>o.index===i).at:p.split-34+(i-3)*34):p.kick-24+i*(tier==='legendary'?15:13);
+        const start=prism?(i<3?opalOptics.find(o=>o.index===i).at:p.split-34+(i-3)*34):p.kick-24+(tier==='epic'?Math.floor(i/2)*24:i*(tier==='legendary'?15:13));
         const shape=tier;
         if(t<start)continue;
-        const q=clamp((t-start)/(p.split-start+161+i*18)), launched=1-(1-q)**(tier==='rare'?2.74:2.16);
+        const q=clamp((t-start)/(p.split-start+161+(tier==='epic'?Math.floor(i/2)*31:i*18))), launched=1-(1-q)**(tier==='rare'?2.74:2.16);
         const hang=smooth((q-.73)/.27),world=drift/profile.linger;
         const dir=u<0?-1:1,k=noise(i,9);
         const step=Math.sin(q*Math.PI),nudge=Math.sin(world*.84+i*1.35)*hang;
-        const sweep=(tier==='epic'&&i%2===0?-dir:dir)*step*s*profile.curl;
+        const sweep=dir*step*s*profile.curl;
         const bx=optic?.bx??(mix(ex+u*s*.12,x+u*s,launched)+sweep+nudge*s*.034);
         const by=optic?.by??(mix(ey,y+v*s,launched)-step*s*(profile.lift+i%3*.037)+Math.sin(world+i*.74)*s*profile.drift*hang);
         const glint=(.5+.5*Math.sin(world*.86+i*1.73))**7;

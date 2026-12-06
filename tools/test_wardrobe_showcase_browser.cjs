@@ -72,6 +72,35 @@ fs.mkdirSync(out,{recursive:true});
       });
       assert(data.cards.every(([w,h,scroll,client])=>w>=54&&h>=52&&scroll<=client+2),JSON.stringify({width,data}));
       if(height>=568)assert(data.detail[3]<=data.root[3]+1,JSON.stringify({width,data}));
+      const stability=await p.locator('.wardrobe').evaluate(async el=>{
+        await document.fonts.ready;
+        const boxes=['.wardrobe-scene','.wardrobe-collection','.wardrobe-detail','.wardrobe-detail-art','#wardrobeEquip'];
+        const sizes=()=>boxes.map(sel=>{
+          const {x,y,width,height}=el.querySelector(sel).getBoundingClientRect();
+          return [x,y,width,height];
+        });
+        const internal=el.querySelector('.wardrobe-grid-scroll'),top=internal.scrollTop;
+        const cols=getComputedStyle(el.querySelector('.wardrobe-grid')).gridTemplateColumns.split(' ').length;
+        const cards=[...el.querySelectorAll('.wardrobe-card')],first=cards.find(card=>card.getAttribute('aria-pressed')==='true');
+        const base=sizes(),clipped=[];
+        let movement=0;
+        for(const card of cards){
+          card.click();const rects=sizes();
+          movement=Math.max(movement,...rects.flatMap((r,i)=>r.map((v,j)=>Math.abs(v-base[i][j]))));
+          for(const sel of ['#wardrobeItemName','#wardrobeItemHint']){
+            const n=el.querySelector(sel);
+            if(n.scrollHeight>n.clientHeight+1||n.scrollWidth>n.clientWidth+1)clipped.push([card.dataset.item,sel]);
+          }
+          const label=card.querySelector('.wardrobe-card-label'),row=label.getBoundingClientRect();
+          const art=card.querySelector('.wardrobe-art-well').getBoundingClientRect();
+          const meta=card.querySelector('.wardrobe-card-meta').getBoundingClientRect();
+          if(row.top<art.bottom-1||row.bottom>meta.top+1)clipped.push([card.dataset.item,'card']);
+        }
+        first?.click();
+        return {movement,cols,clipped,scroll:Math.abs(internal.scrollTop-top)};
+      });
+      if(height>=568&&width>=320)assert.equal(stability.cols,4,JSON.stringify({width,height,stability}));
+      assert(stability.movement<.1&&stability.scroll<=.1&&!stability.clipped.length,JSON.stringify({width,height,stability}));
 
       await p.locator('[data-item=prismGlasses]').scrollIntoViewIfNeeded();
       assert(await p.locator('[data-item=prismGlasses]').evaluate(card=>{
@@ -184,10 +213,12 @@ fs.mkdirSync(out,{recursive:true});
     assert.equal(await p.locator('.wardrobe-tap-count .is-lit').count(),1);
     await p.reload();await open(p);await phase(p,'tapping');
     assert.equal(await p.locator('.wardrobe-tap-count .is-lit').count(),1);
-    await p.locator('#wardrobeTapCase').focus();await p.keyboard.press('Space');await p.waitForTimeout(205);
+    await p.locator('#wardrobeTapCase').press('Space');await p.waitForTimeout(250);
     assert.equal((await state(p)).wardrobe.pendingAccessoryTaps,2);
     assert(await p.locator('#wardrobeClaim').isHidden());
-    await p.keyboard.press('Enter');await phase(p,'reveal');
+    await p.locator('#wardrobeTapCase').press('Enter');
+    assert.equal((await state(p)).wardrobe.pendingAccessoryTaps,3,'Enter must persist the third keyboard tap');
+    await phase(p,'reveal');
     await p.locator('#wardrobeClaim').click();
     await p.waitForFunction(id=>document.activeElement.dataset.item===id,prize);
     assert.equal(await p.locator(`[data-item=${prize}] .wardrobe-item-art`).evaluate(e=>getComputedStyle(e).filter),'none');
@@ -230,9 +261,26 @@ fs.mkdirSync(out,{recursive:true});
     await demo.locator('.wardrobe-transfer').waitFor({state:'attached'});
     await demo.locator('.wardrobe-transfer').waitFor({state:'detached'});
     await demo.locator('[data-item=moustache]').click();
-    await demo.locator('[data-item=moustache] .wardrobe-card-glint').first().waitFor({state:'attached'});
-    assert.equal(await demo.locator('[data-item=moustache] .wardrobe-card-glint').count(),3);
-    await demo.locator('[data-item=moustache] .wardrobe-card-glint').first().waitFor({state:'detached'});
+    const particles=demo.locator('.wardrobe-card-fx .wardrobe-card-glint');
+    await particles.first().waitFor({state:'attached'});
+    assert.equal(await particles.count(),3);
+    const burst=await particles.first().evaluate(p=>new Promise(resolve=>{
+      const card=document.querySelector('[data-item=moustache]'),scroller=card.closest('.wardrobe-grid-scroll');
+      const bounds=card.getBoundingClientRect(),pill=card.querySelector('.wardrobe-rarity').getBoundingClientRect();
+      const f=p.getAnimations()[0];f.pause();f.currentTime=0;
+      const origin=p.getBoundingClientRect();
+      const scrollHeight=scroller.scrollHeight;
+      f.currentTime=f.effect.getTiming().duration*.70;
+      requestAnimationFrame(()=>{
+        const tip=p.getBoundingClientRect(),style=getComputedStyle(p);
+        const overflows=tip.top<bounds.top-2&&parseFloat(style.opacity)>.55;
+        const passThrough=style.pointerEvents==='none'&&!scroller.contains(p);
+        f.play();resolve({overflows,passThrough,scrollHeight,unchanged:scroller.scrollHeight===scrollHeight,
+          origin:Math.abs(origin.x+origin.width*.5-pill.x-pill.width*.5)+Math.abs(origin.y+origin.height*.5-pill.y-pill.height*.5)});
+      });
+    }));
+    assert(burst.overflows&&burst.passThrough&&burst.unchanged&&burst.origin<1,JSON.stringify(burst));
+    await particles.first().waitFor({state:'detached'});
     await demo.waitForTimeout(150);await saveImage(demo,'new-390');await demo.context().close();
 
     const ids=['round','moustache','visor','blindfold','aviator','pixel','pirate','lashes','infinityGlasses','prismGlasses'];
