@@ -11,6 +11,7 @@
     const tapEmotion=window.SlimeTapEmotions.create();
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
     const artUrl=entry=>window.SlimeGameAssets.versionedAsset(entry.image);
+    const shortNames={infinityGlasses:'Очки ∞',pixel:'Пикс. очки',prismGlasses:'Очки Призма'};
     const lock='<img class="wardrobe-lock" src="assets/ui/lock.webp" alt="" draggable="false">';
     const flask='<img src="assets/worlds/shared/ores/currency.webp?v=20261022-v700" alt="" aria-hidden="true">';
     root.innerHTML=`<section class="wardrobe" aria-label="Гардероб слайма">
@@ -30,7 +31,7 @@
           <div class="wardrobe-grid-scroll" tabindex="0" role="group" aria-label="Коллекция аксессуаров"><div class="wardrobe-grid">
             ${catalog.map(entry=>`<button type="button" class="wardrobe-card" data-item="${entry.id}" data-rarity="${entry.rarity}">
               <span class="wardrobe-art-well"><img class="wardrobe-item-art" data-art="${entry.id}" src="${artUrl(entry)}" alt="" draggable="false">${lock}</span>
-              <span class="wardrobe-card-label">${entry.id==='infinityGlasses'||entry.id==='pixel'?'<span class="wardrobe-label-full">'+entry.name+'</span><span class="wardrobe-label-short">'+(entry.id==='infinityGlasses'?'Очки ∞':'Пикс. очки')+'</span>':entry.name}</span>
+              <span class="wardrobe-card-label">${shortNames[entry.id]?'<span class="wardrobe-label-full">'+entry.name+'</span><span class="wardrobe-label-short">'+shortNames[entry.id]+'</span>':entry.name}</span>
             </button>`).join('')}
           </div></div><span class="wardrobe-scroll-hint" aria-hidden="true" hidden>⌄</span>
         </section>

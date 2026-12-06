@@ -70,7 +70,7 @@ fs.mkdirSync(out,{recursive:true});
           scroll:gallery.scrollHeight-gallery.clientHeight,
           cards:[...el.querySelectorAll('.wardrobe-card')].map(e=>[e.offsetWidth,e.offsetHeight,e.scrollWidth,e.clientWidth])};
       });
-      assert(data.cards.every(([w,h,scroll,client])=>w>=50&&h>=61&&h/w>=.86&&h/w<=1.26&&scroll<=client+2),JSON.stringify({width,data}));
+      assert(data.cards.every(([w,h,scroll,client])=>w>=49&&h>=57&&h/w>=.93&&h/w<=1.26&&scroll<=client+2),JSON.stringify({width,data}));
       if(height>=568)assert(data.detail[3]<=data.root[3]+1,JSON.stringify({width,data}));
       const stability=await p.locator('.wardrobe').evaluate(async el=>{
         await document.fonts.ready;
@@ -81,6 +81,7 @@ fs.mkdirSync(out,{recursive:true});
         });
         const internal=el.querySelector('.wardrobe-grid-scroll'),top=internal.scrollTop;
         const cols=getComputedStyle(el.querySelector('.wardrobe-grid')).gridTemplateColumns.split(' ').length;
+        const usableWidth=el.closest('.wardrobe-modal').clientWidth-14;
         const cards=[...el.querySelectorAll('.wardrobe-card')],first=cards.find(card=>card.getAttribute('aria-pressed')==='true');
         const base=sizes(),clipped=[];
         let movement=0;
@@ -102,9 +103,10 @@ fs.mkdirSync(out,{recursive:true});
             clipped.push([card.dataset.item,'lock']);
         }
         first?.click();
-        return {movement,cols,clipped,scroll:Math.abs(internal.scrollTop-top)};
+        return {movement,cols,usableWidth,clipped,scroll:Math.abs(internal.scrollTop-top)};
       });
-      assert.equal(stability.cols,3,JSON.stringify({width,height,stability}));
+      assert.equal(stability.cols,stability.usableWidth>245?4:3,JSON.stringify({width,height,stability}));
+      if(width>=320&&height>=480)assert.equal(stability.cols,4,JSON.stringify({width,height,stability}));
       assert(Math.abs(data.art[2]-data.art[0]-data.art[3]+data.art[1])<.1,'The bottom thumbnail is square');
       assert.equal(await p.locator('.wardrobe-card .wardrobe-rarity').count(),0,'Textual rarity appears only in the details');
       assert(stability.movement<.1&&stability.scroll<=.1&&!stability.clipped.length,JSON.stringify({width,height,stability}));
