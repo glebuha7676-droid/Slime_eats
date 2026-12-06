@@ -8,7 +8,7 @@
     epic:{count:10,reveal:1450,reach:.98,cue:'epic',rgb:'176,97,253',ink:'251,221,255',arms:3},
     legendary:{count:13,reveal:1610,reach:1.12,cue:'evolutionReady',rgb:'255,185,54',ink:'255,253,198',arms:5}
   });
-  const chargeMs=1730, windupMs=620, splitMs=170, accentMs=315;
+  const chargeMs=1850, scanMs=440, lockMs=1120, contactMs=1430, windupMs=620, splitMs=170, accentMs=315;
   const motes=Object.freeze({
     common:'assets/ui/wardrobe/fx/mote-common.webp',
     rare:'assets/ui/wardrobe/fx/mote-rare.webp',
@@ -41,7 +41,7 @@
   function mount(appliance){
     const $=sel=>appliance.querySelector(sel);
     const capsule=$('.wardrobe-capsule'),shell=$('.wardrobe-capsule-shell');
-    const imprint=$('.wardrobe-case-imprint'),cap=$('.wardrobe-capsule-top');
+    const imprint=$('.wardrobe-case-imprint'),cap=$('.wardrobe-capsule-top'),base=$('.wardrobe-capsule-bottom');
     const platform=$('.wardrobe-platform'),shadow=$('.wardrobe-chest-shadow');
     const canvas=$('.wardrobe-energy'),c=canvas.getContext('2d',{alpha:true});
     const live=new Map();let frame=0,paint=null,dock=null;
@@ -54,7 +54,7 @@
       const dw=platform.naturalWidth*scale, dh=platform.naturalHeight*scale;
       const left=b.left-a.left+(b.width-dw)*.5,top=b.top-a.top+(b.height-dh)*.5;
       const at=(u,v)=>[left+dw*u,top+dh*v];
-      return {dw,dh,sockets:[at(.50,.062),at(.094,.465),at(.910,.465)],landing:at(.5,.485)};
+      return {dw,dh,sockets:[at(.50,.111),at(.145,.228),at(.854,.228)],front:[at(.380,.818),at(.50,.818),at(.619,.818)],landing:at(.5,.408)};
     }
     const resize=new ResizeObserver(()=>{dock=null;});
     resize.observe(canvas);resize.observe(platform);
@@ -83,6 +83,20 @@
       g.addColorStop(.65,`rgba(${ink},${a*.12})`);
       g.addColorStop(1,`rgba(${ink},0)`);
       c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2);c.restore();
+    }
+    function trace(x,y,tx,ty,alpha){
+      if(alpha<.012)return;
+      const g=c.createLinearGradient(x,y,tx,ty);
+      g.addColorStop(0,`rgba(169,245,255,${alpha})`);
+      g.addColorStop(.59,`rgba(84,222,247,${alpha*.43})`);
+      g.addColorStop(1,`rgba(90,222,255,${alpha*.09})`);
+      c.strokeStyle=g;c.lineWidth=1.35;
+      c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.stroke();
+    }
+    function bracket(x,y,dx,dy,size,alpha){
+      if(alpha<.012)return;
+      c.strokeStyle=`rgba(184,246,255,${alpha})`;c.lineWidth=1.4;
+      c.beginPath();c.moveTo(x+size*dx,y);c.lineTo(x,y);c.lineTo(x,y+size*dy);c.stroke();
     }
     function spark(x,y,r,dx,dy,color,a,core){
       if(a<=.01||r<.28)return;
@@ -116,38 +130,47 @@
       const seedY=cradle-lift()*.75, power=looks[tier], {rgb,ink}=power;
       let end=0;
       if(mode==='synth'){
-        end=chargeMs+300;
-        const hot=pulse(t,0,280,1130),condense=pulse(t,170,635,1080),hit=t-1295;
-        // The three painted diodes light first, then feed the forming mass.
-        sockets.forEach(([sx,sy],j)=>{
-          const a=pulse(t,45+j*55,248+j*45,1085);
-          halo(sx,sy,r*.235,.60,neutral,a*.76);
-          halo(sx,sy-1,r*.103,.65,white,a*.83);
-          for(let i=0;i<11;i++){
-            const start=134+i*32+j*52,q=(t-start)/(620+noise(i+j*20,3)*210);
-            if(q<=0||q>=1)continue;
-            const u=smooth(q), spread=noise(i+j*21,6)-.5;
-            const tx=x+spread*r*.98, ty=seedY+Math.sin(i*3.1)*r*.31;
-            const xx=mix(sx,tx,u)+Math.sin(q*Math.PI)*spread*r*.46,
-              yy=mix(sy,ty,q)+Math.sin(q*Math.PI)*r*.105;
-            spark(xx,yy,1+noise(i,5)*1.6,(tx-sx)*.061,(ty-sy)*.055,neutral,Math.sin(q*Math.PI)*.91,white);
-          }
-        });
-        halo(x,floor,r*.92,.29,neutral,hot*.36);
-        halo(x,seedY,r*1.08,.72,neutral,condense*.51);
-        if(hit>0){
-          const q=smooth(hit/560), fade=(1-q)*smooth(hit/47);
-          halo(x,floor,r*(.39+q*.58),.25,white,fade*.78);
-          // The glancing bounce sheds light outward along the actual top of the pad.
-          sockets.forEach(([sx,sy],j)=>{
-            halo(sx,sy,r*.25,.57,neutral,fade*.48);
-            for(let i=0;i<6;i++){
-              const amount=.30+noise(i,j+1)*.70;
-              const xx=mix(x,sx,q*amount)+q*(noise(i,j+8)-.5)*22;
-              const yy=mix(floor,sy,q)-Math.sin(Math.PI*q)*r*.15;
-              spark(xx,yy,1.45,(sx-x)*.12,-6,neutral,fade*.92,white);
+        end=chargeMs+190;
+        const hot=pulse(t,42,390,1290), depth=lift(),
+          scan=smooth((t-460)/670), beam=pulse(t,298,575,1240),hit=t-contactMs;
+        const yBuild=cradle-depth, showX=r*(.66+.11*scan), edgeY=yBuild+r*(.26-.81*scan);
+        // Emitters lock on in hardware order. The scanner paints the same short
+        // manufactured contour on both sides; no floating orbits or sparks.
+        for(let j=0;j<sockets.length;j++){
+          const [sx,sy]=sockets[j], side=j===0?0:j===1?-1:1;
+          const ready=pulse(t,50+j*110,240+j*115,1230);
+          halo(sx,sy,r*.162,.52,neutral,ready*.59);
+          halo(sx,sy-1,r*.057,.64,white,ready*.98);
+          const power=beam*(j===0?.34:.88);
+          trace(sx,sy-1,x+side*showX,edgeY,power);
+          if(side){
+            bracket(x+side*showX,edgeY,-side,1,7,beam*.88);
+            halo(x+side*showX,edgeY,8,.64,neutral,beam*.56);
+            for(let i=0;i<3;i++){
+              const q=((t-i*131-j*70)%490)/490;
+              if(q<0)continue;
+              const a=power*Math.sin(q*Math.PI)*.74;
+              c.fillStyle=`rgba(198,248,255,${a})`;
+              c.fillRect(mix(sx,x+side*showX,q)-1,mix(sy,edgeY,q),2,3);
             }
-          });
+          }
+        }
+        for(const [j,point] of (dock?.front??[]).entries()){
+          const activate=pulse(t,72+j*195,214+j*260,1740);
+          halo(...point,r*.075,.40,'201,247,255',activate*.76);
+        }
+        halo(x,floor,r*.69,.28,neutral,hot*.23);
+        // A single short registration glow, not a fully white duplicate.
+        halo(x,edgeY,r*.72,.16,neutral,beam*.31);
+        if(hit>0){
+          const q=smooth(hit/460),fade=pulse(hit,0,66,436);
+          halo(x,floor,r*(.38+.48*q),.24,white,fade*.63);
+          for(let j=0;j<sockets.length;j++){
+            const [sx,sy]=sockets[j];
+            halo(sx,sy,r*.166,.60,neutral,fade*.85);
+            const px=mix(x,sx,q), py=mix(floor,sy,q);
+            trace(mix(x,sx,q*.22),mix(floor,sy,q*.22),px,py,fade*.72);
+          }
         }
       } else if(mode==='tap'){
         end=560;const q=smooth(t/520),a=pulse(t,0,91,525),dy=-r*(.17+.43*q);
@@ -217,23 +240,37 @@
     }
     function synthesize(){
       preload();restore(0,false);lit('synth');
-      const high=lift();
-      play(platform,[{filter:'brightness(1)'},{filter:'brightness(1.40)',offset:.24},
-        {filter:'brightness(1.05)',offset:.68},{filter:'brightness(1.31)',offset:.78},{filter:'brightness(1)'}],chargeMs,'ease-in-out');
+      const high=lift(), hang=pose(-high),step=ms=>ms/chargeMs;
+      play(platform,[{filter:'brightness(1)'},{filter:'brightness(1.11)',offset:.21},
+        {filter:'brightness(1.035)',offset:.69},{filter:'brightness(1.19)',offset:step(contactMs)},
+        {filter:'brightness(1)'}],chargeMs,'ease-in-out');
       play(capsule,[
-        {transform:pose(-high,-2,-12,-4,.79),offset:0},
-        {transform:pose(-high-4,2,-6,1,.95),offset:.47},
-        {transform:pose(-high+1,1,-1,0,1.02),offset:.57,easing:'cubic-bezier(.63,.04,.90,.38)'},
-        {transform:pose(4,4,0,0,1.075,.925),offset:.755,easing:ease},
-        {transform:pose(-12,-2,3,0,1.005,1.04),offset:.856,easing:'ease-in-out'},
+        {transform:hang,offset:0},
+        {transform:hang,offset:step(lockMs),easing:'cubic-bezier(.69,.06,.93,.49)'},
+        {transform:pose(4,4,0,0,1.055,.938),offset:step(contactMs),easing:ease},
+        {transform:pose(-10,-2,2,0,1.005,1.029),offset:.865,easing:'ease-in-out'},
         {transform:pose(0)}
       ],chargeMs,'linear');
-      play(imprint,[{opacity:0,clipPath:'inset(100% 0 0 0)',offset:0},
-        {opacity:0,clipPath:'inset(100% 0 0 0)',offset:.14,easing:ease},
-        {opacity:.94,clipPath:'inset(0% 0 0 0)',offset:.46},{opacity:0,clipPath:'inset(0% 0 0 0)',offset:.60},{opacity:0}],chargeMs,'linear');
-      play(shell,[{opacity:0,offset:0},{opacity:0,offset:.32},{opacity:1,offset:.56},{opacity:1}],chargeMs,'linear');
-      play(shadow,[{opacity:.04,scale:'.55',offset:0},{opacity:.2,scale:'.75',offset:.57},
-        {opacity:.86,scale:'1',offset:.765},{opacity:.65,scale:'.92',offset:1}],chargeMs,'ease-in-out');
+      // Both molded pieces are revealed from bottom upward. The lid then
+      // physically drops those last few pixels onto the already assembled tray.
+      play(base,[{opacity:0,clipPath:'inset(100% 0 0 0)',offset:0},
+        {opacity:0,clipPath:'inset(100% 0 0 0)',offset:step(435)},
+        {opacity:1,clipPath:'inset(75% 0 0 0)',offset:step(571)},
+        {opacity:1,clipPath:'inset(42% 0 0 0)',offset:step(760)},
+        {opacity:1,clipPath:'inset(0% 0 0 0)',offset:step(806)},{opacity:1,clipPath:'inset(0% 0 0 0)'}],chargeMs,'linear');
+      play(cap,[{opacity:0,clipPath:'inset(100% 0 0 0)',transform:hing(-6,-19),offset:0},
+        {opacity:0,clipPath:'inset(69% 0 0 0)',transform:hing(-6,-19),offset:step(695)},
+        {opacity:1,clipPath:'inset(38% 0 0 0)',transform:hing(-6,-19),offset:step(841)},
+        {opacity:1,clipPath:'inset(0% 0 0 0)',transform:hing(-6,-19),offset:step(973),easing:ease},
+        {opacity:1,clipPath:'inset(0% 0 0 0)',transform:hing(0),offset:step(lockMs)},
+        {opacity:1,clipPath:'inset(0% 0 0 0)',transform:hing(0)}],chargeMs,'linear');
+      play(imprint,[{opacity:0,clipPath:'inset(88% 0 8% 0)',offset:0},
+        {opacity:0,clipPath:'inset(88% 0 8% 0)',offset:step(425)},
+        {opacity:.67,clipPath:'inset(80% 0 16% 0)',offset:step(505)},
+        {opacity:.57,clipPath:'inset(21% 0 76% 0)',offset:step(972)},
+        {opacity:0,clipPath:'inset(11% 0 84% 0)',offset:step(1100)},{opacity:0}],chargeMs,'linear');
+      play(shadow,[{opacity:.08,scale:'.55',offset:0},{opacity:.19,scale:'.72',offset:step(lockMs)},
+        {opacity:.84,scale:'1',offset:step(contactMs)},{opacity:.65,scale:'.92'}],chargeMs,'linear');
     }
     function tap(n,still,tier='common'){
       if(still){restore(Math.min(n,2),true);return;}
@@ -270,5 +307,5 @@
     function celebrate(tier){preload();lit('prize',tier);}
     return {synthesize,restore,tap,open,celebrate,stop,destroy(){stop();resize.disconnect();}};
   }
-  window.SlimeWardrobeFX=Object.freeze({mount,looks,chargeMs,windupMs,splitMs,accentMs,motes});
+  window.SlimeWardrobeFX=Object.freeze({mount,looks,chargeMs,scanMs,lockMs,contactMs,windupMs,splitMs,accentMs,motes});
 })();

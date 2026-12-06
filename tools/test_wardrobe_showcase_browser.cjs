@@ -232,13 +232,15 @@ fs.mkdirSync(out,{recursive:true});
       const poses=await p.locator('.wardrobe-appliance').evaluate(e=>{
         const tracks=q=>e.querySelector(q).getAnimations().map(a=>a.effect.getKeyframes());
         return {case:tracks('.wardrobe-capsule'),paint:tracks('.wardrobe-case-imprint'),
-          plate:tracks('.wardrobe-platform')};
+          plate:tracks('.wardrobe-platform'),lower:tracks('.wardrobe-capsule-bottom'),lid:tracks('.wardrobe-capsule-top')};
       });
       if(opening)assert.deepEqual(poses,opening,'Formation never spoils which item is inside');
       else opening=poses;
       assert(poses.case.flat().some(k=>k.transform?.includes('rotateX')),'Continuous axes, no spritesheet');
-      assert(poses.paint[0].some(k=>parseFloat(k.opacity)>.7));
-      assert(poses.plate[0].some(k=>k.filter==='brightness(1.4)'));
+      assert(poses.paint[0].some(k=>parseFloat(k.opacity)>.5)&&poses.paint[0].every(k=>parseFloat(k.opacity)<.75),'Thin scan mask instead of a white silhouette');
+      assert(poses.plate[0].some(k=>k.filter==='brightness(1.19)'));
+      const onset=track=>track[0].find(k=>+k.opacity>=1).offset;
+      assert(onset(poses.lower)<onset(poses.lid),'The tray is assembled before the lid');
       assert.equal(await p.locator('.wardrobe-machine').count(),0,'No upright synthesizer');
       await phase(p,'tapping');
       const forgeMs=Date.now()-clock;assert(forgeMs>=1300&&forgeMs<3200,forgeMs+'ms forge');

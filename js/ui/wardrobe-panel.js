@@ -7,6 +7,7 @@
     if(!catalog.some(entry=>entry.id===viewId))viewId=catalog[0].id;
     let previewId=viewId,frame=0,lastFrame=0,busy=false,timeout=0,destroyed=false;
     let happyUntil=0,flight=null,readyCue=0,accentCue=0,claimLocked=false,collectTimer=0,collectItem=null,cardMotion=null;
+    const fabTimers=[];
     const tapEmotion=window.SlimeTapEmotions.create();
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
     const artUrl=entry=>window.SlimeGameAssets.versionedAsset(entry.image);
@@ -46,9 +47,9 @@
           <div class="wardrobe-machine-deck">
             <header><span>ПЛАТФОРМА СИНТЕЗА</span><span id="wardrobeSynthCount"></span></header>
             <div class="wardrobe-appliance" data-phase="idle">
-              <img class="wardrobe-lab-room" src="assets/ui/wardrobe/relief/lab-room.webp" alt="" draggable="false">
+              <img class="wardrobe-lab-room" src="assets/ui/wardrobe/workbench/lab-room.webp" alt="" draggable="false">
               <div class="wardrobe-chamber">
-                <img class="wardrobe-platform" src="assets/ui/wardrobe/relief/platform.webp" alt="" draggable="false">
+                <img class="wardrobe-platform" src="assets/ui/wardrobe/workbench/platform.webp" alt="" draggable="false">
                 <span class="wardrobe-chest-shadow" aria-hidden="true"></span>
                 <canvas class="wardrobe-energy" aria-hidden="true"></canvas>
                 <div class="wardrobe-capsule" aria-hidden="true">
@@ -182,7 +183,8 @@
         $('#wardrobePrizeRarity').textContent=model.rarities[prize.rarity];
       }
       $('.wardrobe-synth-tip h3').textContent=prize?'Аксессуар найден':waitingTap?'Открой кейс':'Синтез аксессуара';
-      const stageHint={launch:'Кейс материализуется…',windup:'Энергия нарастает…',opening:'Кейс открывается…'};
+      const fabHint={power:'Платформа запускается…',scan:'Сборка корпуса…',lock:'Фиксируем крышку…',land:'Кейс на платформе'};
+      const stageHint={launch:fabHint[appliance.dataset.fab]??fabHint.power,windup:'Замки открываются…',opening:'Кейс открывается…'};
       $('#wardrobeSynthHint').textContent=collectItem?'Отправляем в коллекцию…':busy?stageHint[appliance.dataset.step]:waitingTap?
         ['Коснись кейса на платформе.','Есть! Нажми ещё раз.','Последний замок!'][taps]:
         prize?'Забери его в свою коллекцию.':!pool.length?'Все аксессуары открыты':missing?`Не хватает осколков: ${missing}`:'Собери новый аксессуар. Без повторов.';
@@ -219,14 +221,23 @@
       if(busy||collectItem||waitingTap)return;
       const result=model.beginAccessorySynthesis(getSave());
       if(!result.ok){refresh();return;}
-      busy=true;lastTap=-Infinity;appliance.dataset.step='launch';
+      busy=true;lastTap=-Infinity;appliance.dataset.step='launch';appliance.dataset.fab='power';
       commit();onChange();sound('machineFill');refresh();
       const art=new Image();art.src=artUrl(result.item);
       const still=noMotion();
-      if(!still){fx.synthesize();sound('mealBeam');}
+      if(!still){
+        fx.synthesize();
+        for(const [at,state,cue] of [[fxKit.scanMs,'scan','mealBeam'],[fxKit.lockMs,'lock','uiSelect'],[fxKit.contactMs,'land','mealFlash']]){
+          fabTimers.push(setTimeout(()=>{
+            if(destroyed)return;
+            appliance.dataset.fab=state;refresh();
+            if(!document.hidden)sound(cue);
+          },at));
+        }
+      }
       timeout=setTimeout(()=>{
         if(destroyed)return;
-        busy=false;waitingTap=true;delete appliance.dataset.step;
+        busy=false;waitingTap=true;delete appliance.dataset.step;delete appliance.dataset.fab;fabTimers.length=0;
         if(still)fx.restore(0,true);
         refresh();sound('machineReady');
       },still?0:fxKit.chargeMs);
@@ -249,7 +260,7 @@
         busy=false;claimLocked=!still;delete appliance.dataset.step;refresh();
         if(still)sound(timing.cue);
         else accentCue=setTimeout(()=>{
-          if(destroyed||collectItem)return;
+          if(destroyed||collectItem||tab!=='synthesis')return;
           if(!noMotion())fx.celebrate(pending.rarity);
           if(!document.hidden)sound(timing.cue);
         },fxKit.accentMs);
@@ -389,7 +400,7 @@
     observer.observe(scroller);observer.observe(scene);
     refresh();wake();
     return {refresh,destroy(){
-      destroyed=true;flight?.stop();cardMotion?.stop();fx.destroy();clearTimeout(readyCue);clearTimeout(accentCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
+      destroyed=true;flight?.stop();cardMotion?.stop();fx.destroy();fabTimers.forEach(clearTimeout);clearTimeout(readyCue);clearTimeout(accentCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
       window.SlimeTapEmotions.clear(tapEmotion);cancelAnimationFrame(frame);clearTimeout(timeout);
       root.removeEventListener('click',handle);root.removeEventListener('keydown',handleTabs);
       observer.disconnect();scroller.removeEventListener('scroll',updateScrollHint);

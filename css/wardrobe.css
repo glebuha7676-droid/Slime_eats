@@ -698,3 +698,14 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
 }
 
 .wardrobe-appliance:is([data-step=opening],[data-phase=reveal]) .wardrobe-capsule-top { z-index:0; }
+
+/* The workbench art is portrait-first. The pad keeps its painted proportions
+   and the compact handset shows its front and all three emitter sockets. */
+.wardrobe-lab-room { object-position:50% 77%; }
+.wardrobe-platform { width:min(86%,422px);aspect-ratio:2.96;top:74%;translate:-50% -40%; }
+@container wardrobe-window (max-height:540px) {
+  .wardrobe-platform { width:min(89%,324px);top:74%; }
+}
+@container wardrobe-window (max-height:430px) {
+  .wardrobe-platform { width:min(88%,285px); }
+}
