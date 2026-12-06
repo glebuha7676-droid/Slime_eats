@@ -6,7 +6,7 @@
     let tab=initial.pendingAccessory?'synthesis':'accessories',viewId=(initial.lastPrize?.category==='accessories'?initial.lastPrize.id:initial.accessory);
     if(!catalog.some(entry=>entry.id===viewId))viewId=catalog[0].id;
     let previewId=viewId,frame=0,lastFrame=0,busy=false,timeout=0,destroyed=false;
-    let happyUntil=0,flight=null,readyCue=0,accentCue=0,claimLocked=false,collectTimer=0,collectItem=null,cardMotion=null;
+    let happyUntil=0,flight=null,readyCue=0,claimLocked=false,collectTimer=0,collectItem=null,cardMotion=null;
     const fabTimers=[];
     const tapEmotion=window.SlimeTapEmotions.create();
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -171,7 +171,7 @@
       }
       const missing=Math.max(0,cost-save.researchUnits),button=$('#wardrobeSynthesize');
       appliance.dataset.phase=collectItem?'collect':busy?'mixing':waitingTap?'tapping':prize?'reveal':!pool.length?'complete':'idle';
-      appliance.dataset.rarity=prize||['windup','opening'].includes(appliance.dataset.step)?pending?.rarity||'':'';
+      appliance.dataset.rarity=prize||appliance.dataset.step==='opening'?pending?.rarity||'':'';
       const taps=state.pendingAccessoryTaps??0,showProgress=waitingTap||busy&&taps>0;
       caseButton.hidden=!waitingTap;
       caseButton.setAttribute('aria-label',`Нажать на кейс: ${taps} из ${model.accessoryTaps}`);
@@ -203,6 +203,7 @@
       if(next==='synthesis'&&waitingTap)fx.restore(getSave().wardrobe.pendingAccessoryTaps,noMotion());
       if(next==='accessories')fx.stop();
       tab=next;cardMotion?.stop();refresh();wake();
+      if(tab==='synthesis'&&appliance.dataset.phase==='reveal')fx.idleReward(appliance.dataset.rarity);
       if(focus)tabs.find(button=>button.dataset.tab===tab).focus({preventScroll:true});
       if(tab==='accessories'){
         const card=cards.find(button=>button.dataset.item===viewId);
@@ -260,14 +261,9 @@
       const show=()=>{
         if(destroyed)return;
         const animated=!noMotion();
-        if(animated)fx.present(pending.rarity);
+        if(animated)fx.present(pending.rarity);else fx.stop();
         busy=false;claimLocked=animated;delete appliance.dataset.step;refresh();
-        if(!animated)sound(timing.cue);
-        else accentCue=setTimeout(()=>{
-          if(destroyed||collectItem||tab!=='synthesis')return;
-          if(!noMotion())fx.celebrate(pending.rarity);
-          if(!document.hidden)sound(timing.cue);
-        },timing.accent);
+        if(!document.hidden)sound(timing.cue);
         if(claimLocked)readyCue=setTimeout(()=>{
           if(destroyed)return;claimLocked=false;refresh();
         },timing.hold);
@@ -403,8 +399,9 @@
     });
     observer.observe(scroller);observer.observe(scene);
     refresh();wake();
+    if(tab==='synthesis'&&appliance.dataset.phase==='reveal')fx.idleReward(appliance.dataset.rarity);
     return {refresh,destroy(){
-      destroyed=true;flight?.stop();cardMotion?.stop();fx.destroy();fabTimers.forEach(clearTimeout);clearTimeout(readyCue);clearTimeout(accentCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
+      destroyed=true;flight?.stop();cardMotion?.stop();fx.destroy();fabTimers.forEach(clearTimeout);clearTimeout(readyCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
       window.SlimeTapEmotions.clear(tapEmotion);cancelAnimationFrame(frame);clearTimeout(timeout);
       root.removeEventListener('click',handle);root.removeEventListener('keydown',handleTabs);
       observer.disconnect();scroller.removeEventListener('scroll',updateScrollHint);
