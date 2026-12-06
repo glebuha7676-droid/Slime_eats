@@ -19,6 +19,12 @@
   // the available pool or the prize roll. They illustrate the synthesis only.
   const blueprints=['round','moustache','aviator','visor','pirate']
     .map(id=>[id,`assets/ui/wardrobe/accessories/${id}.webp`]);
+  // Alternate lanes and show the five silhouettes before the last tight turn.
+  const scanFlights=[
+    {side:-1,start:176,span:648,level:.25},{side:1,start:245,span:635,level:.10},
+    {side:-1,start:363,span:630,level:-.12},{side:1,start:439,span:579,level:-.21},
+    {side:-1,start:556,span:530,level:-.44}
+  ];
   const formations={
     common:[[-.74,.19,'common'],[.76,.08,'common'],[-.65,-.50,'rare'],[.57,-.60,'common']],
     rare:[[-1.02,.16,'rare'],[-.83,-.35,'rare'],[.84,-.38,'rare'],[1.02,.19,'rare'],[.63,.66,'common']],
@@ -45,7 +51,8 @@
     const $=sel=>appliance.querySelector(sel);
     const capsule=$('.wardrobe-capsule'),shell=$('.wardrobe-capsule-shell');
     const imprint=$('.wardrobe-case-imprint'),cap=$('.wardrobe-capsule-top'),base=$('.wardrobe-capsule-bottom');
-    const prizeTile=$('.wardrobe-prize-tile'),mouth=$('.wardrobe-cavity-point');let award=null,emitter=null;
+    const prizeTile=$('.wardrobe-prize-tile'),banner=$('.wardrobe-prize-banner'),mouth=$('.wardrobe-cavity-point');
+    let award=null,emitter=null,ornamentGuard=null;
     const platform=$('.wardrobe-platform'),shadow=$('.wardrobe-chest-shadow');
     const canvas=$('.wardrobe-energy'),c=canvas.getContext('2d',{alpha:true});
     const live=new Map();let frame=0,restTimer=0,paint=null,dock=null;
@@ -60,7 +67,7 @@
       const at=(u,v)=>[left+dw*u,top+dh*v];
       return {dw,dh,sockets:[at(.50,.111),at(.145,.228),at(.854,.228)],front:[at(.380,.818),at(.50,.818),at(.619,.818)],landing:at(.5,.408)};
     }
-    const resize=new ResizeObserver(()=>{dock=null;award=null;emitter=null;});
+    const resize=new ResizeObserver(()=>{dock=null;award=null;emitter=null;ornamentGuard=null;});
     resize.observe(canvas);resize.observe(platform);
     const compact=()=>appliance.clientHeight<315;
     const lift=()=>Math.min(appliance.clientHeight*.214,104);
@@ -124,14 +131,24 @@
       c.drawImage(img,-size*.5,-hh*.5,size,hh);
       c.restore();
     }
+    function layoutRect(node){
+      if(!node.offsetWidth||!node.offsetHeight)return null;
+      let left=0,top=0,el=node;
+      while(el&&el!==canvas.offsetParent){left+=el.offsetLeft;top+=el.offsetTop;el=el.offsetParent;}
+      if(el!==canvas.offsetParent)return null;
+      left-=canvas.offsetLeft;top-=canvas.offsetTop;
+      return {left,top,right:left+node.offsetWidth,bottom:top+node.offsetHeight};
+    }
     function awardPoint(w,h){
-      // Read the resting grid position, not its animated/perspective transform.
       if(award)return award;
-      if(!prizeTile.offsetWidth)return [w*.5,h*.46];
-      let x=prizeTile.offsetWidth*.5,y=prizeTile.offsetHeight*.49,node=prizeTile;
-      while(node&&node!==canvas.offsetParent){x+=node.offsetLeft;y+=node.offsetTop;node=node.offsetParent;}
-      return award=node===canvas.offsetParent&&prizeTile.offsetWidth
-        ?[x-canvas.offsetLeft,y-canvas.offsetTop]:[w*.5,h*.46];
+      const rect=layoutRect(prizeTile);
+      return rect?(award=[(rect.left+rect.right)*.5,(rect.top+rect.bottom)*.5]):[w*.5,h*.46];
+    }
+    function ornamentLimit(px,radius,h){
+      if(ornamentGuard===null&&appliance.dataset.phase==='reveal')ornamentGuard=layoutRect(banner)??false;
+      const base=Math.min(h*.35,36),label=ornamentGuard;
+      return label&&px>=label.left-radius&&px<=label.right+radius
+        ?Math.max(base,label.bottom+radius+2):base;
     }
     function glassLight(x,y,r,flatten,color,amount,hot=white){
       if(amount<.015)return;
@@ -155,24 +172,48 @@
         halo(mix(x,sx,.36+.57*u),mix(y,sy,.34+.53*u),r*.22,.44,neutral,seep*.78);
       }
     }
-    function gather(t,{x,y,r,sockets,duration,count=13,start=0,stagger=32}){
-      for(let i=0;i<count;i++){
-        const side=i%2===0?-1:1,band=i>>1;
-        const q=(t-start-i*stagger)/(duration-((i%3)*49));if(q<=0||q>=1)continue;
-        const jitter=noise(i,5),sideSocket=sockets[side<0?1:2];
-        const fromX=mix(sideSocket[0],x,.08)+side*jitter*r*.075;
-        const fromY=sideSocket[1]-r*(.09+jitter*.17);
-        // Wide airy lift, then gather tip-first at the assembly point.
-        const z=1-(1-q)**1.92,endPull=smooth((q-.38)/.62),arch=Math.sin(Math.PI*z);
-        const px=mix(fromX,x,endPull)+side*arch*r*(.12+jitter*.16),
-          py=mix(fromY,y,z)-arch*r*(.48+jitter*.32);
-        const a=smooth(q/.19)*(1-smooth((q-.75)/.25));
-        const miniature=i%3!==2,shape=miniature?blueprints[(i-(i/3|0))%blueprints.length][0]:i%2?'rare':'common';
-        const scale=miniature?Math.max(22,Math.min(39,r*.27+jitter*6)):12+jitter*7;
-        const size=scale*(.46+.54*smooth(q/.31))*(1-.82*smooth((q-.71)/.29));
-        const glimmer=pulse(q,.34,.58,.88);
-        halo(px,py,size*.75,1,neutral,a*(.55+glimmer*.24));
-        star(shape,px,py,size,side*(q*(miniature?.30:.61)+band*.12),a);
+    function flyBlueprints(t,x,y,r,sockets,w){
+      for(const [i,spec] of scanFlights.entries()){
+        const {side,start,span,level}=spec,q=(t-start)/span;
+        if(q<=0||q>1.16)continue;
+        const [sx,sy]=sockets[side<0?1:2];
+        const rise=smooth(q/.54),pass=smooth((q-.47)/.48),pull=clamp((q-.54)/.46)**1.72;
+        const size=Math.max(26,Math.min(w*.15,49,r*.34));
+        // Open into a readable profile, then tip and tuck into the cavity.
+        const shoulder=x+side*Math.min(w*.36,r*(.79+Math.abs(level)*.18));
+        const hover=y-r*level;
+        const px=mix(mix(sx,shoulder,rise),x+side*r*.105,pull);
+        const py=mix(mix(sy-r*.07,hover,rise),y+r*.12,pull)-Math.sin(pass*Math.PI)*r*.115;
+        if(q<1){
+          const a=smooth(q/.18)*(1-smooth((q-.84)/.16));
+          const width=size*(.35+.65*smooth(q/.34))*(1-.82*pull);
+          const roll=side*(mix(-.30,-.04,rise)+pull*.31);
+          const trails=.74*Math.sin(Math.PI*clamp(q));
+          for(let j=1;j<=2;j++){
+            const offset=j*5;
+            spark(px+side*offset,py+offset*.67,.9-j*.13,side*4,2,neutral,a*trails/j,white);
+          }
+          halo(px,py,width*.77,.62,neutral,a*.49);
+          // Keep the actual colours and dark silhouette instead of additive
+          // blending the accessory into cyan light.
+          c.globalCompositeOperation='source-over';
+          star(blueprints[i][0],px,py,width,roll,a);
+          c.globalCompositeOperation='lighter';
+          const shine=pulse(q,.34,.51,.73);
+          halo(px-side*width*.26,py-width*.11,width*.28,.69,white,a*shine*.52);
+        }
+        const caught=pulse(q,.86,1.01,1.16);
+        glassLight(x+side*r*.105,y+r*.12,r*.26,.56,neutral,caught*.54);
+      }
+      // A few neutral accents support the readable item silhouettes.
+      for(let i=0;i<6;i++){
+        const side=i%2===0?-1:1,[sx,sy]=sockets[side<0?1:2];
+        const q=(t-236-i*86)/(655-i*17);
+        if(q<=0||q>=1)continue;
+        const u=smooth(q),a=pulse(q,0,.33,1);
+        const px=mix(sx,x,u)+side*Math.sin(q*Math.PI)*r*.05;
+        const py=mix(sy-r*.12,y+r*.10,u)-Math.sin(q*Math.PI)*r*(.25+(i%3)*.10);
+        star(i%3===0?'rare':'common',px,py,(7+i%3*3)*(1-.55*u),q*.37*side,a*.82);
       }
     }
     function beamLeaf(x,y,r,angle,width,color,a){
@@ -223,10 +264,11 @@
         const dir=u<0?-1:1, k=noise(i,9);
         const bx=mix(ex+u*s*.12,x+u*s,easeOut)+dir*Math.sin(q*Math.PI)*s*.22+Math.sin(world*.82+i*1.4)*s*.040*hang;
         const by=mix(ey,y+v*s,easeOut)-Math.sin(q*Math.PI)*s*(.22+i%3*.05)+Math.sin(world+i*.74)*s*.058*hang;
-        const px=Math.max(15,Math.min(w-15,bx)),py=Math.max(Math.min(h*.35,36),Math.min(h*.78,by));
         const sparkle=(.5+.5*Math.sin(world*.86+i*1.73))**7;
         const a=smooth(q/.23)*(.70+sparkle*.30);
         const size=(shape==='common'?18:tier==='legendary'?29:tier==='epic'?24:19)*(1-k*.22)*(.36+.64*easeOut);
+        const margin=size*.63+3,px=Math.max(margin,Math.min(w-margin,bx));
+        const py=Math.max(ornamentLimit(px,margin,h),Math.min(h*.78,by));
         halo(px,py,size*.80,.93,p.rgb,a*(.44+sparkle*.32+flash*.19));
         star(shape,px,py,size,dir*(.11+.22*q)+Math.sin(world+i)*.12*hang,a);
       }
@@ -277,7 +319,7 @@
           const activate=pulse(t,72+j*195,214+j*260,1740);
           halo(...point,r*.075,.40,'201,247,255',activate*.76);
         }
-        gather(t,{x,y:yBuild+r*.04,r,sockets,duration:759,count:15,start:163,stagger:36});
+        flyBlueprints(t,x,yBuild+r*.04,r,sockets,w);
         glassLight(x,yBuild+r*.08,r*.78,.69,neutral,pulse(t,420,751,1210)*.62);
         glassLight(x,floor,r*.78,.25,neutral,hot*.43);
         // A single short registration glow, not a fully white duplicate.
@@ -444,7 +486,7 @@
     function present(tier){
       appliance.style.setProperty('--relic-arrival',`${looks[tier].arrival}ms`);
       appliance.dataset.liveReward='';appliance.dataset.idleReward='';
-      award=null;
+      award=null;ornamentGuard=null;
       const [x,y]=awardPoint(canvas.clientWidth,canvas.clientHeight),[mx,my]=cavity();
       appliance.style.setProperty('--relic-source-x',`${Math.round(mx-x)}px`);
       appliance.style.setProperty('--relic-source-y',`${Math.round(my-y)}px`);

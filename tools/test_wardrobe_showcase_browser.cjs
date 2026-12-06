@@ -234,12 +234,17 @@ fs.mkdirSync(out,{recursive:true});
       await open(p);await tab(p,'Капсулы').click();
       await p.evaluate(()=>{
         const draw=CanvasRenderingContext2D.prototype.drawImage;
-        window.__starsSeen=[];window.__blueprints=new Set();window.__glints=0;
+        window.__starsSeen=[];window.__blueprints=new Set();window.__blueprintPeaks=new Map();window.__glints=0;
         CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
           if(this.canvas.classList.contains('wardrobe-energy')){
             const appliance=this.canvas.closest('.wardrobe-appliance');
             const step=appliance.dataset.step||appliance.dataset.phase;
-            if(image.src?.includes('/wardrobe/accessories/')&&step==='launch')window.__blueprints.add(image.src.split('/').pop());
+            if(image.src?.includes('/wardrobe/accessories/')&&step==='launch'){
+              const name=image.src.split('/').pop();window.__blueprints.add(name);
+              if(this.globalCompositeOperation==='source-over'){
+                window.__blueprintPeaks.set(name,Math.max(window.__blueprintPeaks.get(name)||0,args[2]));
+              }
+            }
             if(image.src?.includes('/fx/mote-')){
               if(step==='reveal')window.__glints++;
               if(window.__starsSeen.filter(s=>s.step===step).length<120){
@@ -279,6 +284,8 @@ fs.mkdirSync(out,{recursive:true});
       assert(dots.length>8&&dots.some(d=>d.url.includes('mote-common'))&&dots.some(d=>d.url.includes('mote-rare')),'Bubbles and stars collect while the case materializes');
       assert.deepEqual((await p.evaluate(()=>[...window.__blueprints])).sort(),
         ['aviator.webp','moustache.webp','pirate.webp','round.webp','visor.webp'],'The same five miniatures are drawn for every forced outcome');
+      const readable=await p.evaluate(()=>[...window.__blueprintPeaks.values()]);
+      assert(readable.length===5&&Math.min(...readable)>=28,'Each miniature keeps its colours and has a readable full-width pose');
       await p.evaluate(()=>{window.__starsSeen=[]});
       assert(await p.locator('.wardrobe-capsule-shell').evaluate(e=>e.getAnimations().some(a=>
         a.animationName==='wardrobeCaseWait'&&a.effect.getTiming().iterations===Infinity)));
@@ -351,8 +358,25 @@ fs.mkdirSync(out,{recursive:true});
 
       await p.locator('#wardrobeClaim').click();
       await p.locator('[data-item="'+id+'"]').waitFor({state:'visible'});
+      const flyer=p.locator('.wardrobe-transfer');await flyer.waitFor({state:'attached'});
+      assert.equal(await p.locator('.wardrobe-preview-status').innerText(),'Не надет','No copy on the slime while the reward is in the air');
+      const seamless=await flyer.evaluate((el,id)=>{
+        const target=document.querySelector('[data-item="'+id+'"] .wardrobe-item-art');
+        const noDouble=Number(getComputedStyle(target).opacity)===0&&Number(getComputedStyle(el).opacity)===1;
+        const motion=el.getAnimations()[0];
+        motion.pause();motion.currentTime=motion.effect.getTiming().duration-1;
+        const box=el.getBoundingClientRect(),end=target.getBoundingClientRect();
+        const ratio=target.naturalWidth/target.naturalHeight,w=Math.min(end.width,end.height*ratio);
+        const metrics={noDouble,cx:box.x+box.width*.5-end.x-end.width*.5,
+          cy:box.y+box.height*.5-end.y-end.height*.5,size:box.width-w};
+        motion.play();return metrics;
+      },id);
+      assert(seamless.noDouble&&Math.abs(seamless.cx)<1.5&&Math.abs(seamless.cy)<1.5&&Math.abs(seamless.size)<1.5,
+        JSON.stringify(seamless)+' flyer reaches the exact optical box without a duplicate');
       assert.equal((await state(p)).researchUnits,270);
-      await p.locator('.wardrobe-transfer').waitFor({state:'detached'});
+      await flyer.waitFor({state:'detached'});
+      assert.equal(await p.locator('.wardrobe-preview-status').innerText(),'Примерка');
+      assert.equal(await p.locator('[data-item="'+id+'"] .wardrobe-item-art').evaluate(n=>getComputedStyle(n).opacity),'1');
       const sequenceMs=Math.round(revealRecord.at-windup.at);assert(sequenceMs>=600&&sequenceMs<=1700,String(sequenceMs));
       tiers.push({id,tier,forgeMs,finalMs,sequenceMs,tracks});
       await p.context().close();
@@ -402,6 +426,15 @@ fs.mkdirSync(out,{recursive:true});
     const recoveredSave=await state(recovered);
     assert.equal(recoveredSave.researchUnits,270);assert.deepEqual(recoveredSave.wardrobe.accessories,['infinityGlasses']);
     await recovered.context().close();
+    const moved=await setup({researchUnits:270,wardrobe:{pendingAccessory:'infinityGlasses'}},{width:320,height:568});
+    await moved.emulateMedia({reducedMotion:'no-preference'});await open(moved);
+    await phase(moved,'reveal');await moved.locator('#wardrobeClaim').click();
+    await moved.locator('.wardrobe-transfer').waitFor({state:'attached'});
+    await moved.setViewportSize({width:360,height:624});
+    await moved.locator('.wardrobe-transfer').waitFor({state:'detached'});
+    assert.equal(await moved.locator('[data-item=infinityGlasses] .wardrobe-item-art').evaluate(n=>getComputedStyle(n).opacity),'1');
+    assert.deepEqual((await state(moved)).wardrobe.accessories,['infinityGlasses']);
+    await moved.context().close();
     assert.deepEqual(errors,[]);
     fs.writeFileSync(`${out}/checks.json`,JSON.stringify({measurements,tiers,errors,chromium:browser.version()},null,2));
     console.log(`Wardrobe: ${sizes.length} viewports, labels and no locked fitting, tabs and focus, one debit, pending save through reload, claim, equip/remove, legacy save, no funds, full collection, four reveal rarities and capsule-opening phases, reduced motion and no browser errors.`);

@@ -200,7 +200,7 @@
     }
     function selectTab(next,focus=false) {
       if(busy||collectItem)return;
-      if(next==='synthesis')fx.preload();
+      if(next==='synthesis'){flight?.stop();fx.preload();}
       if(next==='synthesis'&&waitingTap)fx.restore(getSave().wardrobe.pendingAccessoryTaps,noMotion());
       if(next==='accessories')fx.stop();
       tab=next;cardMotion?.stop();refresh();wake();
@@ -279,44 +279,71 @@
         timeout=setTimeout(show,timing.split);
       },timing.wind);
     }
+    function receivePreview(item){
+      if(destroyed||tab!=='accessories'||viewId!==item.id)return;
+      previewId=item.id;happyUntil=performance.now()+1200;refresh();wake();
+    }
     function flyToCollection(source,card,item) {
-      if(reduce.matches||!source?.width||!card){sound('homeRewardCollect');return}
+      if(noMotion()||!source?.width||!card){receivePreview(item);sound('homeRewardCollect');return}
       const target=card.querySelector('.wardrobe-item-art'),end=target.getBoundingClientRect();
-      if(!end.width||!end.height){sound('homeRewardCollect');return}
+      if(!end.width||!end.height){receivePreview(item);sound('homeRewardCollect');return}
+      const ratio=target.naturalWidth&&target.naturalHeight?target.naturalWidth/target.naturalHeight:1;
+      const artBox=rect=>{
+        const w=Math.min(rect.width,rect.height*ratio),h=w/ratio;
+        return {cx:rect.left+rect.width*.5,cy:rect.top+rect.height*.5,w,h};
+      };
+      const from=artBox(source),to=artBox(end),x=to.cx-from.cx,y=to.cy-from.cy,scale=to.w/from.w;
+      const modal=root.getBoundingClientRect();
+      const direction=x===0?(from.cx<(modal.left+modal.right)*.5?1:-1):Math.sign(x);
+      const arc=Math.min(Math.max(19,Math.abs(y)*.13+26),55,Math.max(14,from.cy-modal.top-from.h*.75));
+      const bank=Math.min(33,modal.width*.09)*direction;
+      const limit=offset=>Math.max(modal.left+from.w*.43-from.cx,Math.min(modal.right-from.w*.43-from.cx,offset));
+      const point=(t,a,b,c)=>(3*(1-t)*(1-t)*t*a)+(3*(1-t)*t*t*b)+(t*t*t*c);
+      const pose=(dx,dy,s,a)=>`translate3d(${dx}px,${dy}px,0) scale(${s}) rotate(${a}deg)`;
       const wrap=document.createElement('span'),copy=target.cloneNode();
       wrap.className='wardrobe-transfer';wrap.dataset.rarity=item.rarity;
       wrap.setAttribute('aria-hidden','true');wrap.append(copy);
+      Object.assign(wrap.style,{left:`${from.cx-from.w*.5}px`,top:`${from.cy-from.h*.5}px`,width:`${from.w}px`,height:`${from.h}px`});
       const spriteUrl=fxKit.motes[item.rarity],sparks=[];
-      const count={common:3,rare:4,epic:5,legendary:7}[item.rarity];
+      const count={common:2,rare:3,epic:4,legendary:5}[item.rarity];
       for(let i=0;i<count;i++){
         const sprite=new Image();sprite.alt='';sprite.src=spriteUrl;
         sprite.className='wardrobe-transfer-spark';wrap.prepend(sprite);sparks.push(sprite);
       }
-      Object.assign(wrap.style,{left:`${source.left}px`,top:`${source.top}px`,width:`${source.width}px`,height:`${source.height}px`});
-      document.body.append(wrap);
-      const x=end.x+end.width/2-source.x-source.width/2,y=end.y+end.height/2-source.y-source.height/2;
-      const scale=Math.min(end.width/source.width,end.height/source.height);
-      const lift=Math.max(24,Math.min(74,38+Math.abs(x)*.25));
-      const duration=item.rarity==='legendary'?810:690;
-      const pose=(x,y,s,a)=>`translate3d(${x}px,${y}px,0) scale(${s}) rotate(${a}deg)`;
-      const animation=wrap.animate([
-        {transform:pose(0,0,.92,0),opacity:1},
-        {transform:pose(x*.32,y*.21-lift,1.05,-10),offset:.36,opacity:1},
-        {transform:pose(x*.74,y*.68-lift*.45,(1+scale)/2,7),offset:.73,opacity:1},
-        {transform:pose(x,y,scale,0),opacity:0}
-      ],{duration,easing:'cubic-bezier(.36,.02,.28,1)'});
+      card.classList.add('is-arriving');document.body.append(wrap);
+      const duration=item.rarity==='legendary'?780:660;
+      const keys=Array.from({length:21},(_,i)=>{
+        const offset=i/20,u=.5-.5*Math.cos(offset*Math.PI);
+        const dx=point(u,limit(x*.10+bank),limit(x*.58+bank*.60),x);
+        const dy=point(u,-arc,y*.72-arc*.44,y);
+        const size=offset<.23?1+Math.sin(offset/.23*Math.PI)*.07:1+(scale-1)*Math.pow((offset-.23)/.77,1.15);
+        const tilt=direction*8*Math.sin(u*Math.PI)*(1-u*.58);
+        return {offset,transform:pose(dx,dy,size,tilt),opacity:1};
+      });
+      const animation=wrap.animate(keys,{duration,easing:'linear',fill:'both'});
+      const back=y===0?1:-Math.sign(y);
       sparks.forEach((s,i)=>s.animate([
-        {opacity:0,transform:pose(0,7,.2,0)},
-        {opacity:1,transform:pose((i%2?1:-1)*(10+i*5),i*4+10,1,80),offset:.46},
-        {opacity:0,transform:pose((i%2?1:-1)*(20+i*9),26+i*7,.38,165)}
-      ],{duration:420,delay:i*39,easing:'ease-out'}));
-      card.classList.add('is-arriving');
-      const cleanup=()=>{wrap.remove();card.classList.remove('is-arriving','has-landed');if(flight?.wrap===wrap)flight=null;};
+        {opacity:0,transform:pose(0,0,.25,0)},
+        {opacity:.70,transform:pose(-direction*(7+i*2),back*(9+i*5),.82,i*18),offset:.40},
+        {opacity:0,transform:pose(-direction*(14+i*4),back*(17+i*7),.30,i*25)}
+      ],{duration:270,delay:58+i*32,easing:'ease-out'}));
+      const previousScroll=scroller.scrollTop,previousColumn=scroller.scrollLeft;
+      const geometryChanged=()=>{if(flight?.wrap===wrap){flight.stop();receivePreview(item);}};
+      const galleryMoved=()=>{
+        if(Math.abs(scroller.scrollTop-previousScroll)+Math.abs(scroller.scrollLeft-previousColumn)>1)geometryChanged();
+      };
+      const detach=()=>{
+        window.removeEventListener('resize',geometryChanged);scroller.removeEventListener('scroll',galleryMoved);
+      };
+      const cleanup=()=>{detach();wrap.remove();card.classList.remove('is-arriving','has-landed');if(flight?.wrap===wrap)flight=null;};
       let settle=0;
       flight={wrap,stop(){clearTimeout(settle);animation.cancel();cleanup();}};
+      window.addEventListener('resize',geometryChanged,{passive:true});
+      scroller.addEventListener('scroll',galleryMoved,{passive:true});
       animation.finished.then(()=>{
-        wrap.remove();card.classList.remove('is-arriving');card.classList.add('has-landed');animateCard(card);sound('homeRewardCollect');
-        settle=setTimeout(cleanup,640);
+        if(flight?.wrap!==wrap)return;
+        detach();wrap.remove();card.classList.remove('is-arriving');card.classList.add('has-landed');
+        receivePreview(item);animateCard(card);sound('homeRewardCollect');settle=setTimeout(cleanup,640);
       },cleanup);
     }
     function collect() {
@@ -330,7 +357,7 @@
       const transfer=()=>{
         if(destroyed)return;
         const source=$('.wardrobe-prize img').getBoundingClientRect();
-        fx.stop();collectItem=null;viewId=previewId=result.item.id;happyUntil=performance.now()+1200;
+        fx.stop();collectItem=null;viewId=result.item.id;previewId=getSave().wardrobe.accessory;
         selectTab('accessories',true);
         const card=cards.find(card=>card.dataset.item===viewId);
         card?.focus({preventScroll:true});flight?.stop();flyToCollection(source,card,result.item);
