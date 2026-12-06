@@ -197,6 +197,11 @@ fs.mkdirSync(out,{recursive:true});
       assert(await p.locator('#wardrobeScanRarity').isHidden());
       await p.locator('.wardrobe-appliance[data-step=settled]').waitFor();
       assert.equal(await p.locator('#wardrobeScanRarity').innerText(),label);
+      const alignment=await p.locator('#wardrobeScanRarity').evaluate(label=>{
+        const mid=node=>{const r=node.getBoundingClientRect();return (r.left+r.right)/2};
+        return Math.abs(mid(label)-mid(label.closest('.wardrobe-chamber').querySelector('.wardrobe-capsule')));
+      });
+      assert(alignment<2,'Scan label does not shift the capsule or move off centre');
       assert(await p.locator('.wardrobe-prize').isHidden(),'Only the color stops on the result; item still sealed');
       await p.locator('.wardrobe-appliance[data-step=opening]').waitFor();
       assert(await p.locator('.wardrobe-capsule-top').evaluate(e=>e.getAnimations().length>0));
