@@ -216,7 +216,7 @@ fs.mkdirSync(out,{recursive:true});
     await demo.evaluate(()=>{Math.random=()=>.12;}); // Roll the existing moustache art for a reproducible capture.
     await demo.locator('#wardrobeSynthesize').focus();await demo.keyboard.press('Enter');await phase(demo,'mixing');
     await openCase(demo,true);assert.equal(await demo.evaluate(()=>document.activeElement.id),'wardrobeClaim');
-    await demo.waitForTimeout(680);await saveImage(demo,'reward-390');
+    await demo.locator('#wardrobeClaim[aria-disabled=false]').waitFor();await saveImage(demo,'reward-390');
     await demo.keyboard.press('Enter');await phase(demo,'collect');
     assert.equal((await state(demo)).wardrobe.pendingAccessory,undefined,'Saved immediately on claim');
     await demo.locator('[data-item=moustache]').waitFor({state:'visible'});
@@ -339,9 +339,10 @@ fs.mkdirSync(out,{recursive:true});
           const lid=e.querySelector('.wardrobe-capsule-top').getAnimations().at(-1)?.effect.getKeyframes();
           const lens=e.querySelector('.wardrobe-capsule-top'),computed=getComputedStyle(lens);
           if(window.__capsuleTimeline.at(-1)?.step!==step)window.__capsuleTimeline.push({
-            step,at:performance.now(),rarity:e.dataset.rarity,hinge:lid?.[3]?.transform,
+            step,at:performance.now(),rarity:e.dataset.rarity,hinge:lid?.[e.dataset.rarity==='prismatic'?4:3]?.transform,
             latch:lid?.[2]?.offset,z:computed.zIndex,clip:computed.clipPath,
-            counter:e.querySelector('.wardrobe-capsule').getAnimations().at(-1)?.effect.getKeyframes().some(f=>f.transform?.includes('rotateX(6deg)')),
+            counter:e.querySelector('.wardrobe-capsule').getAnimations().at(-1)?.effect.getKeyframes().some(f=>f.transform?.includes(e.dataset.rarity==='prismatic'?'rotateY(6deg)':'rotateX(6deg)')),
+            previewCrack:lid?.[3]?.transform,previewAt:lid?.[3]?.offset,kickAt:lid?.[4]?.offset,
             hingeFrames:lid?.length,
             tracks:e.getAnimations({subtree:true}).length
           });
@@ -380,8 +381,14 @@ fs.mkdirSync(out,{recursive:true});
       assert(firstMote&&firstMote.at-openingRecord.at>=60&&firstMote.at<revealRecord.at,
         'The tier motes follow visible hinge motion and precede the item');
       await p.waitForFunction(t=>window.__starsSeen.some(s=>s.step==='reveal'&&s.url.includes('mote-'+t)),tier);
-      const core={common:'star-mint.webp',rare:'star-blue.webp',epic:'mote-epic.webp',legendary:'star-gold.webp',prismatic:'mote-prismatic.webp'}[tier];
+      const core='mote-'+tier+'.webp';
       await p.waitForFunction(id=>window.__rewardCores.has(id),core);
+      assert.deepEqual(await p.evaluate(()=>[...window.__rewardCores]),[core],'Only the matching cut gemstone accompanies the prize');
+      if(tier==='prismatic'){
+        const [partial,full]=[openingRecord.previewCrack,openingRecord.hinge].map(s=>Number(s?.match(/scaleY\(([\d.]+)\)/)?.[1]));
+        assert(partial>.86&&partial<.92&&full<.70&&openingRecord.hingeFrames===9&&openingRecord.kickAt-openingRecord.previewAt>.07,
+          JSON.stringify(openingRecord)+' Opal lid first opens a crack, then opens fully on its own beat');
+      }
       assert.equal(await p.locator('.wardrobe-prize-tile').evaluate(n=>getComputedStyle(n).backgroundImage),'none','The accessory has no occluding prize tile');
       assert(await p.locator('.wardrobe-prize-tile').evaluate(n=>n.getAnimations().some(a=>a.animationName==='wardrobeRelicFloat'&&a.effect.getTiming().iterations===Infinity)),'Accessory is presented with a sustained gentle float');
       entrances.add(await p.locator('.wardrobe-prize-tile').evaluate(n=>n.getAnimations().find(a=>a.animationName!=='wardrobeRelicFloat')?.animationName));
@@ -413,13 +420,13 @@ fs.mkdirSync(out,{recursive:true});
       await flyer.waitFor({state:'detached'});
       assert.equal(await p.locator('.wardrobe-preview-status').innerText(),'Примерка');
       assert.equal(await p.locator('[data-item="'+id+'"] .wardrobe-item-art').evaluate(n=>getComputedStyle(n).opacity),'1');
-      const sequenceMs=Math.round(revealRecord.at-windup.at);assert(sequenceMs>=600&&sequenceMs<=1700,String(sequenceMs));
+      const sequenceMs=Math.round(revealRecord.at-windup.at);assert(sequenceMs>=600&&sequenceMs<=1850,String(sequenceMs));
       tiers.push({id,tier,forgeMs,finalMs,sequenceMs,tracks});
       await p.context().close();
     }
-    assert.equal(entrances.size,5,'Five choreography tracks, not just four recolors');
+    assert.equal(entrances.size,5,'Five distinct choreography tracks');
     assert.equal(hinges.size,5,'The lid really opens differently for each tier');
-    assert(tiers.every((entry,index)=>!index||entry.sequenceMs>tiers[index-1].sequenceMs+40),'The final tap has four visibly distinct pacing profiles');
+    assert(tiers.every((entry,index)=>!index||entry.sequenceMs>tiers[index-1].sequenceMs+40),'The final tap has five visibly distinct pacing profiles');
     const calm=await setup({wardrobe:{accessories:ids.filter(x=>x!=='infinityGlasses')}});
     await open(calm);await tab(calm,'Капсулы').click();const reducedStart=Date.now();
     await calm.locator('#wardrobeSynthesize').click();await phase(calm,'tapping');
@@ -471,7 +478,12 @@ fs.mkdirSync(out,{recursive:true});
     assert.equal(await moved.locator('[data-item=infinityGlasses] .wardrobe-item-art').evaluate(n=>getComputedStyle(n).opacity),'1');
     assert.deepEqual((await state(moved)).wardrobe.accessories,['infinityGlasses']);
     await moved.context().close();
-    const audible=await setup({sound:true,researchUnits:270,wardrobe:{pendingAccessory:'infinityGlasses',pendingAccessoryTaps:2}},{width:390,height:844});
+    const foley=[];
+    for(const [id,chime,matching] of [
+      ['infinityGlasses','gold.mp3',[['latch.mp3',62],['hinge.mp3',137],['gold.mp3',467],['seat.mp3',687]]],
+      ['prismGlasses','spectrum.mp3',[['latch.mp3',90],['opal-charge.mp3',156],['hinge.mp3',278],['spectrum.mp3',660],['seat.mp3',1026]]]
+    ]){
+    const audible=await setup({sound:true,researchUnits:270,wardrobe:{pendingAccessory:id,pendingAccessoryTaps:2}},{width:390,height:844});
     await audible.emulateMedia({reducedMotion:'no-preference'});await open(audible);await phase(audible,'tapping');
     await audible.evaluate(()=>{
       window.__foley=[];
@@ -488,15 +500,16 @@ fs.mkdirSync(out,{recursive:true});
     });
     await audible.locator('#wardrobeTapCase').tap();await phase(audible,'reveal');
     await audible.waitForFunction(()=>window.__foley.some(([cue])=>cue==='seat.mp3'));
-    const foley=await audible.evaluate(()=>window.__foley);
-    const matching=[['latch.mp3',62],['hinge.mp3',137],['gold.mp3',467],['seat.mp3',687]];
+    const beats=await audible.evaluate(()=>window.__foley);
+    foley.push({id,beats});
     for(const [name,expected] of matching){
-      const samples=foley.filter(([cue])=>cue===name);
-      assert.equal(samples.length,1,JSON.stringify(foley));
+      const samples=beats.filter(([cue])=>cue===name);
+      assert.equal(samples.length,1,JSON.stringify(beats));
       assert(Math.abs(samples[0][1]-expected)<=43,JSON.stringify({name,expected,samples}));
     }
-    assert.equal(foley.find(([cue])=>cue==='gold.mp3')[2],'reveal','Rarity chime and prize are published on the same frame');
+    assert.equal(beats.find(([cue])=>cue===chime)[2],'reveal','Rarity chime and prize are published on the same frame');
     await audible.context().close();
+    }
     assert.deepEqual(errors,[]);
     fs.writeFileSync(`${out}/checks.json`,JSON.stringify({measurements,tiers,foley,errors,chromium:browser.version()},null,2));
     console.log(`Wardrobe: ${sizes.length} viewports, labels and no locked fitting, tabs and focus, one debit, pending save through reload, claim, equip/remove, legacy save, no funds, full collection, five reveal rarities and capsule-opening phases, reduced motion and no browser errors.`);

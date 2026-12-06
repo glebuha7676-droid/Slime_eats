@@ -86,42 +86,49 @@ def main():
     add(a,tone(.47,158,358,.052,.25,.33),.012,.29)
     add(a,tone(.32,720,1050,.029,.11,.08),.16,.11)
     add(a,note(82,.23,.067),.31,.10);output("scanner",a,.61)
-    a=empty(.30);thoc(a,0,193,.78);thoc(a,.047,345,.40);output("seat",a,.65)
+    a=empty(.30);thoc(a,0,193,.78);thoc(a,.047,345,.40);output("seat",a,.53)
     a=empty(.19);thoc(a,0,244,.58);add(a,note(82,.15,.043),.025,.15);output("tap-light",a,.58)
     a=empty(.24);thoc(a,0,174,.85);add(a,note(85,.17,.048),.040,.15);output("tap-deep",a,.61)
     a=empty(.43);thoc(a,0,152,.48);add(a,noise(.38,300,2350,.05,.22),.019,.09)
     add(a,tone(.36,139,268,.045,.21,.23),.035,.21);output("tension",a,.58)
     a=empty(.135);add(a,noise(.088,900,5200,.0016,.017),0,.37)
-    add(a,tone(.105,720,505,.002,.025,.13),.003,.25);output("latch",a,.57)
+    add(a,tone(.105,720,505,.002,.025,.13),.003,.25);output("latch",a,.49)
     a=empty(.27);thoc(a,0,219,.82);add(a,noise(.12,850,5900,.007,.034),.012,.20)
-    thoc(a,.041,311,.26);output("hinge",a,.66)
-    groups={
-        "mint":([76,81],.071,.115,.59),
-        "prism":([74,81,86],.078,.155,.65),
-        "violet":([69,76,81,84],.074,.190,.69),
-        "gold":([62,69,74,78,81,86],.067,.236,.74),
-    }
-    for name,(notes,spacing,decay,peak) in groups.items():
-        a=empty(max(.65, len(notes)*spacing+decay*3.2))
-        add(a,noise(.22,1250,7200,.010,.066),0,.065)
-        add(a,tone(.24,187,86,.006,.056,.14),.003,.145 if name!="gold" else .23)
-        for i,midi in enumerate(notes):
-            add(a,note(midi,decay*3.6,decay),.006+i*spacing,.23-i*.013)
-        if name in ("gold","violet"):
-            # A quiet final octave reflection rather than another impact.
-            add(a,note(notes[-1]+12,.34,.11),.19+len(notes)*spacing,.041)
-        output(name,a,peak)
+    thoc(a,.041,311,.26);output("hinge",a,.54)
+    # Rounded voices and deliberate envelopes: a mallet, a water-glass
+    # pair, an airy suspended chord, a warm arpeggio and an opal glissando.
+    def bell(target,pitches,times,decay,gains):
+        for pitch,at,gain in zip(pitches,times,gains):
+            f=440*2**((pitch-69)/12)
+            add(target,tone(decay*4.8,f,f*.996,.014,decay,.12),at,gain)
+            add(target,tone(decay*2.7,f*2.007,f*1.995,.029,decay*.52,.034),at+.008,gain*.16)
+    a=empty(.63)
+    add(a,tone(.24,323,193,.014,.047,.09),.009,.12)
+    bell(a,[76,81],[.031,.137],.113,[.23,.145]);output("mint",a,.52)
+    a=empty(.87)
+    bell(a,[74,81,86,79],[.024,.122,.238,.323],.154,[.18,.19,.15,.063]);output("prism",a,.53)
+    a=empty(1.05)
+    add(a,tone(.49,208,277,.058,.18,.065),0,.085)
+    bell(a,[70,77,82,86,82],[.030,.099,.206,.344,.432],.193,[.17,.16,.18,.139,.044]);output("violet",a,.54)
+    a=empty(1.29)
+    add(a,tone(.49,149,147,.053,.19,.07),.016,.134)
+    bell(a,[62,69,74,78,81,86],[.033,.099,.166,.273,.390,.532],.224,[.17,.18,.16,.16,.146,.114])
+    output("gold",a,.55)
+    a=empty(.48)
+    add(a,tone(.47,261,405,.083,.192,.13),.016,.20)
+    add(a,tone(.24,530,706,.047,.105,.05),.131,.077)
+    output("opal-charge",a,.39)
     a=empty(.405);add(a,noise(.37,550,4800,.025,.13),0,.07)
     add(a,tone(.30,265,580,.034,.14,.10),.011,.18)
     add(a,note(83,.24,.072),.139,.10);output("send",a,.53)
     a=empty(.28);thoc(a,0,245,.47);add(a,note(88,.23,.080),.018,.15);output("pocket",a,.59)
-    a=empty(1.43);add(a,noise(.34,1350,6200,.022,.12),0,.085)
-    add(a,tone(.27,294,135,.008,.075,.19),.008,.19)
-    for i,(pitch,at) in enumerate([(62,.023),(69,.075),(76,.14),(81,.22),(86,.315),(90,.427),(93,.537)]):
-        add(a,note(pitch,.85 if i<4 else .61,.25),at,.23-i*.013)
-    add(a,note(88,.53,.15),.636,.087)
-    add(a,note(78,.65,.22),.494,.084)
-    output("spectrum",a,.75)
+    a=empty(1.65)
+    add(a,tone(.60,174,208,.062,.27,.11),.014,.098)
+    add(a,tone(.64,387,625,.074,.29,.05),.041,.083)
+    # First two notes are the launch, the answering notes are the spectral fan.
+    bell(a,[65,72,77,81,84,89,93,89,84],
+         [.021,.089,.165,.271,.365,.458,.578,.722,.851],.251,[.16,.19,.18,.17,.15,.134,.093,.045,.04])
+    output("spectrum",a,.56)
 
 
 if __name__=="__main__":

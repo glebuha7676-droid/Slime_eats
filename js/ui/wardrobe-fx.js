@@ -3,13 +3,13 @@
 (() => {
   'use strict';
   const looks=Object.freeze({
-    common:{wind:520,split:319,arrival:750,hold:630,settle:1360,tilt:48,glow:.33,cue:'wardrobeMint',rgb:'97,245,191',ink:'231,255,245'},
-    rare:{wind:630,split:361,arrival:830,hold:690,settle:1460,tilt:58,glow:.47,cue:'wardrobePrism',rgb:'76,196,255',ink:'225,252,255'},
-    epic:{wind:780,split:413,arrival:910,hold:765,settle:1550,tilt:64,glow:.60,cue:'wardrobeViolet',rgb:'183,105,255',ink:'255,227,255'},
-    legendary:{wind:970,split:467,arrival:1020,hold:880,settle:1700,tilt:68,glow:.74,cue:'wardrobeGold',rgb:'255,190,57',ink:'255,253,198'},
-    prismatic:{wind:1040,split:540,arrival:1110,hold:950,settle:1920,tilt:73,glow:.78,cue:'wardrobeSpectrum',rgb:'113,219,255',ink:'246,248,255'}
+    common:{wind:520,split:319,arrival:810,hold:740,settle:1360,tilt:48,glow:.34,unseal:62,kick:137,land:220,cue:'wardrobeMint',rgb:'56,255,162',ink:'226,255,240'},
+    rare:{wind:630,split:361,arrival:900,hold:820,settle:1460,tilt:58,glow:.50,unseal:62,kick:137,land:220,cue:'wardrobePrism',rgb:'46,213,255',ink:'226,250,255'},
+    epic:{wind:780,split:413,arrival:1000,hold:900,settle:1590,tilt:64,glow:.65,unseal:68,kick:153,land:246,cue:'wardrobeViolet',rgb:'194,91,255',ink:'247,222,255'},
+    legendary:{wind:970,split:467,arrival:1080,hold:1010,settle:1700,tilt:68,glow:.79,unseal:62,kick:137,land:220,cue:'wardrobeGold',rgb:'255,189,37',ink:'255,247,187'},
+    prismatic:{wind:1040,split:660,arrival:1320,hold:1280,settle:2170,tilt:77,glow:.84,unseal:90,kick:278,land:366,cue:'wardrobeSpectrum',rgb:'100,228,255',ink:'241,251,255'}
   });
-  const chargeMs=1880, scanMs=410, lockMs=1120, contactMs=1452, latchMs=62, hingeKickMs=137;
+  const chargeMs=1880, scanMs=410, lockMs=1120, contactMs=1452;
   const motes=Object.freeze({
     common:'assets/ui/wardrobe/fx/mote-common.webp',
     rare:'assets/ui/wardrobe/fx/mote-rare.webp',
@@ -27,19 +27,13 @@
     {side:-1,start:363,span:630,level:-.12},{side:1,start:439,span:579,level:-.21},
     {side:-1,start:556,span:530,level:-.44}
   ];
-  const facets={
-    mint:'assets/ui/wardrobe/relief/star-mint.webp',
-    shard:'assets/ui/wardrobe/relief/star-blue.webp',
-    gold:'assets/ui/wardrobe/relief/star-gold.webp'
-  };
   const formations={
-    common:[[-.73,.18,'common'],[.76,.08,'common'],[-.62,-.52,'mint'],[.58,-.54,'common']],
-    rare:[[-.92,-.22,'shard'],[.92,-.24,'shard'],[-1.00,.31,'rare'],[1.02,.37,'rare'],[.50,.69,'common']],
-    epic:[[-.92,.17,'epic'],[.88,-.28,'epic'],[-.51,-.63,'epic'],[.62,.59,'epic'],[-.71,.56,'rare'],[.48,-.64,'epic']],
-    legendary:[[0,-.87,'gold'],[-.54,-.58,'gold'],[.54,-.58,'gold'],[-.89,-.21,'gold'],[.87,-.20,'gold'],
-      [-1.02,.26,'legendary'],[1.02,.26,'legendary'],[.72,.63,'common']],
-    prismatic:[[-.91,-.73,'prismatic'],[.93,-.62,'prismatic'],[-1.03,-.08,'shard'],[1.06,-.02,'prismatic'],
-      [-.63,.37,'prismatic'],[.64,.35,'prismatic'],[-.23,-.88,'mint'],[.28,-.85,'prismatic'],[-.86,.52,'rare'],[.91,.54,'epic']]
+    common:[[-.72,.24],[.72,.16],[-.60,-.41],[.57,-.48]],
+    rare:[[-.87,-.25],[.88,-.28],[-.93,.36],[.92,.36],[.54,.62]],
+    epic:[[-.94,.17],[.91,-.28],[-.60,-.61],[.64,.52],[-.72,.54],[.55,-.66]],
+    legendary:[[0,-.87],[-.53,-.63],[.53,-.63],[-.86,-.24],[.86,-.24],[-1.02,.29],[1.02,.29],[.66,.58]],
+    prismatic:[[-.93,-.62],[.93,-.62],[-1.02,.04],[1.02,.04],[-.70,.57],[.70,.57],
+      [-.27,-.88],[.27,-.88]]
   };
   const trajectories={
     common:{curl:.09,lift:.39,drift:.10,linger:720},
@@ -60,7 +54,7 @@
   const spectrum=['90,242,230','125,221,255','181,143,255','252,150,223','255,206,133'];
   const sprites=new Map(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
   function preload(){
-    for(const [key,src] of [...Object.entries(motes),...Object.entries(facets),...blueprints]){
+    for(const [key,src] of [...Object.entries(motes),...blueprints]){
       if(sprites.has(key))continue;
       const image=new Image();image.decoding='async';image.src=src;sprites.set(key,image);
     }
@@ -332,7 +326,7 @@
     function revealLight(t,age,tier,w,h,s,source,spot,x,y){
       const p=looks[tier],prism=tier==='prismatic',crown=tier==='legendary',epic=tier==='epic',rare=tier==='rare';
       const [sx,sy]=spot??source??[x,y+s*.29];
-      const pre=age===null?smooth((t-92)/116)*(1-.19*smooth((t-234)/202)):1-smooth(age/246);
+      const pre=age===null?smooth((t-p.unseal-28)/(prism?205:116))*(1-.19*smooth((t-p.kick-97)/202)):1-smooth(age/246);
       const flash=age===null?0:pulse(age,0,prism?114:71,prism?677:crown?518:epic?445:374);
       const carry=age===null?0:pulse(age,44,prism?268:crown?194:144,prism?830:crown?618:490);
       const steady=age===null?0:smooth(age/440),drift=age??0;
@@ -340,10 +334,11 @@
       const surround=age===null?smooth((t-130)/154):1-smooth(age/550);
       edgeContrast(x,y+s*.04,w,h,surround*(prism?.275:crown?.25:epic?.22:.18));
       const rise=age===null?0:smooth(age/(p.arrival*.36));
-      const fx=mix(sx,x,rise),fy=mix(sy,y,rise);
+      const [fx,fy]=age===null?[sx,sy]:trackedReward(age,p,x,y,sx,sy);
+      if(age!==null)neonWake(age,tier,w,h,s,fx,fy);
       cavityLight(spot??source,p,pre*(.48+p.glow*.19)+flash*.24,t);
       glassLight(fx,fy,s*(.63+rise*(crown?.83:.68)),.74,p.rgb,flash*(.80+p.glow*.20),p.ink);
-      glassLight(x,y+s*.08,s*(crown?1.52:1.41),.83,p.rgb,steady*(.24+p.glow*.19)*breath,p.ink);
+      glassLight(x,y+s*.08,s*(crown?1.52:1.41),.83,p.rgb,steady*(.20+p.glow*.18)*breath,p.ink);
       if(prism){
         for(let i=0;i<5;i++){
           const side=i%2?-1:1,band=i>>1;
@@ -352,7 +347,13 @@
           halo(fx+side*s*(.21+band*.16+slip*.065),fy-s*(.23+band*.085),
             s*(.48+f*.23),.88,spectrum[i],local*.48);
         }
-        edgeSpark(fx,fy,s*.54,-.22,'245,255,255',flash*.78);
+        for(const [i,hue] of spectrum.entries()){
+          const beat=pulse(drift,116+i*44,326+i*52,785+i*61);
+          const angle=-2.95+i*.69+Math.sin(drift*.0023)*.10;
+          const safe=Math.min(s*(1.15+i*.045),rayRoom(fx,fy,angle,w,h));
+          if(safe>6)beamLeaf(fx,fy,safe,angle,s*.11,hue,beat*.62);
+        }
+        edgeSpark(fx,fy,s*.54,-.22,'245,255,255',flash*.68);
       }else if(rare){
         for(const side of [-1,1])halo(fx+side*s*.53,fy-s*.18,s*.49,.67,p.rgb,carry*.33);
       }else if(epic){
@@ -379,16 +380,53 @@
       }
       return flash;
     }
+    function trackedReward(age,p,x,y,sx,sy){
+      if(paint.restored||age>p.arrival)return [x,y];
+      const rect=prizeTile.getBoundingClientRect(),stage=canvas.getBoundingClientRect();
+      const visual=[rect.left+rect.width*.5-stage.left,rect.top+rect.height*.5-stage.top];
+      const q=rect.width?smooth(age/72):0;
+      return [mix(sx,visual[0],q),mix(sy,visual[1],q)];
+    }
+    function neonWake(age,tier,w,h,s,x,y){
+      const p=looks[tier],rank=Object.keys(looks).indexOf(tier),trail=paint.trail??=([]);
+      const moving=!paint.restored&&age<p.arrival*.77,span=125+rank*34;
+      if(moving&&(!trail.length||age-trail.at(-1)[0]>=15)){
+        trail.push([age,x,y]);
+      }
+      while(trail.length&&age-trail[0][0]>span)trail.shift();
+      const room=(xx,yy)=>Math.max(0,Math.min(xx-4,w-xx-4,(yy-7)/.81,(h-yy-4)/.81));
+      for(let i=0;i<trail.length-1;i++){
+        const [at,tx,ty]=trail[i],[,nx,ny]=trail[i+1],lag=(age-at)/span;
+        const motion=Math.min(1,Math.hypot(tx-nx,ty-ny)/8);
+        if(motion<.06)continue;
+        const tint=rank===4?spectrum[Math.min(4,Math.floor(lag*5))]:p.rgb;
+        halo(tx,ty,Math.min(room(tx,ty),s*(.22+.32*(1-lag))),.81,tint,
+          motion*(1-lag)**1.4*(.13+rank*.035));
+      }
+      const gate=paint.restored?1:smooth(age/104);
+      const surge=pulse(age,11,121+rank*30,420+rank*110);
+      const breathing=.92+.08*Math.sin(age*.0023);
+      const hot=Math.min(room(x,y),s*(.86+rank*.10));
+      halo(x,y,hot,.81,p.rgb,gate*breathing*(.58+rank*.054)+surge*.24);
+      halo(x,y,hot*.42,.77,p.ink,gate*.35+surge*.14);
+      if(rank===4){
+        for(const [i,hue] of spectrum.entries()){
+          const angle=i*1.25+age*.0011,dx=x+Math.cos(angle)*hot*.47,dy=y+Math.sin(angle)*hot*.36;
+          halo(dx,dy,Math.min(room(dx,dy),hot*.67),.81,hue,gate*.30+surge*.21);
+        }
+      }
+    }
     function displayReward(t,age,tier,w,h,r,source,spot){
       const p=looks[tier],[x,y]=awardPoint(w,h),s=Math.min(w*.329,h*.305,r*1.04);
       const [ex,ey]=source??[x,y+s*.29];
       const drift=age===null?0:Math.min(age,1e9);
       const flash=revealLight(t,age,tier,w,h,s,source,spot,x,y);
-      const art=formations[tier],profile=trajectories[tier];
+      const art=formations[tier],profile=trajectories[tier],prism=tier==='prismatic';
       for(let i=0;i<art.length;i++){
-        const [u,v,shape]=art[i],start=113+i*(tier==='prismatic'?16:tier==='legendary'?15:11);
+        const [u,v]=art[i],start=p.kick-24+i*(prism?26:tier==='legendary'?15:13);
+        const shape=tier;
         if(t<start)continue;
-        const q=clamp((t-start)/(p.split-start+141+i*15)), launched=1-(1-q)**(shape==='shard'?2.74:2.16);
+        const q=clamp((t-start)/(p.split-start+161+i*18)), launched=1-(1-q)**(tier==='rare'?2.74:2.16);
         const hang=smooth((q-.73)/.27),world=drift/profile.linger;
         const dir=u<0?-1:1,k=noise(i,9);
         const step=Math.sin(q*Math.PI),nudge=Math.sin(world*.84+i*1.35)*hang;
@@ -397,9 +435,9 @@
         const by=mix(ey,y+v*s,launched)-step*s*(profile.lift+i%3*.037)+Math.sin(world+i*.74)*s*profile.drift*hang;
         const glint=(.5+.5*Math.sin(world*.86+i*1.73))**7;
         const alpha=smooth(q/.23)*(.83+glint*.17);
-        const size=(shape==='common'?18:shape==='shard'?27:tier==='prismatic'?30:tier==='legendary'?28:tier==='epic'?25:19)
-          *(1-k*.19)*(.35+.65*launched)*(shape==='common'?1+.07*nudge:1);
-        const tilt=shape==='shard'?dir*(.53-.61*launched)+nudge*.11:
+        const size=({common:19,rare:23,epic:27,legendary:28,prismatic:30}[tier])
+          *(1-k*.23)*(.35+.65*launched)*(1+.06*nudge);
+        const tilt=tier==='rare'?dir*(.53-.61*launched)+nudge*.11:
           tier==='epic'?dir*(.64*(1-launched)+.11)+nudge*.20:dir*(.16+.15*q)+nudge*.09;
         const img=sprites.get(shape),hh=size*(img?.naturalWidth?img.naturalHeight/img.naturalWidth:1);
         const cos=Math.abs(Math.cos(tilt)),sin=Math.abs(Math.sin(tilt));
@@ -408,7 +446,7 @@
         const py=Math.max(ornamentLimit(px,Math.max(sx,sy),h),Math.min(h-sy,h*.78,by));
         const hue=tier==='prismatic'?spectrum[i%5]:p.rgb;
         halo(px,py,size*.73,.89,hue,alpha*(.37+glint*.30+flash*.17));
-        if(tier==='rare'&&shape==='shard'){
+        if(tier==='rare'){
           edgeSpark(px-dir*size*.43,py+size*.28,size*.56,-dir*.80,p.ink,alpha*(1-hang)*.80);
         }else if(tier==='legendary'||tier==='prismatic'){
           edgeSpark(px,py,size*.50,tier==='prismatic'?(i%2?-.72:.24):-.45,
@@ -501,10 +539,21 @@
         }
         padImpulse(t-(tap===1?69:77),x,floor,r,sockets,tap===1?.47:.74);
       } else if(mode==='opening'){
-        if(!emitter&&!restored&&t>=98)emitter=cavity();
+        if(!emitter&&!restored&&t>=power.kick-24)emitter=cavity();
         const age=flashAt===null?null:Math.max(0,now-flashAt);
         displayReward(t,age,tier,w,h,r,emitter,paint.spot);
-        if(age!==null)padImpulse(age-220,x,floor,r,sockets,.67);
+        if(age!==null)padImpulse(age-power.land,x,floor,r,sockets,tier==='prismatic'?.87:.67);
+        if(tier==='prismatic'){
+          // Hardware answers in three beats: left and right banks, then front LEDs.
+          for(const [i,[sx,sy]] of sockets.entries()){
+            const at=power.kick+(i===0?125:i===1?10:68);
+            halo(sx,sy,r*.15,.54,spectrum[i+1],pulse(t,at-25,at+47,at+360)*.75);
+          }
+          for(const [i,[sx,sy]] of (dock?.front??[]).entries()){
+            const at=power.split+136+i*76;
+            halo(sx,sy,r*.08,.42,spectrum[i*2],pulse(t,at-36,at+29,at+361)*.83);
+          }
+        }
         c.globalCompositeOperation='source-over';
         if(age===null||age<power.settle)frame=requestAnimationFrame(draw);
         else restTimer=setTimeout(()=>{restTimer=0;frame=requestAnimationFrame(draw);},40);
@@ -610,18 +659,24 @@
       if(still){stop();return time();}
       const at=time(),run=(node,frames,duration,easing)=>play(node,frames,duration,easing,at);
       const top=getComputedStyle(cap).transform,body=getComputedStyle(capsule).transform;
-      const power=looks[tier],y=compact()?9:13,duration=power.split+430,h=flightHeight(tier);
-      const unseal=latchMs/duration,kick=hingeKickMs/duration,openAt=174/duration,showAt=power.split/duration,settleAt=(power.split+220)/duration;
+      const power=looks[tier],prism=tier==='prismatic',y=compact()?9:13,duration=power.split+(prism?600:430),h=flightHeight(tier);
+      const unseal=power.unseal/duration,kick=power.kick/duration,openAt=(power.kick+(prism?81:37))/duration,showAt=power.split/duration,settleAt=(power.split+power.land)/duration;
+      const prismHold=prism?[{transform:hing(-20,-y*.36),opacity:1,offset:176/duration,easing:'cubic-bezier(.58,.05,.32,1)'}]:[];
+      const cradleTurn=prism?[{transform:pose(-h-1,2,-6,-2,1.135,1.086),offset:174/duration,easing:ease}]:[];
+      // The opal lid pauses at a visible crack, then opens fully while
+      // the body counter-turns and hangs before yielding to the platform.
       run(cap,[{transform:top,opacity:1,offset:0},
         {transform:top,opacity:1,offset:24/duration,easing:'ease-out'},
-        {transform:hing(-6,-1,-1),opacity:1,offset:unseal,easing:'cubic-bezier(.14,.70,.2,1)'},
-        {transform:hing(-power.tilt,-y-5,-16),opacity:1,offset:kick,easing:'cubic-bezier(.15,.55,.24,1)'},
+        {transform:hing(-6,-1),opacity:1,offset:unseal,easing:'cubic-bezier(.14,.70,.2,1)'},
+        ...prismHold,
+        {transform:hing(-power.tilt,-y-(prism?10:5)),opacity:1,offset:kick,easing:'cubic-bezier(.15,.55,.24,1)'},
         {transform:hing(-power.tilt+9,-y-3,-14),opacity:1,offset:openAt,easing:'ease-in-out'},
         {transform:hing(-power.tilt+4,-y-4,-15),opacity:1,offset:(power.split-68)/duration,easing:'ease-out'},
         {transform:hing(-power.tilt+6,-y-3,-14),opacity:1,offset:showAt,easing:'ease-out'},
         {transform:hing(-43,-y,-12),opacity:1}],duration,'linear');
       run(capsule,[{transform:body,offset:0,easing:ease},
-        {transform:pose(-h+5,6,0,0,1.149,1.003),offset:kick,easing:ease},
+        ...cradleTurn,
+        {transform:pose(-h+5,prism?2:6,prism?6:0,prism?2:0,1.149,1.003),offset:kick,easing:ease},
         {transform:pose(-h-6,-1,0,0,1.146,1.127),offset:openAt,easing:'ease-in-out'},
         {transform:pose(-h+2,1,0,0,1.134,1.10),offset:showAt,easing:'cubic-bezier(.58,.04,.94,.68)'},
         {transform:pose(4,2,0,0,1.067,.928),offset:settleAt,easing:ease},
@@ -668,5 +723,5 @@
       reduce.removeEventListener('change',resumeReward);
     }};
   }
-  window.SlimeWardrobeFX=Object.freeze({mount,looks,chargeMs,scanMs,lockMs,contactMs,latchMs,hingeKickMs,motes});
+  window.SlimeWardrobeFX=Object.freeze({mount,looks,chargeMs,scanMs,lockMs,contactMs,motes});
 })();

@@ -278,8 +278,9 @@
         if(noMotion()){show();return;}
         appliance.dataset.step='opening';refresh();
         const opened=fx.open(pending.rarity,false);
-        const cues=[[fxKit.latchMs,'wardrobeLatch'],[fxKit.hingeKickMs,'wardrobeHinge'],
-          [timing.split,show],[timing.split+220,'wardrobeSeat']];
+        const cues=[[timing.unseal,'wardrobeLatch'],
+          ...(pending.rarity==='prismatic'?[[timing.unseal+66,'wardrobeOpalCharge']]:[]),
+          [timing.kick,'wardrobeHinge'],[timing.split,show],[timing.split+timing.land,'wardrobeSeat']];
         let i=0,shown=false;
         const publish=()=>{if(!shown){shown=true;show();}};
         // Use the animation timeline (not independent relative timers) for the
