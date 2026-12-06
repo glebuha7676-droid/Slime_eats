@@ -257,24 +257,26 @@
       if(pointerWasCase)$('#wardrobeSynthesize').focus({preventScroll:true});
       const show=()=>{
         if(destroyed)return;
-        busy=false;claimLocked=!still;delete appliance.dataset.step;refresh();
-        if(still)sound(timing.cue);
+        const animated=!noMotion();
+        if(animated)fx.present(pending.rarity);
+        busy=false;claimLocked=animated;delete appliance.dataset.step;refresh();
+        if(!animated)sound(timing.cue);
         else accentCue=setTimeout(()=>{
           if(destroyed||collectItem||tab!=='synthesis')return;
           if(!noMotion())fx.celebrate(pending.rarity);
           if(!document.hidden)sound(timing.cue);
-        },fxKit.accentMs);
+        },timing.accent);
         if(claimLocked)readyCue=setTimeout(()=>{
           if(destroyed)return;claimLocked=false;refresh();
-        },Math.round(timing.reveal*.56));
+        },timing.hold);
         if(root.contains(document.activeElement)||document.activeElement===document.body)claim.focus({preventScroll:true});
       };
       if(still){fx.stop();show();return;}
       timeout=setTimeout(()=>{
         if(destroyed)return;
-        appliance.dataset.step='opening';refresh();sound('uiOpen');fx.open(pending.rarity,noMotion());
-        timeout=setTimeout(show,fxKit.splitMs);
-      },fxKit.windupMs);
+        appliance.dataset.step='opening';refresh();if(!document.hidden)sound('uiOpen');fx.open(pending.rarity,noMotion());
+        timeout=setTimeout(show,timing.split);
+      },timing.wind);
     }
     function flyToCollection(source,card,item) {
       if(reduce.matches||!source?.width||!card){sound('homeRewardCollect');return}

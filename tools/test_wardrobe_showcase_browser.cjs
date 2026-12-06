@@ -208,7 +208,7 @@ fs.mkdirSync(out,{recursive:true});
     const ids=['round','moustache','visor','blindfold','aviator','pixel','pirate','lashes','infinityGlasses'];
     const examples=[['round','common','Обычная'],['aviator','rare','Редкая'],
       ['moustache','epic','Эпическая'],['infinityGlasses','legendary','Легендарная']];
-    const tiers=[];
+    const tiers=[],entrances=new Set(),hinges=new Set();
     let opening=null;
     for(const [id,tier,label] of examples){
       const p=await setup({wardrobe:{accessories:ids.filter(x=>x!==id)}});
@@ -262,21 +262,23 @@ fs.mkdirSync(out,{recursive:true});
         window.__capsuleTimeline=[];
         const watcher=new MutationObserver(()=>{
           const step=e.dataset.step;
+          if(e.dataset.phase==='reveal'){
+            window.__capsuleTimeline.push({step:'reveal',at:performance.now()});watcher.disconnect();return;
+          }
           if(step!=='windup'&&step!=='opening')return;
           const lid=e.querySelector('.wardrobe-capsule-top').getAnimations().at(-1)?.effect.getKeyframes();
           if(window.__capsuleTimeline.at(-1)?.step!==step)window.__capsuleTimeline.push({
-            step,rarity:e.dataset.rarity,hinge:lid?.some(f=>f.transform?.includes('-55deg')),
+            step,at:performance.now(),rarity:e.dataset.rarity,hinge:lid?.find(f=>/rotateX\(-[4-7]\ddeg/.test(f.transform))?.transform,
             tracks:e.getAnimations({subtree:true}).length
           });
-          if(step==='opening')watcher.disconnect();
         });
-        watcher.observe(e,{attributes:true,attributeFilter:['data-step']});
+        watcher.observe(e,{attributes:true,attributeFilter:['data-step','data-phase']});
       });
       await p.waitForTimeout(210);const last=Date.now();await tapCase(p);
       await phase(p,'reveal');
-      const [windup,openingRecord]=await p.evaluate(()=>window.__capsuleTimeline);
+      const [windup,openingRecord,revealRecord]=await p.evaluate(()=>window.__capsuleTimeline);
       assert.equal(windup?.step,'windup');assert.equal(windup.rarity,tier,'Rarity lights up on the final tap without showing the item');
-      assert.equal(openingRecord?.step,'opening');assert.equal(openingRecord.rarity,tier);assert(openingRecord.hinge);
+      assert.equal(openingRecord?.step,'opening');assert.equal(openingRecord.rarity,tier);assert(openingRecord.hinge);hinges.add(openingRecord.hinge);
       const {tracks}=openingRecord;assert(tracks>0&&tracks<=9,String(tracks));
       const finalMs=Date.now()-last;assert(finalMs>=510&&finalMs<1850,`${tier} ${finalMs}ms`);
       assert.equal(await p.locator('.wardrobe-appliance').getAttribute('data-rarity'),tier);
@@ -289,14 +291,20 @@ fs.mkdirSync(out,{recursive:true});
       assert(star.visible&&star.alpha>.67&&star.url.includes('star-'+suffix),'Accessory becomes readable before its own rarity stars');
       assert.equal(await p.locator('.wardrobe-prize-tile').evaluate(n=>getComputedStyle(n).backgroundImage),'none','The accessory has no occluding prize tile');
       assert(await p.locator('.wardrobe-prize-tile').evaluate(n=>n.getAnimations().some(a=>a.animationName==='wardrobeRelicFloat')),'Accessory is presented with a gentle float');
+      entrances.add(await p.locator('.wardrobe-prize-tile').evaluate(n=>n.getAnimations().find(a=>a.animationName!=='wardrobeRelicFloat')?.animationName));
+      assert.equal(await p.locator('#wardrobeClaim').getAttribute('aria-disabled'),'true','Allow the item to become readable before enabling claim');
       await p.waitForTimeout(1170);await saveImage(p,`rarity-${tier}`);
       await p.locator('#wardrobeClaim').click();
       await p.locator('[data-item="'+id+'"]').waitFor({state:'visible'});
       assert.equal((await state(p)).researchUnits,270);
       await p.locator('.wardrobe-transfer').waitFor({state:'detached'});
-      tiers.push({id,tier,forgeMs,finalMs,tracks});
+      const sequenceMs=Math.round(revealRecord.at-windup.at);assert(sequenceMs>=600&&sequenceMs<=1470,String(sequenceMs));
+      tiers.push({id,tier,forgeMs,finalMs,sequenceMs,tracks});
       await p.context().close();
     }
+    assert.equal(entrances.size,4,'Four choreography tracks, not just four recolors');
+    assert.equal(hinges.size,4,'The lid really opens differently for each tier');
+    assert(tiers.every((entry,index)=>!index||entry.sequenceMs>tiers[index-1].sequenceMs+40),'The final tap has four visibly distinct pacing profiles');
     const calm=await setup({wardrobe:{accessories:ids.filter(x=>x!=='infinityGlasses')}});
     await open(calm);await tab(calm,'Капсулы').click();const reducedStart=Date.now();
     await calm.locator('#wardrobeSynthesize').click();await phase(calm,'tapping');

@@ -709,3 +709,60 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
 @container wardrobe-window (max-height:430px) {
   .wardrobe-platform { width:min(88%,285px); }
 }
+
+/* Each tier has its own physical entrance. Keep the artwork itself unchanged. */
+.wardrobe-prize-tile { top:clamp(-24px,-3.3cqh,-12px); }
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-tile,
+.wardrobe-appliance[data-phase=reveal] :is(.wardrobe-prize-banner,.wardrobe-prize-info) { animation:none; }
+.wardrobe-appliance[data-phase=reveal][data-live-reward] {
+  --relic-enter:wardrobeMintSpring;--relic-label:wardrobePlaqueIn;
+}
+.wardrobe-appliance[data-phase=reveal][data-live-reward][data-rarity=rare] { --relic-enter:wardrobeCrystalGlide; }
+.wardrobe-appliance[data-phase=reveal][data-live-reward][data-rarity=epic] { --relic-enter:wardrobeVioletCoil;--relic-label:wardrobePlaquePop; }
+.wardrobe-appliance[data-phase=reveal][data-live-reward][data-rarity=legendary] { --relic-enter:wardrobeGoldLift;--relic-label:wardrobePlaquePop; }
+.wardrobe-appliance[data-phase=reveal][data-live-reward] .wardrobe-prize-tile {
+  animation:var(--relic-enter) var(--relic-arrival) both,wardrobeRelicFloat 2.85s var(--relic-arrival) ease-in-out 2;
+}
+.wardrobe-appliance[data-phase=reveal][data-live-reward] .wardrobe-prize-banner {
+  animation:var(--relic-label) 470ms calc(var(--relic-arrival)*.54) both;
+}
+.wardrobe-appliance[data-phase=reveal][data-live-reward] .wardrobe-prize-info {
+  animation:var(--relic-label) 450ms calc(var(--relic-arrival)*.63) both;
+}
+@keyframes wardrobeMintSpring {
+  0% { opacity:0;transform:translateY(79%) scale(.21) rotate(-8deg);animation-timing-function:cubic-bezier(.15,.55,.31,1); }
+  27% { opacity:1;transform:translateY(-21%) scale(.72,1.02) rotate(6deg);animation-timing-function:ease-in-out; }
+  57% { opacity:1;transform:translateY(4%) scale(1.09,.94) rotate(-3deg);animation-timing-function:ease-out; }
+  78% { transform:translateY(-5%) scale(1.006,1.035) rotate(1deg); }
+  100% { opacity:1;transform:none; }
+}
+@keyframes wardrobeCrystalGlide {
+  0% { opacity:0;transform:translate3d(-11%,82%,0) scale(.20) rotate(-22deg);animation-timing-function:cubic-bezier(.15,.63,.24,1); }
+  27% { opacity:1;transform:translate3d(12%,-10%,23px) scale(.81,.98) rotate(13deg);animation-timing-function:ease-out; }
+  57% { opacity:1;transform:translate3d(-5%,-12%,47px) scale(1.09) rotate(-6deg);animation-timing-function:ease-in-out; }
+  83% { transform:translate3d(2%,2%,5px) scale(1.015) rotate(2deg); }
+  100% { opacity:1;transform:none; }
+}
+@keyframes wardrobeVioletCoil {
+  0% { opacity:0;transform:translate3d(10%,80%,0) scale(.19) rotateY(-46deg) rotate(13deg);animation-timing-function:cubic-bezier(.11,.56,.27,1); }
+  26% { opacity:1;transform:translate3d(-14%,1%,21px) scale(.76,.97) rotateY(23deg) rotate(-14deg);animation-timing-function:ease-in-out; }
+  56% { opacity:1;transform:translate3d(4%,-19%,47px) scale(1.13) rotateY(-14deg) rotate(8deg);animation-timing-function:ease-in-out; }
+  85% { transform:translate3d(-2%,3%,4px) scale(1.024) rotateY(5deg) rotate(-2deg); }
+  100% { opacity:1;transform:none; }
+}
+@keyframes wardrobeGoldLift {
+  0% { opacity:0;transform:translate3d(0,85%,0) scale(.19) rotateX(-21deg);animation-timing-function:cubic-bezier(.11,.56,.23,1); }
+  26% { opacity:1;transform:translate3d(0,-5%,33px) scale(.79,1.04) rotateX(8deg);animation-timing-function:cubic-bezier(.27,.18,.27,1); }
+  52% { opacity:1;transform:translate3d(0,-13%,70px) scale(1.17) rotateX(-5deg);animation-timing-function:ease-in-out; }
+  68% { transform:translate3d(0,-11%,59px) scale(1.13) rotateX(-2deg);animation-timing-function:ease-in-out; }
+  91% { transform:translate3d(0,1%,4px) scale(1.022,.991); }
+  100% { opacity:1;transform:none; }
+}
+@keyframes wardrobePlaquePop {
+  0% { opacity:0;transform:translateY(9px) scale(.83);animation-timing-function:cubic-bezier(.17,.68,.26,1); }
+  55% { opacity:1;transform:translateY(-2px) scale(1.055); }
+  100% { opacity:1;transform:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .wardrobe-appliance[data-phase=reveal][data-live-reward] :is(.wardrobe-prize-tile,.wardrobe-prize-banner,.wardrobe-prize-info) { animation:none !important; }
+}
