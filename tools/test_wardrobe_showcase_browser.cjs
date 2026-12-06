@@ -234,7 +234,7 @@ fs.mkdirSync(out,{recursive:true});
       await open(p);await tab(p,'Капсулы').click();
       await p.evaluate(()=>{
         const draw=CanvasRenderingContext2D.prototype.drawImage;
-        window.__starsSeen=[];window.__blueprints=new Set();window.__blueprintPeaks=new Map();window.__glints=0;
+        window.__starsSeen=[];window.__blueprints=new Set();window.__blueprintPeaks=new Map();window.__glints=0;window.__mouthGlow={a:0,at:0};
         CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
           if(this.canvas.classList.contains('wardrobe-energy')){
             const appliance=this.canvas.closest('.wardrobe-appliance');
@@ -247,6 +247,15 @@ fs.mkdirSync(out,{recursive:true});
             }
             if(image.src?.includes('/fx/mote-')){
               if(step==='reveal')window.__glints++;
+              const seen=window.__mouthGlow,now=performance.now();
+              if(step==='opening'&&now-seen.at>33){
+                const m=appliance.querySelector('.wardrobe-cavity-point').getBoundingClientRect();
+                const stage=this.canvas.getBoundingClientRect(),px=(m.left-stage.left)*this.canvas.width/stage.width,
+                  py=(m.top-stage.top)*this.canvas.height/stage.height;
+                const sample=this.getImageData(Math.round(px),Math.round(py),1,1).data;
+                if(sample[3]>seen.a){seen.a=sample[3];seen.rgb=[...sample].slice(0,3);}
+                seen.at=now;
+              }
               if(window.__starsSeen.filter(s=>s.step===step).length<120){
                 window.__starsSeen.push({url:image.src,step,at:performance.now()});
               }
@@ -316,6 +325,7 @@ fs.mkdirSync(out,{recursive:true});
           const lid=e.querySelector('.wardrobe-capsule-top').getAnimations().at(-1)?.effect.getKeyframes();
           if(window.__capsuleTimeline.at(-1)?.step!==step)window.__capsuleTimeline.push({
             step,at:performance.now(),rarity:e.dataset.rarity,hinge:lid?.find(f=>/rotateX\(-[4-7]\ddeg/.test(f.transform))?.transform,
+            latch:lid?.find(f=>f.transform?.includes('rotateX(-6deg)'))?.offset,
             tracks:e.getAnimations({subtree:true}).length
           });
         });
@@ -329,6 +339,9 @@ fs.mkdirSync(out,{recursive:true});
       const [windup,openingRecord,revealRecord]=await p.evaluate(()=>window.__capsuleTimeline);
       assert.equal(windup?.step,'windup');assert.equal(windup.rarity,'','The closed lift does not expose rarity');
       assert.equal(openingRecord?.step,'opening');assert.equal(openingRecord.rarity,tier);assert(openingRecord.hinge);hinges.add(openingRecord.hinge);
+      assert(openingRecord.latch>0&&openingRecord.latch<.11,'The clasp gives a short, distinct first motion');
+      const aperture=await p.evaluate(()=>window.__mouthGlow);
+      assert(aperture.a>=55&&Math.max(...aperture.rgb)>185,JSON.stringify(aperture)+' light reads inside the already open cavity');
       const {tracks}=openingRecord;assert(tracks>0&&tracks<=9,String(tracks));
       const finalMs=Date.now()-last;assert(finalMs>=510&&finalMs<2500,`${tier} ${finalMs}ms`);
       assert.equal(await p.locator('.wardrobe-appliance').getAttribute('data-rarity'),tier);

@@ -3,10 +3,10 @@
 (() => {
   'use strict';
   const looks=Object.freeze({
-    common:{wind:520,split:298,arrival:750,hold:630,settle:1360,tilt:48,glow:.33,cue:'homeRewardBurst',rgb:'97,245,191',ink:'231,255,245'},
-    rare:{wind:630,split:337,arrival:830,hold:690,settle:1460,tilt:58,glow:.47,cue:'machineReady',rgb:'76,196,255',ink:'225,252,255'},
-    epic:{wind:780,split:389,arrival:910,hold:765,settle:1550,tilt:64,glow:.60,cue:'epic',rgb:'183,105,255',ink:'255,227,255'},
-    legendary:{wind:970,split:441,arrival:1020,hold:880,settle:1700,tilt:68,glow:.74,cue:'evolutionReady',rgb:'255,190,57',ink:'255,253,198'}
+    common:{wind:520,split:319,arrival:750,hold:630,settle:1360,tilt:48,glow:.33,cue:'homeRewardBurst',rgb:'97,245,191',ink:'231,255,245'},
+    rare:{wind:630,split:361,arrival:830,hold:690,settle:1460,tilt:58,glow:.47,cue:'machineReady',rgb:'76,196,255',ink:'225,252,255'},
+    epic:{wind:780,split:413,arrival:910,hold:765,settle:1550,tilt:64,glow:.60,cue:'epic',rgb:'183,105,255',ink:'255,227,255'},
+    legendary:{wind:970,split:467,arrival:1020,hold:880,settle:1700,tilt:68,glow:.74,cue:'evolutionReady',rgb:'255,190,57',ink:'255,253,198'}
   });
   const chargeMs=1880, scanMs=410, lockMs=1120, contactMs=1452;
   const motes=Object.freeze({
@@ -30,6 +30,13 @@
     rare:[[-1.02,.16,'rare'],[-.83,-.35,'rare'],[.84,-.38,'rare'],[1.02,.19,'rare'],[.63,.66,'common']],
     epic:[[-.96,.11,'epic'],[-.66,-.63,'epic'],[-.64,.63,'common'],[.97,-.14,'epic'],[.83,.56,'epic'],[.44,-.69,'epic']],
     legendary:[[-1.03,.22,'legendary'],[-.82,-.26,'legendary'],[-.56,-.68,'legendary'],[0,-.89,'legendary'],[.56,-.68,'legendary'],[.83,-.26,'legendary'],[1.03,.22,'legendary'],[.71,.66,'common']]
+  };
+  // Each rarity uses its own light shape, not just another tint.
+  const beams={
+    common:[[-1.58,1.1,.19],[-2.58,.81,.10],[-.65,.86,.10]],
+    rare:[[-2.78,1.08,.104],[-1.98,1.30,.060],[-.99,1.02,.070],[-.30,1.19,.093]],
+    epic:[[-2.89,1.01,.102],[-2.17,1.23,.126],[-1.34,1.29,.069],[-.68,1.07,.113],[-.12,.84,.105]],
+    legendary:[[-2.79,1.08,.109],[-2.38,1.2,.085],[-1.96,1.41,.091],[-1.56,1.58,.065],[-1.17,1.38,.092],[-.71,1.18,.081],[-.31,1.07,.112]]
   };
   const sprites=new Map(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
   function preload(){
@@ -73,8 +80,8 @@
     const lift=()=>Math.min(appliance.clientHeight*.214,104);
     const flightHeight=tier=>lift()*({common:.55,rare:.60,epic:.67,legendary:.73}[tier]);
     function cavity(){
-      const point=mouth.getBoundingClientRect(),stage=canvas.getBoundingClientRect();
-      return [point.left+point.width*.5-stage.left,point.top+point.height*.5-stage.top];
+      const point=mouth.getBoundingClientRect(),stage=canvas.getBoundingClientRect(),body=capsule.getBoundingClientRect();
+      return [point.left+point.width*.5-stage.left,point.top+point.height*.5-stage.top,body.width,body.height];
     }
     function play(node,frames,duration,easing=ease){
       live.get(node)?.cancel();
@@ -228,38 +235,79 @@
       c.fillStyle=fade;c.beginPath();c.moveTo(0,0);
       c.quadraticCurveTo(r*.52,-width,r,0);c.quadraticCurveTo(r*.48,width,0,0);c.fill();c.restore();
     }
-    function displayReward(t,age,tier,w,h,r,source){
-      const p=looks[tier],[x,y]=awardPoint(w,h),s=Math.min(w*.329,h*.305,r*1.04);
-      const [ex,ey]=source??[x,y+s*.29];
-      // The first sprite comes through only after the lid has visibly separated.
-      // The strong, single flash is synchronized to the actual DOM reveal.
-      const flash=age===null?0:pulse(Math.max(age,0)+22,0,98,474);
-      const steady=age===null?0:smooth(age/400);
-      const drift=age===null?0:Math.min(age,1e9);
-      const openGlow=pulse(t,73,203,p.split+116)*.24;
-      const breath=.90+.10*Math.sin(drift*.00145+(tier==='legendary'?.16:.68));
-      glassLight(ex,ey,s*.62,.56,p.rgb,openGlow,p.ink);
-      const rise=age===null?0:smooth(age/(p.arrival*.38));
-      const fx=mix(ex,x,rise),fy=mix(ey,y,rise);
-      glassLight(fx,fy,s*(.63+rise*.83),.77,p.rgb,flash*(.80+p.glow*.19),p.ink);
-      glassLight(x,y+s*.08,s*1.5,.85,p.rgb,steady*(.24+p.glow*.19)*breath,p.ink);
-      if(steady||flash){
-        const angles={
-          common:[-2.44,-1.19,.25],rare:[-2.8,-1.79,-.67,.31],
-          epic:[-2.87,-2.20,-1.19,-.25,.56],legendary:[-2.97,-2.37,-1.69,-1.03,-.52,.07,.63]
-        }[tier];
-        for(let i=0;i<angles.length;i++){
-          const sway=Math.sin(drift*.00033+i*.71)*.14;
-          const alpha=.10*steady*breath+flash*.45;
-          beamLeaf(mix(fx,x,steady),mix(fy,y,steady),s*(.95+i%3*.17),
-            angles[i]+sway,s*(.108+i%2*.03),p.ink,alpha*(.78+i%3*.11));
+    function edgeContrast(x,y,w,h,amount){
+      if(amount<.015)return;
+      const r=Math.max(w*.65,h*.52),g=c.createRadialGradient(x,y,r*.16,x,y,r);
+      g.addColorStop(0,'rgba(6,21,39,0)');
+      g.addColorStop(.52,`rgba(6,21,39,${amount*.30})`);
+      g.addColorStop(1,`rgba(6,21,39,${amount})`);
+      c.globalCompositeOperation='source-over';c.fillStyle=g;c.fillRect(0,0,w,h);
+      c.globalCompositeOperation='lighter';
+    }
+    function cavityLight(source,p,amount,t){
+      if(!source||amount<.012)return;
+      const [x,y,w,h]=source,lip=w*.355,depth=h*.091;
+      // Confine the white core to the painted opening. The softer light
+      // outside it is a separate spill, not a bright line across the lid.
+      c.save();c.beginPath();
+      c.moveTo(x-lip,y-depth*.48);
+      c.bezierCurveTo(x-lip*.82,y-depth*1.14,x+lip*.83,y-depth*1.14,x+lip,y-depth*.48);
+      c.bezierCurveTo(x+lip*.94,y+depth*1.10,x-lip*.95,y+depth*1.10,x-lip,y-depth*.48);
+      c.closePath();c.clip();
+      const breathe=.85+.15*Math.sin(t*.027);
+      halo(x,y-depth*.24,lip*1.23,.23,p.rgb,amount*.78);
+      halo(x,y-depth*.14,lip*.66,.34,p.ink,amount*.81*breathe);
+      for(const side of [-1,1])halo(x+side*lip*.66,y+depth*.20,lip*.51,.32,p.rgb,amount*.60);
+      c.restore();
+      halo(x,y+depth*.22,lip*.74,.33,p.rgb,amount*.27);
+    }
+    function revealLight(t,age,tier,w,h,s,source,spot,x,y){
+      const p=looks[tier],crown=tier==='legendary',epic=tier==='epic',rare=tier==='rare';
+      const [sx,sy]=spot??source??[x,y+s*.29];
+      const pre=age===null?smooth((t-92)/116)*(1-.19*smooth((t-234)/202)):1-smooth(age/246);
+      const flash=age===null?0:pulse(age,0,71,crown?518:epic?445:374);
+      const carry=age===null?0:pulse(age,44,crown?194:144,crown?618:490);
+      const steady=age===null?0:smooth(age/440),drift=age??0;
+      const breath=.92+.08*Math.sin(drift*.00145+(crown?.16:.68));
+      const surround=age===null?smooth((t-130)/154):1-smooth(age/550);
+      edgeContrast(x,y+s*.04,w,h,surround*(crown?.25:epic?.22:.18));
+      const rise=age===null?0:smooth(age/(p.arrival*.36));
+      const fx=mix(sx,x,rise),fy=mix(sy,y,rise);
+      cavityLight(spot??source,p,pre*(.48+p.glow*.19)+flash*.24,t);
+      glassLight(fx,fy,s*(.63+rise*(crown?.83:.68)),.74,p.rgb,flash*(.80+p.glow*.20),p.ink);
+      glassLight(x,y+s*.08,s*(crown?1.52:1.41),.83,p.rgb,steady*(.24+p.glow*.19)*breath,p.ink);
+      if(rare){
+        for(const side of [-1,1])halo(fx+side*s*.53,fy-s*.18,s*.49,.67,p.rgb,carry*.33);
+      }else if(epic){
+        halo(fx+s*.43,fy-s*.38,s*.68,.66,'222,136,255',carry*.48);
+        halo(fx-s*.40,fy+s*.14,s*.58,.64,'124,108,255',carry*.42);
+      }else if(crown){
+        halo(fx,fy-s*.48,s*.89,.84,'255,226,108',carry*.51);
+        halo(fx,fy+s*.15,s*.41,.68,'255,253,232',flash*.79);
+      }else {
+        halo(fx,fy-s*.22,s*.65,.75,p.rgb,carry*.28);
+      }
+      if(steady||flash||carry){
+        const pan=drift*.00035;
+        for(const [i,[angle,length,width]] of beams[tier].entries()){
+          const sway=Math.sin(pan+i*.71)*.12;
+          const weight=(i%2?.87:1),reach=.42+.58*smooth((drift+35)/190);
+          const glow=weight*(steady*.083*breath+flash*.50+carry*(crown?.19:.12));
+          beamLeaf(mix(fx,x,steady),mix(fy,y,steady),s*length*reach,angle+sway,s*width,p.ink,glow);
         }
       }
+      return flash;
+    }
+    function displayReward(t,age,tier,w,h,r,source,spot){
+      const p=looks[tier],[x,y]=awardPoint(w,h),s=Math.min(w*.329,h*.305,r*1.04);
+      const [ex,ey]=source??[x,y+s*.29];
+      const drift=age===null?0:Math.min(age,1e9);
+      const flash=revealLight(t,age,tier,w,h,s,source,spot,x,y);
       const art=formations[tier];
       for(let i=0;i<art.length;i++){
-        const [u,v,shape]=art[i],start=88+i*12;
+        const [u,v,shape]=art[i],start=117+i*11;
         if(t<start)continue;
-        const q=clamp((t-start)/(p.split-start+145+i*15)),easeOut=1-(1-q)**2.4;
+        const q=clamp((t-start)/(p.split-start+145+i*15)),easeOut=1-(1-q)**2.2;
         const hang=smooth((q-.75)/.25),world=drift/(tier==='legendary'?514:tier==='epic'?590:675);
         const dir=u<0?-1:1, k=noise(i,9);
         const bx=mix(ex+u*s*.12,x+u*s,easeOut)+dir*Math.sin(q*Math.PI)*s*.22+Math.sin(world*.82+i*1.4)*s*.040*hang;
@@ -355,9 +403,9 @@
         }
         padImpulse(t-(tap===1?69:77),x,floor,r,sockets,tap===1?.47:.74);
       } else if(mode==='opening'){
-        if(!emitter&&!restored&&t>=75)emitter=cavity();
+        if(!emitter&&!restored&&t>=98)emitter=cavity();
         const age=flashAt===null?null:Math.max(0,now-flashAt);
-        displayReward(t,age,tier,w,h,r,emitter);
+        displayReward(t,age,tier,w,h,r,emitter,paint.spot);
         if(age!==null)padImpulse(age-220,x,floor,r,sockets,.67);
         c.globalCompositeOperation='source-over';
         if(age===null||age<power.settle)frame=requestAnimationFrame(draw);
@@ -461,11 +509,13 @@
       if(still){stop();return;}
       const top=getComputedStyle(cap).transform,body=getComputedStyle(capsule).transform;
       const power=looks[tier],y=compact()?9:13,duration=power.split+430,h=flightHeight(tier);
-      const shut=28/duration,openAt=136/duration,showAt=power.split/duration,settleAt=(power.split+220)/duration;
+      const unseal=64/duration,openAt=152/duration,showAt=power.split/duration,settleAt=(power.split+220)/duration;
       play(cap,[{transform:top,opacity:1,offset:0},
-        {transform:top,opacity:1,offset:shut,easing:'cubic-bezier(.14,.66,.2,1)'},
+        {transform:top,opacity:1,offset:24/duration,easing:'ease-out'},
+        {transform:hing(-6,-1,-1),opacity:1,offset:unseal,easing:'cubic-bezier(.14,.70,.2,1)'},
         {transform:hing(-power.tilt,-y-5,-16),opacity:1,offset:openAt,easing:'ease-in-out'},
-        {transform:hing(-power.tilt+7,-y-3,-14),opacity:1,offset:showAt,easing:'ease-out'},
+        {transform:hing(-power.tilt+4,-y-4,-15),opacity:1,offset:(power.split-68)/duration,easing:'ease-out'},
+        {transform:hing(-power.tilt+6,-y-3,-14),opacity:1,offset:showAt,easing:'ease-out'},
         {transform:hing(-43,-y,-12),opacity:1}],duration,'linear');
       play(capsule,[{transform:body,offset:0,easing:ease},
         {transform:pose(-h-5,3,0,0,1.151,1.115),offset:openAt,easing:'ease-in-out'},
@@ -487,10 +537,10 @@
       appliance.style.setProperty('--relic-arrival',`${looks[tier].arrival}ms`);
       appliance.dataset.liveReward='';appliance.dataset.idleReward='';
       award=null;ornamentGuard=null;
-      const [x,y]=awardPoint(canvas.clientWidth,canvas.clientHeight),[mx,my]=cavity();
+      const [x,y]=awardPoint(canvas.clientWidth,canvas.clientHeight),spot=cavity(),[mx,my]=spot;
       appliance.style.setProperty('--relic-source-x',`${Math.round(mx-x)}px`);
       appliance.style.setProperty('--relic-source-y',`${Math.round(my-y)}px`);
-      if(paint?.mode==='opening')paint.flashAt=performance.now();
+      if(paint?.mode==='opening'){paint.spot=spot;paint.flashAt=performance.now();}
       else idleReward(tier);
     }
     function idleReward(tier){
