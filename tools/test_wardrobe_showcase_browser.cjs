@@ -66,11 +66,11 @@ fs.mkdirSync(out,{recursive:true});
       const data=await p.locator('.wardrobe').evaluate(el=>{
         const box=q=>{const r=el.querySelector(q).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]};
         const gallery=el.querySelector('.wardrobe-grid-scroll');
-        return {root:box('.wardrobe-accessories'),detail:box('.wardrobe-detail'),grid:box('.wardrobe-grid-scroll'),
+        return {root:box('.wardrobe-accessories'),detail:box('.wardrobe-detail'),art:box('.wardrobe-detail-art'),grid:box('.wardrobe-grid-scroll'),
           scroll:gallery.scrollHeight-gallery.clientHeight,
           cards:[...el.querySelectorAll('.wardrobe-card')].map(e=>[e.offsetWidth,e.offsetHeight,e.scrollWidth,e.clientWidth])};
       });
-      assert(data.cards.every(([w,h,scroll,client])=>w>=54&&h>=52&&scroll<=client+2),JSON.stringify({width,data}));
+      assert(data.cards.every(([w,h,scroll,client])=>w>=50&&h>=61&&h/w>=.86&&h/w<=1.26&&scroll<=client+2),JSON.stringify({width,data}));
       if(height>=568)assert(data.detail[3]<=data.root[3]+1,JSON.stringify({width,data}));
       const stability=await p.locator('.wardrobe').evaluate(async el=>{
         await document.fonts.ready;
@@ -93,13 +93,20 @@ fs.mkdirSync(out,{recursive:true});
           }
           const label=card.querySelector('.wardrobe-card-label'),row=label.getBoundingClientRect();
           const art=card.querySelector('.wardrobe-art-well').getBoundingClientRect();
-          const meta=card.querySelector('.wardrobe-card-meta').getBoundingClientRect();
-          if(row.top<art.bottom-1||row.bottom>meta.top+1)clipped.push([card.dataset.item,'card']);
+          const outer=card.getBoundingClientRect();
+          if(row.top<art.bottom-1||row.bottom>outer.bottom-2||label.scrollWidth>label.clientWidth+1)clipped.push([card.dataset.item,'card']);
+          const figure=card.querySelector('.wardrobe-item-art').getBoundingClientRect();
+          const lock=card.querySelector('.wardrobe-lock').getBoundingClientRect();
+          if(card.classList.contains('is-locked')&&(!lock.width||
+             Math.hypot(figure.x+figure.width/2-lock.x-lock.width/2,figure.y+figure.height/2-lock.y-lock.height/2)>1))
+            clipped.push([card.dataset.item,'lock']);
         }
         first?.click();
         return {movement,cols,clipped,scroll:Math.abs(internal.scrollTop-top)};
       });
-      if(height>=568&&width>=320)assert.equal(stability.cols,4,JSON.stringify({width,height,stability}));
+      assert.equal(stability.cols,3,JSON.stringify({width,height,stability}));
+      assert(Math.abs(data.art[2]-data.art[0]-data.art[3]+data.art[1])<.1,'The bottom thumbnail is square');
+      assert.equal(await p.locator('.wardrobe-card .wardrobe-rarity').count(),0,'Textual rarity appears only in the details');
       assert(stability.movement<.1&&stability.scroll<=.1&&!stability.clipped.length,JSON.stringify({width,height,stability}));
 
       await p.locator('[data-item=prismGlasses]').scrollIntoViewIfNeeded();
@@ -107,12 +114,11 @@ fs.mkdirSync(out,{recursive:true});
         const area=card.closest('.wardrobe-grid-scroll').getBoundingClientRect(),box=card.getBoundingClientRect();
         return box.top>=area.top-2&&box.bottom<=area.bottom+2;
       }),'Tenth accessory is reachable without clipping');
-      const rarityStyles=await p.locator('.wardrobe-card .wardrobe-rarity').evaluateAll(nodes=>nodes.map(el=>({
-        tier:el.closest('button').dataset.rarity,background:getComputedStyle(el).backgroundImage,
-        fits:el.scrollWidth<=el.clientWidth+1
-      })));
-      assert.equal(new Set(rarityStyles.map(x=>x.background)).size,5,'Five clean badge colors, also on locked cards');
-      assert(rarityStyles.every(x=>x.fits),JSON.stringify({width,rarityStyles}));
+      const rarityStyles=await p.locator('.wardrobe-card').evaluateAll(nodes=>nodes.map(el=>{
+        const s=getComputedStyle(el);return {tier:el.dataset.rarity,background:s.backgroundImage,border:s.borderTopColor};
+      }));
+      assert.equal(new Set(rarityStyles.map(x=>x.background)).size,5,'Five bright card colours, also on locked cards');
+      assert.equal(new Set(rarityStyles.map(x=>x.border)).size,5,'Every rarity has a matching rim');
       await saveImage(p,`collection-${width}`);
       const locked=height<=480?'prismGlasses':'infinityGlasses';
       await p.locator('[data-item='+locked+']').click();
@@ -185,7 +191,7 @@ fs.mkdirSync(out,{recursive:true});
       assert.equal(await p.locator('.wardrobe-preview-status').innerText(),'Аксессуар закрыт');
       assert(await p.locator('#wardrobeEquip').isDisabled());
     }
-    assert.equal(await p.locator('.wardrobe-card .wardrobe-rarity').count(),10,'Each accessory has a readable rarity badge');
+    assert.equal(await p.locator('.wardrobe-card[data-rarity]').count(),10,'Each card advertises its rarity without a visual label');
     assert(await p.locator('#wardrobeEquip').isDisabled());
     await p.locator('#wardrobeEquip').evaluate(btn=>btn.click());
     const legacyAccessor=(await state(p)).wardrobe.accessory;
@@ -224,7 +230,7 @@ fs.mkdirSync(out,{recursive:true});
     assert.equal(await p.locator(`[data-item=${prize}] .wardrobe-item-art`).evaluate(e=>getComputedStyle(e).filter),'none');
     assert(await p.locator('#wardrobeDetailRarity').isVisible());
     assert.equal(await tab(p,'Аксессуары').getAttribute('aria-selected'),'true');
-    assert.equal(await p.locator(`[data-item=${prize}] small`).innerText(),'Новое');
+    assert.match(await p.locator(`[data-item=${prize}]`).getAttribute('aria-label'), /новое$/);
     assert.equal(await p.locator('#wardrobeCount').innerText(),'2 / 10');
     const taken=await state(p);assert.equal(taken.researchUnits,270);
     assert(!taken.wardrobe.pendingAccessory);assert(taken.wardrobe.accessories.includes(prize));
@@ -257,7 +263,7 @@ fs.mkdirSync(out,{recursive:true});
     await demo.keyboard.press('Enter');await phase(demo,'collect');
     assert.equal((await state(demo)).wardrobe.pendingAccessory,undefined,'Saved immediately on claim');
     await demo.locator('[data-item=moustache]').waitFor({state:'visible'});
-    assert.equal(await demo.locator('[data-item=moustache] small').innerText(),'Новое');
+    assert.match(await demo.locator('[data-item=moustache]').getAttribute('aria-label'), /новое$/);
     await demo.locator('.wardrobe-transfer').waitFor({state:'attached'});
     await demo.locator('.wardrobe-transfer').waitFor({state:'detached'});
     await demo.locator('[data-item=moustache]').click();
@@ -266,7 +272,7 @@ fs.mkdirSync(out,{recursive:true});
     assert.equal(await particles.count(),3);
     const burst=await particles.first().evaluate(p=>new Promise(resolve=>{
       const card=document.querySelector('[data-item=moustache]'),scroller=card.closest('.wardrobe-grid-scroll');
-      const bounds=card.getBoundingClientRect(),pill=card.querySelector('.wardrobe-rarity').getBoundingClientRect();
+      const bounds=card.getBoundingClientRect(),pill=card.querySelector('.wardrobe-art-well').getBoundingClientRect();
       const f=p.getAnimations()[0], timing=f.effect.getTiming();f.pause();f.currentTime=timing.delay;
       const origin=p.getBoundingClientRect();
       const scrollHeight=scroller.scrollHeight;
@@ -580,7 +586,7 @@ fs.mkdirSync(out,{recursive:true});
       button.click();button.click();document.querySelector('#closePanelBtn').click();
     });
     await recovered.reload();await open(recovered);
-    assert.equal(await recovered.locator('[data-item=infinityGlasses] small').innerText(),'Новое');
+    assert.match(await recovered.locator('[data-item=infinityGlasses]').getAttribute('aria-label'), /новое$/);
     await recovered.waitForFunction(()=>{
       const scroller=document.querySelector('.wardrobe-grid-scroll');
       const card=document.querySelector('[data-item=infinityGlasses]').getBoundingClientRect(),view=scroller.getBoundingClientRect();

@@ -29,8 +29,8 @@
           <header><h3 id="wardrobeCollectionTitle">Коллекция</h3><span id="wardrobeCount"></span></header>
           <div class="wardrobe-grid-scroll" tabindex="0" role="group" aria-label="Коллекция аксессуаров"><div class="wardrobe-grid">
             ${catalog.map(entry=>`<button type="button" class="wardrobe-card" data-item="${entry.id}" data-rarity="${entry.rarity}">
-              <span class="wardrobe-art-well"><img class="wardrobe-item-art" data-art="${entry.id}" src="${artUrl(entry)}" alt="" draggable="false">${lock}<span class="wardrobe-equipped-mark" aria-hidden="true">✓</span></span>
-              <span class="wardrobe-card-label">${entry.id==='infinityGlasses'?'Очки ∞':entry.id==='prismGlasses'?'Очки Призма':entry.name}</span><span class="wardrobe-card-meta"><span class="wardrobe-rarity">${entry.rarity==='legendary'?'<span class="wardrobe-rarity-full">Легендарная</span><span class="wardrobe-rarity-compact">Легенд.</span>':entry.rarity==='prismatic'?'Призма':model.rarities[entry.rarity]}</span><small></small></span>
+              <span class="wardrobe-art-well"><img class="wardrobe-item-art" data-art="${entry.id}" src="${artUrl(entry)}" alt="" draggable="false">${lock}</span>
+              <span class="wardrobe-card-label">${entry.id==='infinityGlasses'||entry.id==='pixel'?'<span class="wardrobe-label-full">'+entry.name+'</span><span class="wardrobe-label-short">'+(entry.id==='infinityGlasses'?'Очки ∞':'Пикс. очки')+'</span>':entry.name}</span>
             </button>`).join('')}
           </div></div><span class="wardrobe-scroll-hint" aria-hidden="true" hidden>⌄</span>
         </section>
@@ -101,22 +101,16 @@
     function animateCard(card){
       cardMotion?.stop();if(reduce.matches||!card)return;
       const locked=card.classList.contains('is-locked'),tier=card.dataset.rarity;
-      const badge=card.querySelector('.wardrobe-rarity'),well=card.querySelector('.wardrobe-art-well');
-      const target=locked?well.querySelector('.wardrobe-lock'):badge;
+      const well=card.querySelector('.wardrobe-art-well');
+      const target=well.querySelector(locked?'.wardrobe-lock':'.wardrobe-item-art');
       const [duration,count]=locked?[340,0]:{common:[490,1],rare:[610,2],epic:[720,3],legendary:[840,4],prismatic:[960,5]}[tier];
-      const motion=target.animate([{scale:'1'},{scale:locked?'1.07':'1.085',offset:.36},{scale:'1'}],{duration,easing:'ease-out'});
+      // Measure the resting artwork well; the press only animates its contents.
+      const motion=target.animate([{scale:'1'},{scale:locked?'1.07':'1.068',offset:.36},{scale:'1'}],{duration,easing:'ease-out'});
       const actions=[motion],accents=[];
       if(!locked){
         card.classList.add('is-reacting');
-        const gleam=document.createElement('span');gleam.className='wardrobe-badge-gleam';
-        gleam.setAttribute('aria-hidden','true');badge.append(gleam);accents.push(gleam);
-        actions.push(gleam.animate([
-          {transform:'translateX(-140%) skewX(-17deg)',opacity:0},
-          {opacity:.6,offset:.38},
-          {transform:'translateX(370%) skewX(-17deg)',opacity:0}
-        ],{duration:duration-60,delay:35,easing:'ease-in-out'}));
-        const bounds=cardFX.getBoundingClientRect(),pill=badge.getBoundingClientRect(),tile=card.getBoundingClientRect();
-        const cx=pill.left+pill.width/2-bounds.left,cy=pill.top+pill.height/2-bounds.top;
+        const bounds=cardFX.getBoundingClientRect(),art=well.getBoundingClientRect(),tile=card.getBoundingClientRect();
+        const cx=art.left+art.width/2-bounds.left,cy=art.top+art.height/2-bounds.top;
         const sign=cx<bounds.width/2?1:-1;
         const left=Math.max(9,tile.left-bounds.left-13),right=Math.min(bounds.width-9,tile.right-bounds.left+13);
         const limit=x=>Math.min(right,Math.max(left,x));
@@ -125,7 +119,7 @@
           img.style.left=`${cx}px`;img.style.top=`${cy}px`;
           cardFX.append(img);accents.push(img);
           const side=i%2?-sign:sign,reach=tile.width*(.29+(i%3)*.10);
-          const dx=limit(cx+side*reach)-cx,dy=-tile.height*(.96+(i%3)*.09);
+          const dx=limit(cx+side*reach)-cx,dy=-tile.height*(.47+(i%3)*.07);
           const pose=(x,y,s,a)=>`translate3d(calc(-50% + ${x}px),calc(-50% + ${y}px),0) rotate(${a}deg) scale(${s})`;
           actions.push(img.animate([
             {opacity:0,transform:pose(0,0,.32,0),easing:'cubic-bezier(.22,.62,.48,1)'},
@@ -178,7 +172,7 @@
         card.classList.toggle('is-prize',fresh);
         const label=active?'Надето':fresh?'Новое':open?'Открыто':'Закрыто';
         card.setAttribute('aria-label',`${entry.name}, ${model.rarities[entry.rarity].toLowerCase()} редкость, ${label.toLowerCase()}`);
-        card.setAttribute('aria-pressed',String(selected));card.querySelector('small').textContent=label;
+        card.setAttribute('aria-pressed',String(selected));
       }
       const missing=Math.max(0,cost-save.researchUnits),button=$('#wardrobeSynthesize');
       appliance.dataset.phase=collectItem?'collect':busy?'mixing':waitingTap?'tapping':prize?'reveal':!pool.length?'complete':'idle';
