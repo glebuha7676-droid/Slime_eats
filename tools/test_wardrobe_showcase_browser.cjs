@@ -54,7 +54,7 @@ fs.mkdirSync(out,{recursive:true});
   async function saveImage(p,name){await p.screenshot({path:`${out}/${name}.png`});}
   try {
     for(const [width,height] of sizes){
-      const p=await setup(height===480?{wardrobe:{accessories:['round','moustache','visor','blindfold','aviator','pixel','pirate','lashes','infinityGlasses']}}:{}, {width,height},width<600);
+      const p=await setup(height<=480?{wardrobe:{accessories:['round','moustache','visor','blindfold','aviator','pixel','pirate','lashes','infinityGlasses']}}:{}, {width,height},width<600);
       await open(p);
       assert.deepEqual(await p.getByRole('tab').allTextContents(),['Капсулы','Аксессуары']);
       assert.equal(await tab(p,'Аксессуары').getAttribute('aria-selected'),'true');
@@ -85,7 +85,7 @@ fs.mkdirSync(out,{recursive:true});
       assert.equal(new Set(rarityStyles.map(x=>x.background)).size,5,'Five clean badge colors, also on locked cards');
       assert(rarityStyles.every(x=>x.fits),JSON.stringify({width,rarityStyles}));
       await saveImage(p,`collection-${width}`);
-      const locked=height===480?'prismGlasses':'infinityGlasses';
+      const locked=height<=480?'prismGlasses':'infinityGlasses';
       await p.locator('[data-item='+locked+']').click();
       assert.equal(await p.locator('#wardrobeItemName').innerText(),locked==='prismGlasses'?'Очки «Призма»':'Очки Бесконечности');
       const lock=await p.locator('[data-item='+locked+']').evaluate(card=>{
@@ -112,7 +112,7 @@ fs.mkdirSync(out,{recursive:true});
       await phase(p,'idle');
       await saveImage(p,`synthesis-${width}-${height}`);
       if(height<=480){
-        if(height===480)await p.emulateMedia({reducedMotion:'no-preference'});
+        await p.emulateMedia({reducedMotion:'no-preference'});
         await p.locator('#wardrobeSynthesize').click();
         await phase(p,'tapping');
         for(let i=0;i<3;i++){await p.locator('#wardrobeTapCase').click();if(i<2)await p.waitForTimeout(205);}
@@ -126,7 +126,13 @@ fs.mkdirSync(out,{recursive:true});
             &&[...header.children].every(node=>node.getBoundingClientRect().right<=deck.right-1)
             &&prize.getBoundingClientRect().bottom<=deck.bottom;
         }), 'Header, reward and claim fit jointly on '+width+'×'+height);
-        if(height===480)await p.waitForTimeout(1450);
+        const travel=await p.locator('.wardrobe-appliance').evaluate(e=>{
+          const tile=e.querySelector('.wardrobe-prize-tile');
+          return {dy:Number.parseFloat(e.style.getPropertyValue('--relic-source-y')),
+            motion:tile.getAnimations().some(a=>a.animationName==='wardrobeAxialLift')};
+        });
+        assert(travel.motion&&travel.dy>=10,JSON.stringify({width,height,travel})+' The compact prize rises out of the chest, never falls back into it.');
+        await p.waitForTimeout(1360);
         await saveImage(p,`compact-reward-${width}-${height}`);
       }
       await p.context().close();
@@ -370,13 +376,14 @@ fs.mkdirSync(out,{recursive:true});
       await p.waitForFunction(()=>document.querySelector('.wardrobe-energy').width>300/2);
       assert.equal(await p.locator('#wardrobePrizeRarity').innerText(),label);
       const origin=await p.locator('.wardrobe-appliance').evaluate(e=>{
-        const tile=e.querySelector('.wardrobe-prize-tile');
-        const pose=tile.getAnimations().find(a=>a.animationName!=='wardrobeRelicFloat')?.effect?.getKeyframes()[0];
+        const tile=e.querySelector('.wardrobe-prize-tile'),mouth=e.querySelector('.wardrobe-cavity-point');
+        const rect=tile.getBoundingClientRect(),cavity=mouth.getBoundingClientRect();
+        const lift=tile.getAnimations().find(a=>a.animationName==='wardrobeAxialLift');
         return {source:parseFloat(e.style.getPropertyValue('--relic-source-y')),
-          x:parseFloat(e.style.getPropertyValue('--relic-source-x')), frame:pose?.transform};
+          x:Math.abs(rect.x+rect.width*.5-cavity.x-cavity.width*.5),frame:lift?.effect?.getKeyframes()[0]?.transform};
       });
-      assert(origin.source>4&&origin.source<160&&Math.abs(origin.x)<12&&origin.frame?.includes(origin.source+'px'),
-        JSON.stringify(origin)+' reveal starts at the tested physical cavity');
+      assert(origin.source>4&&origin.source<160&&origin.x<2&&origin.frame?.includes(origin.source+'px'),
+        JSON.stringify(origin)+' reveal starts on the tested cavity axis');
       const firstMote=await p.evaluate(()=>window.__starsSeen.find(s=>s.step==='opening'));
       assert(firstMote&&firstMote.at-openingRecord.at>=60&&firstMote.at<revealRecord.at,
         'The tier motes follow visible hinge motion and precede the item');
@@ -391,9 +398,21 @@ fs.mkdirSync(out,{recursive:true});
       }
       assert.equal(await p.locator('.wardrobe-prize-tile').evaluate(n=>getComputedStyle(n).backgroundImage),'none','The accessory has no occluding prize tile');
       assert(await p.locator('.wardrobe-prize-tile').evaluate(n=>n.getAnimations().some(a=>a.animationName==='wardrobeRelicFloat'&&a.effect.getTiming().iterations===Infinity)),'Accessory is presented with a sustained gentle float');
-      entrances.add(await p.locator('.wardrobe-prize-tile').evaluate(n=>n.getAnimations().find(a=>a.animationName!=='wardrobeRelicFloat')?.animationName));
+      entrances.add(await p.locator('.wardrobe-prize-tile').evaluate(n=>n.getAnimations().find(a=>a.animationName==='wardrobeAxialLift')?.effect?.getTiming().duration));
       assert.equal(await p.locator('#wardrobeClaim').getAttribute('aria-disabled'),'true','Allow the item to become readable before enabling claim');
-      await p.waitForTimeout(1850);await saveImage(p,`rarity-${tier}`);
+      const axis=await p.locator('.wardrobe-prize-tile').evaluate(el=>new Promise(resolve=>{
+        const first=performance.now(),samples=[];
+        const step=now=>{
+          const rect=el.getBoundingClientRect();
+          samples.push([rect.x+rect.width*.5,rect.y+rect.height*.5]);
+          if(now-first<400)requestAnimationFrame(step);
+          else resolve({frames:samples.length,span:Math.max(...samples.map(s=>s[0]))-Math.min(...samples.map(s=>s[0])),
+            back:Math.max(0,...samples.slice(1).map((s,i)=>s[1]-samples[i][1]))});
+        };
+        requestAnimationFrame(step);
+      }));
+      assert(axis.frames>=8&&axis.span<=.65&&axis.back<=.65,JSON.stringify(axis)+' accessory rises with no sideways or reverse step');
+      await p.waitForTimeout(1450);await saveImage(p,`rarity-${tier}`);
       const beforeIdle=await p.evaluate(()=>window.__glints);
       assert((await p.evaluate(()=>window.__ornamentOverflow))<=1,'Ornaments are fully inside their canvas');
       await p.waitForTimeout(260);
@@ -421,10 +440,10 @@ fs.mkdirSync(out,{recursive:true});
       assert.equal(await p.locator('.wardrobe-preview-status').innerText(),'Примерка');
       assert.equal(await p.locator('[data-item="'+id+'"] .wardrobe-item-art').evaluate(n=>getComputedStyle(n).opacity),'1');
       const sequenceMs=Math.round(revealRecord.at-windup.at);assert(sequenceMs>=600&&sequenceMs<=1850,String(sequenceMs));
-      tiers.push({id,tier,forgeMs,finalMs,sequenceMs,tracks});
+      tiers.push({id,tier,forgeMs,finalMs,sequenceMs,tracks,axis});
       await p.context().close();
     }
-    assert.equal(entrances.size,5,'Five distinct choreography tracks');
+    assert.equal(entrances.size,5,'Five timings share the same vertical reveal geometry');
     assert.equal(hinges.size,5,'The lid really opens differently for each tier');
     assert(tiers.every((entry,index)=>!index||entry.sequenceMs>tiers[index-1].sequenceMs+40),'The final tap has five visibly distinct pacing profiles');
     const calm=await setup({wardrobe:{accessories:ids.filter(x=>x!=='infinityGlasses')}});

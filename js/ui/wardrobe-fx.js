@@ -64,6 +64,42 @@
   const mix=(a,b,t)=>a+(b-a)*t;
   const pulse=(t,start,peak,finish)=>smooth((t-start)/(peak-start))*(1-smooth((t-peak)/(finish-peak)));
   const ease='cubic-bezier(.16,.71,.26,1)',neutral='74,223,246',white='218,255,254';
+  // The compositor and the glow use the same zero-slope start and end.
+  // Look up the inverse timing curve once rather than sampling DOM geometry.
+  const rewardCurve=[.21,0,.24,1],curveCSS=`cubic-bezier(${rewardCurve.join(',')})`;
+  const bez=(t,a,b)=>3*(1-t)*t*((1-t)*a+t*b)+t*t*t;
+  const travelTable=Float32Array.from({length:129},(_,i)=>{
+    if(i===0||i===128)return i/128;
+    let lo=0,hi=1;
+    for(let j=0;j<14;j++){
+      const m=(lo+hi)*.5;
+      if(bez(m,rewardCurve[0],rewardCurve[2])<i/128)lo=m;else hi=m;
+    }
+    return bez((lo+hi)*.5,rewardCurve[1],rewardCurve[3]);
+  });
+  const travel=x=>{
+    const f=clamp(x)*128,i=Math.min(127,Math.floor(f));
+    return mix(travelTable[i],travelTable[i+1],f-i);
+  };
+  const quality=['common','rare','epic','legendary','prismatic'];
+  const flare={common:'18,255,140',rare:'0,183,255',epic:'194,62,255',legendary:'255,166,19',prismatic:'100,168,255'};
+  // These textures are only memoized analytic gradients, not artwork. The
+  // color, aspect, falloff, placement and timing stay independent.
+  const haloBank=new Map();
+  function lightSample(ink,feather){
+    const key=`${ink}:${feather}`;
+    if(haloBank.has(key))return haloBank.get(key);
+    const tile=document.createElement('canvas'),radius=64;
+    tile.width=tile.height=radius*2;
+    const ctx=tile.getContext('2d',{alpha:true});
+    const g=ctx.createRadialGradient(radius,radius,0,radius,radius,radius);
+    const stops=feather?[[0,1],[.20,.85],[.44,.55],[.66,.25],[.84,.065],[1,0]]:
+      [[0,1],[.27,.50],[.65,.12],[1,0]];
+    for(const [at,a] of stops)g.addColorStop(at,`rgba(${ink},${a})`);
+    ctx.fillStyle=g;ctx.fillRect(0,0,tile.width,tile.height);
+    if(haloBank.size>=64)haloBank.delete(haloBank.keys().next().value);
+    haloBank.set(key,tile);return tile;
+  }
   const pose=(y,rx=0,ry=0,rz=0,sx=1,sy=sx)=>`translate3d(0,${y}px,0) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${sx},${sy})`;
   // Project the whole painted lid in its own plane. Moving real triangles
   // through the tray depth-sorts the lip away before it has actually lifted.
@@ -82,8 +118,9 @@
     const prizeTile=$('.wardrobe-prize-tile'),banner=$('.wardrobe-prize-banner'),mouth=$('.wardrobe-cavity-point');
     let award=null,emitter=null,ornamentGuard=null;
     const platform=$('.wardrobe-platform'),shadow=$('.wardrobe-chest-shadow');
-    const canvas=$('.wardrobe-energy'),c=canvas.getContext('2d',{alpha:true});
-    const live=new Map();let frame=0,restTimer=0,paint=null,dock=null;
+    const canvas=$('.wardrobe-energy');let c=canvas.getContext('2d',{alpha:true});
+    const live=new Map();let frame=0,paint=null,dock=null;
+    appliance.style.setProperty('--relic-curve',curveCSS);
     // Convert authored sockets in the platform image to canvas coordinates,
     // accounting for object-fit letterboxing on short viewports.
     function fit(){
@@ -95,11 +132,19 @@
       const at=(u,v)=>[left+dw*u,top+dh*v];
       return {dw,dh,sockets:[at(.50,.111),at(.145,.228),at(.854,.228)],front:[at(.380,.818),at(.50,.818),at(.619,.818)],landing:at(.5,.408)};
     }
-    const resize=new ResizeObserver(()=>{dock=null;award=null;emitter=null;ornamentGuard=null;});
+    const resize=new ResizeObserver(()=>{
+      dock=null;award=null;emitter=null;ornamentGuard=null;
+      if(paint)paint.idleScene=null;
+    });
     resize.observe(canvas);resize.observe(platform);
     const compact=()=>appliance.clientHeight<315;
     const lift=()=>Math.min(appliance.clientHeight*.214,104);
-    const flightHeight=tier=>lift()*({common:.55,rare:.60,epic:.67,legendary:.73,prismatic:.77}[tier]);
+    const flightHeight=tier=>{
+      // In a low window the original hop put the mouth above the prize.
+      // Keep the hinge beat and a small hop without reversing the prize.
+      const limit=Math.max(0,(canvas.clientHeight-230)*.23);
+      return Math.min(limit,lift()*({common:.43,rare:.47,epic:.52,legendary:.56,prismatic:.60}[tier]));
+    };
     function cavity(){
       const point=mouth.getBoundingClientRect(),stage=canvas.getBoundingClientRect(),body=capsule.getBoundingClientRect();
       return [point.left+point.width*.5-stage.left,point.top+point.height*.5-stage.top,body.width,body.height];
@@ -122,15 +167,12 @@
       clearLight();dock=null;paint={mode,tier,tap,since:at,flashAt:null};
       frame=requestAnimationFrame(draw);
     }
-    function halo(x,y,r,flatten,ink,a){
+    function halo(x,y,r,flatten,ink,a,feather=false){
       if(r<=0||a<.01)return;
-      c.save();c.translate(x,y);c.scale(1,flatten);
-      const g=c.createRadialGradient(0,0,0,0,0,r);
-      g.addColorStop(0,`rgba(${ink},${a})`);
-      g.addColorStop(.27,`rgba(${ink},${a*.50})`);
-      g.addColorStop(.65,`rgba(${ink},${a*.12})`);
-      g.addColorStop(1,`rgba(${ink},0)`);
-      c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2);c.restore();
+      const before=c.globalAlpha,ry=r*flatten;
+      c.globalAlpha=before*Math.min(1,a);
+      c.drawImage(lightSample(ink,feather),x-r,y-ry,r*2,ry*2);
+      c.globalAlpha=before;
     }
     function trace(x,y,tx,ty,alpha){
       if(alpha<.012)return;
@@ -276,7 +318,7 @@
       c.save();c.translate(x,y);c.rotate(angle);
       const fade=c.createLinearGradient(0,0,r,0);
       fade.addColorStop(0,`rgba(${color},0)`);
-      fade.addColorStop(.17,`rgba(${color},${a*.64})`);
+      fade.addColorStop(.19,`rgba(${color},${a*.30})`);
       fade.addColorStop(.37,`rgba(${color},${a})`);
       fade.addColorStop(.78,`rgba(${color},${a*.15})`);
       fade.addColorStop(1,`rgba(${color},0)`);
@@ -298,23 +340,18 @@
       c.globalCompositeOperation='source-over';c.fillStyle=g;c.fillRect(0,0,w,h);
       c.globalCompositeOperation='lighter';
     }
-    function cavityLight(source,p,amount,t){
+    function cavityLight(source,p,tier,amount,t){
       if(!source||amount<.012)return;
       const [x,y,w,h]=source,lip=w*.355,depth=h*.091;
-      // Confine the white core to the painted opening. The softer light
-      // outside it is a separate spill, not a bright line across the lid.
-      c.save();c.beginPath();
-      c.moveTo(x-lip,y-depth*.48);
-      c.bezierCurveTo(x-lip*.82,y-depth*1.14,x+lip*.83,y-depth*1.14,x+lip,y-depth*.48);
-      c.bezierCurveTo(x+lip*.94,y+depth*1.10,x-lip*.95,y+depth*1.10,x-lip,y-depth*.48);
-      c.closePath();c.clip();
-      const breathe=.85+.15*Math.sin(t*.027);
-      halo(x,y-depth*.24,lip*1.23,.23,p.rgb,amount*.78);
-      halo(x,y-depth*.14,lip*.66,.34,p.ink,amount*.81*breathe);
-      for(const side of [-1,1])halo(x+side*lip*.66,y+depth*.20,lip*.51,.32,p.rgb,amount*.60);
-      c.restore();
-      halo(x,y+depth*.22,lip*.74,.33,p.rgb,amount*.20);
-      for(const side of [-1,1])edgeSpark(x+side*lip*.60,y+depth*.39,lip*.185,-side*.19,p.ink,amount*.64);
+      const breathe=.96+.04*Math.sin(t*.013);
+      // Feather the light itself, never a hard path around a bright fill.
+      // No white rim along the painted lip, even while the lid is bouncing.
+      c.globalCompositeOperation='source-over';
+      halo(x,y-depth*.29,lip*.98,depth*1.07/(lip*.98),flare[tier],amount*.90,true);
+      halo(x,y-depth*.36,lip*.87,depth*.72/(lip*.87),p.rgb,amount*.78,true);
+      halo(x,y-depth*.40,lip*.63,depth*.45/(lip*.63),p.ink,amount*.48*breathe,true);
+      c.globalCompositeOperation='lighter';
+      halo(x,y-depth*.36,lip*1.10,depth*1.34/(lip*1.10),p.rgb,amount*.16,true);
     }
     function rayRoom(x,y,angle,w,h){
       const dx=Math.cos(angle),dy=Math.sin(angle);
@@ -333,19 +370,22 @@
       const breath=.92+.08*Math.sin(drift*.00145+(crown?.16:.68));
       const surround=age===null?smooth((t-130)/154):1-smooth(age/550);
       edgeContrast(x,y+s*.04,w,h,surround*(prism?.275:crown?.25:epic?.22:.18));
-      const rise=age===null?0:smooth(age/(p.arrival*.36));
-      const [fx,fy]=age===null?[sx,sy]:trackedReward(age,p,x,y,sx,sy);
-      if(age!==null)neonWake(age,tier,w,h,s,fx,fy);
-      cavityLight(spot??source,p,pre*(.48+p.glow*.19)+flash*.24,t);
-      glassLight(fx,fy,s*(.63+rise*(crown?.83:.68)),.74,p.rgb,flash*(.80+p.glow*.20),p.ink);
-      glassLight(x,y+s*.08,s*(crown?1.52:1.41),.83,p.rgb,steady*(.20+p.glow*.18)*breath,p.ink);
+      const originY=y+(paint.riseFrom??(sy-y));
+      const rise=age===null?0:travel(age/p.arrival);
+      const fx=age===null?sx:x,fy=age===null?sy:mix(originY,y,rise);
+      const aperture=source&&spot&&age!==null?source.map((v,i)=>mix(v,spot[i],smooth(age/135))):spot??source;
+      cavityLight(aperture,p,tier,pre*(.59+p.glow*.22)+flash*.17,t);
+      if(age!==null)neonWake(age,tier,w,h,s,fx,fy,originY,y);
+      halo(fx,fy,s*(.64+rise*(crown?.86:.71)),.74,flare[tier],flash*(.60+p.glow*.20),true);
+      halo(fx,fy,s*.35,.74,p.ink,flash*.24);
       if(prism){
+        c.globalCompositeOperation='screen';
         for(let i=0;i<5;i++){
           const side=i%2?-1:1,band=i>>1;
           const slip=Math.sin(drift*.0021+i*.36);
           const f=i/4, local=carry*(.61+.28*Math.sin(f*Math.PI));
           halo(fx+side*s*(.21+band*.16+slip*.065),fy-s*(.23+band*.085),
-            s*(.48+f*.23),.88,spectrum[i],local*.48);
+            s*(.48+f*.23),.88,spectrum[i],local*.44,true);
         }
         for(const [i,hue] of spectrum.entries()){
           const beat=pulse(drift,116+i*44,326+i*52,785+i*61);
@@ -353,7 +393,7 @@
           const safe=Math.min(s*(1.15+i*.045),rayRoom(fx,fy,angle,w,h));
           if(safe>6)beamLeaf(fx,fy,safe,angle,s*.11,hue,beat*.62);
         }
-        edgeSpark(fx,fy,s*.54,-.22,'245,255,255',flash*.68);
+        edgeSpark(fx,fy,s*.49,-.22,'245,255,255',flash*.48);
       }else if(rare){
         for(const side of [-1,1])halo(fx+side*s*.53,fy-s*.18,s*.49,.67,p.rgb,carry*.33);
       }else if(epic){
@@ -371,56 +411,70 @@
           const sway=Math.sin(pan+i*.71)*.12,spin=prism?Math.sin(drift*.00145+i*.67)*.085:0;
           const weight=(i%2?.87:1),reach=.42+.58*smooth((drift+35)/(prism?282:190));
           const f=prism?Math.min(i,beams[tier].length-1-i):0;
-          const color=prism?spectrum[f]:p.ink;
-          const glow=weight*(steady*(prism?.126:.083)*breath+flash*.50+carry*(prism?.25:crown?.19:.12));
+          const color=prism?spectrum[f]:(i%3===0?p.ink:p.rgb);
+          const glow=weight*(steady*(prism?.145:.11)*breath+flash*.32+carry*(prism?.29:crown?.23:.19));
           const tx=mix(fx,x,steady),ty=mix(fy,y,steady),heading=angle+sway+spin;
           const safe=Math.min(s*length*reach,rayRoom(tx,ty,heading,w,h));
           if(safe>6)beamLeaf(tx,ty,safe,heading,s*width,color,glow);
         }
       }
+      c.globalCompositeOperation='lighter';
       return flash;
     }
-    function trackedReward(age,p,x,y,sx,sy){
-      if(paint.restored||age>p.arrival)return [x,y];
-      const rect=prizeTile.getBoundingClientRect(),stage=canvas.getBoundingClientRect();
-      const visual=[rect.left+rect.width*.5-stage.left,rect.top+rect.height*.5-stage.top];
-      const q=rect.width?smooth(age/72):0;
-      return [mix(sx,visual[0],q),mix(sy,visual[1],q)];
-    }
-    function neonWake(age,tier,w,h,s,x,y){
-      const p=looks[tier],rank=Object.keys(looks).indexOf(tier),trail=paint.trail??=([]);
-      const moving=!paint.restored&&age<p.arrival*.77,span=125+rank*34;
-      if(moving&&(!trail.length||age-trail.at(-1)[0]>=15)){
-        trail.push([age,x,y]);
-      }
-      while(trail.length&&age-trail[0][0]>span)trail.shift();
+    function neonWake(age,tier,w,h,s,x,y,from,to){
+      const p=looks[tier],rank=quality.indexOf(tier),prism=rank===4;
       const room=(xx,yy)=>Math.max(0,Math.min(xx-4,w-xx-4,(yy-7)/.81,(h-yy-4)/.81));
-      for(let i=0;i<trail.length-1;i++){
-        const [at,tx,ty]=trail[i],[,nx,ny]=trail[i+1],lag=(age-at)/span;
-        const motion=Math.min(1,Math.hypot(tx-nx,ty-ny)/8);
-        if(motion<.06)continue;
-        const tint=rank===4?spectrum[Math.min(4,Math.floor(lag*5))]:p.rgb;
-        halo(tx,ty,Math.min(room(tx,ty),s*(.22+.32*(1-lag))),.81,tint,
-          motion*(1-lag)**1.4*(.13+rank*.035));
-      }
-      const gate=paint.restored?1:smooth(age/104);
-      const surge=pulse(age,11,121+rank*30,420+rank*110);
-      const breathing=.92+.08*Math.sin(age*.0023);
-      const hot=Math.min(room(x,y),s*(.86+rank*.10));
-      halo(x,y,hot,.81,p.rgb,gate*breathing*(.58+rank*.054)+surge*.24);
-      halo(x,y,hot*.42,.77,p.ink,gate*.35+surge*.14);
-      if(rank===4){
-        for(const [i,hue] of spectrum.entries()){
-          const angle=i*1.25+age*.0011,dx=x+Math.cos(angle)*hot*.47,dy=y+Math.sin(angle)*hot*.36;
-          halo(dx,dy,Math.min(room(dx,dy),hot*.67),.81,hue,gate*.30+surge*.21);
+      const gate=paint.restored?1:smooth(age/105);
+      const surge=pulse(age,16,128+rank*26,420+rank*115);
+      const hot=Math.min(room(x,y),s*(1.14+rank*.105));
+      // A continuous vertical wake evaluated analytically even if a frame was
+      // skipped. How it looks is independent of the recorder's sampling rate.
+      if(age<p.arrival&&!paint.restored){
+        for(let i=3;i>0;i--){
+          const behind=mix(from,to,travel((age-i*(32+rank*5))/p.arrival));
+          const stretch=clamp((behind-y)/24);
+          halo(x,behind,Math.min(room(x,behind),s*(.37+(3-i)*.10)),.85,
+            prism?spectrum[4-i]:flare[tier],gate*stretch*(.51-i*.095),true);
         }
       }
+      c.globalCompositeOperation='source-over';
+      halo(x,y,hot,.81,flare[tier],gate*.80+surge*.17,true);
+      halo(x,y,hot*.73,.81,p.rgb,gate*.67+surge*.18,true);
+      if(prism){
+        for(const [i,hue] of spectrum.entries()){
+          const angle=-Math.PI*.11+i*Math.PI*.42,dx=x+Math.cos(angle)*hot*.46,dy=y+Math.sin(angle)*hot*.32;
+          halo(dx,dy,Math.min(room(dx,dy),hot*.66),.81,hue,gate*.35+surge*.20,true);
+        }
+      }
+      c.globalCompositeOperation='lighter';
+      halo(x,y,hot*.42,.77,p.ink,gate*.21+surge*.15);
+    }
+    function rewardLighting(t,age,tier,w,h,s,source,spot,x,y){
+      const p=looks[tier];
+      if(age===null||age<p.settle)return revealLight(t,age,tier,w,h,s,source,spot,x,y);
+      // Keep the expensive ray/gradient layer still once it settles. Only
+      // its gentle breath and the handful of gemstones move in the idle loop.
+      const rw=canvas.width,rh=canvas.height;
+      if(!paint.idleScene||paint.idleScene.width!==rw||paint.idleScene.height!==rh){
+        const layer=document.createElement('canvas');layer.width=rw;layer.height=rh;
+        const liveContext=c,light=layer.getContext('2d',{alpha:true});
+        c=light;
+        try{
+          c.setTransform(rw/w,0,0,rh/h,0,0);c.globalCompositeOperation='lighter';
+          revealLight(p.split+p.settle,p.settle,tier,w,h,s,source,spot,x,y);
+        }finally{c=liveContext;}
+        paint.idleScene=layer;
+      }
+      c.globalAlpha=.94+.06*Math.cos((age-p.settle)*.00235);
+      c.drawImage(paint.idleScene,0,0,w,h);
+      c.globalAlpha=1;
+      return 0;
     }
     function displayReward(t,age,tier,w,h,r,source,spot){
       const p=looks[tier],[x,y]=awardPoint(w,h),s=Math.min(w*.329,h*.305,r*1.04);
       const [ex,ey]=source??[x,y+s*.29];
       const drift=age===null?0:Math.min(age,1e9);
-      const flash=revealLight(t,age,tier,w,h,s,source,spot,x,y);
+      const flash=rewardLighting(t,age,tier,w,h,s,source,spot,x,y);
       const art=formations[tier],profile=trajectories[tier],prism=tier==='prismatic';
       for(let i=0;i<art.length;i++){
         const [u,v]=art[i],start=p.kick-24+i*(prism?26:tier==='legendary'?15:13);
@@ -555,8 +609,7 @@
           }
         }
         c.globalCompositeOperation='source-over';
-        if(age===null||age<power.settle)frame=requestAnimationFrame(draw);
-        else restTimer=setTimeout(()=>{restTimer=0;frame=requestAnimationFrame(draw);},40);
+        frame=requestAnimationFrame(draw);
         return;
       }
       c.globalCompositeOperation='source-over';
@@ -564,8 +617,7 @@
     }
     function clearLight(){
       if(frame)cancelAnimationFrame(frame);
-      if(restTimer)clearTimeout(restTimer);
-      frame=restTimer=0;paint=null;emitter=null;
+      frame=0;paint=null;emitter=null;
       c?.clearRect(0,0,canvas.width,canvas.height);
     }
     function stop(){
@@ -632,7 +684,7 @@
         const swing={common:3,rare:4,epic:6,legendary:7,prismatic:8}[tier];
         play(capsule,[{transform:s,offset:0,easing:'ease-in'},
           {transform:pose(4,4,0,0,1.073,.904),offset:.17,easing:'cubic-bezier(.16,.76,.31,1)'},
-          {transform:pose(-h*1.04,-3,-swing,-swing*.22,1.084,1.111),offset:.57,easing:'ease-in-out'},
+          {transform:pose(-Math.max(11,h*1.04),-3,-swing,-swing*.22,1.084,1.111),offset:.57,easing:'ease-in-out'},
           {transform:pose(-h*.91,1,swing*.39,swing*.13,1.118),offset:.81,easing:ease},
           {transform:pose(-h,0,0,0,1.126),offset:1}],power.wind,'linear',at);
         from(cap,{transform:hing(0)},power.wind);
@@ -695,20 +747,22 @@
     }
     function present(tier){
       appliance.style.setProperty('--relic-arrival',`${looks[tier].arrival}ms`);
-      appliance.dataset.liveReward='';appliance.dataset.idleReward='';
       award=null;ornamentGuard=null;
-      const [x,y]=awardPoint(canvas.clientWidth,canvas.clientHeight),spot=cavity(),[mx,my]=spot;
-      appliance.style.setProperty('--relic-source-x',`${Math.round(mx-x)}px`);
-      appliance.style.setProperty('--relic-source-y',`${Math.round(my-y)}px`);
-      if(paint?.mode==='opening'){paint.spot=spot;paint.flashAt=performance.now();}
-      else idleReward(tier);
+      const [,y]=awardPoint(canvas.clientWidth,canvas.clientHeight),spot=cavity(),riseFrom=Math.round(spot[1]-y);
+      appliance.style.setProperty('--relic-source-y',`${riseFrom}px`);
+      appliance.dataset.liveReward='';appliance.dataset.idleReward='';
+      if(paint?.mode==='opening'){
+        const at=time();
+        for(const a of prizeTile.getAnimations())if(a.animationName==='wardrobeAxialLift'||a.animationName==='wardrobeRelicFloat')a.startTime=at;
+        paint.spot=spot;paint.riseFrom=riseFrom;paint.flashAt=at;
+      }else idleReward(tier);
     }
     function idleReward(tier){
       if(reduce.matches||document.hidden||!looks[tier]||!appliance.clientWidth)return;
       preload();lit('opening',tier);
       if(!paint)return;
       const age=looks[tier].settle+200;
-      paint.restored=true;paint.since-=age;paint.flashAt=performance.now()-age;
+      paint.restored=true;paint.since-=age;paint.flashAt=time()-age;
       appliance.dataset.idleReward='';
     }
     function resumeReward(){
