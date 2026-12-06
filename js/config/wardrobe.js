@@ -2,15 +2,15 @@
 (() => {
   'use strict';
   const accessories = Object.freeze([
-    {id:'round',name:'Очки ботаника',image:'assets/ui/wardrobe/accessories/round.webp'},
-    {id:'moustache',name:'Усы',image:'assets/ui/wardrobe/accessories/moustache.webp'},
-    {id:'visor',name:'Киберочки',image:'assets/ui/wardrobe/accessories/visor.webp'},
-    {id:'blindfold',name:'Повязка',image:'assets/ui/wardrobe/accessories/blindfold.webp'},
-    {id:'aviator',name:'Очки пилота',image:'assets/ui/wardrobe/accessories/aviator.webp'},
-    {id:'pixel',name:'Пиксельные очки',image:'assets/ui/wardrobe/accessories/pixel.webp'},
-    {id:'pirate',name:'Повязка пирата',image:'assets/ui/wardrobe/accessories/pirate.webp'},
-    {id:'lashes',name:'Ресницы',image:'assets/ui/wardrobe/accessories/lashes-code.png'},
-    {id:'infinityGlasses',name:'Очки Бесконечности',image:'assets/ui/wardrobe/accessories/infinity-glasses.webp'}
+    {id:'round',name:'Очки ботаника',description:'Круглая оправа для любознательных.',image:'assets/ui/wardrobe/accessories/round.webp'},
+    {id:'moustache',name:'Усы',description:'Пышные усы с завитыми кончиками.',image:'assets/ui/wardrobe/accessories/moustache.webp'},
+    {id:'visor',name:'Киберочки',description:'Синий визор из лаборатории.',image:'assets/ui/wardrobe/accessories/visor.webp'},
+    {id:'blindfold',name:'Повязка',description:'Тёмная повязка с узелком сбоку.',image:'assets/ui/wardrobe/accessories/blindfold.webp'},
+    {id:'aviator',name:'Очки пилота',description:'Тёмные линзы в лёгкой оправе.',image:'assets/ui/wardrobe/accessories/aviator.webp'},
+    {id:'pixel',name:'Пиксельные очки',description:'Чёрные очки с пиксельным бликом.',image:'assets/ui/wardrobe/accessories/pixel.webp'},
+    {id:'pirate',name:'Повязка пирата',description:'Повязка на один глаз.',image:'assets/ui/wardrobe/accessories/pirate.webp'},
+    {id:'lashes',name:'Ресницы',description:'Две дуги с аккуратными ресничками.',image:'assets/ui/wardrobe/accessories/lashes-code.png'},
+    {id:'infinityGlasses',name:'Очки Бесконечности',description:'Сине-фиолетовые линзы с космическим бликом.',image:'assets/ui/wardrobe/accessories/infinity-glasses.webp'}
   ]);
   const emotions = Object.freeze([
     {id:'laugh',name:'Тык-тык',description:'Палец тыкает с разных сторон. Слайм удивляется!',image:'assets/ui/tutorial-pointer.webp'},
@@ -38,24 +38,52 @@
       && result[prize.category].includes(prize.id)) {
       result.lastPrize = prize;
     }
+    if (accessories.some(item=>item.id===source.pendingAccessory)&&!result.accessories.includes(source.pendingAccessory)) {
+      result.pendingAccessory=source.pendingAccessory;
+    }
     return result;
   }
   function remaining(value, category) {
     const state = normalize(value);
-    return (catalogs[category] || []).filter(item => !item.comingSoon&&!state[category].includes(item.id));
+    return (catalogs[category] || []).filter(item => !item.comingSoon&&!state[category].includes(item.id)
+      && (category!=='accessories'||item.id!==state.pendingAccessory));
+  }
+  function chooseItem(pool, random) {
+    const roll = Number(random());
+    return pool[Math.min(pool.length-1,Math.floor(Math.max(0,Number.isFinite(roll)?roll:0)*pool.length))];
+  }
+  function beginAccessorySynthesis(save, random=Math.random) {
+    const state=normalize(save.wardrobe);
+    if(state.pendingAccessory)return {ok:false,reason:'pending'};
+    const pool=remaining(state,'accessories'),cost=costs.accessories;
+    if(!pool.length)return {ok:false,reason:'complete'};
+    if(!Number.isFinite(save.researchUnits)||save.researchUnits<cost)return {ok:false,reason:'balance'};
+    const item=chooseItem(pool,random);
+    // Persist the payment and the reserved accessory together. Reopening never rerolls.
+    state.pendingAccessory=item.id;
+    save.researchUnits-=cost;save.wardrobe=state;
+    return {ok:true,item,cost};
+  }
+  function claimAccessory(save) {
+    const state=normalize(save.wardrobe),item=accessories.find(entry=>entry.id===state.pendingAccessory);
+    if(!item)return {ok:false,reason:'pending'};
+    delete state.pendingAccessory;
+    state.accessories.push(item.id);state.lastPrize={category:'accessories',id:item.id};
+    save.wardrobe=state;
+    return {ok:true,item};
   }
   function purchase(save, category, random = Math.random) {
     if (!catalogs[category]) return {ok:false,reason:'category'};
     const state = normalize(save.wardrobe), pool = remaining(state,category),cost = costs[category];
+    if (category==='accessories'&&state.pendingAccessory)return {ok:false,reason:'pending'};
     if (!pool.length) return {ok:false,reason:'complete'};
     if (!Number.isFinite(save.researchUnits) || save.researchUnits < cost) return {ok:false,reason:'balance'};
-    const roll = Number(random());
-    const item = pool[Math.min(pool.length-1,Math.floor(Math.max(0,Number.isFinite(roll)?roll:0)*pool.length))];
+    const item = chooseItem(pool,random);
     state[category].push(item.id);
     state.lastPrize = {category,id:item.id};
     save.researchUnits -= cost;
     save.wardrobe = state;
     return {ok:true,item,category,cost};
   }
-  window.SlimeWardrobe = Object.freeze({catalogs,costs,normalize,remaining,purchase});
+  window.SlimeWardrobe = Object.freeze({catalogs,costs,normalize,remaining,purchase,beginAccessorySynthesis,claimAccessory});
 })();

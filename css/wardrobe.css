@@ -1,39 +1,268 @@
-/* Wardrobe 690: saturated teal, pale metal cards, compact synthesis station. */
+/* The wardrobe shares its metal frame with the mutation laboratory. */
 html body #panelOverlay .wardrobe-modal{box-sizing:border-box;width:100%!important;max-width:100%!important;height:100%!important;max-height:100%!important;margin:0!important;padding:7px!important;border:22px solid transparent!important;border-image:url('../assets/ui/lab-panel-metal.webp') 68 / 43px / 0 stretch!important;border-radius:25px!important;background:#125675!important;background-clip:padding-box!important;box-shadow:none!important;display:flex;flex-direction:column;overflow:hidden!important;color:#eafaff;font-family:'Slime Nunito',sans-serif;container:wardrobe-window / size}
 html body #panelOverlay .wardrobe-modal #panelTitle{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:1;min-width:0;font-family:inherit;font-size:25px;font-weight:1000;line-height:1.1;color:#f1fcff;text-shadow:0 2px #073c55}
 .wardrobe-balance{display:flex;align-items:center;gap:4px;padding:4px 7px;border:2px solid #6da5b9;border-radius:11px;background:#def5fb;box-shadow:inset 0 2px #fff;color:#124963;white-space:nowrap}.wardrobe-balance img{width:25px;height:27px;object-fit:contain}.wardrobe-balance b{font-size:17px}
 html body #panelOverlay .wardrobe-modal .panel-content{padding:0!important;flex:1;min-height:0;max-height:none;overflow:hidden}
-.wardrobe{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;gap:7px;min-height:0;background:#1b536e;border-radius:12px}.wardrobe *{box-sizing:border-box}.wardrobe button{font-family:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.wardrobe [hidden]{display:none!important}.wardrobe button:disabled{cursor:default}.wardrobe button:focus-visible{outline:3px solid #ffe394!important;outline-offset:2px}.wardrobe button:not(:disabled):active{transform:translateY(1px)}
-.wardrobe-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;flex:none;height:37px}.wardrobe-tabs button{border:2px solid #78acbf;border-radius:10px;background:#cdebf3;box-shadow:inset 0 2px #f5ffff,inset 0 -3px #91bdcf;color:#215873;font-size:13px;font-weight:1000;padding:2px}.wardrobe-tabs button[aria-selected=true]{border-color:#58d5ef;background:#08b9db;box-shadow:inset 0 2px #8aeafa,inset 0 -3px #0580a9;color:white;text-shadow:0 1px #07577e}
-.wardrobe-scene{position:relative;flex:1 1 230px;min-height:150px;max-height:360px;overflow:hidden;border:2px solid #76b6c8;border-radius:14px;background:#164c61}.wardrobe-room{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
-#wardrobePet{position:absolute;inset:0;padding:0;width:100%;height:100%;border:0;border-radius:inherit;background:none;box-shadow:none}#wardrobePet canvas{display:block;width:100%;height:100%;animation:slimeWait 3.4s ease-in-out infinite;transform-origin:50% var(--wardrobe-foot,76%)}
-.wardrobe-preview-note{position:absolute;top:6px;left:7px;padding:3px 6px;border:1px solid #8dbfce;border-radius:6px;background:#124a64d9;color:#c5e8f1;font-size:8px;font-weight:1000;pointer-events:none}.wardrobe-scene.is-new .wardrobe-preview-note{background:#ffe7a5;border-color:#c0a265;color:#5b492b}
-.wardrobe-item-info{position:absolute;bottom:5px;left:9%;width:82%;display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;padding:0 0 10px;pointer-events:none}.wardrobe-item-info>div{width:100%;min-width:0;padding:5px 8px;border:2px solid #488fad;border-radius:9px;background:#cfedf7;box-shadow:inset 0 2px #f4ffff,0 2px #155774;text-align:center}.wardrobe-item-info h3{margin:0;color:#164f69;font-size:14px;line-height:1.15;font-weight:1000}.wardrobe-item-info p{display:none}
-#wardrobeWornStatus{position:absolute;bottom:0;left:50%;transform:translateX(-50%);min-width:86px;padding:1px 12px;border:1px solid #69b960;border-radius:7px;background:#c4f68e;color:#285e36;font-size:9px;font-weight:1000;text-align:center}
-#wardrobeEquip{pointer-events:auto;position:absolute;right:-2px;bottom:-2px;min-height:27px;min-width:67px;padding:3px 8px;border:2px solid #197798;border-radius:8px;background:#0cb9de;box-shadow:inset 0 1px #b0f1fa,inset 0 -2px #0783aa;color:white;font-size:9px;font-weight:1000;text-shadow:0 1px #07577e}#wardrobeEquip.is-equipped{background:#c6e9f2;border-color:#538fa8;color:#285a70;box-shadow:inset 0 1px white;text-shadow:none}#wardrobeEquip:disabled{display:none}
-.wardrobe-collection{position:relative;flex:none;display:flex;flex-direction:column;height:clamp(176px,29cqh,235px);min-height:0;overflow:hidden;padding:7px;border:2px solid #6aabbf;border-radius:13px;background:#0d425d;box-shadow:inset 0 2px #196280}
-.wardrobe-collection header{flex:none;display:flex;justify-content:space-between;align-items:center;height:25px;line-height:1.2;margin-bottom:5px;gap:6px}.wardrobe-collection h3{margin:0;color:#effbff;font-size:18px;font-weight:1000}.wardrobe-collection header>span{color:#9ed2e2;font-size:15px;font-weight:1000;font-variant-numeric:tabular-nums}
-.wardrobe-grid-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#7eb6c9 #123f56;scroll-padding:4px;outline-offset:-2px;border-radius:9px}.wardrobe-grid-scroll:focus-visible{outline:2px solid #f3d485}.wardrobe-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:3px;align-content:start}
-.wardrobe-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:82px;padding:7px 3px 5px;gap:3px;border:2px solid #7fb4c8;border-radius:11px;background:#c4e8f5;box-shadow:inset 0 2px #efffff,inset 0 -3px #88bed4;color:#23566d}.wardrobe-card>span{font-size:9px;font-weight:1000;line-height:1.1;max-width:100%;min-height:12px;display:flex;align-items:center;justify-content:center;text-align:center}.wardrobe-item-art{display:block;width:94%;height:40px;object-fit:contain;flex:none;pointer-events:none}.wardrobe-card.is-viewed{outline:2px solid #ffdb78;outline-offset:0}.wardrobe-card.is-equipped{border-color:#95e86d;background:#d8f6bd;box-shadow:inset 0 2px #f4ffe7,inset 0 -3px #8bc988}.wardrobe-card.is-equipped .wardrobe-item-art{transform:translateY(4px)}.wardrobe-worn{position:absolute;top:3px;left:3px;right:3px;text-align:center;color:#296b39;font-size:8px;font-weight:1000;font-style:normal}.wardrobe-card.is-equipped>span{color:#2b663f}
-.wardrobe-card.is-locked{background:#8fb6c9;border-color:#638fa6;color:#335b70;box-shadow:inset 0 2px #bbd9e5,inset 0 -3px #668fa8}.wardrobe-lock-icon{display:block;width:30px;height:30px;object-fit:contain;flex:none;pointer-events:none}.wardrobe-locked-label{font-size:8px;line-height:1.1;font-weight:900;color:#365a70}.wardrobe-secret{display:block;height:40px;font-size:32px;line-height:1;color:#34758f}.wardrobe-scroll-cue{position:absolute;bottom:6px;right:10px;width:18px;height:18px;border:1px solid #7bb4c6;border-radius:50%;background:#c4eaf6;pointer-events:none;opacity:0;transition:opacity .15s}.wardrobe-scroll-cue:after{content:'';position:absolute;left:5px;top:3px;width:6px;height:6px;border-right:2px solid #275e77;border-bottom:2px solid #275e77;transform:rotate(45deg)}.wardrobe-collection.has-more .wardrobe-scroll-cue{opacity:1}
-.wardrobe-synthesis{flex:none;display:grid;grid-template-columns:31% minmax(0,1fr);align-items:center;gap:7px;height:clamp(119px,18cqh,145px);margin-top:auto;padding:4px 6px 2px 1px;border:2px solid #5b9eb8;border-radius:13px;background:#0d425d;box-shadow:inset 0 2px #246d87}
-.wardrobe-appliance{position:relative;width:100%;height:100%;min-height:0}.wardrobe-appliance>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}.wardrobe-synth-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.wardrobe-output{position:absolute;top:41%;left:36%;width:28%;height:24%;display:grid;place-items:center;color:#c2f8ff;font-size:29px;font-weight:1000;line-height:1;pointer-events:none;text-shadow:0 2px #0c536b;transition:opacity .2s}.wardrobe-synthesizing .wardrobe-output{opacity:0}.wardrobe-appliance.is-complete .wardrobe-output{color:#c0f2d3}
-.wardrobe-synth-controls{min-width:0}.wardrobe-synthesis header{min-height:40px;text-align:left}.wardrobe-synthesis h3{margin:0;color:#f1fcff;font-size:16px;font-weight:1000;line-height:1.15}.wardrobe-synthesis p{margin:4px 0 0;color:#aad2e0;font-size:10px;font-weight:850;line-height:1.2}.wardrobe-synthesis .wardrobe-message{color:#d5f7ae;font-size:10px;font-weight:1000}.wardrobe-synth-footnote{font-size:8px!important;text-align:center!important;color:#9ec5d7!important}
-html body #panelOverlay #wardrobeSynthesize{position:relative;width:100%;height:44px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:5px;margin-top:5px;padding:2px 5px!important;border:2px solid #52d5ed!important;border-radius:10px;background:#05b9df!important;box-shadow:inset 0 2px #8beeff,inset 0 -3px #047fa7,0 2px #07394f!important;color:white;font-size:11px;font-family:inherit;font-weight:1000;line-height:1;text-shadow:0 1px #07577e;white-space:nowrap}
-html body #panelOverlay #wardrobeSynthesize:disabled{border-color:#598ba1!important;background:#47798e!important;box-shadow:inset 0 1px #80a5b5!important;color:#c2dae3;text-shadow:none}.wardrobe-price{display:flex;align-items:center;justify-content:center;gap:1px;flex:none;padding:2px 3px;border-radius:5px;background:#d2f3ff;color:#165776;text-shadow:none}.wardrobe-price img{height:23px;width:18px;object-fit:contain}.wardrobe-price b{font-size:14px}
-@container wardrobe-window (max-height:720px){.wardrobe{gap:5px}.wardrobe-tabs{height:34px}.wardrobe-scene{min-height:135px}.wardrobe-card{min-height:72px;padding-top:5px}.wardrobe-item-art{height:33px}.wardrobe-collection{height:clamp(167px,29cqh,210px)}.wardrobe-collection header{height:21px;margin-bottom:3px}.wardrobe-collection h3{font-size:16px}.wardrobe-synthesis{height:119px}.wardrobe-synthesis h3{font-size:15px}}
-@container wardrobe-window (max-height:610px){.wardrobe{gap:4px}.wardrobe-tabs{height:31px}.wardrobe-scene{min-height:115px}.wardrobe-collection{height:156px;padding:5px}.wardrobe-card{min-height:62px;gap:1px}.wardrobe-item-art{height:28px}.wardrobe-lock-icon{width:24px;height:24px}.wardrobe-card>span{font-size:8px}.wardrobe-locked-label{font-size:7px}.wardrobe-synthesis{height:106px}.wardrobe-synthesis header{min-height:35px}.wardrobe-synthesis h3{font-size:13px}.wardrobe-synthesis p{font-size:9px}.wardrobe-item-info h3{font-size:12px}.wardrobe-item-info{bottom:3px}}
-@container wardrobe-window (max-width:300px){html body #panelOverlay .wardrobe-modal #panelTitle{font-size:21px}.wardrobe-balance{padding:3px 4px;gap:1px}.wardrobe-balance img{width:22px;height:24px}.wardrobe-balance b{font-size:15px}.wardrobe-tabs button{font-size:11px}.wardrobe-synthesis{grid-template-columns:28% minmax(0,1fr);gap:4px;padding-right:4px}.wardrobe-synthesis h3{font-size:13px}html body #panelOverlay #wardrobeSynthesize{font-size:9px;gap:3px}.wardrobe-price img{width:15px;height:19px}.wardrobe-price b{font-size:12px}.wardrobe-synth-footnote{font-size:7px!important}}
-@media(prefers-reduced-motion:reduce){.wardrobe *{animation:none!important;transition:none!important}}
-/* Keep action and equipped status below the name, including narrow phones. */
-.wardrobe-item-info{padding-bottom:22px}#wardrobeEquip{bottom:0}#wardrobeWornStatus{left:12px;transform:none}
-/* A light release and a single card pop, with no cabinet shake or large flash. */
-.wardrobe-appliance.is-celebrating .wardrobe-output{opacity:0}
-.wardrobe-card.is-prize{animation:wardrobePrizePop .44s ease-out both;border-color:#ffe49a}
-.wardrobe-scene.is-new .wardrobe-item-info>div{animation:wardrobeNameReveal .35s ease-out both}
-@keyframes wardrobePrizePop{0%{transform:scale(.91)}65%{transform:scale(1.025)}100%{transform:scale(1)}}
-@keyframes wardrobeNameReveal{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.wardrobe-card.is-prize,.wardrobe-scene.is-new .wardrobe-item-info>div{animation:none!important}}
-.wardrobe-card.is-coming-soon{opacity:.65}.wardrobe-card.is-coming-soon .wardrobe-locked-label{color:#24485b}
-.wardrobe-small-lock{position:absolute;right:4px;bottom:18px;width:18px;height:18px;object-fit:contain}
-.wardrobe-card.is-locked .wardrobe-item-art{opacity:.55;filter:saturate(.6)}
+html body #panelOverlay .wardrobe-modal .wardrobe { min-height:0 !important; }
+.wardrobe {
+  --ink:#153d51;
+  --steel:#d6f1f8;
+  --edge:#5e9bb1;
+  --gold:#ffe5a0;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  height:100%;
+  min-width:0;
+  color:#ecfaff;
+}
+.wardrobe * { box-sizing:border-box; }
+.wardrobe [hidden] { display:none !important; }
+.wardrobe button { font:inherit; font-weight:950; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+.wardrobe button:is(:disabled,[aria-disabled=true]) { cursor:default; }
+.wardrobe :is(button,[tabindex]):focus-visible { outline:2px solid #fff3bd; outline-offset:2px; }
+.wardrobe-tabs { display:grid; grid-template-columns:1fr 1fr; gap:7px; flex:none; padding:0 1px; }
+.wardrobe-tabs button {
+  position:relative; min-height:38px; padding:4px 8px 7px;
+  border:1px solid #90c5d6; border-radius:11px;
+  color:var(--ink); background:linear-gradient(#dbf4fa,#b1d5e4);
+  box-shadow:inset 0 2px #f4fdff,inset 0 -3px #8eafbe,0 2px #08374e;
+  font-size:clamp(13px,4.2cqw,18px);
+}
+.wardrobe-tabs button[aria-selected=true] {
+  border-color:#79ddea; background:linear-gradient(#42d7ed,#10b3d3);
+  box-shadow:inset 0 2px #aff6ff,inset 0 -3px #087fa7,0 2px #073a52;
+}
+.wardrobe-tabs button[aria-selected=true]::after {
+  content:""; position:absolute; bottom:5px; left:38%; right:38%; height:2px;
+  border-radius:8px; background:#0b698d;
+}
+.wardrobe-accessories { display:flex; flex:1; min-height:0; flex-direction:column; gap:7px; }
+.wardrobe-scene {
+  position:relative; flex:1 1 232px; min-height:123px; overflow:hidden;
+  border:1px solid #7ebdce; border-radius:14px; background:#164c61; isolation:isolate;
+}
+.wardrobe-room { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+#wardrobePet { position:absolute; inset:0; padding:0; width:100%; height:100%; border:0; border-radius:inherit; background:none; box-shadow:none; }
+#wardrobePet:focus-visible { outline-offset:-4px; }
+#wardrobePet canvas { display:block; width:100%; height:100%; animation:slimeWait 3.4s ease-in-out infinite; transform-origin:50% var(--wardrobe-foot,76%); }
+.wardrobe-preview-note {
+  position:absolute; top:7px; left:8px; padding:3px 7px; border:1px solid #8bc6d4;
+  border-radius:6px; background:#10465eea; color:#e4faff; font-size:9px; font-weight:1000;
+  letter-spacing:.045em; pointer-events:none;
+}
+.wardrobe-preview-status {
+  position:absolute; bottom:8px; left:50%; translate:-50% 0;
+  min-width:61%; max-width:calc(100% - 24px); padding:3px 10px;
+  display:flex; justify-content:center; align-items:center; gap:5px;
+  border:1px solid #488ea9; border-radius:8px; background:#d8f6ff;
+  color:var(--ink); box-shadow:inset 0 2px #f5ffff,0 2px #24617b;
+  font-size:clamp(11px,3.8cqw,15px); line-height:1.15; font-weight:1000;
+  text-align:center; pointer-events:none;
+}
+.wardrobe-preview-status.is-equipped { background:#e1f7c7; border-color:#77a982; }
+.wardrobe-lock { display:block; width:18px; height:18px; object-fit:contain; pointer-events:none; }
+.wardrobe-preview-status .wardrobe-lock { display:none; width:15px; height:15px; }
+.wardrobe-preview-status.is-locked .wardrobe-lock { display:block; }
+.wardrobe-collection,.wardrobe-detail,.wardrobe-synthesis,.wardrobe-receipt {
+  border:1px solid #68a8bd; border-radius:13px;
+  background:linear-gradient(155deg,#185471,#0e3c56 80%);
+  box-shadow:inset 0 2px #4592aa66,0 2px #0e3a51;
+}
+.wardrobe-collection { position:relative;display:flex; flex:0 1 auto; flex-direction:column; min-height:0; padding:5px 6px 6px; }
+.wardrobe-collection header { flex:none; display:flex; justify-content:space-between; align-items:center; margin:0 3px 3px; gap:6px; }
+.wardrobe-collection h3 { margin:0; font-size:clamp(14px,4.5cqw,20px); font-weight:1000; line-height:1.12; }
+#wardrobeCount { padding:1px 5px; border-radius:6px; background:#0c3d56; color:#c6effa; font-size:13px; font-weight:1000; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.wardrobe-grid-scroll { min-height:0; overflow:auto; overscroll-behavior:contain; touch-action:pan-y; scrollbar-width:thin; scrollbar-color:#81becf #163f55; scroll-padding:3px; border-radius:7px; }
+.wardrobe-grid-scroll:focus-visible { outline-offset:-2px; }
+.wardrobe-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; padding:3px; }
+.wardrobe .wardrobe-card {
+  position:relative; display:grid; grid-template-rows:minmax(0,1fr) 2.1em auto; justify-items:center; align-items:center;
+  min-width:0; height:clamp(63px,9.5cqh,87px); padding:2px 3px 4px; gap:0;
+  border:1px solid #7cacbf; border-radius:9px;
+  background:linear-gradient(#d7f0f9,#b6dce9);
+  box-shadow:inset 0 2px #effaff,inset 0 -2px #7facc1,0 2px #0d3950;
+  color:var(--ink); font-size:clamp(10px,3.25cqw,13px); line-height:1.05;
+}
+.wardrobe-card.is-locked { background:linear-gradient(#c0dde9,#93bacd); }
+.wardrobe-card.is-equipped { background:linear-gradient(#e4f8d3,#bbdfac); border-color:#90c989; }
+.wardrobe-card.is-viewed { z-index:1; border-color:#fff2ad; box-shadow:0 0 0 2px #f7c968,inset 0 2px #faffff,inset 0 -2px #8db4c5; }
+.wardrobe-card:focus-visible { z-index:2; outline-offset:0; }
+.wardrobe-card-label { max-width:100%; text-align:center; overflow-wrap:anywhere; }
+.wardrobe-card small { font-size:clamp(9px,2.7cqw,11px); font-weight:850; white-space:nowrap; color:#284f64; }
+.wardrobe-card.is-equipped small { color:#28603b; }
+.wardrobe-art-well { position:relative; display:grid; place-items:center; width:100%; height:100%; min-height:0; }
+.wardrobe-item-art { display:block; width:82%; max-width:87px; height:100%; min-height:0; object-fit:contain; pointer-events:none; }
+.wardrobe-item-art[data-art=lashes] { object-view-box:inset(34% 10% 18%); }
+.wardrobe-card.is-locked .wardrobe-item-art { filter:saturate(.82); }
+.wardrobe-art-well .wardrobe-lock,.wardrobe-equipped-mark {
+  display:none; position:absolute; bottom:0; right:1px; width:17px; height:17px;
+  border:1px solid #f3fbff; border-radius:6px; background:#e0f0f5;
+  box-shadow:0 1px 2px #21485966; padding:1px;
+}
+.wardrobe-card.is-locked .wardrobe-lock { display:block; }
+.wardrobe-card.is-equipped .wardrobe-equipped-mark { display:grid; place-items:center; color:#1e5938; background:#d8f2bf; font-size:12px; }
+.wardrobe-detail { flex:none; display:grid; grid-template-columns:clamp(63px,25%,112px) minmax(0,1fr); align-items:stretch; gap:10px; padding:7px; }
+.wardrobe-detail-art {
+  position:relative; display:grid; place-items:center; min-height:73px;
+  background:radial-gradient(ellipse at 50% 45%,#dcf7fc,#a2d9ec);
+  border:1px solid #8ed3e7; border-radius:10px;
+  box-shadow:inset 0 2px #e8fbff,inset 0 -3px #659eb8;
+}
+.wardrobe-detail-art .wardrobe-item-art { width:83%; height:100%; }
+.wardrobe-detail-art .wardrobe-lock {
+  display:none; position:absolute; bottom:5px; right:5px; width:22px; height:22px;
+  padding:1px; background:#e0f1f7; border:1px solid #f4fdff; border-radius:7px;
+  box-shadow:0 1px 2px #21485977;
+}
+.wardrobe-detail.is-locked .wardrobe-detail-art .wardrobe-lock { display:block; }
+.wardrobe-item-info { min-width:0; display:grid; align-content:center; gap:3px; }
+.wardrobe-item-info h3 { margin:0; color:#f2fcff; font-weight:1000; font-size:clamp(14px,4.5cqw,20px); line-height:1.06; }
+.wardrobe-item-info p { margin:0; color:#cdf0fa; font-weight:750; font-size:clamp(10px,3.5cqw,14px); line-height:1.1; }
+.wardrobe #wardrobeEquip,.wardrobe #wardrobeSynthesize {
+  min-height:36px; display:flex; align-items:center; justify-content:center; gap:6px;
+  padding:3px 7px; border:1px solid #82d158; border-radius:9px;
+  background:linear-gradient(#73d95c,#37a545); color:white;
+  box-shadow:inset 0 2px #c0f6a0,inset 0 -3px #268134,0 2px #0a3749;
+  font-size:clamp(13px,4.2cqw,17px); line-height:1.06; text-shadow:0 1px #266230; text-align:center;
+}
+.wardrobe #wardrobeEquip { margin-top:1px; width:100%; }
+.wardrobe #wardrobeEquip .wardrobe-lock { display:none; }
+.wardrobe #wardrobeEquip:disabled,.wardrobe #wardrobeSynthesize:is(:disabled,[aria-disabled=true]) {
+  border-color:#9bb8c4; color:#214557; background:linear-gradient(#c5dbe3,#99b4c1);
+  box-shadow:inset 0 2px #dfedf1,inset 0 -3px #829eae; text-shadow:none; opacity:1;
+}
+.wardrobe #wardrobeEquip:disabled .wardrobe-lock { display:block; }
+.wardrobe #wardrobeEquip.is-equipped {
+  border-color:#81cde0; background:linear-gradient(#a3e6f4,#71c6de);
+  color:#123e55; text-shadow:none; box-shadow:inset 0 2px #caeff9,inset 0 -3px #529ab7,0 2px #0b3950;
+}
+.wardrobe button:not(:disabled):not([aria-disabled=true]):active { translate:0 1px; }
+
+/* A finished synthesis stays in the chamber until the player collects it. */
+.wardrobe-synthesis-panel { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; touch-action:pan-y; padding:2px 2px 5px; scrollbar-width:thin; }
+.wardrobe-synthesis {
+  min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:8px; padding:6px; border:0; background:none; box-shadow:none;
+}
+.wardrobe-appliance { position:relative; width:min(100%,500px); aspect-ratio:1.04; isolation:isolate; }
+.wardrobe-machine { display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+.wardrobe-chamber { position:absolute; inset:24% 20% 15%; display:grid; place-items:center; pointer-events:none; }
+.wardrobe-chamber-icon {
+  width:47%; object-fit:contain; opacity:.76; transform:translateY(-8%);
+  filter:brightness(1.6) saturate(.8) drop-shadow(0 0 7px #65e8ff);
+  animation:wardrobeHologram 3.4s ease-in-out infinite;
+}
+.wardrobe-chamber-burst { position:absolute; width:112%; aspect-ratio:1; object-fit:contain; opacity:0; }
+.wardrobe-appliance[data-phase=mixing] .wardrobe-chamber-icon { animation:wardrobeCharge 1.2s ease-in-out both; }
+.wardrobe-appliance[data-phase=mixing] .wardrobe-chamber-burst { animation:wardrobeGather 1.2s ease-in-out both; }
+.wardrobe-appliance:is([data-phase=reveal],[data-phase=complete]) .wardrobe-chamber-icon { visibility:hidden; }
+.wardrobe-appliance[data-phase=reveal] .wardrobe-chamber-burst { opacity:.9; animation:wardrobeRevealLight .62s cubic-bezier(.16,.76,.25,1) both; }
+.wardrobe-prize {
+  position:absolute; inset:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+  justify-items:center; align-items:center; gap:4px; padding:9% 0 12%;
+  animation:wardrobePrizeIn .48s cubic-bezier(.17,.75,.22,1.28) both;
+}
+.wardrobe-prize span,.wardrobe-prize strong {
+  text-align:center; line-height:1.12; color:#fff9e6; border-radius:9px; font-weight:1000;
+  background:#24325ce8; box-shadow:inset 0 1px #fff3,0 2px 8px #111f3d9c;
+}
+.wardrobe-prize span { padding:3px 6px; border:1px solid #ffe4a0; color:#fff0bf; font-size:clamp(11px,4cqw,17px); }
+.wardrobe-prize strong { padding:4px 7px; border:1px solid #beaaff; font-size:clamp(11px,4.35cqw,19px); }
+.wardrobe-prize .wardrobe-item-art { max-width:none; width:69%; height:95%; filter:drop-shadow(0 3px 4px #180b3fac); }
+.wardrobe-synth-controls { width:min(100%,435px); padding:0 6px; }
+.wardrobe-synth-tip {
+  margin-bottom:9px; padding:7px 10px;
+  border:1px solid #70b3c9; border-radius:10px; text-align:center;
+  background:#134962; box-shadow:inset 0 2px #377993;
+}
+.wardrobe-synth-tip h3 { margin:0; font-size:clamp(15px,5cqw,20px); line-height:1.13; font-weight:1000; }
+.wardrobe-synth-tip p { margin:3px 0 0; color:#c9edf7; font-size:clamp(11px,3.8cqw,15px); line-height:1.12; font-weight:800; }
+.wardrobe #wardrobeSynthesize,.wardrobe #wardrobeClaim { width:100%; min-height:46px; }
+.wardrobe #wardrobeClaim {
+  display:block; padding:5px 16px 8px; border:1px solid #aad850; border-radius:14px; color:#fff;
+  background:linear-gradient(#a2ec39,#50bc26 48%,#35a11f);
+  box-shadow:inset 0 2px #dafa96,inset 0 -4px #258420,0 2px #143f51;
+  font-size:clamp(16px,5cqw,21px); text-shadow:0 1px #276417;
+}
+.wardrobe-price { display:flex; align-items:center; justify-content:center; flex:none; padding:0 6px; border-radius:6px; background:#e2f6ff; color:var(--ink); text-shadow:none; }
+.wardrobe-price img { width:20px; height:24px; object-fit:contain; }
+/* The exact raster button from the laboratory's «Выбрать». */
+.wardrobe #wardrobeSynthesize:enabled:not([aria-disabled=true]),.wardrobe #wardrobeEquip:enabled {
+  background:url('../assets/ui/lab/synthesis-action.webp') center / 100% 100% no-repeat;
+  color:#123e55; padding-bottom:6px; border:0; box-shadow:none; text-shadow:none;
+}
+.wardrobe-card.is-prize { border-color:#ffe8a0; }
+.wardrobe-card.is-prize small { padding:1px 5px; border-radius:5px; background:#ffe5a0; color:#624017; }
+@keyframes wardrobeHologram { 0%,100% { transform:translateY(-8%); } 50% { transform:translateY(-19%); } }
+@keyframes wardrobeCharge { 0% { opacity:.75;transform:scale(1); } 65% { opacity:1;transform:scale(.75) translateY(-17%); } 100% { opacity:0;transform:scale(.35); } }
+@keyframes wardrobeGather { 0% { opacity:0;transform:scale(.32); } 75% { opacity:.65;transform:scale(.86); } 100% { opacity:.26;transform:scale(.95); } }
+@keyframes wardrobeRevealLight { from { opacity:.2;transform:scale(.7); } to { opacity:.9;transform:scale(1); } }
+@keyframes wardrobePrizeIn { from { opacity:0;transform:translateY(8px) scale(.86); } to { opacity:1;transform:translateY(0) scale(1); } }
+
+@container wardrobe-window (max-width:290px) {
+  .wardrobe-tabs button { font-size:13px; }
+  .wardrobe-collection { padding-inline:4px; }
+  .wardrobe-grid { gap:4px; }
+  .wardrobe .wardrobe-card { font-size:10px; }
+  .wardrobe-art-well .wardrobe-lock,.wardrobe-equipped-mark { width:15px; height:15px; right:0; }
+  .wardrobe-detail { gap:7px; }
+}
+@container wardrobe-window (max-width:225px) {
+  .wardrobe-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .wardrobe-detail { grid-template-columns:53px minmax(0,1fr); }
+}
+@container wardrobe-window (max-height:620px) {
+  .wardrobe,.wardrobe-accessories { gap:5px; }
+  .wardrobe-tabs button { min-height:34px; }
+  .wardrobe-scene { min-height:112px; }
+  .wardrobe-preview-status { bottom:5px; }
+  .wardrobe-detail { padding:5px; }
+  .wardrobe-detail-art { min-height:64px; }
+}
+@container wardrobe-window (max-height:455px) {
+  .wardrobe-accessories { overflow:auto; overscroll-behavior:contain; touch-action:pan-y; padding:2px 2px 4px; scrollbar-width:thin; }
+  .wardrobe-scene { flex:none; height:136px; }
+  .wardrobe-collection { flex:none; }
+  .wardrobe-appliance { width:min(80%,275px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .wardrobe * { animation:none !important; transition:none !important; }
+}
+.wardrobe-scroll-hint {
+  position:absolute; bottom:4px; right:6px; z-index:3; pointer-events:none; display:grid;
+  place-items:center; width:17px; height:17px; border:1px solid #78b9d1; border-radius:50%;
+  color:#153d51; background:#d3f0f8; box-shadow:0 1px 3px #0e3c56ad;
+  font-size:14px; font-weight:1000; line-height:1;
+}
+/* A framed workbay makes room for the tall cabinet without floating the controls. */
+.wardrobe-synthesis { padding:0 1px 5px; gap:9px; }
+.wardrobe-machine-deck {
+  position:relative; flex:1; width:100%; min-width:0; display:grid; place-items:center;
+  padding:34px 3px 5px;
+  border:1px solid #68a8bd; border-radius:14px;
+  background:radial-gradient(ellipse at 50% 62%,#225e80,#163f5b 74%,#123b54);
+  box-shadow:inset 0 2px #30718b,0 2px #0e3a51;
+}
+.wardrobe-machine-deck header {
+  position:absolute; inset:7px 8px auto; display:flex; justify-content:space-between; gap:5px;
+  color:#c7ecf6; font-size:clamp(9px,3cqw,12px); font-weight:950; white-space:nowrap;
+}
+.wardrobe-machine-deck header span:first-child { letter-spacing:.06em; }
+.wardrobe-synth-controls { width:100%; max-width:none; padding:0; }
+.wardrobe #wardrobeClaim {
+  border:0; border-radius:13px;
+  background:url('../assets/ui/home/play-active.webp') center / 100% 100% no-repeat;
+  box-shadow:none; text-shadow:0 1px #276417;
+}
+@container wardrobe-window (max-width:225px) {
+  html body #panelOverlay .panel-modal.wardrobe-modal #panelTitle { grid-template-columns:minmax(0,1fr) 63px !important;gap:4px !important; }
+  html body #panelOverlay .panel-modal.wardrobe-modal #panelTitle .lab-title-plaque { font-size:13px !important; }
+  html body #panelOverlay .panel-modal.wardrobe-modal #panelTitle .wardrobe-balance { width:63px !important;min-width:0 !important;height:31px !important;padding-inline:1px !important; }
+  html body #panelOverlay .panel-modal.wardrobe-modal #panelTitle .wardrobe-balance img { width:20px !important;height:23px !important; }
+  html body #panelOverlay .panel-modal.wardrobe-modal #panelTitle .wardrobe-balance b { font-size:12px !important; }
+  html body #panelOverlay .panel-modal.wardrobe-modal #closePanelBtn { width:34px !important;height:34px !important;min-width:34px !important;min-height:34px !important; }
+  html body #panelOverlay .wardrobe .wardrobe-tabs { grid-template-columns:repeat(2,minmax(0,1fr));height:37px !important; }
+  html body #panelOverlay .wardrobe .wardrobe-tabs button { font-size:13px !important;height:37px !important; }
+  .wardrobe-preview-status { min-width:76%; }
+}

@@ -1,0 +1,145 @@
+/* Run against a local source or release server. Requires Playwright (and optionally CHROMIUM_PATH). */
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {chromium}=require('playwright');
+const url=process.env.WARDROBE_URL||'http://127.0.0.1:8766/';
+const out=process.env.WARDROBE_QA_OUT||'outputs/wardrobe-showcase';
+const key='slime_feed_and_fall_save';
+const baseline={schemaVersion:29,tutorialStep:'done',onboarding:{version:7,enabled:false},
+  unlockedMutations:['fire'],mutationLevels:{fire:2},activeMutationPool:['fire'],researchUnits:300,sound:false};
+const sizes=[[320,568],[360,640],[390,844],[430,932],[1280,900],[640,400]];
+fs.mkdirSync(out,{recursive:true});
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
+  const errors=[],measurements=[];
+  async function setup(options={}, viewport={width:390,height:844}, touch=true){
+    const c=await browser.newContext({viewport,isMobile:touch,hasTouch:touch,reducedMotion:'reduce'});
+    await c.addInitScript(({key,baseline,options})=>{
+      if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({...baseline,...options}));
+    },{key,baseline,options});
+    const p=await c.newPage();
+    p.on('pageerror',err=>errors.push(err.message));
+    p.on('response',res=>{
+      if(res.url().startsWith(url)&&res.status()>=400)errors.push(`${res.status()} ${res.url()}`);
+    });
+    await p.goto(url);
+    return p;
+  }
+  async function open(p){
+    await p.locator('#wardrobeBtn').click();
+    await p.locator('.wardrobe').waitFor({state:'visible'});
+  }
+  const state=p=>p.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k));return s.data||s;},key);
+  const tab=(p,id)=>p.getByRole('tab',{name:id,exact:true});
+  async function assets(p,selector,n){
+    await p.waitForFunction(({selector,n})=>{
+      const imgs=[...document.querySelectorAll(selector)];
+      return imgs.length===n&&imgs.every(img=>img.complete&&img.naturalWidth>0);
+    },{selector,n});
+  }
+  async function phase(p,phase){
+    await p.locator(`.wardrobe-appliance[data-phase=${phase}]`).waitFor();
+  }
+  async function saveImage(p,name){await p.screenshot({path:`${out}/${name}.png`});}
+  try {
+    for(const [width,height] of sizes){
+      const p=await setup({}, {width,height},width<600);
+      await open(p);
+      assert.deepEqual(await p.getByRole('tab').allTextContents(),['Синтез','Аксессуары']);
+      assert.equal(await tab(p,'Аксессуары').getAttribute('aria-selected'),'true');
+      await assets(p,'.wardrobe-card .wardrobe-item-art',9);
+      const data=await p.locator('.wardrobe').evaluate(el=>{
+        const box=q=>{const r=el.querySelector(q).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]};
+        const gallery=el.querySelector('.wardrobe-grid-scroll');
+        return {root:box('.wardrobe-accessories'),detail:box('.wardrobe-detail'),grid:box('.wardrobe-grid-scroll'),
+          scroll:gallery.scrollHeight-gallery.clientHeight,
+          cards:[...el.querySelectorAll('.wardrobe-card')].map(e=>[e.offsetWidth,e.offsetHeight,e.scrollWidth,e.clientWidth])};
+      });
+      assert(data.cards.every(([w,h,scroll,client])=>w>=54&&h>=52&&scroll<=client+2),JSON.stringify({width,data}));
+      if(height>=568)assert(data.detail[3]<=data.root[3]+1,JSON.stringify({width,data}));
+      if(height>=844)assert(data.scroll<=2,JSON.stringify({width,data}));
+      await saveImage(p,`collection-${width}`);
+      await p.locator('[data-item=infinityGlasses]').click();
+      assert.equal(await p.locator('#wardrobeItemName').innerText(),'Очки Бесконечности');
+      assert(await p.locator('#wardrobeEquip').isDisabled());
+      assert.equal(await p.locator('.wardrobe-preview-status').innerText(),'Аксессуар закрыт');
+      measurements.push({width,height,...data});
+      await tab(p,'Синтез').click();
+      await assets(p,'.wardrobe-machine,.wardrobe-chamber-icon,.wardrobe-chamber-burst',3);
+      await phase(p,'idle');
+      await saveImage(p,`synthesis-${width}`);
+      await p.context().close();
+    }
+
+    const p=await setup({wardrobe:{accessories:['pilot','mask'],accessory:'pilot',emotions:['laugh','love'],emotion:'love',
+      lastPrize:{category:'emotions',id:'love'}}});
+    await open(p);assert.equal(await tab(p,'Аксессуары').getAttribute('aria-selected'),'true');
+    assert.equal(await p.locator('.wardrobe-preview-status').innerText(),'На слайме');
+    await p.locator('[data-item=moustache]').click();
+    assert.equal(await p.locator('#wardrobeItemName').innerText(),'Усы');
+    const captureCanvas=p=>p.locator('#wardrobePet canvas').evaluate(c=>c.toDataURL());
+    await p.waitForTimeout(100);
+    const moustache=await captureCanvas(p);
+    await p.locator('[data-item=visor]').click();
+    await p.waitForTimeout(100);
+    assert.notEqual(await captureCanvas(p),moustache,'Two locked examples are actually rendered on the slime');
+    assert(await p.locator('#wardrobeEquip').isDisabled());
+    await p.locator('#wardrobeEquip').evaluate(btn=>btn.click());
+    const legacyAccessor=(await state(p)).wardrobe.accessory;
+    assert(['pilot','blindfold'].includes(legacyAccessor),'Preview cannot equip or remove');
+    await tab(p,'Аксессуары').focus();await p.keyboard.press('ArrowLeft');
+    assert.equal(await p.evaluate(()=>document.activeElement.id),'wardrobeSynthesisTab');
+    assert.equal(await tab(p,'Синтез').getAttribute('aria-selected'),'true');
+
+    // With full motion, close during the visible machine cycle. Reopen after reload to claim the same reward.
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await p.locator('#wardrobeSynthesize').focus();await p.keyboard.press('Enter');
+    await phase(p,'mixing');
+    assert.equal(await p.evaluate(()=>document.activeElement.id),'wardrobeSynthesize');
+    await p.locator('#wardrobeSynthesize').evaluate(button=>{button.click();button.click()});
+    const reserved=await state(p),prize=reserved.wardrobe.pendingAccessory;
+    assert(prize);assert.equal(reserved.researchUnits,270);assert(!reserved.wardrobe.accessories.includes(prize));
+    await p.locator('#closePanelBtn').click();await p.reload();await open(p);
+    assert.equal(await tab(p,'Синтез').getAttribute('aria-selected'),'true');
+    await phase(p,'reveal');
+    assert.equal((await state(p)).wardrobe.pendingAccessory,prize);
+    await p.locator('#wardrobeClaim').click();assert.equal(await p.evaluate(()=>document.activeElement.dataset.item),prize);
+    assert.equal(await tab(p,'Аксессуары').getAttribute('aria-selected'),'true');
+    assert.equal(await p.locator(`[data-item=${prize}] small`).innerText(),'Новое');
+    assert.equal(await p.locator('#wardrobeCount').innerText(),'2 / 9');
+    const taken=await state(p);assert.equal(taken.researchUnits,270);
+    assert(!taken.wardrobe.pendingAccessory);assert(taken.wardrobe.accessories.includes(prize));
+    assert.equal(taken.wardrobe.emotion,'love');assert(taken.wardrobe.accessories.includes('mask'));
+    assert.equal(taken.wardrobe.accessory,'blindfold');
+    await saveImage(p,'after-claim-390');
+    await p.locator('#wardrobeEquip').click();assert.equal((await state(p)).wardrobe.accessory,prize);
+    await p.reload();await open(p);assert.equal(await p.locator('.wardrobe-preview-status').innerText(),'На слайме');
+    await p.locator('#wardrobeEquip').click();assert.equal((await state(p)).wardrobe.accessory,'none');
+    await p.locator('#closePanelBtn').click();assert.equal(await p.evaluate(()=>document.activeElement.id),'wardrobeBtn');
+    await p.context().close();
+
+    for(const [name,researchUnits,wardrobe,caption] of [
+      ['no-funds',29,{},'Не хватает осколков: 1'],
+      ['complete',300,{accessories:['round','moustache','visor','blindfold','aviator','pixel','pirate','lashes','infinityGlasses']},'Все аксессуары открыты'],
+    ]){
+      const p=await setup({researchUnits,wardrobe});await open(p);await tab(p,'Синтез').click();
+      assert(await p.locator('#wardrobeSynthesize').isDisabled());
+      assert.equal(await p.locator('#wardrobeSynthHint').innerText(),caption);await saveImage(p,name);await p.context().close();
+    }
+
+    const demo=await setup();
+    await open(demo);await demo.locator('[data-item=moustache]').click();await saveImage(demo,'locked-390');
+    await tab(demo,'Синтез').click();
+    await demo.emulateMedia({reducedMotion:'no-preference'});
+    await demo.evaluate(()=>{Math.random=()=>.12;}); // Roll the existing moustache art for a reproducible capture.
+    await demo.locator('#wardrobeSynthesize').focus();await demo.keyboard.press('Enter');await phase(demo,'mixing');
+    await phase(demo,'reveal');assert.equal(await demo.evaluate(()=>document.activeElement.id),'wardrobeClaim');
+    await demo.waitForTimeout(680);await saveImage(demo,'reward-390');
+    await demo.keyboard.press('Enter');assert.equal(await demo.locator('[data-item=moustache] small').innerText(),'Новое');
+    await demo.waitForTimeout(150);await saveImage(demo,'new-390');await demo.context().close();
+
+    assert.deepEqual(errors,[]);
+    fs.writeFileSync(`${out}/checks.json`,JSON.stringify({measurements,errors,chromium:browser.version()},null,2));
+    console.log(`Wardrobe: ${sizes.length} viewports, real locked preview, tabs and focus, one debit, pending save through reload, claim, equip/remove, legacy save, no funds, full collection and no browser errors.`);
+  }finally{await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});
