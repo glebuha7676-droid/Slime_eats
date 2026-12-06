@@ -3,12 +3,12 @@
 (() => {
   'use strict';
   const looks=Object.freeze({
-    common:{wind:520,split:319,arrival:750,hold:630,settle:1360,tilt:48,glow:.33,cue:'homeRewardBurst',rgb:'97,245,191',ink:'231,255,245'},
-    rare:{wind:630,split:361,arrival:830,hold:690,settle:1460,tilt:58,glow:.47,cue:'machineReady',rgb:'76,196,255',ink:'225,252,255'},
-    epic:{wind:780,split:413,arrival:910,hold:765,settle:1550,tilt:64,glow:.60,cue:'epic',rgb:'183,105,255',ink:'255,227,255'},
-    legendary:{wind:970,split:467,arrival:1020,hold:880,settle:1700,tilt:68,glow:.74,cue:'evolutionReady',rgb:'255,190,57',ink:'255,253,198'}
+    common:{wind:520,split:319,arrival:750,hold:630,settle:1360,tilt:48,glow:.33,cue:'wardrobeMint',rgb:'97,245,191',ink:'231,255,245'},
+    rare:{wind:630,split:361,arrival:830,hold:690,settle:1460,tilt:58,glow:.47,cue:'wardrobePrism',rgb:'76,196,255',ink:'225,252,255'},
+    epic:{wind:780,split:413,arrival:910,hold:765,settle:1550,tilt:64,glow:.60,cue:'wardrobeViolet',rgb:'183,105,255',ink:'255,227,255'},
+    legendary:{wind:970,split:467,arrival:1020,hold:880,settle:1700,tilt:68,glow:.74,cue:'wardrobeGold',rgb:'255,190,57',ink:'255,253,198'}
   });
-  const chargeMs=1880, scanMs=410, lockMs=1120, contactMs=1452, hingeKickMs=137;
+  const chargeMs=1880, scanMs=410, lockMs=1120, contactMs=1452, latchMs=62, hingeKickMs=137;
   const motes=Object.freeze({
     common:'assets/ui/wardrobe/fx/mote-common.webp',
     rare:'assets/ui/wardrobe/fx/mote-rare.webp',
@@ -63,7 +63,14 @@
   const pulse=(t,start,peak,finish)=>smooth((t-start)/(peak-start))*(1-smooth((t-peak)/(finish-peak)));
   const ease='cubic-bezier(.16,.71,.26,1)',neutral='74,223,246',white='218,255,254';
   const pose=(y,rx=0,ry=0,rz=0,sx=1,sy=sx)=>`translate3d(0,${y}px,0) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${sx},${sy})`;
-  const hing=(g,y=0,z=0)=>`translate3d(0,calc(7.25% + ${y}px),${z}px) rotateX(${g}deg)`;
+  // Project the whole painted lid in its own plane. Moving real triangles
+  // through the tray depth-sorts the lip away before it has actually lifted.
+  const hing=(g,y=0)=>{
+    const turn=Math.sin(Math.abs(g)*Math.PI/180);
+    const seat=+(7.25-9.6*turn).toFixed(3),depth=+(1-.325*turn).toFixed(4);
+    return `translate3d(0,calc(${seat}% + ${y}px),0px) scaleY(${depth})`;
+  };
+  const time=()=>document.timeline?.currentTime??performance.now();
   const poseFor=n=>n===2?pose(0,0,-2.4,-.8,1.012):n===1?pose(0,0,1.7,.6,1.008):pose(0);
   const noise=(j,k)=>((Math.sin(j*19.973+k*58.87)*43758.5453)%1+1)%1;
   function mount(appliance){
@@ -95,18 +102,22 @@
       const point=mouth.getBoundingClientRect(),stage=canvas.getBoundingClientRect(),body=capsule.getBoundingClientRect();
       return [point.left+point.width*.5-stage.left,point.top+point.height*.5-stage.top,body.width,body.height];
     }
-    function play(node,frames,duration,easing=ease){
+    function play(node,frames,duration,easing=ease,at){
       live.get(node)?.cancel();
-      if(node.animate)live.set(node,node.animate(frames,{duration,easing,fill:'both'}));
+      if(node.animate){
+        const animation=node.animate(frames,{duration,easing,fill:'both'});
+        if(Number.isFinite(at))animation.startTime=at;
+        live.set(node,animation);
+      }
     }
     function from(node,to,duration,easing=ease){
       const style=getComputedStyle(node),before={};
       for(const key of Object.keys(to))before[key]=style[key];
       play(node,[before,to],duration,easing);
     }
-    function lit(mode,tier='common',tap=0){
+    function lit(mode,tier='common',tap=0,at=time()){
       if(!c)return;
-      clearLight();dock=null;paint={mode,tier,tap,since:performance.now(),flashAt:null};
+      clearLight();dock=null;paint={mode,tier,tap,since:at,flashAt:null};
       frame=requestAnimationFrame(draw);
     }
     function halo(x,y,r,flatten,ink,a){
@@ -484,15 +495,16 @@
       cap.style.transform=hing(0);
     }
     function synthesize(){
-      preload();restore(0,false);lit('synth');
+      preload();restore(0,false);const at=time();lit('synth','common',0,at);
+      const run=(node,frames,duration,easing)=>play(node,frames,duration,easing,at);
       const high=lift(), hang=pose(-high),step=ms=>ms/chargeMs;
-      play(platform,[{filter:'brightness(1)',transform:'none'},{filter:'brightness(1.11)',transform:'none',offset:.21},
+      run(platform,[{filter:'brightness(1)',transform:'none'},{filter:'brightness(1.11)',transform:'none',offset:.21},
         {filter:'brightness(1.035)',transform:'none',offset:step(contactMs-40),easing:'ease-in'},
         {filter:'brightness(1.19)',transform:'translateY(3px) scale(1.018,.958)',offset:step(contactMs),easing:ease},
         {filter:'brightness(1.085)',transform:'translateY(-1px) scale(.997,1.011)',offset:step(contactMs+88),easing:'ease-in-out'},
         {filter:'brightness(1.025)',transform:'translateY(1px) scale(1.004,.984)',offset:step(contactMs+228)},
         {filter:'brightness(1)',transform:'none'}],chargeMs,'linear');
-      play(capsule,[
+      run(capsule,[
         {transform:hang,offset:0},
         {transform:hang,offset:step(lockMs),easing:'cubic-bezier(.28,.65,.36,1)'},
         {transform:pose(-high-6,-1,0,0,1.013),offset:step(1230),easing:'cubic-bezier(.64,.06,.94,.75)'},
@@ -504,30 +516,32 @@
       ],chargeMs,'linear');
       // Both molded pieces are revealed from bottom upward. The lid then
       // physically drops those last few pixels onto the already assembled tray.
-      play(base,[{opacity:0,clipPath:'inset(100% 0 0 0)',offset:0},
+      run(base,[{opacity:0,clipPath:'inset(100% 0 0 0)',offset:0},
         {opacity:0,clipPath:'inset(100% 0 0 0)',offset:step(435)},
         {opacity:1,clipPath:'inset(75% 0 0 0)',offset:step(571)},
         {opacity:1,clipPath:'inset(42% 0 0 0)',offset:step(760)},
         {opacity:1,clipPath:'inset(0% 0 0 0)',offset:step(806)},{opacity:1,clipPath:'inset(0% 0 0 0)'}],chargeMs,'linear');
-      play(cap,[{opacity:0,clipPath:'inset(100% 0 0 0)',transform:hing(-6,-19),offset:0},
+      run(cap,[{opacity:0,clipPath:'inset(100% 0 0 0)',transform:hing(-6,-19),offset:0},
         {opacity:0,clipPath:'inset(69% 0 0 0)',transform:hing(-6,-19),offset:step(695)},
         {opacity:1,clipPath:'inset(38% 0 0 0)',transform:hing(-6,-19),offset:step(841)},
         {opacity:1,clipPath:'inset(0% 0 0 0)',transform:hing(-6,-19),offset:step(973),easing:ease},
         {opacity:1,clipPath:'inset(0% 0 0 0)',transform:hing(0),offset:step(lockMs)},
         {opacity:1,clipPath:'inset(0% 0 0 0)',transform:hing(0)}],chargeMs,'linear');
-      play(imprint,[{opacity:0,clipPath:'inset(88% 0 8% 0)',offset:0},
+      run(imprint,[{opacity:0,clipPath:'inset(88% 0 8% 0)',offset:0},
         {opacity:0,clipPath:'inset(88% 0 8% 0)',offset:step(425)},
         {opacity:.67,clipPath:'inset(80% 0 16% 0)',offset:step(505)},
         {opacity:.57,clipPath:'inset(21% 0 76% 0)',offset:step(972)},
         {opacity:0,clipPath:'inset(11% 0 84% 0)',offset:step(1100)},{opacity:0}],chargeMs,'linear');
-      play(shadow,[{opacity:.08,scale:'.55',offset:0},{opacity:.19,scale:'.72',offset:step(lockMs)},
+      run(shadow,[{opacity:.08,scale:'.55',offset:0},{opacity:.19,scale:'.72',offset:step(lockMs)},
         {opacity:.94,scale:'1.045',offset:step(contactMs)},{opacity:.50,scale:'.84',offset:step(1554)},
         {opacity:.78,scale:'.99',offset:step(1689)},{opacity:.65,scale:'.92'}],chargeMs,'linear');
+      return at;
     }
     function tap(n,still,tier='common'){
       if(still){restore(Math.min(n,2),true);return;}
       const s=getComputedStyle(capsule).transform, dir=n===1?-1:1;
       if(n===3){
+        const at=time();
         from(shell,{transform:'none'},145,ease);
         const power=looks[tier],h=flightHeight(tier);
         const swing={common:3,rare:4,epic:6,legendary:7}[tier];
@@ -535,11 +549,11 @@
           {transform:pose(4,4,0,0,1.073,.904),offset:.17,easing:'cubic-bezier(.16,.76,.31,1)'},
           {transform:pose(-h*1.04,-3,-swing,-swing*.22,1.084,1.111),offset:.57,easing:'ease-in-out'},
           {transform:pose(-h*.91,1,swing*.39,swing*.13,1.118),offset:.81,easing:ease},
-          {transform:pose(-h,0,0,0,1.126),offset:1}],power.wind,'linear');
+          {transform:pose(-h,0,0,0,1.126),offset:1}],power.wind,'linear',at);
         from(cap,{transform:hing(0)},power.wind);
         play(shadow,[{opacity:.67,scale:'.94'},{opacity:.93,scale:'1.05',offset:.17},
-          {opacity:.28,scale:'.70',offset:.57},{opacity:.37,scale:'.75'}],power.wind,'linear');
-        clearLight();return;
+          {opacity:.28,scale:'.70',offset:.57},{opacity:.37,scale:'.75'}],power.wind,'linear',at);
+        clearLight();return at;
       }
       const heavy=n===2,tempo=heavy?454:405;
       play(capsule,[{transform:s,offset:0,easing:'ease-in'},
@@ -557,11 +571,12 @@
       lit('tap','common',n);
     }
     function open(tier,still){
-      if(still){stop();return;}
+      if(still){stop();return time();}
+      const at=time(),run=(node,frames,duration,easing)=>play(node,frames,duration,easing,at);
       const top=getComputedStyle(cap).transform,body=getComputedStyle(capsule).transform;
       const power=looks[tier],y=compact()?9:13,duration=power.split+430,h=flightHeight(tier);
-      const unseal=62/duration,kick=hingeKickMs/duration,openAt=174/duration,showAt=power.split/duration,settleAt=(power.split+220)/duration;
-      play(cap,[{transform:top,opacity:1,offset:0},
+      const unseal=latchMs/duration,kick=hingeKickMs/duration,openAt=174/duration,showAt=power.split/duration,settleAt=(power.split+220)/duration;
+      run(cap,[{transform:top,opacity:1,offset:0},
         {transform:top,opacity:1,offset:24/duration,easing:'ease-out'},
         {transform:hing(-6,-1,-1),opacity:1,offset:unseal,easing:'cubic-bezier(.14,.70,.2,1)'},
         {transform:hing(-power.tilt,-y-5,-16),opacity:1,offset:kick,easing:'cubic-bezier(.15,.55,.24,1)'},
@@ -569,22 +584,23 @@
         {transform:hing(-power.tilt+4,-y-4,-15),opacity:1,offset:(power.split-68)/duration,easing:'ease-out'},
         {transform:hing(-power.tilt+6,-y-3,-14),opacity:1,offset:showAt,easing:'ease-out'},
         {transform:hing(-43,-y,-12),opacity:1}],duration,'linear');
-      play(capsule,[{transform:body,offset:0,easing:ease},
+      run(capsule,[{transform:body,offset:0,easing:ease},
         {transform:pose(-h+5,6,0,0,1.149,1.003),offset:kick,easing:ease},
         {transform:pose(-h-6,-1,0,0,1.146,1.127),offset:openAt,easing:'ease-in-out'},
         {transform:pose(-h+2,1,0,0,1.134,1.10),offset:showAt,easing:'cubic-bezier(.58,.04,.94,.68)'},
         {transform:pose(4,2,0,0,1.067,.928),offset:settleAt,easing:ease},
         {transform:pose(-3,-1,0,0,1.012,1.026),offset:.88,easing:'ease-in-out'},
         {transform:pose(0)}],duration,'linear');
-      play(shadow,[{opacity:.37,scale:'.75'},{opacity:.28,scale:'.70',offset:openAt},
+      run(shadow,[{opacity:.37,scale:'.75'},{opacity:.28,scale:'.70',offset:openAt},
         {opacity:.36,scale:'.74',offset:showAt},{opacity:.88,scale:'1.035',offset:settleAt},
         {opacity:.66,scale:'.93'}],duration,'linear');
-      play(platform,[{transform:'none',filter:'brightness(1)',offset:0},
+      run(platform,[{transform:'none',filter:'brightness(1)',offset:0},
         {transform:'none',filter:'brightness(1)',offset:settleAt-.035,easing:'ease-in'},
         {transform:'translateY(2.4px) scale(1.013,.968)',filter:'brightness(1.115)',offset:settleAt,easing:ease},
         {transform:'translateY(-.6px) scale(1,1.009)',filter:'brightness(1.02)',offset:.9,easing:'ease-in-out'},
         {transform:'none',filter:'brightness(1)'}],duration,'linear');
-      lit('opening',tier);
+      lit('opening',tier,0,at);
+      return at;
     }
     function present(tier){
       appliance.style.setProperty('--relic-arrival',`${looks[tier].arrival}ms`);
@@ -616,5 +632,5 @@
       reduce.removeEventListener('change',resumeReward);
     }};
   }
-  window.SlimeWardrobeFX=Object.freeze({mount,looks,chargeMs,scanMs,lockMs,contactMs,hingeKickMs,motes});
+  window.SlimeWardrobeFX=Object.freeze({mount,looks,chargeMs,scanMs,lockMs,contactMs,latchMs,hingeKickMs,motes});
 })();

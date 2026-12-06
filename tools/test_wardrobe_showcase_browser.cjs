@@ -314,7 +314,7 @@ fs.mkdirSync(out,{recursive:true});
       await p.waitForTimeout(210);await tapCase(p);
       const second=await p.locator('.wardrobe-capsule-top').evaluate(n=>n.getAnimations().at(-1).effect.getKeyframes().at(-1).transform);
       assert.equal(first,second,'First two taps keep the lid visually and mechanically closed');
-      assert(first.includes('7.25%')&&first.includes('rotateX(0deg)'),'Lid settles onto the front rim, not suspended above the chest');
+      assert(first.includes('7.25%')&&first.includes('scaleY(1)'),'Lid settles onto the front rim, not suspended above the chest');
       assert.equal(await p.locator('.wardrobe-appliance').getAttribute('data-rarity'),'');
       assert(await p.locator('.wardrobe-prize').isHidden());
       await p.locator('.wardrobe-appliance').evaluate(e=>{
@@ -326,9 +326,10 @@ fs.mkdirSync(out,{recursive:true});
           }
           if(step!=='windup'&&step!=='opening')return;
           const lid=e.querySelector('.wardrobe-capsule-top').getAnimations().at(-1)?.effect.getKeyframes();
+          const lens=e.querySelector('.wardrobe-capsule-top'),computed=getComputedStyle(lens);
           if(window.__capsuleTimeline.at(-1)?.step!==step)window.__capsuleTimeline.push({
-            step,at:performance.now(),rarity:e.dataset.rarity,hinge:lid?.find(f=>/rotateX\(-[4-7]\ddeg/.test(f.transform))?.transform,
-            latch:lid?.find(f=>f.transform?.includes('rotateX(-6deg)'))?.offset,
+            step,at:performance.now(),rarity:e.dataset.rarity,hinge:lid?.[3]?.transform,
+            latch:lid?.[2]?.offset,z:computed.zIndex,clip:computed.clipPath,
             counter:e.querySelector('.wardrobe-capsule').getAnimations().at(-1)?.effect.getKeyframes().some(f=>f.transform?.includes('rotateX(6deg)')),
             hingeFrames:lid?.length,
             tracks:e.getAnimations({subtree:true}).length
@@ -345,6 +346,8 @@ fs.mkdirSync(out,{recursive:true});
       assert.equal(windup?.step,'windup');assert.equal(windup.rarity,'','The closed lift does not expose rarity');
       assert.equal(openingRecord?.step,'opening');assert.equal(openingRecord.rarity,tier);assert(openingRecord.hinge);hinges.add(openingRecord.hinge);
       assert(openingRecord.latch>0&&openingRecord.latch<.11,'The clasp gives a short, distinct first motion');
+      assert(windup.z===openingRecord.z&&openingRecord.clip==='none'&&openingRecord.hinge.includes('scaleY('),
+        'The whole lid remains visible in one layer and is projected without clipping');
       assert(openingRecord.counter&&openingRecord.hingeFrames>=7,'Lid hits a physical stop and the shell reacts in the opposite direction');
       const aperture=await p.evaluate(()=>window.__mouthGlow);
       assert(aperture.a>=55&&Math.max(...aperture.rgb)>185,JSON.stringify(aperture)+' light reads inside the already open cavity');
@@ -456,8 +459,34 @@ fs.mkdirSync(out,{recursive:true});
     assert.equal(await moved.locator('[data-item=infinityGlasses] .wardrobe-item-art').evaluate(n=>getComputedStyle(n).opacity),'1');
     assert.deepEqual((await state(moved)).wardrobe.accessories,['infinityGlasses']);
     await moved.context().close();
+    const audible=await setup({sound:true,researchUnits:270,wardrobe:{pendingAccessory:'infinityGlasses',pendingAccessoryTaps:2}},{width:390,height:844});
+    await audible.emulateMedia({reducedMotion:'no-preference'});await open(audible);await phase(audible,'tapping');
+    await audible.evaluate(()=>{
+      window.__foley=[];
+      const play=HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play=function(...args){
+        const src=this.currentSrc||this.src;
+        if(src?.includes('/audio/wardrobe/')){
+          const app=document.querySelector('.wardrobe-appliance');
+          const animation=app.querySelector('.wardrobe-capsule-top').getAnimations().at(-1);
+          window.__foley.push([new URL(src).pathname.split('/').pop(),animation?.currentTime,app.dataset.phase,performance.now()]);
+        }
+        return play.apply(this,args);
+      };
+    });
+    await audible.locator('#wardrobeTapCase').tap();await phase(audible,'reveal');
+    await audible.waitForFunction(()=>window.__foley.some(([cue])=>cue==='seat.mp3'));
+    const foley=await audible.evaluate(()=>window.__foley);
+    const matching=[['latch.mp3',62],['hinge.mp3',137],['gold.mp3',467],['seat.mp3',687]];
+    for(const [name,expected] of matching){
+      const samples=foley.filter(([cue])=>cue===name);
+      assert.equal(samples.length,1,JSON.stringify(foley));
+      assert(Math.abs(samples[0][1]-expected)<=43,JSON.stringify({name,expected,samples}));
+    }
+    assert.equal(foley.find(([cue])=>cue==='gold.mp3')[2],'reveal','Rarity chime and prize are published on the same frame');
+    await audible.context().close();
     assert.deepEqual(errors,[]);
-    fs.writeFileSync(`${out}/checks.json`,JSON.stringify({measurements,tiers,errors,chromium:browser.version()},null,2));
+    fs.writeFileSync(`${out}/checks.json`,JSON.stringify({measurements,tiers,foley,errors,chromium:browser.version()},null,2));
     console.log(`Wardrobe: ${sizes.length} viewports, labels and no locked fitting, tabs and focus, one debit, pending save through reload, claim, equip/remove, legacy save, no funds, full collection, four reveal rarities and capsule-opening phases, reduced motion and no browser errors.`);
   }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

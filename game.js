@@ -425,7 +425,7 @@
   const ONBOARDING_QUESTS = new Set(['','unlock-frost','try-frost','play-frost','evolve-slime']);
   let save = loadSave();
   save.rewards=window.SlimeDailyRewards.normalize(save.rewards,save);
-  const { sound, stopSynthMotor, materialRows, stopAllSounds, preloadInterfaceAudio, preloadGameAudio, preloadMineAudio, playUltimateCue, stopUltimateAudio, setMusic } = window.SlimeAudio.createAudioSystem({
+  const { sound, stopSynthMotor, materialRows, stopAllSounds, preloadInterfaceAudio, preloadWardrobeAudio, preloadGameAudio, preloadMineAudio, playUltimateCue, stopUltimateAudio, setMusic } = window.SlimeAudio.createAudioSystem({
     isEnabled: () => save.sound && !platformSuspended && !windowSuspended && !adInFlight,
     mineSound: new URLSearchParams(location.search).get('mine-sound'),
     mineWorld: () => run?.worldId ?? save.world
@@ -17548,7 +17548,7 @@
     save.wardrobe = window.SlimeWardrobe.normalize(save.wardrobe);
     wardrobePanel = window.SlimeWardrobePanel.mount({
       root:els.panelContent,title:els.panelTitle,getSave:()=>save,
-      commit:()=>persist({refreshUI:false}),onChange:()=>updatePersistentUI(),sound,formatBalance:formatCompactNumber,
+      commit:()=>persist({refreshUI:false}),onChange:()=>updatePersistentUI(),sound,primeSound:preloadWardrobeAudio,formatBalance:formatCompactNumber,
       drawAvatar:(target,options,timestamp)=>{
         if (menuCategoryLevels().infinity) {
           drawInfinityAvatar(target,{...options,accessory:options.accessory ?? save.wardrobe?.accessory,timestamp});

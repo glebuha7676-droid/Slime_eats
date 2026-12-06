@@ -692,7 +692,9 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
   .wardrobe-appliance[data-phase=reveal] .wardrobe-prize-tile { animation:none !important; }
 }
 
-.wardrobe-appliance:is([data-step=opening],[data-phase=reveal]) .wardrobe-capsule-top { z-index:0; }
+/* Lid travels as one optical surface above the tray; don't swap its
+   stacking order in the middle of the opening. */
+.wardrobe-appliance:is([data-step=opening],[data-phase=reveal]) .wardrobe-capsule-top { clip-path:none; }
 
 /* The workbench art is portrait-first. The pad keeps its painted proportions
    and the compact handset shows its front and all three emitter sockets. */

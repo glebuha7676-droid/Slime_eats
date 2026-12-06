@@ -1,12 +1,12 @@
 (() => {
   'use strict';
-  function mount({root,title,getSave,commit,onChange,drawAvatar,sound,formatBalance=String}) {
+  function mount({root,title,getSave,commit,onChange,drawAvatar,sound,primeSound,formatBalance=String}) {
     const model=window.SlimeWardrobe, catalog=model.catalogs.accessories, cost=model.costs.accessories;
     const initial=getSave().wardrobe;
     let tab=initial.pendingAccessory?'synthesis':'accessories',viewId=(initial.lastPrize?.category==='accessories'?initial.lastPrize.id:initial.accessory);
     if(!catalog.some(entry=>entry.id===viewId))viewId=catalog[0].id;
     let previewId=viewId,frame=0,lastFrame=0,busy=false,timeout=0,destroyed=false;
-    let happyUntil=0,flight=null,readyCue=0,landCue=0,latchCue=0,claimLocked=false,collectTimer=0,collectItem=null,cardMotion=null;
+    let happyUntil=0,flight=null,readyCue=0,openingFrame=0,openingFallback=0,claimLocked=false,collectTimer=0,collectItem=null,cardMotion=null;
     const fabTimers=[];
     const tapEmotion=window.SlimeTapEmotions.create();
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -82,7 +82,7 @@
     const appliance=$('.wardrobe-appliance'),claim=$('#wardrobeClaim'),fxKit=window.SlimeWardrobeFX;
     const fx=fxKit.mount(appliance),caseButton=$('#wardrobeTapCase');
     let waitingTap=Boolean(initial.pendingAccessory&&initial.pendingAccessoryTaps<model.accessoryTaps),lastTap=-Infinity;
-    if(tab==='synthesis')fx.preload();
+    if(tab==='synthesis'){fx.preload();primeSound?.();}
     if(waitingTap)fx.restore(initial.pendingAccessoryTaps,reduce.matches);
     const cards=[...root.querySelectorAll('[data-item]')],tabs=[...root.querySelectorAll('[data-tab]')];
     const scroller=$('.wardrobe-grid-scroll'),hint=$('.wardrobe-scroll-hint');
@@ -200,7 +200,7 @@
     }
     function selectTab(next,focus=false) {
       if(busy||collectItem)return;
-      if(next==='synthesis'){flight?.stop();fx.preload();}
+      if(next==='synthesis'){flight?.stop();fx.preload();primeSound?.();}
       if(next==='synthesis'&&waitingTap)fx.restore(getSave().wardrobe.pendingAccessoryTaps,noMotion());
       if(next==='accessories')fx.stop();
       tab=next;cardMotion?.stop();refresh();wake();
@@ -226,25 +226,26 @@
       const result=model.beginAccessorySynthesis(getSave());
       if(!result.ok){refresh();return;}
       busy=true;lastTap=-Infinity;appliance.dataset.step='launch';appliance.dataset.fab='power';
-      commit();onChange();sound('machineFill');refresh();
+      commit();onChange();primeSound?.();sound('wardrobeTension');refresh();
       const art=new Image();art.src=artUrl(result.item);
       const still=noMotion();
+      let started=performance.now();
       if(!still){
-        fx.synthesize();
-        for(const [at,state,cue] of [[fxKit.scanMs,'scan','mealBeam'],[fxKit.lockMs,'lock','uiSelect'],[fxKit.contactMs,'land','bounce']]){
+        started=fx.synthesize();
+        for(const [at,state,cue] of [[fxKit.scanMs,'scan','wardrobeScanner'],[fxKit.lockMs,'lock','wardrobeLatch'],[fxKit.contactMs,'land','wardrobeSeat']]){
           fabTimers.push(setTimeout(()=>{
             if(destroyed)return;
             appliance.dataset.fab=state;refresh();
             if(!document.hidden)sound(cue);
-          },at));
+          },Math.max(0,started+at-performance.now())));
         }
       }
       timeout=setTimeout(()=>{
         if(destroyed)return;
         busy=false;waitingTap=true;delete appliance.dataset.step;delete appliance.dataset.fab;fabTimers.length=0;
         if(still)fx.restore(0,true);
-        refresh();sound('machineReady');
-      },still?0:fxKit.chargeMs);
+        refresh();
+      },still?0:Math.max(0,started+fxKit.chargeMs-performance.now()));
     }
     function tapCase() {
       if(!waitingTap||busy||performance.now()-lastTap<185)return;
@@ -253,8 +254,8 @@
       lastTap=performance.now();commit();onChange();
       const still=noMotion();
       const pending=catalog.find(entry=>entry.id===getSave().wardrobe.pendingAccessory);
-      fx.tap(taps,still,pending.rarity);
-      if(!document.hidden)sound(taps===1?'uiSelect':taps===2?'uiPress':'mealSwitch');
+      const started=fx.tap(taps,still,pending.rarity);
+      if(!document.hidden)sound(taps===1?'wardrobeTapLight':taps===2?'wardrobeTapDeep':'wardrobeTension');
       if(taps<model.accessoryTaps){refresh();return;}
       const timing=fxKit.looks[pending.rarity];
       waitingTap=false;busy=true;appliance.dataset.step='windup';refresh();
@@ -274,20 +275,40 @@
       if(still){fx.stop();show();return;}
       timeout=setTimeout(()=>{
         if(destroyed)return;
-        appliance.dataset.step='opening';refresh();if(!document.hidden)sound('uiOpen');fx.open(pending.rarity,noMotion());
-        latchCue=setTimeout(()=>{if(!destroyed&&!noMotion())sound('uiSelect');},fxKit.hingeKickMs);
-        landCue=setTimeout(()=>{if(!destroyed&&!noMotion())sound('bounce');},timing.split+220);
-        timeout=setTimeout(show,timing.split);
-      },timing.wind);
+        if(noMotion()){show();return;}
+        appliance.dataset.step='opening';refresh();
+        const opened=fx.open(pending.rarity,false);
+        const cues=[[fxKit.latchMs,'wardrobeLatch'],[fxKit.hingeKickMs,'wardrobeHinge'],
+          [timing.split,show],[timing.split+220,'wardrobeSeat']];
+        let i=0,shown=false;
+        const publish=()=>{if(!shown){shown=true;show();}};
+        // Use the animation timeline (not independent relative timers) for the
+        // four beats. If the tab is backgrounded, publish the saved reward
+        // without playing stale mechanical sounds on return.
+        const step=now=>{
+          openingFrame=0;if(destroyed)return;
+          const elapsed=now-opened;
+          while(i<cues.length&&cues[i][0]<=elapsed+.25){
+            const [at,cue]=cues[i++];
+            if(cue===show)publish();
+            else if(!noMotion()&&elapsed-at<95)sound(cue);
+          }
+          if(i<cues.length)openingFrame=requestAnimationFrame(step);
+          else clearTimeout(openingFallback);
+        };
+        openingFrame=requestAnimationFrame(step);
+        openingFallback=setTimeout(()=>{if(!destroyed)publish();},Math.max(0,opened+timing.split+135-performance.now()));
+      },Math.max(0,(started??performance.now())+timing.wind-performance.now()));
     }
+
     function receivePreview(item){
       if(destroyed||tab!=='accessories'||viewId!==item.id)return;
       previewId=item.id;happyUntil=performance.now()+1200;refresh();wake();
     }
     function flyToCollection(source,card,item) {
-      if(noMotion()||!source?.width||!card){receivePreview(item);sound('homeRewardCollect');return}
+      if(noMotion()||!source?.width||!card){receivePreview(item);sound('wardrobePocket');return}
       const target=card.querySelector('.wardrobe-item-art'),end=target.getBoundingClientRect();
-      if(!end.width||!end.height){receivePreview(item);sound('homeRewardCollect');return}
+      if(!end.width||!end.height){receivePreview(item);sound('wardrobePocket');return}
       const ratio=target.naturalWidth&&target.naturalHeight?target.naturalWidth/target.naturalHeight:1;
       const artBox=rect=>{
         const w=Math.min(rect.width,rect.height*ratio),h=w/ratio;
@@ -344,7 +365,7 @@
       animation.finished.then(()=>{
         if(flight?.wrap!==wrap)return;
         detach();wrap.remove();card.classList.remove('is-arriving');card.classList.add('has-landed');
-        receivePreview(item);animateCard(card);sound('homeRewardCollect');settle=setTimeout(cleanup,640);
+        receivePreview(item);animateCard(card);sound('wardrobePocket');settle=setTimeout(cleanup,640);
       },cleanup);
     }
     function collect() {
@@ -353,7 +374,7 @@
       if(!result.ok)return;
       const tile=$('.wardrobe-prize-tile');
       if(!noMotion())tile.style.setProperty('--wardrobe-collect-from',getComputedStyle(tile).transform);
-      collectItem=result.item;commit();onChange();refresh();sound('uiConfirm');
+      collectItem=result.item;commit();onChange();refresh();sound('wardrobeSend');
       // It is already saved even if the player leaves during the animation.
       const transfer=()=>{
         if(destroyed)return;
@@ -434,7 +455,7 @@
     refresh();wake();
     if(tab==='synthesis'&&appliance.dataset.phase==='reveal')fx.idleReward(appliance.dataset.rarity);
     return {refresh,destroy(){
-      destroyed=true;flight?.stop();cardMotion?.stop();fx.destroy();fabTimers.forEach(clearTimeout);clearTimeout(readyCue);clearTimeout(landCue);clearTimeout(latchCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
+      destroyed=true;flight?.stop();cardMotion?.stop();fx.destroy();fabTimers.forEach(clearTimeout);clearTimeout(readyCue);cancelAnimationFrame(openingFrame);clearTimeout(openingFallback);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
       window.SlimeTapEmotions.clear(tapEmotion);cancelAnimationFrame(frame);clearTimeout(timeout);
       root.removeEventListener('click',handle);root.removeEventListener('keydown',handleTabs);
       observer.disconnect();scroller.removeEventListener('scroll',updateScrollHint);
