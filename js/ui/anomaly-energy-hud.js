@@ -14,8 +14,10 @@
   }
   const active=()=>!owner?.paused&&(window.SlimeUIActivity?.isActive(root)??(!document.hidden&&document.body.dataset.screen==='drop'));
   const text=(node,next)=>{if(node.textContent!==next)node.textContent=next;};
+  const attr=(node,name,next)=>{if(node.getAttribute(name)!==next)node.setAttribute(name,next);};
   function paint(){
-    fill.style.width=`${shown}%`;
+    const width=`${shown}%`;
+    if(fill.style.width!==width)fill.style.width=width;
     root.classList.toggle('is-burning',shown>target&&!root.classList.contains('is-transferring'));
     text(distance,String(Math.round(distanceShown)));
   }
@@ -61,7 +63,7 @@
     if(owner!==run){
       cancelAnimationFrame(raf);raf=0;last=0;owner=run;shown=clamp(run.energy);distanceShown=remaining;eventId=run.energyEvent?.id||0;pickups=run.energyStats?.pickups||0;warning='';wasExhausted=false;
       clearFeedback();
-      root.dataset.mutation=run.elementalAbilityType||run.mutationId||'neutral';
+      attr(root,'data-mutation',run.elementalAbilityType||run.mutationId||'neutral');
       const source=run.strengthEmblem||'assets/worlds/shared/pickups/energy.webp';
       emblem.src=window.SlimeGameAssets?.versionedAsset(source)||source;
     }
@@ -91,10 +93,11 @@
     if(warning!==nextWarning){warning=nextWarning;status.textContent=warning;}
     text(copy,run.endless?'Глубина':run.coreArena?'До ядра':'До выхода');
     route.classList.toggle('is-near-core',!run.endless&&remaining<=75);
-    route.setAttribute('aria-label',run.endless?`Глубина ${depth} метров`:`${run.coreArena?'До ядра':'До выхода'} ${remaining} метров`);
-    root.setAttribute('aria-valuenow',String(displayed));
-    root.setAttribute('aria-valuetext',`${displayed} процентов силы слайма`);
-    hud.dataset.paused=String(Boolean(run.paused));root.dataset.paused=hud.dataset.paused;route.dataset.paused=hud.dataset.paused;
+    attr(route,'aria-label',run.endless?`Глубина ${depth} метров`:`${run.coreArena?'До ядра':'До выхода'} ${remaining} метров`);
+    attr(root,'aria-valuenow',String(displayed));
+    attr(root,'aria-valuetext',`${displayed} процентов силы слайма`);
+    const paused=String(Boolean(run.paused));
+    attr(hud,'data-paused',paused);attr(root,'data-paused',paused);attr(route,'data-paused',paused);
     const ev=run.energyEvent;
     const fullPickup=(run.energyStats?.pickups||0)>pickups&&target>=100&&(!ev||ev.id===eventId);
     pickups=run.energyStats?.pickups||0;

@@ -10,15 +10,23 @@ async function scenario(broken = false) {
   for (const id of ['bootScreen','bootFill','bootPercent','bootStatus','bootRetry']) elements.set(id,{style:{},dataset:{},textContent:'',hidden:false,setAttribute(){},addEventListener(){}});
   const image = {complete:true,naturalWidth:512,getAttribute:()=> 'assets/food.webp',decode:async()=>{decoded++;}};
   const context = {console:{error(){}},setTimeout,clearTimeout,AbortController,
-    performance:{now:()=>10},location:{protocol:'https:',reload(){}},
+    performance:{now:()=>10},location:{protocol:'https:',hostname:'localhost',reload(){}},
     document:{images:[image],getElementById:id=>elements.get(id),documentElement:{dataset:{},classList:{add(){},remove(){}}}},
     requestAnimationFrame:callback=>setImmediate(callback),
-    fetch:async(_url,options)=> {
+    fetch:async(url,options)=> {
+      assert.match(url,/^assets\/\d+\.webp\?v=test$/);
       assert.equal(options.cache,'default'); downloads++; active++; peak=Math.max(peak,active);
       await new Promise(resolve=>setImmediate(resolve)); active--;
       return {ok:!broken,status:broken?404:200,body:null,arrayBuffer:async()=>new ArrayBuffer(10)};
     },
-    window:{SlimeBootManifest:{revision:'test',assets:Array.from({length:9},(_,i)=>({url:`assets/${i}.webp`,bytes:10}))},addEventListener(){},SlimeAvatarRenderer:{whenReady:async()=>{decoded++;}},MenuPetpet:{whenReady:async()=>{decoded++;}}}
+    window:{SlimeBootManifest:{revision:'test',assets:[
+      ...Array.from({length:9},(_,i)=>({url:`assets/${i}.webp`,bytes:10})),
+      {url:'assets/audio/music/title.ogg',bytes:1000},
+      {url:'assets/audio/music/title.mp3',bytes:1000},
+      {url:'assets/legacy/powers/cosmos/slime/eye-base.webp',bytes:1000},
+      {url:'assets/fonts/ui-kit/nunito/OFL.txt',bytes:1000},
+      {url:'assets/ui/wardrobe/fx/legendary.webp',bytes:1000,lazy:true}
+    ]},addEventListener(){},SlimeAvatarRenderer:{whenReady:async()=>{decoded++;}},MenuPetpet:{whenReady:async()=>{decoded++;}}}
   };
   vm.runInNewContext(loader, context);
   if (broken) {
@@ -31,7 +39,7 @@ async function scenario(broken = false) {
     assert.equal(announced,0);
     await context.window.SlimeBootLoader.finish({ready:()=> { assert.equal(decoded,3); announced++; }});
     assert.equal(peak,4,'Network warm-up is bounded');
-    assert.equal(downloads,9);
+    assert.equal(downloads,9,'Only first-play assets can block boot');
     assert.equal(elements.get('bootPercent').textContent,'100%');
     assert.equal(elements.get('bootScreen').hidden,true);
     await context.window.SlimeBootLoader.finish({ready:()=>announced++});

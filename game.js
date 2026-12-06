@@ -168,8 +168,19 @@
 
   const WORLD_CONTENT = window.SlimeWorldCatalog?.load?.() || { worlds: [] };
   let GAME_BALANCE = window.SlimeBalance?.load?.() || window.SlimeBalance?.defaults?.() || null;
-  function contentWorld(worldId) { return WORLD_CONTENT.worlds?.find(item => +item.id === +worldId) || null; }
-  function contentBlock(worldId, id) { return contentWorld(worldId)?.blocks?.find(item => item.id === id) || null; }
+  // The catalog is loaded once per page. Index its first matching entries instead
+  // of walking every world and block definition for each visible tile.
+  const contentWorldIndex = new Map(), contentBlockIndex = new Map();
+  for (const world of WORLD_CONTENT.worlds || []) {
+    const key = Number(world.id);
+    if (!Number.isFinite(key) || contentWorldIndex.has(key)) continue;
+    contentWorldIndex.set(key, world);
+    const blocks = new Map();
+    for (const block of world.blocks || []) if (!blocks.has(block.id)) blocks.set(block.id, block);
+    contentBlockIndex.set(key, blocks);
+  }
+  function contentWorld(worldId) { return contentWorldIndex.get(Number(worldId)) || null; }
+  function contentBlock(worldId, id) { return contentBlockIndex.get(Number(worldId))?.get(id) || null; }
   function contentLevel(worldId, level) { return contentWorld(worldId)?.levels?.[clamp(Math.round(level) - 1, 0, LEVEL_COUNT - 1)] || null; }
   function gameplayZone(worldId, level, progress) { return window.SlimeBalance?.getZone?.(GAME_BALANCE, worldId, level, progress) || null; }
   WORLDS.forEach(world => {
@@ -10678,17 +10689,24 @@
     updateRunUI();
   }
 
+  const runScoreFormat = new Intl.NumberFormat('ru-RU');
+  function setRunText(node, value) { if (node && node.textContent !== value) node.textContent = value; }
+  function setRunAttribute(node, name, value) {
+    if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+  }
+
   function updateRunUI() {
     if (!run) return;
     syncFallControls();
-    if (els.runResearchScore) els.runResearchScore.textContent = Math.max(0, Math.floor(run.researchData || 0)).toLocaleString('ru-RU');
-    if (els.runResearchHud) els.runResearchHud.setAttribute('aria-label', `Осколки за забег: ${Math.max(0, Math.floor(run.researchData || 0))}`);
-    const experienceText = Math.max(0, run.experienceEarned).toLocaleString('ru-RU');
-    if (els.runExperienceScore && els.runExperienceScore.textContent !== experienceText) els.runExperienceScore.textContent = experienceText;
+    const research = Math.max(0, Math.floor(run.researchData || 0));
+    setRunText(els.runResearchScore, runScoreFormat.format(research));
+    if (els.runResearchHud) setRunAttribute(els.runResearchHud, 'aria-label', `Осколки за забег: ${research}`);
+    setRunText(els.runExperienceScore, runScoreFormat.format(Math.max(0, run.experienceEarned)));
     const mechActive = Boolean(run.mechSuit);
     const goal = $('#tutorialRunGoal');
-    if (goal) {
-      goal.hidden = !(run.tutorialPhase&&run.tutorialGoalAvailable&&!run.ended);
+    const goalVisible = Boolean(run.tutorialPhase && run.tutorialGoalAvailable && !run.ended);
+    if (goal && goal.hidden === goalVisible) goal.hidden = !goalVisible;
+    if (goal && goalVisible) {
       const count = run.tutorialPhase === 1 ? Math.min(250,slimeTaskCount('fire') + (run.masteryGain || 0)) : Math.min(50,save.researchUnits + save.mutationProgress);
       const target = run.tutorialPhase === 1 ? 250 : 50, kind = run.tutorialPhase === 1 ? 'fire' : 'frost';
       if (goal.dataset.kind !== kind) {
@@ -10700,12 +10718,12 @@
         run.tutorialGoalCompleted=true;run.tutorialGoalExpandedUntil=(run.tutorialLessonTime||0)+3000;
         feedback([5,18,8]);sound('happy');
       }
-      goal.querySelector('strong').textContent = count>=target ? 'Задание выполнено!' : kind==='fire' ? 'Подожги 250 блоков' : 'Собери 50 осколков';
-      goal.querySelector('small').textContent = count>=target ? (kind==='fire' ? 'Огонь можно развить' : 'Хватит на новую мутацию') : kind==='fire' ? 'Поджигай блоки, чтобы развивать огонь' : 'Для синтеза новой мутации';
+      setRunText(goal.querySelector('strong'), count>=target ? 'Задание выполнено!' : kind==='fire' ? 'Подожги 250 блоков' : 'Собери 50 осколков');
+      setRunText(goal.querySelector('small'), count>=target ? (kind==='fire' ? 'Огонь можно развить' : 'Хватит на новую мутацию') : kind==='fire' ? 'Поджигай блоки, чтобы развивать огонь' : 'Для синтеза новой мутации');
       const counter = goal.querySelector('.tutorial-goal-count'), next = `${count} / ${target}`;
       if (counter.textContent !== next) counter.textContent=next;
       goal.querySelector('i').style.width = `${Math.min(100,count/target*100)}%`;
-      goal.setAttribute('aria-label',`${goal.querySelector('strong').textContent}: ${next}`);
+      setRunAttribute(goal, 'aria-label',`${goal.querySelector('strong').textContent}: ${next}`);
       positionTutorialRunGoal();
     }
 
@@ -10714,13 +10732,13 @@
     const elementalActive = run.infinity?.cast?.kind === 'purple' || (run.elementalAbilityActive && now < run.elementalAbilityUntil);
     els.abilityBtn.toggleAttribute('data-anomaly', Boolean(run.anomaly));
     if (run.anomaly) syncAnomalyAbilityPreview(els.abilityBtn, run.anomaly.ultimate, true);
-    els.abilityBtn.dataset.ultimateStage = String(run.ultimateStage || run.ultimateProfile?.stage || 3);
+    setRunAttribute(els.abilityBtn, 'data-ultimate-stage', String(run.ultimateStage || run.ultimateProfile?.stage || 3));
     const isFire = run.elementalAbilityType === 'fire';
     const showElemental = Boolean(run.elementalAbilityType)
       && run.elementalAbilityType !== 'cloning'
       && (!['fire', 'frost', 'electric', 'infinity', 'telekinesis', 'nano', 'cosmos', 'anomaly'].includes(run.elementalAbilityType) || run.ultimateStage === 3);
     els.abilityBtn.toggleAttribute('data-infinity', run.elementalAbilityType === 'infinity');
-    els.abilityBtn.parentElement.hidden = !showElemental;
+    if (els.abilityBtn.parentElement.hidden === showElemental) els.abilityBtn.parentElement.hidden = !showElemental;
     if (showElemental) {
       const type = run.anomaly ? run.anomaly.ultimate : run.elementalAbilityType;
       const labels = {
@@ -10745,9 +10763,9 @@
       const cooldownLabel = cooldownMs > 0 ? `${Math.ceil(cooldownMs / 1000)} с`
         : isFire && percent < 100 && !elementalActive && !run.ultimateIntro ? `${percent}%` : '';
       if (els.abilityPercent.textContent !== cooldownLabel) els.abilityPercent.textContent = cooldownLabel;
-      els.abilityPercent.hidden = !cooldownLabel;
+      if (els.abilityPercent.hidden === Boolean(cooldownLabel)) els.abilityPercent.hidden = !cooldownLabel;
       els.abilityBtn.style.setProperty('--ability', `${enoughStrength || cooldownMs ? percent : 0}%`);
-      els.abilityBtn.disabled = !ready;
+      if (els.abilityBtn.disabled === ready) els.abilityBtn.disabled = !ready;
       els.abilityBtn.classList.toggle('is-charged', ready);
       els.abilityBtn.classList.toggle('is-ready', ready);
       const active = Boolean(elementalActive || run.ultimateIntro) && !adminInfiniteUltimate;
@@ -10758,12 +10776,13 @@
         : cooldownLabel ? `перезарядка ${cooldownLabel}`
           : active ? 'действует' : enoughStrength ? 'ожидание' : 'нужно 20% Силы';
       const label = !type ? ANOMALY_EMPTY_LABEL : run.anomaly && type !== 'infinity' ? ULTIMATE_STAGES.get(type, 3).name : labels[type];
-      els.abilityBtn.setAttribute('aria-label', type ? `${label} · ${status}` : label);
-      els.abilityBtn.title = run.anomaly ? label : '';
+      setRunAttribute(els.abilityBtn, 'aria-label', type ? `${label} · ${status}` : label);
+      const title = run.anomaly ? label : '';
+      if (els.abilityBtn.title !== title) els.abilityBtn.title = title;
       return;
     }
 
-    els.abilityBtn.disabled = true;
+    if (!els.abilityBtn.disabled) els.abilityBtn.disabled = true;
     els.abilityBtn.classList.remove('is-charged', 'is-ready', 'is-active');
     window.SlimeRunAbilityHud.render(run,{visible:false});
   }
@@ -11061,7 +11080,8 @@
     drawFinishPortal(world, timestamp);
     drawTelekinesisPressBackdrop(timestamp);
 
-    const visibleBlocks = [];
+    const visibleBlocks = run.visibleSeamBlocks ||= [];
+    visibleBlocks.length = 0;
     const rowOrigin = run.blockRowOrigin || 285;
     const firstVisibleRow = Math.max(0, Math.floor((run.cameraY - 60 - rowOrigin) / run.cellSize));
     const lastVisibleRow = Math.ceil((run.cameraY + VIEW_H + 60 - rowOrigin) / run.cellSize);
@@ -12640,7 +12660,6 @@
   }
 
   function drawBlock(block, sy, timestamp, hpRatio = clamp(block.hp / block.maxHp, 0, 1)) {
-    const color = materialColor(block.material, run.world, hpRatio);
     const special = block.special;
     const tier = block.tier || 'dense';
     ctx.save();
@@ -12661,7 +12680,8 @@
       return;
     }
 
-    ctx.fillStyle = color;
+    // The usual path uses a world sprite. Only its load-time/fallback face needs a palette lookup.
+    ctx.fillStyle = materialColor(block.material, run.world);
     ctx.fillRect(block.x + .5, sy + .5, block.w - 1, block.h - 1);
 
     const tierStroke = {
@@ -13161,24 +13181,28 @@
   }
 
   function drawBlockTransitions(visibleBlocks) {
-    const liveBlocks = new Map();
+    const liveBlocks = run.seamCellIndex ||= new Map();
+    liveBlocks.clear();
+    // One sentinel column ensures the right edge never wraps into the next row.
+    const stride = run.columns + 1;
+    const subtle = run.worldId === 1 || run.worldId === 6;
     for (const block of visibleBlocks) {
       // Floating round enemies are not stone tiles and must not acquire square seams.
       if ((block.hazard && run.sharedDescent)) continue;
-      liveBlocks.set(`${block.row}:${block.col}`, block);
+      liveBlocks.set(block.row * stride + block.col, block);
     }
 
     ctx.save();
     // A single neutral grid line separates tiles. Unlike the old colour blends,
     // it never spills onto the artwork or makes the shaft look connected by bands.
     ctx.fillStyle = 'rgba(20, 26, 35, .72)';
-    for (const block of liveBlocks.values()) {
+    for (const [cell, block] of liveBlocks) {
       const sy = block.y - run.cameraY;
       if (sy < -run.cellSize || sy > VIEW_H + run.cellSize) continue;
 
-      const right = liveBlocks.get(`${block.row}:${block.col + 1}`);
-      const below = liveBlocks.get(`${block.row + 1}:${block.col}`);
-      if ([1,6].includes(run.worldId)) {
+      const right = liveBlocks.get(cell + 1);
+      const below = liveBlocks.get(cell + stride);
+      if (subtle) {
         // Keep cells readable without boxing each material into a dark frame.
         if (right) {
           ctx.fillStyle = block.tier === right.tier ? 'rgba(20,26,35,.10)' : 'rgba(20,26,35,.28)';
@@ -13248,8 +13272,7 @@
     }
   }
 
-  function materialColor(material, world) {
-    const colors = {
+  const MATERIAL_COLORS = Object.freeze({
       crumb: '#d6a45d', wood: '#9b6330', dirt: '#9a6130', packedDirt: '#a86e34', stone: '#737b88',
       candy: '#ed7cc4', cookie: '#c98a49',
       snow: '#d8f8ff', ice: '#67d8ef', crystal: '#7c9dff',
@@ -13257,9 +13280,8 @@
       ash: '#55515b', volcanicEarth: '#8f3f2b', basalt: '#35343d', lavaRock: '#ef592b', metal: '#677383', ore: '#9b7cff',
       coin: '#eab308', spring: '#22d3ee', bomb: '#ef4444', gel: '#34d399',
       hazard: '#403c49', cryo: '#54dff5', jelly: '#ff3f88', geyser: '#ff762b', meteor: '#ff7e27', boss: '#8a4fd2'
-    };
-    return colors[material] || world.accent;
-  }
+  });
+  function materialColor(material, world) { return MATERIAL_COLORS[material] || world.accent; }
 
   function shadeHex(hex, amount) {
     const value = parseInt(hex.replace('#', ''), 16);
@@ -18068,7 +18090,7 @@
 
   function syncFallControls() {
     const available = fallControlsAvailable();
-    els.fallControls.hidden = !available;
+    if (els.fallControls.hidden === available) els.fallControls.hidden = !available;
     els.fallLeftBtn.toggleAttribute('data-pressed', available && fallDirectionHeld('left'));
     els.fallRightBtn.toggleAttribute('data-pressed', available && fallDirectionHeld('right'));
     const fire = run?.elementalAbilityType === 'fire';
@@ -18090,17 +18112,18 @@
     els.fallControls.toggleAttribute('data-spores', spores);
     els.fallControls.toggleAttribute('data-anomaly', Boolean(anomaly));
     if (anomaly) syncAnomalyAbilityPreview(els.fallAttackBtn, anomaly.attack);
-    if (infinity) els.fallControls.dataset.infinity = infinity.mode;
-    else delete els.fallControls.dataset.infinity;
-    els.infinitySwapBtn.hidden = !infinity || infinity.stage < 2;
+    if (infinity) setRunAttribute(els.fallControls, 'data-infinity', infinity.mode);
+    else if (els.fallControls.hasAttribute('data-infinity')) els.fallControls.removeAttribute('data-infinity');
+    const swapHidden = !infinity || infinity.stage < 2;
+    if (els.infinitySwapBtn.hidden !== swapHidden) els.infinitySwapBtn.hidden = swapHidden;
     if (infinity) {
-      els.infinitySwapBtn.disabled = !!infinity.cast;
-      els.infinitySwapBtn.setAttribute('aria-label', infinity.mode === 'blue' ? 'Выбрать красную сферу' : 'Выбрать синюю сферу');
+      if (els.infinitySwapBtn.disabled !== Boolean(infinity.cast)) els.infinitySwapBtn.disabled = !!infinity.cast;
+      setRunAttribute(els.infinitySwapBtn, 'aria-label', infinity.mode === 'blue' ? 'Выбрать красную сферу' : 'Выбрать синюю сферу');
     }
     const now = run?.pausedAt || performance.now();
     const remaining = Math.max(0, Math.ceil((activeAttackReadyAt(run) - now) / 1000));
     els.fallAttackBtn.toggleAttribute('data-recharging', remaining > 0);
-    els.fireballCooldown.hidden = !remaining;
+    if (els.fireballCooldown.hidden === Boolean(remaining)) els.fireballCooldown.hidden = !remaining;
     if (remaining && els.fireballCooldown.textContent !== String(remaining)) els.fireballCooldown.textContent = remaining;
     const attackLabel = anomaly ? ANOMALY_ATTACKS[anomaly.attack] || ANOMALY_EMPTY_LABEL
       : cosmos ? 'Гравитация' : nano ? 'Залп дрона' : psionic ? 'Усиленный бросок' : fire ? 'Огненная вспышка' : frost ? 'Снежинка' : electric ? 'Электрорывок'

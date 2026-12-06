@@ -7,7 +7,11 @@
   const retry = document.getElementById('bootRetry');
   let done = false, failed = false, loaded = 0, previous = -1;
   const manifest = window.SlimeBootManifest || {assets:[]};
-  const startupAssets = manifest.assets.filter(asset => !asset.lazy);
+  // Music is loaded by the current scene's audio controller after interaction.
+  // Archived powers are requested only by their explicit preview/load paths.
+  // Keep the files in the release; neither needs to occupy the first-play barrier.
+  const optionalAtBoot = /^assets\/(?:audio\/music\/|legacy\/powers\/)|\.(?:md|txt)$/i;
+  const startupAssets = manifest.assets.filter(asset => !asset.lazy && !optionalAtBoot.test(asset.url));
   const total = startupAssets.reduce((sum, asset) => sum + asset.bytes, 0);
   const startedAt = performance.now();
   function paint(value, message) {

@@ -3,6 +3,8 @@
   'use strict';
   let owner,control,button,state,cue,announced=false,wasReady=false;
   const text=(node,next)=>{if(node.textContent!==next)node.textContent=next;};
+  const attr=(node,name,next)=>{if(node.getAttribute(name)!==next)node.setAttribute(name,next);};
+  const hide=(node,next)=>{if(node.hidden!==next)node.hidden=next;};
   function mount(){
     if(control)return;
     button=document.getElementById('abilityBtn');control=button.parentElement;
@@ -15,9 +17,10 @@
     if(owner!==run){owner=run;announced=false;wasReady=false;cue.hidden=true;void cue.offsetWidth;button.classList.remove('ability-became-ready');}
     const blocked=!!(run.coreEncounter||run.evacuation||run.ended||run.mechSuit||run.ultimateIntro);
     ready=visible&&ready&&!blocked;
-    control.dataset.state=ready?'ready':active?'active':cooldownMs?'cooldown':'unavailable';
-    control.dataset.paused=String(Boolean(run.paused));cue.dataset.paused=control.dataset.paused;
-    state.hidden=freeCast || (depthCharge ? active : !ready&&(active||cooldownMs>0||enoughStrength));
+    attr(control,'data-state',ready?'ready':active?'active':cooldownMs?'cooldown':'unavailable');
+    const paused=String(Boolean(run.paused));
+    attr(control,'data-paused',paused);attr(cue,'data-paused',paused);
+    hide(state,freeCast || (depthCharge ? active : !ready&&(active||cooldownMs>0||enoughStrength)));
     text(state,depthCharge ? ready ? 'ФЕНИКС ГОТОВ' : 'ЗАРЯД ЗА СПУСК' : ready?'−20% СИЛЫ':'НУЖНО 20%');
     if(ready&&!wasReady){
       button.classList.remove('ability-became-ready');void button.offsetWidth;button.classList.add('ability-became-ready');
@@ -26,7 +29,7 @@
     if(ready&&!announced&&!run.paused&&(window.SlimeUIActivity?.isActive(control)??true)){
       announced=true;cue.querySelector('img').src=source;text(cue.querySelector('span'),'Суперсила готова!');cue.hidden=false;
     }
-    if(!visible||blocked||!ready)cue.hidden=true;
+    if(!visible||blocked||!ready)hide(cue,true);
     wasReady=ready;
   }
   window.SlimeRunAbilityHud=Object.freeze({render});
