@@ -2,11 +2,12 @@
 (() => {
   'use strict';
   const looks=Object.freeze({
-    common:{count:6,charge:2480,reveal:810,reach:.64,twist:.30,cue:'machineReady'},
-    rare:{count:8,charge:2760,reveal:890,reach:.80,twist:.78,cue:'machineReady'},
-    epic:{count:11,charge:3080,reveal:980,reach:.94,twist:1.55,cue:'epic'},
-    legendary:{count:14,charge:3420,reveal:1080,reach:1.08,twist:2.08,cue:'evolutionReady'}
+    common:{count:6,reveal:810,reach:.64,twist:.30,cue:'machineReady'},
+    rare:{count:8,reveal:890,reach:.80,twist:.78,cue:'machineReady'},
+    epic:{count:11,reveal:980,reach:.94,twist:1.55,cue:'epic'},
+    legendary:{count:14,reveal:1080,reach:1.08,twist:2.08,cue:'evolutionReady'}
   });
+  const chargeMs=2980; // Every result has the same pre-reveal rhythm and color.
   const auras=Object.freeze({
     common:'assets/ui/wardrobe/fx/aura-common.webp',
     rare:'assets/ui/wardrobe/fx/aura-rare.webp',
@@ -43,15 +44,15 @@
       if(core.getAttribute('src')!==motes[tier])core.src=motes[tier];
       for(const bit of [...bits,...ornaments])if(bit.getAttribute('src')!==motes[tier])bit.src=motes[tier];
     }
-    function charge(tier){
-      stop();prepare(tier);
-      const {count,charge,twist}=looks[tier],r=chamber.clientWidth*.44;
+    function charge(){
+      stop();prepare('common');
+      const count=7,charge=chargeMs,twist=.75,r=chamber.clientWidth*.36;
       play(glow,[
         {opacity:0,transform:pose([0,24],.28)},
-        {opacity:.25,transform:pose([0,19],.66),offset:.36},
-        {opacity:.64,transform:pose([0,0],.78),offset:.77},
-        {opacity:.22,transform:pose([0,0],.38),offset:.93},
-        {opacity:.54,transform:pose([0,0],.62)}
+        {opacity:.27,transform:pose([0,17],.56),offset:.36},
+        {opacity:.60,transform:pose([0,0],.71),offset:.76},
+        {opacity:.47,transform:pose([0,0],.46),offset:.91},
+        {opacity:.54,transform:pose([0,0],.52)}
       ],{duration:charge,easing:'ease-in-out'});
       play(core,[
         {opacity:0,transform:pose([0,46],.13,-14)},
@@ -76,10 +77,10 @@
     }
     function reveal(tier){
       stop();prepare(tier);
-      const {count,reveal,reach}=looks[tier],r=chamber.clientWidth*.54;
+      const {count,reveal,reach}=looks[tier],r=chamber.clientWidth*.49;
       play(glow,[
-        {opacity:.35,transform:pose([0,4],.35)},
-        {opacity:.90,transform:pose([0,0],1.09),offset:.32},
+        {opacity:.38,transform:pose([0,4],.54)},
+        {opacity:.87,transform:pose([0,0],1.04),offset:.39},
         {opacity:.73,transform:pose([0,0],1)}
       ],{duration:reveal,easing:'cubic-bezier(.13,.70,.31,1)'});
       for(let i=0;i<count;i++){
@@ -93,7 +94,11 @@
         ],{duration:reveal+(late?215:0),delay:late?178+i*8:i*13,easing:'cubic-bezier(.12,.58,.30,1)'});
       }
     }
-    return {prepare,charge,reveal,stop};
+    function preload(tier) {
+      // Decode off-stage so the shift in color only happens on the reveal frame.
+      for(const src of [auras[tier],motes[tier]]){const img=new Image();img.decoding='async';img.src=src;img.decode?.().catch(()=>{});}
+    }
+    return {prepare,preload,charge,reveal,stop};
   }
-  window.SlimeWardrobeFX=Object.freeze({mount,looks,motes});
+  window.SlimeWardrobeFX=Object.freeze({mount,looks,chargeMs,motes});
 })();

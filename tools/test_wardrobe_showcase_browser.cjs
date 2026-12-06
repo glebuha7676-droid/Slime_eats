@@ -87,14 +87,21 @@ fs.mkdirSync(out,{recursive:true});
       lastPrize:{category:'emotions',id:'love'}}});
     await open(p);assert.equal(await tab(p,'Аксессуары').getAttribute('aria-selected'),'true');
     assert.equal(await p.locator('.wardrobe-preview-status').innerText(),'На слайме');
-    await p.locator('[data-item=moustache]').click();
-    assert.equal(await p.locator('#wardrobeItemName').innerText(),'Усы');
-    const captureCanvas=p=>p.locator('#wardrobePet canvas').evaluate(c=>c.toDataURL());
-    await p.waitForTimeout(100);
-    const moustache=await captureCanvas(p);
-    await p.locator('[data-item=visor]').click();
-    await p.waitForTimeout(100);
-    assert.notEqual(await captureCanvas(p),moustache,'Two locked examples are actually rendered on the slime');
+    await p.evaluate(()=>{
+      const previous=window.SlimeAccessories;
+      window.SlimeAccessories={...previous,draw(ctx,id,...args){
+        if(ctx.canvas.closest?.('#wardrobePet'))window.__wardrobeFitted=id;
+        return previous.draw(ctx,id,...args);
+      }};
+      window.__wardrobeFitted=null;
+    });
+    for(const id of ['moustache','visor']){
+      await p.locator('[data-item='+id+']').click();
+      await p.waitForFunction(()=>window.__wardrobeFitted==='blindfold');
+      assert.equal(await p.locator('.wardrobe-preview-status').innerText(),'Аксессуар закрыт');
+      assert(await p.locator('#wardrobeEquip').isDisabled());
+    }
+    assert.equal(await p.locator('.wardrobe-card .wardrobe-rarity').count(),9,'Each accessory has a readable rarity badge');
     assert(await p.locator('#wardrobeEquip').isDisabled());
     await p.locator('#wardrobeEquip').evaluate(btn=>btn.click());
     const legacyAccessor=(await state(p)).wardrobe.accessory;
@@ -156,25 +163,35 @@ fs.mkdirSync(out,{recursive:true});
     assert.equal(await demo.locator('[data-item=moustache] small').innerText(),'Новое');
     await demo.locator('.wardrobe-transfer').waitFor({state:'attached'});
     await demo.locator('.wardrobe-transfer').waitFor({state:'detached'});
+    await demo.locator('[data-item=moustache]').click();
+    await demo.locator('[data-item=moustache] .wardrobe-card-glint').first().waitFor({state:'attached'});
+    assert.equal(await demo.locator('[data-item=moustache] .wardrobe-card-glint').count(),2);
+    await demo.locator('[data-item=moustache] .wardrobe-card-glint').first().waitFor({state:'detached'});
     await demo.waitForTimeout(150);await saveImage(demo,'new-390');await demo.context().close();
 
     const ids=['round','moustache','visor','blindfold','aviator','pixel','pirate','lashes','infinityGlasses'];
-    const examples=[['round','common','Обычная',2450],['aviator','rare','Редкая',2700],
-      ['moustache','epic','Эпическая',3040],['infinityGlasses','legendary','Легендарная',3350]];
+    const examples=[['round','common','Обычная'],['aviator','rare','Редкая'],
+      ['moustache','epic','Эпическая'],['infinityGlasses','legendary','Легендарная']];
     const tiers=[];
-    for(const [id,tier,label,minTime] of examples){
+    let opening=null;
+    for(const [id,tier,label] of examples){
       const p=await setup({wardrobe:{accessories:ids.filter(x=>x!==id)}});
       await p.emulateMedia({reducedMotion:'no-preference'});
       await open(p);await tab(p,'Синтез').click();
       const clock=Date.now();await p.locator('#wardrobeSynthesize').click();await phase(p,'mixing');
       assert(await p.locator('.wardrobe-prize').isHidden());
       assert.equal(await p.locator('.wardrobe-prize img[src]').count(),0);
-      assert.equal(await p.locator('.wardrobe-appliance').getAttribute('data-rarity'),tier);
+      assert.equal(await p.locator('.wardrobe-appliance').getAttribute('data-rarity'),'');
+      assert.match(await p.locator('.wardrobe-chamber-core').getAttribute('src'),/mote-common\.webp$/);
       await p.locator('.wardrobe-appliance[data-step=forming]').waitFor();
+      const poses=await p.locator('.wardrobe-chamber-core').evaluate(e=>e.getAnimations()[0].effect.getKeyframes());
+      if(opening)assert.deepEqual(poses,opening,'No rarity hints in the opening animation');
+      else opening=poses;
       const particleBudget=await p.locator('.wardrobe-appliance').evaluate(e=>e.getAnimations({subtree:true}).length);
       assert(particleBudget>=6&&particleBudget<=16,String(particleBudget));
       await phase(p,'reveal');
-      const elapsed=Date.now()-clock;assert(elapsed>=minTime&&elapsed<minTime+950,`${tier} ${elapsed}ms`);
+      const elapsed=Date.now()-clock;assert(elapsed>=2900&&elapsed<4100,`${tier} ${elapsed}ms`);
+      assert.equal(await p.locator('.wardrobe-appliance').getAttribute('data-rarity'),tier);
       await assets(p,'.wardrobe-prize img,.wardrobe-chamber-burst',2);
       assert.equal(await p.locator('#wardrobePrizeRarity').innerText(),label);
       await p.waitForTimeout(1170);await saveImage(p,`rarity-${tier}`);
@@ -213,6 +230,6 @@ fs.mkdirSync(out,{recursive:true});
     await recovered.context().close();
     assert.deepEqual(errors,[]);
     fs.writeFileSync(`${out}/checks.json`,JSON.stringify({measurements,tiers,errors,chromium:browser.version()},null,2));
-    console.log(`Wardrobe: ${sizes.length} viewports, real locked preview, tabs and focus, one debit, pending save through reload, claim, equip/remove, legacy save, no funds, full collection, four timed rarities, reduced motion and no browser errors.`);
+    console.log(`Wardrobe: ${sizes.length} viewports, labels and no locked fitting, tabs and focus, one debit, pending save through reload, claim, equip/remove, legacy save, no funds, full collection, four timed rarities, reduced motion and no browser errors.`);
   }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

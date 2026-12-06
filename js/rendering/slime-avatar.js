@@ -988,7 +988,7 @@
 
   function drawSlimeAvatar(targetCtx, {
     x, y, radius, emotion = 'focused', colors = defaultColors,
-    skin = 'classic', accessory = 'none', accessoryMonochrome = false,
+    skin = 'classic', accessory = 'none',
     scaleX = 1, scaleY = 1, rotation = 0, alpha = 1,
     gazeX = 0, gazeY = 0, blink = false, eyeClosure = 0, aura = '', petPoint = null, tipSway = 0,
     timestamp = performance.now(), emotionTime = 0,
@@ -1372,7 +1372,7 @@
         hiddenEyeSide:window.SlimeAccessories?.info(accessory)?.hiddenEyeSide || 0
       });
       if (typeof afterLayer === 'function') afterLayer(targetCtx, layerState);
-      window.SlimeAccessories?.draw(targetCtx,accessory,{radius,cuteV2,blink,eyeClosure,emotion,monochrome:accessoryMonochrome});
+      window.SlimeAccessories?.draw(targetCtx,accessory,{radius,cuteV2,blink,eyeClosure,emotion});
       targetCtx.restore();
       return;
     }
@@ -1504,7 +1504,7 @@
       targetCtx.globalAlpha = alpha;
     }
     if (typeof afterLayer === 'function') afterLayer(targetCtx, layerState);
-    window.SlimeAccessories?.draw(targetCtx,accessory,{radius,cuteV2,blink,eyeClosure,emotion,monochrome:accessoryMonochrome});
+    window.SlimeAccessories?.draw(targetCtx,accessory,{radius,cuteV2,blink,eyeClosure,emotion});
     targetCtx.restore();
   }
 

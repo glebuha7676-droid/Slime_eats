@@ -6,8 +6,8 @@ window.SlimeAccessoryFit=Object.freeze({
     "pixelHeight": 220,
     "anchorX": 256,
     "anchorY": 110,
-    "targetY": 0.0231437,
-    "width": 1.32,
+    "targetY": 0.008,
+    "width": 1.38,
     "coversEyes": true
   },
   "round": {
@@ -39,9 +39,9 @@ window.SlimeAccessoryFit=Object.freeze({
     "pixelHeight": 236,
     "anchorX": 384,
     "anchorY": 118,
-    "targetY": 0.39,
-    "width": 1.3,
-    "coversMouth": true
+    "targetY": 0.267,
+    "width": 1.03,
+    "heightScale": 0.70
   },
   "visor": {
     "image": "assets/ui/wardrobe/accessories/visor.webp",
@@ -49,8 +49,8 @@ window.SlimeAccessoryFit=Object.freeze({
     "pixelHeight": 273,
     "anchorX": 384,
     "anchorY": 136.5,
-    "targetY": 0.023143701738846924,
-    "width": 1.84,
+    "targetY": -0.024,
+    "width": 1.67,
     "coversEyes": true
   },
   "stars": {
@@ -69,10 +69,10 @@ window.SlimeAccessoryFit=Object.freeze({
     "image": "assets/ui/wardrobe/accessories/blindfold.webp",
     "pixelWidth": 768,
     "pixelHeight": 281,
-    "anchorX": 437.76,
+    "anchorX": 425,
     "anchorY": 120.83,
-    "targetY": 0.023143701738846924,
-    "width": 2.12,
+    "targetY": -0.034,
+    "width": 1.92,
     "coversEyes": true
   },
   "aviator": {
@@ -89,11 +89,11 @@ window.SlimeAccessoryFit=Object.freeze({
   "pixel": {
     "image": "assets/ui/wardrobe/accessories/pixel.webp",
     "pixelWidth": 768,
-    "pixelHeight": 195,
+    "pixelHeight": 208,
     "anchorX": 384,
-    "anchorY": 97.5,
-    "targetY": 0.035,
-    "width": 1.3,
+    "anchorY": 101.92,
+    "targetY": 0.014,
+    "width": 1.36,
     "coversEyes": true
   },
   "pirate": {
@@ -103,7 +103,7 @@ window.SlimeAccessoryFit=Object.freeze({
     "anchorX": 275.03153936545243,
     "anchorY": 230.08413631022327,
     "targetY": 0.0231437,
-    "width": 1.8,
+    "width": 1.67,
     "targetX": -0.3248214,
     "hiddenEyeSide": -1
   },

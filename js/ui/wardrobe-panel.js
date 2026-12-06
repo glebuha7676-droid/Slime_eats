@@ -6,7 +6,7 @@
     let tab=initial.pendingAccessory?'synthesis':'accessories',viewId=(initial.lastPrize?.category==='accessories'?initial.lastPrize.id:initial.accessory);
     if(!catalog.some(entry=>entry.id===viewId))viewId=catalog[0].id;
     let previewId=viewId,frame=0,lastFrame=0,busy=false,timeout=0,destroyed=false;
-    let happyUntil=0,flight=null,chargeCue=0,readyCue=0,claimLocked=false,collectTimer=0,collectItem=null;
+    let happyUntil=0,flight=null,chargeCue=0,readyCue=0,claimLocked=false,collectTimer=0,collectItem=null,cardMotion=null;
     const tapEmotion=window.SlimeTapEmotions.create();
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
     const artUrl=entry=>window.SlimeGameAssets.versionedAsset(entry.image);
@@ -29,7 +29,7 @@
           <div class="wardrobe-grid-scroll" tabindex="0" role="group" aria-label="Коллекция аксессуаров"><div class="wardrobe-grid">
             ${catalog.map(entry=>`<button type="button" class="wardrobe-card" data-item="${entry.id}" data-rarity="${entry.rarity}">
               <span class="wardrobe-art-well"><img class="wardrobe-item-art" data-art="${entry.id}" src="${artUrl(entry)}" alt="" draggable="false">${lock}<span class="wardrobe-equipped-mark" aria-hidden="true">✓</span></span>
-              <span class="wardrobe-card-label">${entry.name}</span><small></small>
+              <span class="wardrobe-card-label">${entry.name}</span><span class="wardrobe-card-meta"><span class="wardrobe-rarity">${model.rarities[entry.rarity]}</span><small></small></span>
             </button>`).join('')}
           </div></div><span class="wardrobe-scroll-hint" aria-hidden="true" hidden>⌄</span>
         </section>
@@ -85,6 +85,40 @@
     }
     function updateScrollHint(){hint.hidden=scroller.scrollTop+scroller.clientHeight>=scroller.scrollHeight-3;}
     const currentItem=()=>catalog.find(entry=>entry.id===viewId);
+    function animateCard(card){
+      cardMotion?.stop();if(reduce.matches||!card)return;
+      const locked=card.classList.contains('is-locked'),tier=card.dataset.rarity;
+      const target=card.querySelector(locked?'.wardrobe-lock':'.wardrobe-item-art');
+      const slot=card.querySelector('.wardrobe-art-well');
+      const spec={common:[390,1.08,0],rare:[490,1.10,5],epic:[620,1.13,8],legendary:[720,1.16,4]}[tier];
+      const [duration,pop,tilt]=locked?[340,1.07,0]:spec;
+      const motion=target.animate(locked?[
+        {scale:'1'},{scale:String(pop),offset:.38},{scale:'1'}
+      ]:[
+        {transform:'none'},
+        {transform:`translateY(-3px) rotate(${-tilt}deg) scale(${pop})`,offset:.40},
+        {transform:`translateY(0) rotate(${tilt*.30}deg) scale(1.02)`,offset:.70},
+        {transform:'none'}
+      ],{duration,easing:'ease-out'});
+      const actions=[motion],accents=[];
+      if(!locked){
+        const count={common:0,rare:1,epic:2,legendary:3}[tier];
+        card.classList.add('is-reacting');
+        for(let i=0;i<count;i++){
+          const img=new Image();img.alt='';img.src=fxKit.motes[tier];img.className='wardrobe-card-glint';
+          slot.append(img);accents.push(img);
+          const x=(i%2===0?-1:1)*(18+7*i),y=-11-i*4;
+          actions.push(img.animate([
+            {opacity:0,transform:'translate(-50%,0) scale(.28)'},
+            {opacity:.88,transform:`translate(${x}px,${y}px) scale(.88)`,offset:.45},
+            {opacity:0,transform:`translate(${x*1.35}px,${y-4}px) scale(.35)`}
+          ],{duration:duration-60,delay:i*39,easing:'ease-out'}));
+        }
+      }
+      const clean=()=>{accents.forEach(img=>img.remove());card.classList.remove('is-reacting');if(cardMotion?.card===card)cardMotion=null;};
+      cardMotion={card,stop(){actions.forEach(a=>a.cancel());clean();}};
+      motion.finished.then(clean,()=>{});
+    }
     function refresh() {
       if(destroyed)return;
       const save=getSave(),state=save.wardrobe,pool=model.remaining(state,'accessories');
@@ -107,7 +141,7 @@
       $('#wardrobeItemName').textContent=current.name;
       $('#wardrobeItemHint').textContent=owned?current.description:'Откроется в синтезе';
       const detail=$('.wardrobe-detail');detail.classList.toggle('is-locked',!owned);detail.dataset.rarity=current.rarity;
-      const rarity=$('#wardrobeDetailRarity');rarity.hidden=!owned;rarity.textContent=model.rarities[current.rarity];
+      const rarity=$('#wardrobeDetailRarity');rarity.hidden=false;rarity.textContent=model.rarities[current.rarity];
       const detailImage=$('#wardrobeDetailImage');detailImage.src=artUrl(current);detailImage.dataset.art=current.id;
       const apply=$('#wardrobeEquip');apply.disabled=!owned||busy;
       apply.classList.toggle('is-equipped',worn);
@@ -123,12 +157,12 @@
         const fresh=open&&state.lastPrize?.category==='accessories'&&state.lastPrize.id===entry.id;
         card.classList.toggle('is-prize',fresh);
         const label=active?'Надето':fresh?'Новое':open?'Открыто':'Закрыто';
-        card.setAttribute('aria-label',`${entry.name}, ${label.toLowerCase()}`);
+        card.setAttribute('aria-label',`${entry.name}, ${model.rarities[entry.rarity].toLowerCase()} редкость, ${label.toLowerCase()}`);
         card.setAttribute('aria-pressed',String(selected));card.querySelector('small').textContent=label;
       }
       const missing=Math.max(0,cost-save.researchUnits),button=$('#wardrobeSynthesize');
       appliance.dataset.phase=collectItem?'collect':busy?'mixing':prize?'reveal':!pool.length?'complete':'idle';
-      appliance.dataset.rarity=pending?.rarity||'';
+      appliance.dataset.rarity=busy?'':pending?.rarity||'';
       $('.wardrobe-prize').hidden=!prize;
       if(prize){
         fx.prepare(prize.rarity);
@@ -149,7 +183,7 @@
     }
     function selectTab(next,focus=false) {
       if(busy||collectItem)return;
-      tab=next;refresh();wake();
+      tab=next;cardMotion?.stop();refresh();wake();
       if(focus)tabs.find(button=>button.dataset.tab===tab).focus({preventScroll:true});
       if(tab==='accessories'){
         const card=cards.find(button=>button.dataset.item===viewId);
@@ -169,12 +203,13 @@
       const {rarity}=result.item,timing=fxKit.looks[rarity],still=reduce.matches||document.hidden;
       busy=true;appliance.dataset.step='charge';commit();onChange();sound('machineFill');
       const preload=new Image();preload.src=artUrl(result.item);refresh();
+      fx.preload(rarity);
       if(!still){
-        fx.charge(rarity);
+        fx.charge();
         chargeCue=setTimeout(()=>{
           if(destroyed)return;
           appliance.dataset.step='forming';refresh();sound('mealBeam');
-        },Math.round(timing.charge*.53));
+        },Math.round(fxKit.chargeMs*.55));
       }
       timeout=setTimeout(()=>{
         if(destroyed)return;
@@ -187,7 +222,7 @@
         },Math.round(timing.reveal*.56));
         if(animate)fx.reveal(rarity);
         if(retainFocus)claim.focus({preventScroll:true});
-      },still?130:timing.charge);
+      },still?130:fxKit.chargeMs);
     }
     function flyToCollection(source,card,item) {
       if(reduce.matches||!source?.width||!card){sound('homeRewardCollect');return}
@@ -249,7 +284,11 @@
     function handle(event) {
       const button=event.target.closest('button');if(!button||button.disabled||busy||collectItem)return;
       if(button.dataset.tab)selectTab(button.dataset.tab);
-      else if(button.dataset.item){viewId=previewId=button.dataset.item;refresh();sound('uiTab')}
+      else if(button.dataset.item){
+        viewId=button.dataset.item;const state=getSave().wardrobe;
+        previewId=state.accessories.includes(viewId)?viewId:state.accessory;
+        refresh();animateCard(button);sound('uiTab');
+      }
       else if(button.id==='wardrobePet'){
         window.SlimeTapEmotions.trigger(tapEmotion,getSave().wardrobe.emotion,performance.now());sound('happy');
       }else if(button.id==='wardrobeSynthesize')synthesize();
@@ -262,21 +301,33 @@
         commit();onChange();refresh();sound('uiPress');
       }
     }
+    let frameSize=null;
+    function fitFrame(){
+      const w=scene.clientWidth,h=scene.clientHeight;
+      if(!w||!h){frameSize=null;return;}
+      const dpr=Math.min(devicePixelRatio||1,2);
+      const cover=Math.max(w/1536,h/1024),foot=1024*.76*cover+(h-1024*cover)/2;
+      const radius=Math.min(w*.265,h*.31,(foot-7)/2.15),y=foot-radius*.98;
+      if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+        canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+      }
+      canvas.style.setProperty('--wardrobe-foot',`${foot/h*100}%`);
+      frameSize={w,h,dpr,y,radius};
+    }
     function draw(now) {
       frame=0;if(destroyed||!root.isConnected||!window.SlimeUIActivity.isActive(root))return;
       if(tab!=='accessories')return;
       frame=requestAnimationFrame(draw);if(document.hidden||now-lastFrame<32)return;lastFrame=now;
-      const w=scene.clientWidth,h=scene.clientHeight;if(!w||!h)return;
-      const dpr=Math.min(devicePixelRatio||1,2);
-      if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
+      if(!frameSize||frameSize.dpr!==Math.min(devicePixelRatio||1,2))fitFrame();
+      if(!frameSize)return;
+      const {w,h,dpr,y,radius}=frameSize;
       ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-      const cover=Math.max(w/1536,h/1024),foot=1024*.76*cover+(h-1024*cover)/2;
-      const radius=Math.min(w*.265,h*.31,(foot-7)/2.15),y=foot-radius*.98;
-      canvas.style.setProperty('--wardrobe-foot',`${foot/h*100}%`);
       ctx.save();
       const blinkPhase=now%4700,reaction=window.SlimeTapEmotions.sample(tapEmotion,now);
-      // A locked item is still a fitting-room preview. Only Equip writes the save.
-      drawAvatar(ctx,{x:w/2,y,radius,accessory:previewId,accessoryMonochrome:!getSave().wardrobe.accessories.includes(previewId),scaleX:reaction.scaleX,scaleY:reaction.scaleY,
+      const wardrobe=getSave().wardrobe;
+      const fitted=wardrobe.accessories.includes(previewId)?previewId:wardrobe.accessory;
+      // The gray tile can be selected to learn how to unlock it, never for fitting.
+      drawAvatar(ctx,{x:w/2,y,radius,accessory:fitted,scaleX:reaction.scaleX,scaleY:reaction.scaleY,
         emotion:reaction.active?reaction.emotion:now<happyUntil?'pleased':'focused',
         blink:!reaction.active&&now>=happyUntil&&blinkPhase>4420&&blinkPhase<4530,timestamp:now},now);
       ctx.restore();
@@ -286,16 +337,17 @@
     document.addEventListener('slime:ui-visibility',wake);
     root.addEventListener('click',handle);root.addEventListener('keydown',handleTabs);
     scroller.addEventListener('scroll',updateScrollHint,{passive:true});
-    const observer=new ResizeObserver(()=>{
+    const observer=new ResizeObserver(entries=>{
+      if(entries.some(entry=>entry.target===scene))fitFrame();
       if(restorePrize&&tab==='accessories'&&scroller.clientHeight){
         restorePrize=false;revealSelectedCard();
       }
       updateScrollHint();
     });
-    observer.observe(scroller);
+    observer.observe(scroller);observer.observe(scene);
     refresh();wake();
     return {refresh,destroy(){
-      destroyed=true;flight?.stop();fx.stop();clearTimeout(chargeCue);clearTimeout(readyCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
+      destroyed=true;flight?.stop();cardMotion?.stop();fx.stop();clearTimeout(chargeCue);clearTimeout(readyCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
       window.SlimeTapEmotions.clear(tapEmotion);cancelAnimationFrame(frame);clearTimeout(timeout);
       root.removeEventListener('click',handle);root.removeEventListener('keydown',handleTabs);
       observer.disconnect();scroller.removeEventListener('scroll',updateScrollHint);
