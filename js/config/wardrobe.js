@@ -2,15 +2,15 @@
 (() => {
   'use strict';
   const accessories = Object.freeze([
-    {id:'round',name:'Очки ботаника',description:'Круглая оправа для любознательных.',image:'assets/ui/wardrobe/accessories/round.webp'},
-    {id:'moustache',name:'Усы',description:'Пышные усы с завитыми кончиками.',image:'assets/ui/wardrobe/accessories/moustache.webp'},
-    {id:'visor',name:'Киберочки',description:'Синий визор из лаборатории.',image:'assets/ui/wardrobe/accessories/visor.webp'},
-    {id:'blindfold',name:'Повязка',description:'Тёмная повязка с узелком сбоку.',image:'assets/ui/wardrobe/accessories/blindfold.webp'},
-    {id:'aviator',name:'Очки пилота',description:'Тёмные линзы в лёгкой оправе.',image:'assets/ui/wardrobe/accessories/aviator.webp'},
-    {id:'pixel',name:'Пиксельные очки',description:'Чёрные очки с пиксельным бликом.',image:'assets/ui/wardrobe/accessories/pixel.webp'},
-    {id:'pirate',name:'Повязка пирата',description:'Повязка на один глаз.',image:'assets/ui/wardrobe/accessories/pirate.webp'},
-    {id:'lashes',name:'Ресницы',description:'Две дуги с аккуратными ресничками.',image:'assets/ui/wardrobe/accessories/lashes-code.png'},
-    {id:'infinityGlasses',name:'Очки Бесконечности',description:'Сине-фиолетовые линзы с космическим бликом.',image:'assets/ui/wardrobe/accessories/infinity-glasses.webp'}
+    {id:'round',rarity:'common',name:'Очки ботаника',description:'Круглая оправа для любознательных.',image:'assets/ui/wardrobe/accessories/round.webp'},
+    {id:'moustache',rarity:'epic',name:'Усы',description:'Пышные усы с завитыми кончиками.',image:'assets/ui/wardrobe/accessories/moustache.webp'},
+    {id:'visor',rarity:'epic',name:'Киберочки',description:'Синий визор из лаборатории.',image:'assets/ui/wardrobe/accessories/visor.webp'},
+    {id:'blindfold',rarity:'common',name:'Повязка',description:'Тёмная повязка с узелком сбоку.',image:'assets/ui/wardrobe/accessories/blindfold.webp'},
+    {id:'aviator',rarity:'rare',name:'Очки пилота',description:'Тёмные линзы в лёгкой оправе.',image:'assets/ui/wardrobe/accessories/aviator.webp'},
+    {id:'pixel',rarity:'rare',name:'Пиксельные очки',description:'Чёрные очки с пиксельным бликом.',image:'assets/ui/wardrobe/accessories/pixel.webp'},
+    {id:'pirate',rarity:'rare',name:'Повязка пирата',description:'Повязка на один глаз.',image:'assets/ui/wardrobe/accessories/pirate.webp'},
+    {id:'lashes',rarity:'common',name:'Ресницы',description:'Две дуги с аккуратными ресничками.',image:'assets/ui/wardrobe/accessories/lashes-code.png'},
+    {id:'infinityGlasses',rarity:'legendary',name:'Очки Бесконечности',description:'Сине-фиолетовые линзы с космическим бликом.',image:'assets/ui/wardrobe/accessories/infinity-glasses.webp'}
   ]);
   const emotions = Object.freeze([
     {id:'laugh',name:'Тык-тык',description:'Палец тыкает с разных сторон. Слайм удивляется!',image:'assets/ui/tutorial-pointer.webp'},
@@ -21,6 +21,7 @@
     {id:'surprise',comingSoon:true,name:'Вот это да!',description:'Удивляется и отскакивает назад.'},
     {id:'grumpy',comingSoon:true,name:'Ворчун',description:'Надувается, а потом снова улыбается.'}
   ]);
+  const rarities=Object.freeze({common:'Обычная',rare:'Редкая',epic:'Эпическая',legendary:'Легендарная'});
   const catalogs = {accessories,emotions};
   const costs = Object.freeze({accessories:30,emotions:20});
   function normalize(value) {
@@ -85,5 +86,5 @@
     save.wardrobe = state;
     return {ok:true,item,category,cost};
   }
-  window.SlimeWardrobe = Object.freeze({catalogs,costs,normalize,remaining,purchase,beginAccessorySynthesis,claimAccessory});
+  window.SlimeWardrobe = Object.freeze({catalogs,rarities,costs,normalize,remaining,purchase,beginAccessorySynthesis,claimAccessory});
 })();

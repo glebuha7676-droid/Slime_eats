@@ -6,7 +6,7 @@
     let tab=initial.pendingAccessory?'synthesis':'accessories',viewId=(initial.lastPrize?.category==='accessories'?initial.lastPrize.id:initial.accessory);
     if(!catalog.some(entry=>entry.id===viewId))viewId=catalog[0].id;
     let previewId=viewId,frame=0,lastFrame=0,busy=false,timeout=0,destroyed=false;
-    let happyUntil=0,flight=null;
+    let happyUntil=0,flight=null,chargeCue=0,readyCue=0,claimLocked=false,collectTimer=0,collectItem=null;
     const tapEmotion=window.SlimeTapEmotions.create();
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
     const artUrl=entry=>window.SlimeGameAssets.versionedAsset(entry.image);
@@ -27,7 +27,7 @@
         <section class="wardrobe-collection" aria-labelledby="wardrobeCollectionTitle">
           <header><h3 id="wardrobeCollectionTitle">Коллекция</h3><span id="wardrobeCount"></span></header>
           <div class="wardrobe-grid-scroll" tabindex="0" role="group" aria-label="Коллекция аксессуаров"><div class="wardrobe-grid">
-            ${catalog.map(entry=>`<button type="button" class="wardrobe-card" data-item="${entry.id}">
+            ${catalog.map(entry=>`<button type="button" class="wardrobe-card" data-item="${entry.id}" data-rarity="${entry.rarity}">
               <span class="wardrobe-art-well"><img class="wardrobe-item-art" data-art="${entry.id}" src="${artUrl(entry)}" alt="" draggable="false">${lock}<span class="wardrobe-equipped-mark" aria-hidden="true">✓</span></span>
               <span class="wardrobe-card-label">${entry.name}</span><small></small>
             </button>`).join('')}
@@ -36,7 +36,7 @@
         <section class="wardrobe-detail" aria-labelledby="wardrobeItemName">
           <div class="wardrobe-detail-art"><img class="wardrobe-item-art" id="wardrobeDetailImage" alt="" draggable="false">${lock}</div>
           <div class="wardrobe-item-info">
-            <h3 id="wardrobeItemName"></h3><p id="wardrobeItemHint"></p>
+            <div class="wardrobe-detail-name"><h3 id="wardrobeItemName"></h3><span class="wardrobe-rarity" id="wardrobeDetailRarity" hidden></span></div><p id="wardrobeItemHint"></p>
             <button type="button" id="wardrobeEquip">${lock}<span></span></button>
           </div>
         </section>
@@ -46,17 +46,19 @@
           <div class="wardrobe-machine-deck">
             <header><span>МАСТЕРСКАЯ</span><span id="wardrobeSynthCount"></span></header>
             <div class="wardrobe-appliance" data-phase="idle">
-            <img class="wardrobe-machine" src="assets/ui/wardrobe/accessory-machine.webp" alt="" draggable="false">
-            <div class="wardrobe-chamber">
-              <img class="wardrobe-chamber-icon" src="assets/ui/wardrobe/accessories/round.webp" alt="" draggable="false">
-              <img class="wardrobe-chamber-burst" src="assets/ui/wardrobe/accessory-reveal.webp" alt="" draggable="false">
-              <div class="wardrobe-prize" hidden>
-                <span>Новый аксессуар!</span>
-                <img class="wardrobe-item-art" alt="" draggable="false">
-                <strong id="wardrobePrizeName"></strong>
+              <img class="wardrobe-machine" src="assets/ui/wardrobe/accessory-machine.webp" alt="" draggable="false">
+              <div class="wardrobe-chamber">
+                <img class="wardrobe-chamber-burst" alt="" draggable="false" aria-hidden="true">
+                <img class="wardrobe-chamber-core" alt="" draggable="false" aria-hidden="true">
+                <div class="wardrobe-motes" aria-hidden="true">${'<img class="wardrobe-mote" alt="" draggable="false">'.repeat(14)}</div>
+                <div class="wardrobe-keepsakes" aria-hidden="true">${'<img class="wardrobe-keepsake" alt="" draggable="false">'.repeat(5)}</div>
+                <div class="wardrobe-prize" hidden>
+                  <span class="wardrobe-prize-banner">Новый аксессуар!</span>
+                  <span class="wardrobe-prize-tile"><img class="wardrobe-item-art" alt="" draggable="false"></span>
+                  <span class="wardrobe-prize-info"><strong id="wardrobePrizeName"></strong><span class="wardrobe-rarity" id="wardrobePrizeRarity"></span></span>
+                </div>
               </div>
             </div>
-          </div>
           </div>
           <div class="wardrobe-synth-controls">
             <div class="wardrobe-synth-tip"><h3>Синтез аксессуара</h3><p id="wardrobeSynthHint" aria-live="polite"></p></div>
@@ -68,7 +70,8 @@
     </section>`;
     title.innerHTML=`<span class="lab-title-plaque">Гардероб</span><span class="wardrobe-balance mutation-panel-balance">${flask}<b></b></span>`;
     const $=selector=>root.querySelector(selector),scene=$('.wardrobe-scene'),canvas=$('#wardrobePet canvas'),ctx=canvas.getContext('2d');
-    const appliance=$('.wardrobe-appliance'),claim=$('#wardrobeClaim');
+    const appliance=$('.wardrobe-appliance'),claim=$('#wardrobeClaim'),fxKit=window.SlimeWardrobeFX;
+    const fx=fxKit.mount(appliance);
     const cards=[...root.querySelectorAll('[data-item]')],tabs=[...root.querySelectorAll('[data-tab]')];
     const scroller=$('.wardrobe-grid-scroll'),hint=$('.wardrobe-scroll-hint');
     function updateScrollHint(){hint.hidden=scroller.scrollTop+scroller.clientHeight>=scroller.scrollHeight-3;}
@@ -76,7 +79,7 @@
     function refresh() {
       if(destroyed)return;
       const save=getSave(),state=save.wardrobe,pool=model.remaining(state,'accessories');
-      const pending=catalog.find(entry=>entry.id===state.pendingAccessory),prize=!busy&&pending;
+      const pending=collectItem||catalog.find(entry=>entry.id===state.pendingAccessory),prize=!busy&&pending;
       const current=currentItem(),owned=state.accessories.includes(current.id),worn=state.accessory===current.id;
       const balance=title.querySelector('.wardrobe-balance');
       balance.querySelector('b').textContent=formatBalance(save.researchUnits);
@@ -85,7 +88,7 @@
         const selected=button.dataset.tab===tab;
         button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;
         // Keep the active tab focused during synthesis, but never switch away mid-reveal.
-        button.setAttribute('aria-disabled',String(busy));
+        button.setAttribute('aria-disabled',String(busy||Boolean(collectItem)));
         $('#'+button.getAttribute('aria-controls')).hidden=!selected;
       }
       const status=$('.wardrobe-preview-status');
@@ -94,7 +97,8 @@
       $('.wardrobe-preview-note').textContent=state.lastPrize?.category==='accessories'&&state.lastPrize.id===current.id?'НОВЫЙ АКСЕССУАР':'ПРИМЕРОЧНАЯ';
       $('#wardrobeItemName').textContent=current.name;
       $('#wardrobeItemHint').textContent=owned?current.description:'Откроется в синтезе';
-      const detail=$('.wardrobe-detail');detail.classList.toggle('is-locked',!owned);
+      const detail=$('.wardrobe-detail');detail.classList.toggle('is-locked',!owned);detail.dataset.rarity=current.rarity;
+      const rarity=$('#wardrobeDetailRarity');rarity.hidden=!owned;rarity.textContent=model.rarities[current.rarity];
       const detailImage=$('#wardrobeDetailImage');detailImage.src=artUrl(current);detailImage.dataset.art=current.id;
       const apply=$('#wardrobeEquip');apply.disabled=!owned||busy;
       apply.classList.toggle('is-equipped',worn);
@@ -114,15 +118,18 @@
         card.setAttribute('aria-pressed',String(selected));card.querySelector('small').textContent=label;
       }
       const missing=Math.max(0,cost-save.researchUnits),button=$('#wardrobeSynthesize');
-      appliance.dataset.phase=busy?'mixing':prize?'reveal':!pool.length?'complete':'idle';
+      appliance.dataset.phase=collectItem?'collect':busy?'mixing':prize?'reveal':!pool.length?'complete':'idle';
+      appliance.dataset.rarity=pending?.rarity||'';
       $('.wardrobe-prize').hidden=!prize;
       if(prize){
+        fx.prepare(prize.rarity);
         const art=$('.wardrobe-prize img');art.src=artUrl(prize);art.dataset.art=prize.id;
         $('#wardrobePrizeName').textContent=prize.name;
+        $('#wardrobePrizeRarity').textContent=model.rarities[prize.rarity];
       }
       $('.wardrobe-synth-tip h3').textContent=prize?'Аксессуар готов':'Синтез аксессуара';
-      $('#wardrobeSynthHint').textContent=busy?'Собираем детали…':prize?'Забери его в свою коллекцию.':!pool.length?'Все аксессуары открыты':missing?`Не хватает осколков: ${missing}`:'Один новый аксессуар без повторов.';
-      claim.hidden=!prize;button.hidden=!!prize;
+      $('#wardrobeSynthHint').textContent=collectItem?'Отправляем в коллекцию…':busy?(appliance.dataset.step==='forming'?'Предмет обретает форму…':'Собираем энергию…'):prize?'Забери его в свою коллекцию.':!pool.length?'Все аксессуары открыты':missing?`Не хватает осколков: ${missing}`:'Один новый аксессуар без повторов.';
+      claim.hidden=!prize;claim.setAttribute('aria-disabled',String(Boolean(collectItem)||claimLocked));button.hidden=!!prize;
       // Keep focus on the same button until the reward is ready to claim.
       button.disabled=!busy&&(!pool.length||missing>0);
       button.setAttribute('aria-disabled',String(busy||button.disabled));
@@ -132,7 +139,7 @@
       updateScrollHint();
     }
     function selectTab(next,focus=false) {
-      if(busy)return;
+      if(busy||collectItem)return;
       tab=next;refresh();wake();
       if(focus)tabs.find(button=>button.dataset.tab===tab).focus({preventScroll:true});
       if(tab==='accessories'){
@@ -142,54 +149,96 @@
       sound('uiTab');
     }
     function handleTabs(event) {
-      const current=tabs.indexOf(event.target);if(current<0||busy)return;
+      const current=tabs.indexOf(event.target);if(current<0||busy||collectItem)return;
       const index={ArrowLeft:1-current,ArrowRight:1-current,Home:0,End:1}[event.key];
       if(index===undefined)return;event.preventDefault();selectTab(tabs[index].dataset.tab,true);
     }
     function synthesize() {
-      if(busy)return;
+      if(busy||collectItem)return;
       const result=model.beginAccessorySynthesis(getSave());
       if(!result.ok){refresh();return}
-      busy=true;commit();onChange();sound('synth');
+      const {rarity}=result.item,timing=fxKit.looks[rarity],still=reduce.matches||document.hidden;
+      busy=true;appliance.dataset.step='charge';commit();onChange();sound('machineFill');
       const preload=new Image();preload.src=artUrl(result.item);refresh();
+      if(!still){
+        fx.charge(rarity);
+        chargeCue=setTimeout(()=>{
+          if(destroyed)return;
+          appliance.dataset.step='forming';refresh();sound('mealBeam');
+        },Math.round(timing.charge*.53));
+      }
       timeout=setTimeout(()=>{
         if(destroyed)return;
         const retainFocus=document.activeElement===$('#wardrobeSynthesize');
-        busy=false;refresh();sound('coin');
+        const animate=!still&&!reduce.matches&&!document.hidden;
+        busy=false;claimLocked=animate;delete appliance.dataset.step;refresh();sound(timing.cue);
+        if(animate)readyCue=setTimeout(()=>{
+          if(destroyed)return;
+          claimLocked=false;refresh();
+        },Math.round(timing.reveal*.56));
+        if(animate)fx.reveal(rarity);
         if(retainFocus)claim.focus({preventScroll:true});
-      },reduce.matches?160:1200);
+      },still?130:timing.charge);
     }
-    function flyToCollection(source,card) {
-      if(reduce.matches||!source?.width||!card)return;
+    function flyToCollection(source,card,item) {
+      if(reduce.matches||!source?.width||!card){sound('homeRewardCollect');return}
       const target=card.querySelector('.wardrobe-item-art'),end=target.getBoundingClientRect();
-      if(!end.width||!end.height)return;
-      const copy=target.cloneNode();
-      copy.classList.add('wardrobe-transfer');copy.setAttribute('aria-hidden','true');
-      Object.assign(copy.style,{left:`${source.left}px`,top:`${source.top}px`,width:`${source.width}px`,height:`${source.height}px`});
-      document.body.append(copy);
+      if(!end.width||!end.height){sound('homeRewardCollect');return}
+      const wrap=document.createElement('span'),copy=target.cloneNode();
+      wrap.className='wardrobe-transfer';wrap.dataset.rarity=item.rarity;
+      wrap.setAttribute('aria-hidden','true');wrap.append(copy);
+      const spriteUrl=fxKit.motes[item.rarity],sparks=[];
+      const count={common:3,rare:4,epic:5,legendary:7}[item.rarity];
+      for(let i=0;i<count;i++){
+        const sprite=new Image();sprite.alt='';sprite.src=spriteUrl;
+        sprite.className='wardrobe-transfer-spark';wrap.prepend(sprite);sparks.push(sprite);
+      }
+      Object.assign(wrap.style,{left:`${source.left}px`,top:`${source.top}px`,width:`${source.width}px`,height:`${source.height}px`});
+      document.body.append(wrap);
       const x=end.x+end.width/2-source.x-source.width/2,y=end.y+end.height/2-source.y-source.height/2;
       const scale=Math.min(end.width/source.width,end.height/source.height);
-      const animation=copy.animate([
-        {transform:'translate(0,0) scale(1)',opacity:1},
-        {transform:`translate(${x*.6}px,${y*.55-28}px) scale(${(1+scale)/2})`,offset:.56,opacity:1},
-        {transform:`translate(${x}px,${y}px) scale(${scale})`,opacity:0}
-      ],{duration:420,easing:'cubic-bezier(.27,.55,.36,1)'});
+      const lift=Math.max(24,Math.min(74,38+Math.abs(x)*.25));
+      const duration=item.rarity==='legendary'?810:690;
+      const pose=(x,y,s,a)=>`translate3d(${x}px,${y}px,0) scale(${s}) rotate(${a}deg)`;
+      const animation=wrap.animate([
+        {transform:pose(0,0,.92,0),opacity:1},
+        {transform:pose(x*.32,y*.21-lift,1.05,-10),offset:.36,opacity:1},
+        {transform:pose(x*.74,y*.68-lift*.45,(1+scale)/2,7),offset:.73,opacity:1},
+        {transform:pose(x,y,scale,0),opacity:0}
+      ],{duration,easing:'cubic-bezier(.36,.02,.28,1)'});
+      sparks.forEach((s,i)=>s.animate([
+        {opacity:0,transform:pose(0,7,.2,0)},
+        {opacity:1,transform:pose((i%2?1:-1)*(10+i*5),i*4+10,1,80),offset:.46},
+        {opacity:0,transform:pose((i%2?1:-1)*(20+i*9),26+i*7,.38,165)}
+      ],{duration:420,delay:i*39,easing:'ease-out'}));
       card.classList.add('is-arriving');
-      const finish=()=>{copy.remove();card.classList.remove('is-arriving');if(flight?.copy===copy)flight=null;};
-      flight={copy,stop(){animation.cancel();finish();}};
-      animation.finished.then(finish,finish);
+      const cleanup=()=>{wrap.remove();card.classList.remove('is-arriving','has-landed');if(flight?.wrap===wrap)flight=null;};
+      let settle=0;
+      flight={wrap,stop(){clearTimeout(settle);animation.cancel();cleanup();}};
+      animation.finished.then(()=>{
+        wrap.remove();card.classList.remove('is-arriving');card.classList.add('has-landed');sound('homeRewardCollect');
+        settle=setTimeout(cleanup,640);
+      },cleanup);
     }
     function collect() {
-      const source=$('.wardrobe-prize img').getBoundingClientRect();
+      if(collectItem||claimLocked)return;
       const result=model.claimAccessory(getSave());
       if(!result.ok)return;
-      viewId=previewId=result.item.id;happyUntil=performance.now()+850;
-      commit();onChange();selectTab('accessories',true);sound('coin');
-      const card=cards.find(card=>card.dataset.item===viewId);
-      card?.focus({preventScroll:true});flight?.stop();flyToCollection(source,card);
+      collectItem=result.item;commit();onChange();refresh();fx.stop();sound('uiConfirm');
+      // It is already saved even if the player leaves during the animation.
+      const transfer=()=>{
+        if(destroyed)return;
+        const source=$('.wardrobe-prize img').getBoundingClientRect();
+        collectItem=null;viewId=previewId=result.item.id;happyUntil=performance.now()+1200;
+        selectTab('accessories',true);
+        const card=cards.find(card=>card.dataset.item===viewId);
+        card?.focus({preventScroll:true});flight?.stop();flyToCollection(source,card,result.item);
+      };
+      if(reduce.matches)transfer();
+      else collectTimer=setTimeout(transfer,250);
     }
     function handle(event) {
-      const button=event.target.closest('button');if(!button||button.disabled||busy)return;
+      const button=event.target.closest('button');if(!button||button.disabled||busy||collectItem)return;
       if(button.dataset.tab)selectTab(button.dataset.tab);
       else if(button.dataset.item){viewId=previewId=button.dataset.item;refresh();sound('uiTab')}
       else if(button.id==='wardrobePet'){
@@ -218,7 +267,7 @@
       ctx.save();
       const blinkPhase=now%4700,reaction=window.SlimeTapEmotions.sample(tapEmotion,now);
       // A locked item is still a fitting-room preview. Only Equip writes the save.
-      drawAvatar(ctx,{x:w/2,y,radius,accessory:previewId,scaleX:reaction.scaleX,scaleY:reaction.scaleY,
+      drawAvatar(ctx,{x:w/2,y,radius,accessory:previewId,accessoryMonochrome:!getSave().wardrobe.accessories.includes(previewId),scaleX:reaction.scaleX,scaleY:reaction.scaleY,
         emotion:reaction.active?reaction.emotion:now<happyUntil?'pleased':'focused',
         blink:!reaction.active&&now>=happyUntil&&blinkPhase>4420&&blinkPhase<4530,timestamp:now},now);
       ctx.restore();
@@ -231,7 +280,7 @@
     const observer=new ResizeObserver(updateScrollHint);observer.observe(scroller);
     refresh();wake();
     return {refresh,destroy(){
-      destroyed=true;flight?.stop();document.removeEventListener('slime:ui-visibility',wake);
+      destroyed=true;flight?.stop();fx.stop();clearTimeout(chargeCue);clearTimeout(readyCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
       window.SlimeTapEmotions.clear(tapEmotion);cancelAnimationFrame(frame);clearTimeout(timeout);
       root.removeEventListener('click',handle);root.removeEventListener('keydown',handleTabs);
       observer.disconnect();scroller.removeEventListener('scroll',updateScrollHint);
