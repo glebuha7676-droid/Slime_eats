@@ -74,6 +74,15 @@
     const fx=fxKit.mount(appliance);
     const cards=[...root.querySelectorAll('[data-item]')],tabs=[...root.querySelectorAll('[data-tab]')];
     const scroller=$('.wardrobe-grid-scroll'),hint=$('.wardrobe-scroll-hint');
+    let restorePrize=tab==='accessories'&&initial.lastPrize?.category==='accessories';
+    function revealSelectedCard(){
+      const card=cards.find(button=>button.dataset.item===viewId);
+      if(!card||!scroller.clientHeight)return;
+      const item=card.getBoundingClientRect(),list=scroller.getBoundingClientRect();
+      // Scroll the collection, never shift the fitting room or steal focus on open.
+      if(item.bottom>list.bottom-3)scroller.scrollTop+=item.bottom-list.bottom+3;
+      else if(item.top<list.top+3)scroller.scrollTop+=item.top-list.top-3;
+    }
     function updateScrollHint(){hint.hidden=scroller.scrollTop+scroller.clientHeight>=scroller.scrollHeight-3;}
     const currentItem=()=>catalog.find(entry=>entry.id===viewId);
     function refresh() {
@@ -277,7 +286,13 @@
     document.addEventListener('slime:ui-visibility',wake);
     root.addEventListener('click',handle);root.addEventListener('keydown',handleTabs);
     scroller.addEventListener('scroll',updateScrollHint,{passive:true});
-    const observer=new ResizeObserver(updateScrollHint);observer.observe(scroller);
+    const observer=new ResizeObserver(()=>{
+      if(restorePrize&&tab==='accessories'&&scroller.clientHeight){
+        restorePrize=false;revealSelectedCard();
+      }
+      updateScrollHint();
+    });
+    observer.observe(scroller);
     refresh();wake();
     return {refresh,destroy(){
       destroyed=true;flight?.stop();fx.stop();clearTimeout(chargeCue);clearTimeout(readyCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);

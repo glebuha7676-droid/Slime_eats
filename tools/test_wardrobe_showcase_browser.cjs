@@ -194,6 +194,23 @@ fs.mkdirSync(out,{recursive:true});
     await calm.locator('[data-item=infinityGlasses]').waitFor({state:'visible'});
     assert.equal(await calm.locator('.wardrobe-transfer').count(),0);
     await calm.context().close();
+    const recovered=await setup({researchUnits:270,wardrobe:{pendingAccessory:'infinityGlasses'}},{width:320,height:568});
+    await open(recovered);await phase(recovered,'reveal');
+    await recovered.emulateMedia({reducedMotion:'no-preference'});
+    await recovered.evaluate(()=>{
+      const button=document.querySelector('#wardrobeClaim');
+      button.click();button.click();document.querySelector('#closePanelBtn').click();
+    });
+    await recovered.reload();await open(recovered);
+    assert.equal(await recovered.locator('[data-item=infinityGlasses] small').innerText(),'Новое');
+    await recovered.waitForFunction(()=>{
+      const scroller=document.querySelector('.wardrobe-grid-scroll');
+      const card=document.querySelector('[data-item=infinityGlasses]').getBoundingClientRect(),view=scroller.getBoundingClientRect();
+      return scroller.scrollTop>0&&card.top>=view.top-2&&card.bottom<=view.bottom+2;
+    });
+    const recoveredSave=await state(recovered);
+    assert.equal(recoveredSave.researchUnits,270);assert.deepEqual(recoveredSave.wardrobe.accessories,['infinityGlasses']);
+    await recovered.context().close();
     assert.deepEqual(errors,[]);
     fs.writeFileSync(`${out}/checks.json`,JSON.stringify({measurements,tiers,errors,chromium:browser.version()},null,2));
     console.log(`Wardrobe: ${sizes.length} viewports, real locked preview, tabs and focus, one debit, pending save through reload, claim, equip/remove, legacy save, no funds, full collection, four timed rarities, reduced motion and no browser errors.`);
