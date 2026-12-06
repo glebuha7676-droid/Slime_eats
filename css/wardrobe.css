@@ -220,7 +220,7 @@ html body #panelOverlay .wardrobe-modal .wardrobe { min-height:0 !important; }
   position:absolute; inset:7px 8px auto; display:flex; justify-content:space-between; gap:5px;
   color:#c7ecf6; font-size:clamp(9px,3cqw,12px); font-weight:950; white-space:nowrap;
 }
-.wardrobe-machine-deck header span:first-child { letter-spacing:.06em; }
+.wardrobe-machine-deck header > span:first-child { letter-spacing:.06em; }
 .wardrobe-synth-controls { width:100%; max-width:none; padding:0; }
 .wardrobe #wardrobeClaim {
   border:0; border-radius:13px;
@@ -598,7 +598,7 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
   background:#113d60;
 }
 .wardrobe-machine-deck header { z-index:6;left:8px;right:8px;top:7px; color:#e7fcff; }
-.wardrobe-machine-deck header span {
+.wardrobe-machine-deck header > span {
   border-radius:8px;padding:4px 7px;background:#113a53e8;box-shadow:inset 0 1px #85d0e24a;
 }
 .wardrobe-appliance,.wardrobe-appliance .wardrobe-chamber {
@@ -765,4 +765,59 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
 }
 @media (prefers-reduced-motion:reduce) {
   .wardrobe-appliance[data-phase=reveal][data-live-reward] :is(.wardrobe-prize-tile,.wardrobe-prize-banner,.wardrobe-prize-info) { animation:none !important; }
+}
+
+/* The stage yields its space to the controls instead of pushing them under
+   the metal frame in short browser windows. */
+.wardrobe-synthesis { height:100%;min-height:0;justify-content:normal; }
+.wardrobe-machine-deck { flex:1 1 0;min-height:0;container:wardrobe-deck / size; }
+.wardrobe-synth-controls { flex:none; }
+.wardrobe-capsule,.wardrobe-case-hit {
+  width:min(63cqw,82cqh,246px);max-height:none;bottom:26%;aspect-ratio:1.35;
+}
+.wardrobe-tap-mark {
+  position:absolute;z-index:1;left:62%;top:61%;width:clamp(29px,28%,58px);
+  pointer-events:none;transform-origin:12% 13%;
+  animation:wardrobeHandTap 1.24s ease-in-out 4;
+}
+.wardrobe-tap-mark img {
+  display:block;width:100%;height:auto;
+  filter:drop-shadow(0 2px 2px #0a274ca3);
+}
+@keyframes wardrobeHandTap {
+  0%,35%,100% { transform:translate(6px,6px) scale(1.02); }
+  55%,64% { transform:translate(0,0) scale(.91); }
+}
+@container wardrobe-window (max-height:430px) {
+  .wardrobe-synthesis { gap:4px;padding-block-end:3px; }
+  .wardrobe-synth-tip { padding-block:4px;margin-bottom:4px; }
+  .wardrobe-synth-tip h3 { font-size:clamp(11px,5cqw,15px);line-height:1.12; }
+  .wardrobe-synth-tip p { font-size:clamp(9px,4.2cqw,12px);line-height:1.12; }
+  .wardrobe #wardrobeSynthesize,.wardrobe #wardrobeClaim { min-height:40px;height:40px; }
+  .wardrobe-prize { inset:16% 2% 5%;gap:2px; }
+  .wardrobe-prize-tile { width:min(44cqw,51cqh,105px);top:clamp(-12px,-3cqh,-4px); }
+  .wardrobe-prize-banner { padding:2px 7px;font-size:clamp(9px,4cqw,13px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .wardrobe-tap-mark { animation:none; }
+}
+
+@container wardrobe-deck (max-width:224px) {
+  .wardrobe-machine-deck header { gap:3px;left:5px;right:5px; }
+  .wardrobe-machine-deck header > span { padding-inline:5px; }
+  .wardrobe-deck-heading-detail { display:none; }
+}
+/* A short desktop window keeps its portrait viewport, but the wardrobe
+   needs a practical minimum width for the two tabs and the balance. */
+@media (min-width:700px) and (max-height:510px) and (hover:hover) and (pointer:fine) {
+  html body #phoneViewport:has(> #panelOverlay:not(.hidden) .wardrobe-modal) {
+    width:min(100%,max(264px,calc((var(--safe-game-height) - 20px) * .5625))) !important;
+  }
+}
+@container wardrobe-deck (max-height:166px) {
+  /* The controls already say "Аксессуар найден". Avoid a duplicate
+     announcement covering the instrument labels in a very low stage. */
+  .wardrobe-prize-banner { display:none; }
+  .wardrobe-prize { grid-template-rows:minmax(0,1fr) auto;inset:23% 2% 5%; }
+  .wardrobe-prize-tile { top:0;width:min(45cqw,42cqh,98px); }
 }

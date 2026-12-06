@@ -15,15 +15,11 @@
     epic:'assets/ui/wardrobe/fx/mote-epic.webp',
     legendary:'assets/ui/wardrobe/fx/mote-legendary.webp'
   });
-  const jewels=Object.freeze({
-    common:'assets/ui/wardrobe/relief/star-mint.webp',
-    rare:'assets/ui/wardrobe/relief/star-blue.webp',
-    epic:'assets/ui/wardrobe/relief/star-violet.webp',
-    legendary:'assets/ui/wardrobe/relief/star-gold.webp'
-  });
+  // The original charge sprites: a glass bubble and toy stars. Load only
+  // on the capsule screen and draw at native aspect, without stretching.
   const sprites=new Map(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
   function preload(){
-    for(const [tier,src] of Object.entries(jewels)){
+    for(const [tier,src] of Object.entries(motes)){
       if(sprites.has(tier))continue;
       const image=new Image();image.decoding='async';image.src=src;sprites.set(tier,image);
     }
@@ -34,9 +30,8 @@
   const pulse=(t,start,peak,finish)=>smooth((t-start)/(peak-start))*(1-smooth((t-peak)/(finish-peak)));
   const ease='cubic-bezier(.16,.71,.26,1)',neutral='74,223,246',white='218,255,254';
   const pose=(y,rx=0,ry=0,rz=0,sx=1,sy=sx)=>`translate3d(0,${y}px,0) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${sx},${sy})`;
-  const hing=(g,y=0,z=0)=>`translate3d(0,${y}px,${z}px) rotateX(${g}deg)`;
+  const hing=(g,y=0,z=0)=>`translate3d(0,calc(7.25% + ${y}px),${z}px) rotateX(${g}deg)`;
   const poseFor=n=>n===2?pose(-3,0,-6,-2,1.022):n===1?pose(0,0,3,1,1.01):pose(0);
-  const hingeFor=n=>hing(n===2?-12:n===1?-3:0,n===2?-5:0);
   const noise=(j,k)=>((Math.sin(j*19.973+k*58.87)*43758.5453)%1+1)%1;
   function mount(appliance){
     const $=sel=>appliance.querySelector(sel);
@@ -124,75 +119,53 @@
       return award=node===canvas.offsetParent&&prizeTile.offsetWidth
         ?[x-canvas.offsetLeft,y-canvas.offsetTop]:[w*.5,h*.46];
     }
-    function flight(t,tier,index,delay,duration,size,track){
-      const q=(t-delay)/duration;if(q<0||q>=1)return;
-      const [x,y]=track(q),[px,py]=track(Math.max(0,q-.054));
-      const {rgb,ink}=looks[tier],a=smooth(q/.19)*(1-smooth((q-.50)/.50));
-      if(size>=20)halo(x,y,size*.82,.82,rgb,a*.33);
-      if(tier!=='common')spark(x,y,Math.max(1,size*.07),x-px,y-py,rgb,a*.73,ink);
-      star(tier,x,y,size*(.71+.29*smooth(q/.22)),(index%2?1:-1)*(.18+q*.78),a);
+    function glassLight(x,y,r,flatten,color,amount,hot=white){
+      if(amount<.015)return;
+      halo(x,y,r,flatten,color,amount*.83);
+      halo(x,y,r*.54,flatten,hot,amount*.71);
+      halo(x,y,r*.22,flatten,hot,amount*.51);
+    }
+    function gather(t,{x,y,r,sockets,tier='common',duration,count=13,start=0,stagger=32}){
+      for(let i=0;i<count;i++){
+        const side=i%2===0?-1:1,band=i>>1;
+        const q=(t-start-i*stagger)/(duration-((i%3)*49));if(q<=0||q>=1)continue;
+        const jitter=noise(i,5),sideSocket=sockets[side<0?1:2];
+        const fromX=mix(sideSocket[0],x,.08)+side*jitter*r*.075;
+        const fromY=sideSocket[1]-r*(.09+jitter*.17);
+        // Wide airy lift, then gather tip-first at the assembly point.
+        const z=1-(1-q)**1.92,endPull=smooth((q-.38)/.62),arch=Math.sin(Math.PI*z);
+        const px=mix(fromX,x,endPull)+side*arch*r*(.12+jitter*.16),
+          py=mix(fromY,y,z)-arch*r*(.48+jitter*.32);
+        const a=smooth(q/.19)*(1-smooth((q-.75)/.25));
+        const shape=(i%3===0)?'common':tier==='common'?'rare':tier;
+        const size=(12+jitter*10+(i%3===0?2:0))*(.32+.68*smooth(q/.34))*(1-.80*smooth((q-.68)/.32));
+        const glimmer=pulse(q,.34,.58,.88);
+        halo(px,py,size*.75,1,looks[tier].rgb,a*(.55+glimmer*.24));
+        star(shape,px,py,size,side*(q*.61+band*.21),a*.98);
+      }
     }
     function celebrateFrame(t,tier,w,h,r){
       const p=looks[tier],[x,y]=awardPoint(w,h);
-      const envelope=pulse(t,0,162,p.settle),s=Math.min(r,w*.264,h*.29);
-      halo(x,y,s*1.57,.84,p.rgb,envelope*p.glow);
-      if(tier==='common'){
-        // Three little springy mint stars: bright, quick, never a mini jackpot.
-        for(let i=0;i<3;i++){
-          const side=i===0?-1:i===1?1:0;
-          flight(t,tier,i,i*79,700,17+(i===2?3:0),q=>{
-            const u=1-(1-q)**2;
-            return [x+side*s*(.37+.57*u),y+s*(-.25-u*(i===2?.71:.51)+.45*q*q)];
-          });
-        }
-      } else if(tier==='rare'){
-        // Crystal wings fan directly out on two mirrored diagonals and fall away.
-        for(const side of [-1,1]){
-          const q=smooth(t/620),flash=pulse(t,18,225,815);
-          halo(x+side*s*(.50+.67*q),y+s*(.14-.42*q),s*.46,.75,p.rgb,flash*.51);
-        }
-        for(let i=0;i<6;i++){
-          const side=i%2?-1:1,band=i>>1;
-          flight(t,tier,i,band*96,950-band*50,29-band*4,q=>{
-            const u=1-(1-q)**2.7;
-            return [x+side*s*(.35+(1.05+band*.09)*u),y+s*(.26-(.91-band*.34)*u+.27*q*q)];
-          });
-        }
-      } else if(tier==='epic'){
-        // Opposite curling paths, drawn as isolated moving particles, not rings.
-        for(let i=0;i<8;i++){
-          const side=i%2?1:-1,band=i>>1;
-          flight(t,tier,i,45+band*116,1120-band*40,31-band*4,q=>{
-            const u=smooth(q),angle=-.58+u*1.92+band*.14;
-            return [x+side*s*(.40+Math.sin(angle)*(.46+.40*u)+.62*u),
-              y+s*(.55-(.50+u*.88)*Math.cos(angle)-.84*u+band*.081)];
-          });
-        }
-        for(const side of [-1,1]){
-          const q=smooth((t-50)/650),hot=pulse(t,35,340,1045);
-          halo(x+side*s*(.68+.46*q),y+s*(.28-.9*q),s*.61,.86,side<0?'124,107,255':'224,111,250',hot*.38);
-        }
-      } else {
-        // A golden crown arrives in two beats: the tall burst, then the gold shower.
-        const crown=pulse(t,0,205,710),rain=pulse(t,390,611,1160);
-        for(const side of [-1,1]){
-          halo(x+side*s*.82,y-s*.45,s*.69,.88,p.rgb,crown*.49);
-          halo(x+side*s*1.13,y+s*.21,s*.44,1.3,'255,226,122',rain*.43);
-        }
-        for(let i=0;i<5;i++){
-          const k=i-2;
-          flight(t,tier,i,55+Math.abs(k)*68,1290,40-Math.abs(k)*4,q=>{
-            const u=1-(1-q)**2.8;
-            return [x+k*s*(.24+.37*u),y+s*(.15-(1.26-.16*Math.abs(k))*u+.32*q*q)];
-          });
-        }
-        for(let i=0;i<8;i++){
-          const side=i%2?1:-1,k=i>>1;
-          flight(t,tier,i,340+k*105,1030,25-k*2,q=>{
-            const u=1-(1-q)**2;
-            return [x+side*s*(.72+u*.70+noise(i,9)*.26),y+s*(-.82+k*.13-.24*u+1.53*q*q)];
-          });
-        }
+      const envelope=pulse(t,0,178,p.settle),s=Math.min(r,w*.265,h*.31);
+      glassLight(x,y+s*.12,s*1.63,.90,p.rgb,envelope*(tier==='legendary'?.66:tier==='epic'?.52:.43),p.ink);
+      const counts={common:4,rare:6,epic:7,legendary:9};
+      for(let i=0;i<counts[tier];i++){
+        const side=i%2?-1:1,k=i>>1;
+        const delay=k*(tier==='legendary'?112:85)+(i%2)*35;
+        const span=(tier==='legendary'?1240:980)+k*47,q=(t-delay)/span;
+        if(q<=0||q>=1)continue;
+        const a=smooth(q/.22)*(1-smooth((q-.48)/.52));
+        const sweep=smooth(q/.78),base=(k===3?.67:k===4?.36:.81+k*.17);
+        const arc=(tier==='epic'?.39:tier==='rare'?.23:.17);
+        const px=x+side*s*(base-arc*Math.sin(sweep*2.7)+.09*q);
+        // The accents rise beside the item and stop. No spray into the edges.
+        const place=tier==='legendary'&&k>=3?-.79-(k-3)*.33:(k%3)*.30-.26;
+        const py=y+s*(.57+place-.76*sweep+q*q*.17);
+        const gem=i%4===0&&k<3?'common':tier==='common'?'rare':tier;
+        const size=(tier==='legendary'?25:tier==='epic'?23:20)-k*1.4;
+        const gleam=.76+.24*Math.sin(q*7+k*.9);
+        halo(px,py,size*.96,.94,p.rgb,a*.74);
+        star(gem,px,py,size*(.58+.42*smooth(q/.32)),side*(.14+.24*sweep),a*gleam);
       }
     }
     function draw(now){
@@ -239,12 +212,14 @@
           const activate=pulse(t,72+j*195,214+j*260,1740);
           halo(...point,r*.075,.40,'201,247,255',activate*.76);
         }
-        halo(x,floor,r*.69,.28,neutral,hot*.23);
+        gather(t,{x,y:yBuild+r*.04,r,sockets,duration:740,count:15,start:196,stagger:30});
+        glassLight(x,yBuild+r*.08,r*.78,.69,neutral,pulse(t,420,751,1210)*.62);
+        glassLight(x,floor,r*.78,.25,neutral,hot*.43);
         // A single short registration glow, not a fully white duplicate.
         halo(x,edgeY,r*.72,.16,neutral,beam*.31);
         if(hit>0){
           const q=smooth(hit/460),fade=pulse(hit,0,66,436);
-          halo(x,floor,r*(.35+.63*q),.23,white,fade*.84);
+          glassLight(x,floor,r*(.41+.54*q),.24,neutral,fade*.96);
           for(let i=0;i<8;i++){
             const age=hit-i*11;if(age<0||age>390)continue;
             const u=1-(1-age/390)**2,side=i%2?1:-1,k=noise(i,14);
@@ -274,28 +249,21 @@
       } else if(mode==='wind'){
         end=power.wind;
         const p=clamp(t/end),q=smooth((p-.22)/.64),y=cradle-lift()*.52*q;
-        const breath=smooth((p-.08)/.65),hot=breath*(.77+.23*Math.sin(p*8.1));
+        const hot=smooth((p-.22)/.64);
         for(const [j,[sx,sy]] of sockets.entries()){
           const current=smooth((p-.07-j*.12)/.28);
-          halo(sx,sy,r*.22,.60,rgb,current*power.glow);
-          halo(sx,sy,r*.066,.65,ink,current*.63);
+          glassLight(sx,sy,r*.21,.54,rgb,current*.53,ink);
         }
-        // Two pools of light hug the hinge and bleed onto the platform.
-        halo(x-r*.28,y-7,r*.48,.66,rgb,hot*power.glow);
-        halo(x+r*.28,y-7,r*.48,.66,rgb,hot*power.glow);
-        halo(x,floor,r*.83,.23,rgb,breath*power.glow*.69);
-        const n=tier==='legendary'?11:tier==='epic'?8:4;
-        for(let i=0;i<n;i++){
-          const side=i%2?1:-1,k=noise(i,8),u=p*(1.12+k*.17)-i*.029;if(u<.23||u>1.17)continue;
-          const amount=clamp((u-.23)/.94);
-          spark(x+side*r*(.78-amount*.63)*(.66+k*.37),y+r*(.29-amount*.59+k*.09),
-            1.2+k*1.65,side*6,7,rgb,pulse(u,.23,.62,1.17)*.90,ink);
-        }
+        gather(t,{x,y:y-r*.08,r,sockets,tier,duration:power.wind*.78,count:tier==='legendary'?12:9,
+          start:power.wind*.015,stagger:power.wind*.019});
+        // Light is concentrated at the latch; the lid stays mechanically shut.
+        glassLight(x,y+r*.12,r*.57,.61,rgb,hot*(.46+power.glow*.50),ink);
+        halo(x,floor,r*.82,.21,rgb,hot*.62);
       } else if(mode==='lift'){
         end=power.split+power.accent+90;
         const y=cradle-lift()*.40,a=pulse(t,0,power.split*.68,end);
-        halo(x,y-5,r*.68,.66,rgb,a*power.glow);
-        halo(x,y+r*.08,r*.46,.46,ink,a*.47);
+        glassLight(x,y-5,r*.83,.77,rgb,a*(.58+power.glow*.33),ink);
+        halo(x,y+r*.08,r*.52,.42,ink,a*.63);
         halo(x,floor,r*.86,.24,rgb,a*.45);
         for(let i=0;i<9;i++){
           const age=t-i*13;if(age<0||age>364)continue;
@@ -320,7 +288,7 @@
       stop();appliance.dataset.liveSynthesis='';
       shell.style.opacity='1';imprint.style.opacity='0';
       capsule.style.transform=still?pose(0):poseFor(taps);
-      cap.style.transform=still?hing(0):hingeFor(taps);
+      cap.style.transform=hing(0);
     }
     function synthesize(){
       preload();restore(0,false);lit('synth');
@@ -369,14 +337,14 @@
           {transform:pose(-h,2,swing,swing*.33,1.113),offset:.61,easing:'ease-in-out'},
           {transform:pose(-h-3,0,-swing*.55,-swing*.16,1.13),offset:.77,easing:'ease-in-out'},
           {transform:pose(-h-6,0,0,0,1.149),offset:1}],power.wind,'linear');
-        from(cap,{transform:hing(-20,-8)},power.wind);
+        from(cap,{transform:hing(0)},power.wind);
         from(shadow,{opacity:'.36',scale:'.75'},power.wind);lit('wind',tier);return;
       }
       play(capsule,[{transform:s,offset:0,easing:'ease-in'},
         {transform:pose(2,7,dir*5,dir,1.07,.91),offset:.18,easing:ease},
         {transform:pose(n===2?-19:-12,-5,-dir*10,-dir*3,1.08,1.06),offset:.55,easing:'ease-in-out'},
         {transform:poseFor(n)}],470,'linear');
-      from(cap,{transform:hingeFor(n)},365);
+      from(cap,{transform:hing(0)},365);
       play(shadow,[{opacity:.64,scale:'1'},{opacity:.39,scale:'.86',offset:.55},{opacity:.64,scale:'1'}],470);
       lit('tap','common',n);
     }
@@ -401,7 +369,7 @@
       award=null;
     }
     function celebrate(tier){preload();lit('prize',tier);}
-    return {synthesize,restore,tap,open,present,celebrate,stop,destroy(){stop();resize.disconnect();}};
+    return {preload,synthesize,restore,tap,open,present,celebrate,stop,destroy(){stop();resize.disconnect();}};
   }
   window.SlimeWardrobeFX=Object.freeze({mount,looks,chargeMs,scanMs,lockMs,contactMs,motes});
 })();

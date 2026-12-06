@@ -45,7 +45,7 @@
       <section id="wardrobeSynthesis" class="wardrobe-synthesis-panel" role="tabpanel" aria-labelledby="wardrobeSynthesisTab" hidden>
         <div class="wardrobe-synthesis">
           <div class="wardrobe-machine-deck">
-            <header><span>ПЛАТФОРМА СИНТЕЗА</span><span id="wardrobeSynthCount"></span></header>
+            <header><span>ПЛАТФОРМА<span class="wardrobe-deck-heading-detail"> СИНТЕЗА</span></span><span id="wardrobeSynthCount"></span></header>
             <div class="wardrobe-appliance" data-phase="idle">
               <img class="wardrobe-lab-room" src="assets/ui/wardrobe/workbench/lab-room.webp" alt="" draggable="false">
               <div class="wardrobe-chamber">
@@ -59,7 +59,7 @@
                   </div>
                   <span class="wardrobe-case-imprint"></span>
                 </div>
-                <button class="wardrobe-case-hit" id="wardrobeTapCase" type="button" aria-label="Открыть кейс" hidden></button>
+                <button class="wardrobe-case-hit" id="wardrobeTapCase" type="button" aria-label="Открыть кейс" hidden><span class="wardrobe-tap-mark" aria-hidden="true"><img src="assets/ui/tutorial-pointer.webp" alt="" draggable="false"></span></button>
                 <div class="wardrobe-prize" hidden>
                   <span class="wardrobe-prize-banner">Новый аксессуар!</span>
                   <span class="wardrobe-prize-tile"><img class="wardrobe-item-art" alt="" draggable="false"></span>
@@ -81,6 +81,7 @@
     const appliance=$('.wardrobe-appliance'),claim=$('#wardrobeClaim'),fxKit=window.SlimeWardrobeFX;
     const fx=fxKit.mount(appliance),caseButton=$('#wardrobeTapCase');
     let waitingTap=Boolean(initial.pendingAccessory&&initial.pendingAccessoryTaps<model.accessoryTaps),lastTap=-Infinity;
+    if(tab==='synthesis')fx.preload();
     if(waitingTap)fx.restore(initial.pendingAccessoryTaps,reduce.matches);
     const cards=[...root.querySelectorAll('[data-item]')],tabs=[...root.querySelectorAll('[data-tab]')];
     const scroller=$('.wardrobe-grid-scroll'),hint=$('.wardrobe-scroll-hint');
@@ -198,6 +199,7 @@
     }
     function selectTab(next,focus=false) {
       if(busy||collectItem)return;
+      if(next==='synthesis')fx.preload();
       if(next==='synthesis'&&waitingTap)fx.restore(getSave().wardrobe.pendingAccessoryTaps,noMotion());
       if(next==='accessories')fx.stop();
       tab=next;cardMotion?.stop();refresh();wake();

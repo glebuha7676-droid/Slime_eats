@@ -7,7 +7,7 @@ const out=process.env.WARDROBE_QA_OUT||'outputs/wardrobe-showcase';
 const key='slime_feed_and_fall_save';
 const baseline={schemaVersion:29,tutorialStep:'done',onboarding:{version:7,enabled:false},
   unlockedMutations:['fire'],mutationLevels:{fire:2},activeMutationPool:['fire'],researchUnits:300,sound:false};
-const sizes=[[320,568],[360,640],[390,844],[430,932],[1280,900],[640,400]];
+const sizes=[[320,480],[320,568],[360,640],[390,844],[430,932],[1280,900],[640,400],[844,390]];
 fs.mkdirSync(out,{recursive:true});
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
@@ -96,15 +96,31 @@ fs.mkdirSync(out,{recursive:true});
       await assets(p,'.wardrobe-platform,.wardrobe-lab-room,.wardrobe-capsule img',4);
       assert.equal(await p.locator('.wardrobe-prize img[src]').count(),0,'Idle capsule does not give away the reward');
       assert(await p.locator('.wardrobe-capsule').isHidden(),'An idle machine contains no pre-existing case');
-      if(height>=568){
-        const fit=await p.locator('#wardrobeSynthesize').evaluate(button=>{
-          const panel=button.closest('.wardrobe-synthesis-panel').getBoundingClientRect();
-          return button.getBoundingClientRect().bottom<=panel.bottom+1;
-        });
-        assert(fit,'Primary capsule button visible without scrolling at '+width+'×'+height);
-      }
+      const fit=await p.locator('#wardrobeSynthesize').evaluate(button=>{
+        const el=button.closest('.wardrobe-synthesis-panel'),panel=el.getBoundingClientRect();
+        const deck=el.querySelector('.wardrobe-machine-deck').getBoundingClientRect();
+        const region=button.getBoundingClientRect();
+        return region.bottom<=panel.bottom+1&&el.scrollHeight-el.clientHeight<=1&&deck.height>90&&deck.top>=panel.top-1;
+      });
+      assert(fit,'Entire capsule scene and CTA fit without scrolling at '+width+'×'+height);
       await phase(p,'idle');
-      await saveImage(p,`synthesis-${width}`);
+      await saveImage(p,`synthesis-${width}-${height}`);
+      if(height<=480){
+        await p.locator('#wardrobeSynthesize').click();
+        await phase(p,'tapping');
+        for(let i=0;i<3;i++){await p.locator('#wardrobeTapCase').click();if(i<2)await p.waitForTimeout(205);}
+        await phase(p,'reveal');
+        assert(await p.locator('#wardrobeClaim').evaluate(button=>{
+          const el=button.closest('.wardrobe-synthesis-panel'),prize=el.querySelector('.wardrobe-prize');
+          const header=el.querySelector('.wardrobe-machine-deck header'),deck=header.parentElement.getBoundingClientRect();
+          const banner=prize.querySelector('.wardrobe-prize-banner');
+          const headerSafe=getComputedStyle(banner).display==='none'||banner.getBoundingClientRect().top>=header.getBoundingClientRect().bottom+1;
+          return headerSafe&&el.scrollHeight-el.clientHeight<=1&&button.getBoundingClientRect().bottom<=el.getBoundingClientRect().bottom+1
+            &&[...header.children].every(node=>node.getBoundingClientRect().right<=deck.right-1)
+            &&prize.getBoundingClientRect().bottom<=deck.bottom;
+        }), 'Header, reward and claim fit jointly on '+width+'×'+height);
+        await saveImage(p,`compact-reward-${width}-${height}`);
+      }
       await p.context().close();
     }
 
@@ -218,9 +234,11 @@ fs.mkdirSync(out,{recursive:true});
         const draw=CanvasRenderingContext2D.prototype.drawImage;
         window.__starsSeen=[];
         CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
-          if(this.canvas.classList.contains('wardrobe-energy')&&image.src?.includes('/relief/star-')&&window.__starsSeen.length<12){
+          if(this.canvas.classList.contains('wardrobe-energy')&&image.src?.includes('/fx/mote-')&&window.__starsSeen.filter(s=>s.phase===(this.canvas.closest('.wardrobe-appliance')?.dataset.phase)).length<120){
             const tile=document.querySelector('.wardrobe-prize-tile');
-            window.__starsSeen.push({url:image.src,visible:!tile.closest('.wardrobe-prize').hidden,alpha:Number(getComputedStyle(tile).opacity)});
+            const appliance=tile.closest('.wardrobe-appliance');
+            window.__starsSeen.push({url:image.src,visible:!tile.closest('.wardrobe-prize').hidden,
+              alpha:Number(getComputedStyle(tile).opacity),phase:appliance.dataset.phase});
           }
           return draw.call(this,image,...args);
         };
@@ -245,6 +263,12 @@ fs.mkdirSync(out,{recursive:true});
       await phase(p,'tapping');
       const forgeMs=Date.now()-clock;assert(forgeMs>=1300&&forgeMs<3200,forgeMs+'ms forge');
       assert(await p.locator('#wardrobeTapCase').isVisible());
+      const mark=p.locator('#wardrobeTapCase .wardrobe-tap-mark img');
+      assert(await mark.isVisible()&&await mark.evaluate(e=>e.complete&&e.naturalWidth>0),'Icon cue lands on the case');
+      assert.equal((await p.locator('#wardrobeTapCase').textContent()).trim(),'','No tap text over the chest');
+      const dots=await p.evaluate(()=>window.__starsSeen);
+      assert(dots.length>8&&dots.some(d=>d.url.includes('mote-common'))&&dots.some(d=>d.url.includes('mote-rare')),'Bubbles and stars collect while the case materializes');
+      await p.evaluate(()=>{window.__starsSeen=[]});
       await p.waitForTimeout(690);
       assert.equal((await state(p)).wardrobe.pendingAccessoryTaps,0,'No automatic reveal');
       assert(await p.locator('.wardrobe-prize').isHidden());
@@ -255,7 +279,8 @@ fs.mkdirSync(out,{recursive:true});
       const first=await p.locator('.wardrobe-capsule-top').evaluate(n=>n.getAnimations().at(-1).effect.getKeyframes().at(-1).transform);
       await p.waitForTimeout(210);await tapCase(p);
       const second=await p.locator('.wardrobe-capsule-top').evaluate(n=>n.getAnimations().at(-1).effect.getKeyframes().at(-1).transform);
-      assert.notEqual(first,second,'Each tap changes the physical lid');
+      assert.equal(first,second,'First two taps keep the lid visually and mechanically closed');
+      assert(first.includes('7.25%')&&first.includes('rotateX(0deg)'),'Lid settles onto the front rim, not suspended above the chest');
       assert.equal(await p.locator('.wardrobe-appliance').getAttribute('data-rarity'),'');
       assert(await p.locator('.wardrobe-prize').isHidden());
       await p.locator('.wardrobe-appliance').evaluate(e=>{
@@ -285,10 +310,10 @@ fs.mkdirSync(out,{recursive:true});
       await assets(p,'.wardrobe-prize img',1);
       await p.waitForFunction(()=>document.querySelector('.wardrobe-energy').width>300/2);
       assert.equal(await p.locator('#wardrobePrizeRarity').innerText(),label);
-      await p.waitForFunction(()=>window.__starsSeen.length>0);
-      const star=await p.evaluate(()=>window.__starsSeen[0]);
-      const suffix={common:'mint',rare:'blue',epic:'violet',legendary:'gold'}[tier];
-      assert(star.visible&&star.alpha>.67&&star.url.includes('star-'+suffix),'Accessory becomes readable before its own rarity stars');
+      await p.waitForFunction(()=>window.__starsSeen.some(s=>s.visible));
+      const star=await p.evaluate(()=>window.__starsSeen.find(s=>s.visible));
+      assert(star.visible&&star.alpha>.67,'Accessory becomes readable before any reward motes');
+      await p.waitForFunction(t=>window.__starsSeen.some(s=>s.visible&&s.url.includes('mote-'+t)),tier);
       assert.equal(await p.locator('.wardrobe-prize-tile').evaluate(n=>getComputedStyle(n).backgroundImage),'none','The accessory has no occluding prize tile');
       assert(await p.locator('.wardrobe-prize-tile').evaluate(n=>n.getAnimations().some(a=>a.animationName==='wardrobeRelicFloat')),'Accessory is presented with a gentle float');
       entrances.add(await p.locator('.wardrobe-prize-tile').evaluate(n=>n.getAnimations().find(a=>a.animationName!=='wardrobeRelicFloat')?.animationName));
