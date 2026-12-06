@@ -482,8 +482,8 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
 .wardrobe-appliance .wardrobe-machine { object-fit:contain; }
 .wardrobe-appliance .wardrobe-chamber { inset:26% 20% 27%; }
 .wardrobe-capsule {
-  width:clamp(54px,24.5cqw,105px); aspect-ratio:1; position:relative;
-  transform:translateY(12px) scale(.97); z-index:1; pointer-events:none;
+  width:clamp(68px,31cqw,124px); aspect-ratio:1; position:relative;
+  transform:translateY(12px); z-index:1; pointer-events:none;
 }
 .wardrobe-capsule-shell,.wardrobe-capsule img {
   position:absolute; inset:0; width:100%;height:100%;
@@ -558,7 +558,7 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
 .wardrobe-card:not(.is-locked) .wardrobe-art-well::before { display:none; }
 
 /* Neutral energy stays contained in the glass. The only coloured light is the result. */
-.wardrobe-charge-light,.wardrobe-charge-ring {
+.wardrobe-charge-light,.wardrobe-charge-ring,.wardrobe-charge-beam,.wardrobe-reveal-wave {
   position:absolute; pointer-events:none; opacity:0;
 }
 .wardrobe-charge-light {
@@ -570,14 +570,41 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
   border:1px solid #d5fffa;
   box-shadow:0 0 7px #65ffe8c9,inset 0 0 6px #9afff19a;
 }
+/* The beam originates at the lamp of the raster machine, not above the frame. */
+.wardrobe-charge-beam {
+  top:4%; bottom:22%; width:74%;transform-origin:50% 0;
+  clip-path:polygon(25% 0,75% 0,100% 100%,0 100%);
+  background:radial-gradient(ellipse at 50% 0%,#bafff8a0,transparent 71%),
+    linear-gradient(#67e6ff55,transparent 88%);
+}
+.wardrobe-reveal-wave {
+  width:78%; aspect-ratio:1.75; border:1px solid var(--badge-fill);border-radius:50%;
+  box-shadow:0 0 7px var(--rarity-fog),inset 0 0 6px var(--rarity-fog);
+}
 .wardrobe-capsule-seam {
-  position:absolute; left:17%; right:17%; top:50.9%; height:2px; opacity:0;
+  position:absolute; left:10%; right:10%; top:53.8%; height:2px; opacity:0;
   border-radius:50%;
   background:linear-gradient(90deg,transparent,var(--badge-fill) 17%,#fffdef 48%,var(--badge-fill) 82%,transparent);
   box-shadow:0 0 6px 1px var(--badge-fill);
 }
 .wardrobe-appliance[data-phase=reveal] .wardrobe-prize-tile {
-  animation-duration:.93s;
+  animation:wardrobeCleanPrizeIn 1.03s cubic-bezier(.27,.62,.27,1) both;
+}
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-banner { animation-delay:.38s; }
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-info { animation-delay:.46s; }
+.wardrobe:has(.wardrobe-appliance[data-phase=reveal]) #wardrobeClaim:not([aria-disabled=true]) {
+  animation:wardrobeClaimIn .29s ease-out both;
+}
+@keyframes wardrobeCleanPrizeIn {
+  0% { opacity:0;transform:translateY(17px) scale(.49,.65); }
+  21% { opacity:1;transform:translateY(1px) scale(.89,.94); }
+  53% { transform:translateY(-8px) scale(1.075,1.04); }
+  78% { transform:translateY(1px) scale(.996,1.02); }
+  100% { transform:none; }
+}
+@keyframes wardrobeClaimIn {
+  from { transform:translateY(2px); }
+  to { transform:none; }
 }
 @container wardrobe-window (max-height:620px) {
   .wardrobe-appliance { width:min(88%,304px); }
