@@ -234,7 +234,7 @@ fs.mkdirSync(out,{recursive:true});
       await open(p);await tab(p,'Капсулы').click();
       await p.evaluate(()=>{
         const draw=CanvasRenderingContext2D.prototype.drawImage;
-        window.__starsSeen=[];window.__blueprints=new Set();window.__blueprintPeaks=new Map();window.__glints=0;window.__mouthGlow={a:0,at:0};
+        window.__starsSeen=[];window.__blueprints=new Set();window.__blueprintPeaks=new Map();window.__glints=0;window.__mouthGlow={a:0,at:0};window.__rewardCores=new Set();
         CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
           if(this.canvas.classList.contains('wardrobe-energy')){
             const appliance=this.canvas.closest('.wardrobe-appliance');
@@ -244,6 +244,9 @@ fs.mkdirSync(out,{recursive:true});
               if(this.globalCompositeOperation==='source-over'){
                 window.__blueprintPeaks.set(name,Math.max(window.__blueprintPeaks.get(name)||0,args[2]));
               }
+            }
+            if(step==='reveal'&&/(?:relief\/star-|fx\/mote-)/.test(image.src||'')&&this.globalCompositeOperation==='source-over'){
+              window.__rewardCores.add(image.src.split('/').pop());
             }
             if(image.src?.includes('/fx/mote-')){
               if(step==='reveal')window.__glints++;
@@ -326,6 +329,8 @@ fs.mkdirSync(out,{recursive:true});
           if(window.__capsuleTimeline.at(-1)?.step!==step)window.__capsuleTimeline.push({
             step,at:performance.now(),rarity:e.dataset.rarity,hinge:lid?.find(f=>/rotateX\(-[4-7]\ddeg/.test(f.transform))?.transform,
             latch:lid?.find(f=>f.transform?.includes('rotateX(-6deg)'))?.offset,
+            counter:e.querySelector('.wardrobe-capsule').getAnimations().at(-1)?.effect.getKeyframes().some(f=>f.transform?.includes('rotateX(6deg)')),
+            hingeFrames:lid?.length,
             tracks:e.getAnimations({subtree:true}).length
           });
         });
@@ -340,6 +345,7 @@ fs.mkdirSync(out,{recursive:true});
       assert.equal(windup?.step,'windup');assert.equal(windup.rarity,'','The closed lift does not expose rarity');
       assert.equal(openingRecord?.step,'opening');assert.equal(openingRecord.rarity,tier);assert(openingRecord.hinge);hinges.add(openingRecord.hinge);
       assert(openingRecord.latch>0&&openingRecord.latch<.11,'The clasp gives a short, distinct first motion');
+      assert(openingRecord.counter&&openingRecord.hingeFrames>=7,'Lid hits a physical stop and the shell reacts in the opposite direction');
       const aperture=await p.evaluate(()=>window.__mouthGlow);
       assert(aperture.a>=55&&Math.max(...aperture.rgb)>185,JSON.stringify(aperture)+' light reads inside the already open cavity');
       const {tracks}=openingRecord;assert(tracks>0&&tracks<=9,String(tracks));
@@ -360,6 +366,8 @@ fs.mkdirSync(out,{recursive:true});
       assert(firstMote&&firstMote.at-openingRecord.at>=60&&firstMote.at<revealRecord.at,
         'The tier motes follow visible hinge motion and precede the item');
       await p.waitForFunction(t=>window.__starsSeen.some(s=>s.step==='reveal'&&s.url.includes('mote-'+t)),tier);
+      const core={common:'star-mint.webp',rare:'star-blue.webp',epic:'mote-epic.webp',legendary:'star-gold.webp'}[tier];
+      await p.waitForFunction(id=>window.__rewardCores.has(id),core);
       assert.equal(await p.locator('.wardrobe-prize-tile').evaluate(n=>getComputedStyle(n).backgroundImage),'none','The accessory has no occluding prize tile');
       assert(await p.locator('.wardrobe-prize-tile').evaluate(n=>n.getAnimations().some(a=>a.animationName==='wardrobeRelicFloat'&&a.effect.getTiming().iterations===Infinity)),'Accessory is presented with a sustained gentle float');
       entrances.add(await p.locator('.wardrobe-prize-tile').evaluate(n=>n.getAnimations().find(a=>a.animationName!=='wardrobeRelicFloat')?.animationName));

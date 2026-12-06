@@ -6,7 +6,7 @@
     let tab=initial.pendingAccessory?'synthesis':'accessories',viewId=(initial.lastPrize?.category==='accessories'?initial.lastPrize.id:initial.accessory);
     if(!catalog.some(entry=>entry.id===viewId))viewId=catalog[0].id;
     let previewId=viewId,frame=0,lastFrame=0,busy=false,timeout=0,destroyed=false;
-    let happyUntil=0,flight=null,readyCue=0,landCue=0,claimLocked=false,collectTimer=0,collectItem=null,cardMotion=null;
+    let happyUntil=0,flight=null,readyCue=0,landCue=0,latchCue=0,claimLocked=false,collectTimer=0,collectItem=null,cardMotion=null;
     const fabTimers=[];
     const tapEmotion=window.SlimeTapEmotions.create();
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -275,6 +275,7 @@
       timeout=setTimeout(()=>{
         if(destroyed)return;
         appliance.dataset.step='opening';refresh();if(!document.hidden)sound('uiOpen');fx.open(pending.rarity,noMotion());
+        latchCue=setTimeout(()=>{if(!destroyed&&!noMotion())sound('uiSelect');},fxKit.hingeKickMs);
         landCue=setTimeout(()=>{if(!destroyed&&!noMotion())sound('bounce');},timing.split+220);
         timeout=setTimeout(show,timing.split);
       },timing.wind);
@@ -433,7 +434,7 @@
     refresh();wake();
     if(tab==='synthesis'&&appliance.dataset.phase==='reveal')fx.idleReward(appliance.dataset.rarity);
     return {refresh,destroy(){
-      destroyed=true;flight?.stop();cardMotion?.stop();fx.destroy();fabTimers.forEach(clearTimeout);clearTimeout(readyCue);clearTimeout(landCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
+      destroyed=true;flight?.stop();cardMotion?.stop();fx.destroy();fabTimers.forEach(clearTimeout);clearTimeout(readyCue);clearTimeout(landCue);clearTimeout(latchCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
       window.SlimeTapEmotions.clear(tapEmotion);cancelAnimationFrame(frame);clearTimeout(timeout);
       root.removeEventListener('click',handle);root.removeEventListener('keydown',handleTabs);
       observer.disconnect();scroller.removeEventListener('scroll',updateScrollHint);

@@ -355,7 +355,7 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
 .wardrobe-appliance[data-phase=collect] .wardrobe-prize-tile { animation:wardrobeCompress .25s ease-in both; }
 .wardrobe-appliance[data-phase=collect] :is(.wardrobe-prize-banner,.wardrobe-prize-info) { animation:wardrobePlaqueOut .23s ease-in both; }
 .wardrobe-transfer { position:fixed; z-index:2147483640; display:grid; place-items:center; pointer-events:none; }
-.wardrobe-transfer .wardrobe-item-art { width:100%; height:100%;max-width:none;filter:drop-shadow(0 2px 6px var(--rarity-fog)); }
+.wardrobe-transfer .wardrobe-item-art { width:100%; height:100%;max-width:none;filter:drop-shadow(0 2px 2px #071a3385) drop-shadow(0 0 3px var(--rarity-fog)); }
 .wardrobe-transfer-spark { width:23%; position:absolute;top:50%;left:44%;opacity:0;pointer-events:none; }
 .wardrobe-card.is-arriving .wardrobe-item-art { opacity:0; }
 .wardrobe-card.has-landed .wardrobe-art-well { animation:wardrobeReceive .55s ease-out both; }
@@ -666,7 +666,7 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
 }
 .wardrobe-prize-tile .wardrobe-item-art {
   width:100%;height:100%;inset:0;object-fit:contain;
-  filter:drop-shadow(0 3px 3px #0b2c4cbd) drop-shadow(0 0 7px var(--rarity-fog));
+  filter:drop-shadow(0 2px 1px #0b2c4cbd) drop-shadow(0 0 3px var(--rarity-fog));
 }
 .wardrobe-appliance[data-phase=reveal] .wardrobe-prize-tile {
   animation:wardrobeRelicArrival 1.03s both, wardrobeRelicFloat 2.55s 1.03s ease-in-out 2;
