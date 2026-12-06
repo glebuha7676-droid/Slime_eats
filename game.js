@@ -14031,30 +14031,37 @@
 
   let menuEdgeFade;
   function prepareMenuSlimeCanvas() {
-    const dpr = Math.min(isLowPowerDevice() ? 1.5 : 2, window.devicePixelRatio || 1);
+    // Match sharper phone/desktop panels in the menu without changing the
+    // running mine's canvas, asset size, or the actor's on-screen size.
+    const lowPower = isLowPowerDevice(), ceiling = lowPower ? 560 : 800;
+    const screenDensity = window.devicePixelRatio || 1;
+    const dpr = Math.min(lowPower ? 1.75 : 2.5, screenDensity);
+    const originalDpr = Math.min(lowPower ? 1.5 : 2, screenDensity);
     const canvas = els.menuSlimeCanvas;
-    // Keep the 260-unit drawing space, but rasterize at the displayed size.
-    // Reading layout dimensions avoids reallocating for the breathing transform.
-    const width = Math.min(1024, Math.max(1, Math.round((canvas.clientWidth || 260) * dpr)));
-    const height = Math.min(1024, Math.max(1, Math.round((canvas.clientHeight || 260) * dpr)));
+    // Keep the 260-unit drawing space and ignore the breathing transform.
+    // The limit caps the upgrade, never lowers an existing large canvas.
+    const raster = size => Math.max(1, Math.min(1024, Math.round(size * originalDpr)),
+      Math.min(ceiling, Math.round(size * dpr)));
+    const width = raster(canvas.clientWidth || 260);
+    const height = raster(canvas.clientHeight || 260);
     if (canvas.width === width && canvas.height === height && menuEdgeFade) return false;
     canvas.width = width;
     canvas.height = height;
     menuSlimeCtx.setTransform(width / 260, 0, 0, height / 260, 0, 0);
     menuSlimeCtx.imageSmoothingEnabled = true;
     menuSlimeCtx.imageSmoothingQuality = 'high';
-    // The soft edge stays fixed even while the avatar animates. Rasterize
-    // its mask only when the backing canvas changes, at that same size.
-    menuEdgeFade ||= document.createElement('canvas');
-    menuEdgeFade.width = width;
-    menuEdgeFade.height = height;
-    const mask = menuEdgeFade.getContext('2d');
-    mask.setTransform(width / 260, 0, 0, height / 260, 0, 0);
-    const fade = mask.createRadialGradient(130, 130, 102, 130, 130, 128);
-    fade.addColorStop(0, '#000');
-    fade.addColorStop(1, 'transparent');
-    mask.fillStyle = fade;
-    mask.fillRect(0, 0, 260, 260);
+    if (!menuEdgeFade) {
+      // The soft alpha ramp needs no extra texture density. Keep a single
+      // small mask shared across resizes instead of matching the avatar buffer.
+      menuEdgeFade = document.createElement('canvas');
+      menuEdgeFade.width = menuEdgeFade.height = 260;
+      const mask = menuEdgeFade.getContext('2d');
+      const fade = mask.createRadialGradient(130, 130, 102, 130, 130, 128);
+      fade.addColorStop(0, '#000');
+      fade.addColorStop(1, 'transparent');
+      mask.fillStyle = fade;
+      mask.fillRect(0, 0, 260, 260);
+    }
     return true;
   }
 
