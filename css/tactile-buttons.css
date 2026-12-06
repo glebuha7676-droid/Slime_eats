@@ -1,0 +1,148 @@
+/*
+ * Molded plastic buttons for the wardrobe and the laboratory. They are
+ * painted from their own geometry, not stretched from a strip of bitmap.
+ * --slime-press-depth seats only the painted face/rim, not the hit target.
+ */
+html body #panelOverlay .panel-modal:is(.wardrobe-modal, :has(.mutation-lab-v2.lab-redesign.lab-refit), .rewards-modal) #closePanelBtn.icon-btn,
+html body #panelOverlay .wardrobe :is(#wardrobeEquip,#wardrobeSynthesize,#wardrobeClaim),
+html body #panelOverlay :is(.wardrobe .wardrobe-tabs,.mutation-lab-v2.lab-refit .lab-view-tabs,.rewards-hub .rewards-tabs) button[aria-selected],
+html body #panelOverlay .lab-refit :is(.lab-choose,.lab-synth-button,.lab-upgrade) {
+  --slime-tactile-rim: authored;
+  --mold-depth: clamp(0, var(--slime-press-depth, 0), 1);
+  --mold-edge: #105771;
+  --mold-top: #97f9ff;
+  --mold-shoulder: #41e2f1;
+  --mold-face: #24c8df;
+  --mold-end: #13b1cd;
+  --mold-lip: #1484aa;
+  --mold-case: #0a3e55;
+  --mold-ink: #123d53;
+  --mold-gloss: rgb(252 255 255 / .9);
+  --mold-light: rgb(230 255 255 / .78);
+  --mold-lip-height: calc(3.5px - 2.4px * var(--mold-depth));
+  --mold-shine-y: calc(6px + 1.5px * var(--mold-depth));
+  border-style: solid;
+  border-width: 1px;
+  border-color: var(--mold-edge);
+  /* Two small reflections keep their proportions even on a wide CTA. */
+  background:
+    radial-gradient(ellipse at 50% 50%, var(--mold-gloss) 8%, transparent 72%) left 8px top var(--mold-shine-y) / 23px 4px no-repeat,
+    radial-gradient(ellipse at 50% 50%, var(--mold-gloss) 8%, transparent 75%) left 33px top calc(var(--mold-shine-y) + 1px) / 7px 3px no-repeat,
+    linear-gradient(180deg,var(--mold-top),var(--mold-shoulder) 30%,var(--mold-face) 56%,var(--mold-end)) !important;
+  box-shadow:
+    inset 0 calc(1px + 2.5px * var(--mold-depth)) calc(2.5px * var(--mold-depth)) rgb(8 35 51 / calc(.29 * var(--mold-depth))),
+    inset 0 calc(2px - var(--mold-depth) * 1.4px) var(--mold-light),
+    inset 0 calc(-1 * var(--mold-lip-height)) var(--mold-lip),
+    0 calc(1.6px - var(--mold-depth) * 1.1px) var(--mold-case) !important;
+  color: var(--mold-ink) !important;
+  text-shadow: 0 1px rgb(240 255 255 / .43);
+  -webkit-text-stroke: 0;
+}
+html body #panelOverlay .wardrobe :is(#wardrobeSynthesize,#wardrobeClaim),
+html body #panelOverlay .lab-refit .lab-synth-button {
+  --mold-lip-height: calc(4.5px - 3.3px * var(--mold-depth));
+}
+html body #panelOverlay .wardrobe :is(#wardrobeEquip,#wardrobeSynthesize,#wardrobeClaim) {
+  border-radius: 12px;
+}
+html body #panelOverlay .wardrobe #wardrobeEquip.is-equipped,
+html body #panelOverlay :is(.wardrobe .wardrobe-tabs,.mutation-lab-v2.lab-refit .lab-view-tabs,.rewards-hub .rewards-tabs) button[aria-selected="false"] {
+  /* Returning an accessory and unselected navigation are secondary actions. */
+  --mold-edge: #588da5;
+  --mold-top: #eefbff;
+  --mold-shoulder: #c9eaf4;
+  --mold-face: #afdaeb;
+  --mold-end: #98cadd;
+  --mold-lip: #72aabb;
+}
+html body #panelOverlay :is(.wardrobe .wardrobe-tabs,.mutation-lab-v2.lab-refit .lab-view-tabs,.rewards-hub .rewards-tabs) button[aria-selected] {
+  --mold-gloss: transparent;
+  --mold-lip-height: calc(3px - 2px * var(--mold-depth));
+}
+html body #panelOverlay :is(.wardrobe .wardrobe-tabs,.mutation-lab-v2.lab-refit .lab-view-tabs,.rewards-hub .rewards-tabs) button[aria-selected="true"]::after {
+  /* Underline remains a persistent selection indicator, not part of the tap. */
+  background: #136c8a;
+}
+html body #panelOverlay .wardrobe #wardrobeClaim,
+html body #panelOverlay .lab-refit .lab-upgrade:not(:disabled) {
+  --mold-edge: #317b33;
+  --mold-top: #d7ff98;
+  --mold-shoulder: #9ae755;
+  --mold-face: #74ca37;
+  --mold-end: #64b92c;
+  --mold-lip: #508e25;
+  --mold-case: #265127;
+  --mold-ink: #163d1c;
+  --mold-light: rgb(239 255 203 / .8);
+}
+html body #panelOverlay .lab-refit .lab-upgrade:not(:disabled) {
+  border-color: var(--mold-edge);
+}
+html body #panelOverlay .lab-refit .lab-upgrade::after {
+  content: none;
+}
+html body #panelOverlay .lab-refit .lab-choose.is-selected#mutationChooseBtn {
+  --mold-top: #e6f5eb;
+  --mold-shoulder: #d4eee0;
+  --mold-face: #c3e3d3;
+  --mold-end: #b0d7c6;
+  --mold-edge: #6d9d89;
+  --mold-lip: #96bdae;
+  --mold-case: #385e54;
+  --mold-ink: #2c5c4d;
+  --mold-gloss: transparent;
+}
+html body #panelOverlay .wardrobe :is(#wardrobeEquip,#wardrobeSynthesize,#wardrobeClaim):is(:disabled,[aria-disabled="true"]),
+html body #panelOverlay :is(.wardrobe .wardrobe-tabs,.mutation-lab-v2.lab-refit .lab-view-tabs,.rewards-hub .rewards-tabs) button[aria-selected]:is(:disabled,[aria-disabled="true"]),
+html body #panelOverlay .lab-refit :is(.lab-upgrade,.lab-synth-button):disabled {
+  --mold-edge: #688391;
+  --mold-top: #e1edf0;
+  --mold-shoulder: #c6d9e0;
+  --mold-face: #b3c9d3;
+  --mold-end: #a0b7c3;
+  --mold-lip: #8ca4b0;
+  --mold-case: #3e6073;
+  --mold-ink: #203d4e;
+  --mold-gloss: transparent;
+  --mold-light: rgb(235 247 249 / .63);
+  cursor: default;
+  filter: none;
+  text-shadow: none;
+}
+/* Keeping the live progress rail legible is distinct from a disabled purchase. */
+html body #panelOverlay .lab-refit [aria-busy="true"] .lab-synth-button:disabled {
+  --mold-top: #daf6fa;
+  --mold-shoulder: #bdebf4;
+  --mold-face: #a4dbe8;
+  --mold-end: #96cbdc;
+  --mold-lip: #78abbe;
+  --mold-edge: #568ba5;
+}
+html body #panelOverlay .panel-modal:is(.wardrobe-modal, :has(.mutation-lab-v2.lab-redesign.lab-refit), .rewards-modal) #closePanelBtn.icon-btn {
+  --mold-edge: #8b3e50;
+  --mold-top: #ffd2cc;
+  --mold-shoulder: #ffa39e;
+  --mold-face: #f78487;
+  --mold-end: #eb6d78;
+  --mold-lip: #c85568;
+  --mold-case: #683645;
+  --mold-ink: #fff;
+  --mold-gloss: transparent;
+  --mold-light: rgb(255 227 221 / .86);
+  border-color: var(--mold-edge) !important;
+  text-shadow: 0 1px #963e52 !important;
+}
+/* The legacy world-picker arrows have no child glyph. Seat their painted
+   background instead, keeping the accessible rectangle and built-in mirror. */
+html body.home-console[data-screen="home"] #app #homeScreen :is(#worldPrevBtn,#worldNextBtn):not(:disabled) {
+  background-position: center calc(50% + clamp(0, var(--slime-press-depth, 0), 1) * 1.4px) !important;
+}
+/* No hover echo or simulated movement for people who prefer reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  html body #panelOverlay .panel-modal:is(.wardrobe-modal, :has(.mutation-lab-v2.lab-redesign.lab-refit), .rewards-modal) #closePanelBtn.icon-btn,
+  html body #panelOverlay .wardrobe :is(#wardrobeEquip,#wardrobeSynthesize,#wardrobeClaim),
+  html body #panelOverlay :is(.wardrobe .wardrobe-tabs,.mutation-lab-v2.lab-refit .lab-view-tabs,.rewards-hub .rewards-tabs) button[aria-selected],
+  html body #panelOverlay .lab-refit :is(.lab-choose,.lab-synth-button,.lab-upgrade) {
+    --mold-depth: 0;
+  }
+}

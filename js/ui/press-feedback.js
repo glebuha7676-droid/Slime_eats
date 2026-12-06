@@ -3,23 +3,28 @@
   'use strict';
 
   if (!Element.prototype.animate) return;
-  // Some skins author an explicit important opacity. Their CSS consumes this
-  // typed additive value rather than removing those skin guarantees.
-  let fadeProperty = false;
-  try {
-    window.CSS?.registerProperty({ name: '--slime-press-fade', syntax: '<number>', inherits: false, initialValue: '0' });
-    fadeProperty = typeof window.CSS?.registerProperty === 'function';
-  } catch (_) {}
+  // Typed variables let the button's face catch the light independently of
+  // its stationary hit target, including skins with explicitly pinned opacity.
+  const registerNumber = name => {
+    try {
+      if (!window.CSS?.registerProperty) return false;
+      CSS.registerProperty({ name, syntax: '<number>', inherits: false, initialValue: '0' });
+      return true;
+    } catch (error) { return error.name === 'InvalidModificationError'; }
+  };
+  const fadeProperty = registerNumber('--slime-press-fade');
+  const depthProperty = registerNumber('--slime-press-depth');
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const controls = 'button, input:is([type="button"], [type="submit"], [type="reset"]), [role~="button"], [role~="tab"]';
+  const controls = 'button, summary, input:is([type="button"], [type="submit"], [type="reset"]), [role~="button"], [role~="tab"]';
   const unavailable = '[aria-disabled="true" i], [inert], [hidden], .hidden, [data-press-feedback="off"]';
   const states = new Map(), pointers = new Map(), keys = new Map();
   const options = { capture: true, passive: true };
   const maxAnimations = 6;
   const rest = 0;
-  const normal = -.106;
-  const run = -.062; // Steering already has a painted inset animation.
-  const gleam = .027;
+  const normal = -.146;
+  const run = -.083; // Do not mute live ability and steering reads.
+  const gleam = .024;
+  const runButton = '.fall-button, .ultimate-control, .run-menu-btn';
 
   const canPress = control => control && control.isConnected && !control.matches(':disabled')
     && !control.closest(unavailable);
@@ -45,6 +50,7 @@
     if (states.get(state.control) !== state) return;
     states.delete(state.control);
     state.animation.cancel();
+    for (const layer of state.faces) layer.cancel();
     if (state.pointer !== undefined) pointers.delete(state.pointer);
     if (state.key !== undefined) keys.delete(state.key);
     if (reconcile && !states.size) lifecycle.disconnect();
@@ -68,21 +74,43 @@
   }
 
   function track(control, paint, knots, duration, easing, holding, down) {
-    // Color and opacity paint on the same pixels. Unlike an additive transform,
-    // the hit target never scales or moves during the gesture. Additive effects
-    // keep the existing filters, artwork, shadows, transforms and game inputs.
+    // Animate paint and existing artwork, never the interactive rectangle.
+    // Avoid a synthetic child/wrapper that could change native label, layout
+    // or pointer behavior. Text-only buttons still get a physical inset.
     const pinnedSkin = fadeProperty && paint.matches(
       '#worldPrevBtn,#worldNextBtn,#worldStartBtn,#wardrobeBtn,.mutation-lab-button,.conveyor-food-pick');
+    const skin = getComputedStyle(paint), small = control.matches(runButton);
+    const authoredRim = skin.getPropertyValue('--slime-tactile-rim').trim() === 'authored';
+    const paintedSurface = paint === control && !authoredRim && !pinnedSkin &&
+      (skin.backgroundImage !== 'none' || !['transparent', 'rgba(0, 0, 0, 0)'].includes(skin.backgroundColor));
+    const depthOf = shade => shade <= 0 ? Math.min(1, shade / down) : -.12 * shade / gleam;
     const frames = knots.map(([offset, shade]) => {
-      const fade = String(Math.min(0, shade * .73));
+      const depth = depthOf(shade), pressed = Math.max(0, depth);
+      const fade = String(Math.min(0, shade * .56));
       const layer = pinnedSkin ? { '--slime-press-fade': fade }
-        : { filter: `brightness(${1 + shade})`, opacity: fade };
-      return { offset, ...layer, ...(paint !== control ? { scale: String(1 + shade * .23) } : {}) };
+        : { filter: `brightness(${1 + shade * .84})`, opacity: fade };
+      if (depthProperty) layer['--slime-press-depth'] = String(depth);
+      if (paintedSurface) layer.boxShadow =
+        `inset 0 ${pressed * (small ? 1.7 : 3.2)}px ${pressed * (small ? 2 : 3.5)}px rgba(8,41,59,${pressed * .33}), inset 0 -${pressed * 1.2}px 0 rgba(248,255,255,${pressed * .27})`;
+      if (paint !== control) layer.scale = String(1 - depth * .026);
+      return { offset, ...layer };
     });
-    const animation = paint.animate(frames, {
-      id: 'slime-press', duration, easing, fill: holding ? 'both' : 'none', composite: 'add',
-    });
-    const state = { control, paint, animation, knots, holding, down };
+    const options = { duration, easing, fill: holding ? 'both' : 'none', composite: 'add' };
+    const animation = paint.animate(frames, { ...options, id: 'slime-press' });
+    const faces = [];
+    if (paint === control && !control.matches('#wardrobePet,#slime')) {
+      for (const part of [...control.children].filter(node =>
+        node.matches('span,b,strong,small,em,i,img,svg') &&
+        !node.matches('[hidden],.hidden,.sr-only,.visually-hidden')
+      ).slice(0, 4)) {
+        const offsets = knots.map(([offset, shade]) => {
+          const depth = depthOf(shade);
+          return { offset, translate: `0 ${depth * (small ? 1 : 2)}px`, scale: String(1 - depth * (small ? .018 : .032)) };
+        });
+        faces.push(part.animate(offsets, { ...options, id: 'slime-press-face' }));
+      }
+    }
+    const state = { control, paint, animation, faces, knots, holding, down };
     states.set(control, state);
     watch(control);
     if (!holding) animation.onfinish = () => forget(state);
@@ -100,8 +128,8 @@
       if (!oldestRelease) return null;
       forget(oldestRelease);
     }
-    const down = control.matches('.fall-button, .ultimate-control, .run-menu-btn') ? run : normal;
-    return track(control, paintFor(control), [[0, from], [1, down]], 92, 'cubic-bezier(.18,.58,.28,1)', true, down);
+    const down = control.matches(runButton) ? run : normal;
+    return track(control, paintFor(control), [[0, from], [1, down]], 74, 'cubic-bezier(.18,.62,.27,1)', true, down);
   }
 
   function release(state, activate) {
@@ -113,9 +141,9 @@
     // A very quick tap gets an actual, continuous down-and-back pulse, not a
     // fabricated darker release starting value. Cancel never gets a highlight.
     const knots = !activate ? [[0, from], [1, rest]]
-      : from > down * .42 ? [[0, from], [.29, down * .72], [.71, gleam], [1, rest]]
-        : [[0, from], [.70, gleam], [1, rest]];
-    track(control, paint, knots, activate ? 184 : 112, 'cubic-bezier(.24,.36,.40,1)', false, down);
+      : from > down * .42 ? [[0, from], [.23, down * .76], [.71, gleam], [1, rest]]
+        : [[0, from], [.69, gleam], [1, rest]];
+    track(control, paint, knots, activate ? 205 : 110, 'cubic-bezier(.25,.36,.44,1)', false, down);
   }
 
   document.addEventListener('pointerdown', event => {

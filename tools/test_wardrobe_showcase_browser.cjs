@@ -56,6 +56,16 @@ fs.mkdirSync(out,{recursive:true});
     for(const [width,height] of sizes){
       const p=await setup(height<=480?{wardrobe:{accessories:['round','moustache','visor','blindfold','aviator','pixel','pirate','lashes','infinityGlasses']}}:{}, {width,height},width<600);
       await open(p);
+      const shell=await p.locator('.wardrobe-modal').evaluate(el=>{
+        const border=getComputedStyle(el),back=getComputedStyle(el.parentElement);
+        const narrow=matchMedia('(max-width: 360px)').matches;
+        return {scrim:back.backgroundColor,blur:back.backdropFilter,nineSlice:border.borderImageSource,
+          width:border.borderTopWidth,sliceWidth:border.borderImageWidth,narrow};
+      });
+      assert.equal(shell.scrim,'rgba(18, 49, 67, 0.18)','Game remains visible around the independent modal frame');
+      assert.equal(shell.blur,'none');
+      assert(shell.nineSlice.includes('lab-panel-metal.webp')&&shell.width===(shell.narrow?'14px':'20px')&&
+        shell.sliceWidth===(shell.narrow?'36px':'43px'),'Metal width and nine-slice retain their established values');
       assert.deepEqual(await p.getByRole('tab').allTextContents(),['Капсулы','Аксессуары']);
       assert.equal(await tab(p,'Аксессуары').getAttribute('aria-selected'),'true');
       for(const selector of ['.wardrobe-modal .lab-title-plaque','.wardrobe-tabs','#wardrobeAccessoriesTab']){
@@ -117,10 +127,14 @@ fs.mkdirSync(out,{recursive:true});
         return box.top>=area.top-2&&box.bottom<=area.bottom+2;
       }),'Tenth accessory is reachable without clipping');
       const rarityStyles=await p.locator('.wardrobe-card').evaluateAll(nodes=>nodes.map(el=>{
-        const s=getComputedStyle(el);return {tier:el.dataset.rarity,background:s.backgroundImage,border:s.borderTopColor};
+        const s=getComputedStyle(el);return {locked:el.classList.contains('is-locked'),
+          tier:el.dataset.rarity,background:s.backgroundImage,border:s.borderTopColor};
       }));
-      assert.equal(new Set(rarityStyles.map(x=>x.background)).size,5,'Five bright card colours, also on locked cards');
-      assert.equal(new Set(rarityStyles.map(x=>x.border)).size,5,'Every rarity has a matching rim');
+      const lockedPaint=rarityStyles.filter(x=>x.locked),openPaint=rarityStyles.filter(x=>!x.locked);
+      const neutral='linear-gradient(154deg, rgb(241, 241, 242) 0%, rgb(217, 218, 221) 46%, rgb(188, 192, 198) 100%)';
+      assert(lockedPaint.length&&lockedPaint.every(x=>x.background===neutral&&x.border==='rgb(157, 161, 167)'),
+        'Every locked rarity uses the same neutral face and rim');
+      assert(openPaint.every(x=>x.background!==neutral&&x.border!=='rgb(157, 161, 167)'), 'Unlocked cards keep their tier colors');
       await saveImage(p,`collection-${width}`);
       const locked=height<=480?'prismGlasses':'infinityGlasses';
       await p.locator('[data-item='+locked+']').click();
@@ -132,6 +146,7 @@ fs.mkdirSync(out,{recursive:true});
       });
       assert(lock.offset<1&&lock.filter==='grayscale(1)',JSON.stringify(lock));
       assert.equal(await p.locator('#wardrobeDetailImage').evaluate(e=>getComputedStyle(e).filter),'grayscale(1)');
+      assert.equal(await p.locator('#wardrobeDetailRarity').evaluate(e=>getComputedStyle(e).borderColor),'rgb(161, 167, 174)');
       assert(await p.locator('#wardrobeEquip').isDisabled());
       assert.equal(await p.locator('.wardrobe-preview-status').innerText(),'Аксессуар закрыт');
       measurements.push({width,height,...data});
@@ -294,7 +309,7 @@ fs.mkdirSync(out,{recursive:true});
     const ids=['round','moustache','visor','blindfold','aviator','pixel','pirate','lashes','infinityGlasses','prismGlasses'];
     const examples=[['round','common','Обычная'],['aviator','rare','Редкая'],
       ['moustache','epic','Эпическая'],['infinityGlasses','legendary','Легендарная'],['prismGlasses','prismatic','Призматическая']];
-    const tiers=[],entrances=new Set(),hinges=new Set();
+    const tiers=[],entrances=new Set(),hinges=new Set(),openedRarityPaint=new Set();
     let opening=null;
     for(const [id,tier,label] of examples){
       const p=await setup({wardrobe:{accessories:ids.filter(x=>x!==id)}});
@@ -522,6 +537,13 @@ fs.mkdirSync(out,{recursive:true});
       assert(colors.seen>200&&colors.bins[paletteKey]>80&&(tier!=='prismatic'||colors.bins.pink>300),
         JSON.stringify({tier,colors})+' Real stage pixels show the active rarity palette.');
       await p.waitForTimeout(1450);await saveImage(p,`rarity-${tier}`);
+      if(tier==='prismatic'){
+        const foil=await p.locator('#wardrobePrizeRarity').evaluate(e=>({
+          gradient:getComputedStyle(e).backgroundImage,shine:getComputedStyle(e,'::before').animationName
+        }));
+        assert(foil.gradient.includes('109, 235, 241')&&foil.gradient.includes('246, 151, 212')&&
+          foil.shine==='wardrobePrismFoil','Revealed prism badge shows cyan–pink foil without changing the chest animation');
+      }
       const beforeIdle=await p.evaluate(()=>window.__glints);
       assert((await p.evaluate(()=>window.__ornamentOverflow))<=1,'Ornaments are fully inside their canvas');
       await p.waitForTimeout(260);
@@ -548,10 +570,24 @@ fs.mkdirSync(out,{recursive:true});
       await flyer.waitFor({state:'detached'});
       assert.equal(await p.locator('.wardrobe-preview-status').innerText(),'Примерка');
       assert.equal(await p.locator('[data-item="'+id+'"] .wardrobe-item-art').evaluate(n=>getComputedStyle(n).opacity),'1');
+      openedRarityPaint.add(await p.locator('[data-item="'+id+'"]').evaluate(n=>getComputedStyle(n).backgroundImage));
+      assert.equal(await p.locator('#wardrobeDetailImage').evaluate(n=>getComputedStyle(n).filter),'none');
+      if(tier==='prismatic'){
+        const foil=()=>p.locator('#wardrobeDetailRarity').evaluate(e=>({
+          gradient:getComputedStyle(e).backgroundImage,shine:getComputedStyle(e,'::before').animationName
+        }));
+        const normal=await foil();
+        assert(normal.gradient.includes('109, 235, 241')&&normal.shine==='wardrobePrismFoil');
+        await p.emulateMedia({reducedMotion:'reduce'});
+        const still=await foil();
+        assert.equal(still.gradient,normal.gradient,'Reduced motion preserves the same spectrum colors');
+        assert.equal(still.shine,'none','Reduced motion disables only the traveling glint');
+      }
       const sequenceMs=Math.round(revealRecord.at-windup.at);assert(sequenceMs>=600&&sequenceMs<=1850,String(sequenceMs));
       tiers.push({id,tier,forgeMs,finalMs,sequenceMs,tracks,axis,colors});
       await p.context().close();
     }
+    assert.equal(openedRarityPaint.size,5,'Claiming all five rarity types restores five visibly different palettes');
     assert.equal(entrances.size,5,'Five timings share the same vertical reveal geometry');
     assert.equal(hinges.size,5,'The lid really opens differently for each tier');
     assert(tiers.every((entry,index)=>!index||entry.sequenceMs>tiers[index-1].sequenceMs+40),'The final tap has five visibly distinct pacing profiles');

@@ -30,7 +30,7 @@ const scale = locator => locator.evaluate(el => Number.parseFloat(getComputedSty
 const appearance = locator => locator.evaluate(el => {
   const paint = el.id === 'wardrobeTapCase' ? el.closest('.wardrobe-chamber').querySelector('.wardrobe-capsule-shell') : el;
   const style = getComputedStyle(paint);
-  return [style.filter, style.opacity];
+  return [style.filter, style.opacity, style.boxShadow, style.backgroundPosition, style.getPropertyValue('--slime-press-depth')];
 });
 const difference = (before, after) => Math.max(...Object.keys(before).map(k => Math.abs(after[k] - before[k])));
 const frameSettled = page => page.waitForTimeout(275);
@@ -173,6 +173,16 @@ const centerMouse = async (page, locator) => page.mouse.move(...await position(l
     await probe.evaluate(el => el.remove());
     await held(desktop, desktop.locator('#closePanelBtn'), 'Wardrobe close');
     const laboratory = desktop.locator('.mutation-lab-button');
+    const rewards = desktop.locator('.header-rewards-btn');
+    const cancelMouse = async () => { await desktop.mouse.move(1, 1); await desktop.mouse.up(); };
+    await held(desktop, desktop.locator('#homeMutationSelector'), 'Home mutation selector', null, cancelMouse);
+    await held(desktop, rewards, 'Home rewards');
+    await desktop.locator('.rewards-hub').waitFor();
+    await frameSettled(desktop);
+    await held(desktop, desktop.locator('#rewardWheelTab'), 'Rewards wheel tab');
+    await frameSettled(desktop);
+    await held(desktop, desktop.locator('#wheelSpinBtn'), 'Rewards wheel action', null, cancelMouse);
+    await held(desktop, desktop.locator('#closePanelBtn'), 'Rewards close');
     await held(desktop, laboratory, 'Home laboratory');
     await desktop.locator('.mutation-lab-v2').waitFor();
     await frameSettled(desktop);
@@ -244,7 +254,21 @@ const centerMouse = async (page, locator) => page.mouse.move(...await position(l
     };
     await touchPress(mt, 'Phone capsule tab');
     await frameSettled(mobile);
-    await touchPress(mobile.locator('#wardrobeSynthesize'), 'Phone synthesize');
+    const synth = mobile.locator('#wardrobeSynthesize');
+    await synth.evaluate(btn => {
+      if (getComputedStyle(btn).backgroundImage.includes('url(')) throw new Error('CTA must not stretch a raster');
+    });
+    let pressedDepth;
+    const [sx,sy]=await position(synth);
+    await held(mobile, synth, 'Phone synthesize', () => touch('touchStart', [{x:sx,y:sy,id:1}]), async () => {
+      pressedDepth=await synth.evaluate(btn=>{
+        const text=btn.querySelector('span'),style=getComputedStyle(btn);
+        return {depth:+style.getPropertyValue('--slime-press-depth'),
+          translate:getComputedStyle(text).translate, paint:style.boxShadow, borderWidth:style.borderTopWidth};
+      });
+      await touch('touchEnd', []);
+    });
+    assert(pressedDepth.depth>.90&&pressedDepth.translate.includes('px')&&pressedDepth.paint.includes('inset'),JSON.stringify(pressedDepth));
     const caseHit = mobile.locator('#wardrobeTapCase');
     await caseHit.waitFor();
     await frameSettled(mobile);
@@ -280,7 +304,7 @@ const centerMouse = async (page, locator) => page.mouse.move(...await position(l
     assert.equal(await p1.getAttribute('data-clicks'),null);
     assert.deepEqual(errors, [], 'Browser stayed free of JavaScript errors');
     await mobile.context().close();
-    console.log('Press feedback: home edge, real phone chest, wardrobe and lab tabs, evolution, live steering, pause, sound, rapid taps, multi-touch, cancellation, disabled/reduced motion and cleanup passed.');
+    console.log('Press feedback: home edge, real phone chest, wardrobe and lab tabs, evolution, rewards, mutation picker, live steering, pause, sound, real molded action and glyph depth, rapid taps, multi-touch, cancellation, disabled/reduced motion and cleanup passed.');
     console.log('Maximum visible-target motion (CSS px):', JSON.stringify(metrics));
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
