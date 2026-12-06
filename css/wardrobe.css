@@ -655,3 +655,46 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
 @media (prefers-reduced-motion:reduce) {
   .wardrobe-appliance[data-phase=reveal] .wardrobe-prize-tile { animation:none !important; }
 }
+
+/* The actual collectible rises first. Rarity and cheering stars read in the
+   second beat; the accessory is never covered by a reward card. */
+.wardrobe-lab-room { object-position:50% 77%; }
+.wardrobe-platform { width:min(84%,402px);aspect-ratio:2.115;top:75%;translate:-50% -41%; }
+.wardrobe-prize { inset:12% 2% 13%; }
+.wardrobe-prize-tile {
+  background:none;border:0;box-shadow:none;width:min(51%,159px);
+}
+.wardrobe-prize-tile .wardrobe-item-art {
+  width:100%;height:100%;inset:0;object-fit:contain;
+  filter:drop-shadow(0 3px 3px #0b2c4cbd) drop-shadow(0 0 7px var(--rarity-fog));
+}
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-tile {
+  animation:wardrobeRelicArrival 1.03s both, wardrobeRelicFloat 2.55s 1.03s ease-in-out 2;
+}
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-banner { animation-delay:.59s; }
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-info { animation-delay:.68s; }
+@keyframes wardrobeRelicArrival {
+  0% { opacity:0;transform:translate3d(0,51%,0) scale(.24) rotate(-7deg);animation-timing-function:cubic-bezier(.15,.64,.26,1); }
+  22% { opacity:1;transform:translate3d(0,-18%,24px) scale(.74,.97) rotate(5deg);animation-timing-function:cubic-bezier(.32,.08,.28,1); }
+  49% { opacity:1;transform:translate3d(0,-14%,55px) scale(1.13) rotate(-3deg);animation-timing-function:ease-in-out; }
+  81% { transform:translate3d(0,4%,1px) scale(1.025,.97) rotate(1deg); }
+  100% { opacity:1;transform:none; }
+}
+@keyframes wardrobeRelicFloat {
+  0%,100% { transform:none; }
+  32% { transform:translate3d(-2px,-5px,4px) rotate(-2.2deg); }
+  67% { transform:translate3d(2px,-4px,2px) rotate(2deg); }
+}
+@container wardrobe-window (max-height:540px) {
+  .wardrobe-platform { width:min(86%,308px);top:77%; }
+  .wardrobe-prize { inset:13% 1% 10%; }
+  .wardrobe-prize-tile { width:min(45%,111px); }
+}
+@container wardrobe-window (max-height:430px) {
+  .wardrobe-platform { width:min(87%,280px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .wardrobe-appliance[data-phase=reveal] .wardrobe-prize-tile { animation:none !important; }
+}
+
+.wardrobe-appliance:is([data-step=opening],[data-phase=reveal]) .wardrobe-capsule-top { z-index:0; }

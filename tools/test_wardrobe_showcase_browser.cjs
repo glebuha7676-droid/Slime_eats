@@ -214,6 +214,17 @@ fs.mkdirSync(out,{recursive:true});
       const p=await setup({wardrobe:{accessories:ids.filter(x=>x!==id)}});
       await p.emulateMedia({reducedMotion:'no-preference'});
       await open(p);await tab(p,'Капсулы').click();
+      await p.evaluate(()=>{
+        const draw=CanvasRenderingContext2D.prototype.drawImage;
+        window.__starsSeen=[];
+        CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+          if(this.canvas.classList.contains('wardrobe-energy')&&image.src?.includes('/relief/star-')&&window.__starsSeen.length<12){
+            const tile=document.querySelector('.wardrobe-prize-tile');
+            window.__starsSeen.push({url:image.src,visible:!tile.closest('.wardrobe-prize').hidden,alpha:Number(getComputedStyle(tile).opacity)});
+          }
+          return draw.call(this,image,...args);
+        };
+      });
       const clock=Date.now();await p.locator('#wardrobeSynthesize').click();await phase(p,'mixing');
       assert(await p.locator('.wardrobe-prize').isHidden());
       assert.equal(await p.locator('.wardrobe-prize img[src]').count(),0);
@@ -252,7 +263,7 @@ fs.mkdirSync(out,{recursive:true});
           if(step!=='windup'&&step!=='opening')return;
           const lid=e.querySelector('.wardrobe-capsule-top').getAnimations().at(-1)?.effect.getKeyframes();
           if(window.__capsuleTimeline.at(-1)?.step!==step)window.__capsuleTimeline.push({
-            step,rarity:e.dataset.rarity,hinge:lid?.some(f=>f.transform?.includes('-61deg')),
+            step,rarity:e.dataset.rarity,hinge:lid?.some(f=>f.transform?.includes('-55deg')),
             tracks:e.getAnimations({subtree:true}).length
           });
           if(step==='opening')watcher.disconnect();
@@ -270,6 +281,12 @@ fs.mkdirSync(out,{recursive:true});
       await assets(p,'.wardrobe-prize img',1);
       await p.waitForFunction(()=>document.querySelector('.wardrobe-energy').width>300/2);
       assert.equal(await p.locator('#wardrobePrizeRarity').innerText(),label);
+      await p.waitForFunction(()=>window.__starsSeen.length>0);
+      const star=await p.evaluate(()=>window.__starsSeen[0]);
+      const suffix={common:'mint',rare:'blue',epic:'violet',legendary:'gold'}[tier];
+      assert(star.visible&&star.alpha>.67&&star.url.includes('star-'+suffix),'Accessory becomes readable before its own rarity stars');
+      assert.equal(await p.locator('.wardrobe-prize-tile').evaluate(n=>getComputedStyle(n).backgroundImage),'none','The accessory has no occluding prize tile');
+      assert(await p.locator('.wardrobe-prize-tile').evaluate(n=>n.getAnimations().some(a=>a.animationName==='wardrobeRelicFloat')),'Accessory is presented with a gentle float');
       await p.waitForTimeout(1170);await saveImage(p,`rarity-${tier}`);
       await p.locator('#wardrobeClaim').click();
       await p.locator('[data-item="'+id+'"]').waitFor({state:'visible'});

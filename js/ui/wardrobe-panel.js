@@ -6,7 +6,7 @@
     let tab=initial.pendingAccessory?'synthesis':'accessories',viewId=(initial.lastPrize?.category==='accessories'?initial.lastPrize.id:initial.accessory);
     if(!catalog.some(entry=>entry.id===viewId))viewId=catalog[0].id;
     let previewId=viewId,frame=0,lastFrame=0,busy=false,timeout=0,destroyed=false;
-    let happyUntil=0,flight=null,readyCue=0,claimLocked=false,collectTimer=0,collectItem=null,cardMotion=null;
+    let happyUntil=0,flight=null,readyCue=0,accentCue=0,claimLocked=false,collectTimer=0,collectItem=null,cardMotion=null;
     const tapEmotion=window.SlimeTapEmotions.create();
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
     const artUrl=entry=>window.SlimeGameAssets.versionedAsset(entry.image);
@@ -46,9 +46,9 @@
           <div class="wardrobe-machine-deck">
             <header><span>ПЛАТФОРМА СИНТЕЗА</span><span id="wardrobeSynthCount"></span></header>
             <div class="wardrobe-appliance" data-phase="idle">
-              <img class="wardrobe-lab-room" src="assets/ui/wardrobe/pad/lab-room.webp" alt="" draggable="false">
+              <img class="wardrobe-lab-room" src="assets/ui/wardrobe/relief/lab-room.webp" alt="" draggable="false">
               <div class="wardrobe-chamber">
-                <img class="wardrobe-platform" src="assets/ui/wardrobe/pad/platform.webp" alt="" draggable="false">
+                <img class="wardrobe-platform" src="assets/ui/wardrobe/relief/platform.webp" alt="" draggable="false">
                 <span class="wardrobe-chest-shadow" aria-hidden="true"></span>
                 <canvas class="wardrobe-energy" aria-hidden="true"></canvas>
                 <div class="wardrobe-capsule" aria-hidden="true">
@@ -246,7 +246,13 @@
       if(pointerWasCase)$('#wardrobeSynthesize').focus({preventScroll:true});
       const show=()=>{
         if(destroyed)return;
-        busy=false;claimLocked=!still;delete appliance.dataset.step;refresh();sound(timing.cue);
+        busy=false;claimLocked=!still;delete appliance.dataset.step;refresh();
+        if(still)sound(timing.cue);
+        else accentCue=setTimeout(()=>{
+          if(destroyed||collectItem)return;
+          if(!noMotion())fx.celebrate(pending.rarity);
+          if(!document.hidden)sound(timing.cue);
+        },fxKit.accentMs);
         if(claimLocked)readyCue=setTimeout(()=>{
           if(destroyed)return;claimLocked=false;refresh();
         },Math.round(timing.reveal*.56));
@@ -383,7 +389,7 @@
     observer.observe(scroller);observer.observe(scene);
     refresh();wake();
     return {refresh,destroy(){
-      destroyed=true;flight?.stop();cardMotion?.stop();fx.stop();clearTimeout(readyCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
+      destroyed=true;flight?.stop();cardMotion?.stop();fx.destroy();clearTimeout(readyCue);clearTimeout(accentCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
       window.SlimeTapEmotions.clear(tapEmotion);cancelAnimationFrame(frame);clearTimeout(timeout);
       root.removeEventListener('click',handle);root.removeEventListener('keydown',handleTabs);
       observer.disconnect();scroller.removeEventListener('scroll',updateScrollHint);
