@@ -7,7 +7,7 @@
     rare:{wind:630,split:361,arrival:900,hold:820,settle:1460,tilt:58,glow:.50,unseal:62,kick:137,land:220,cue:'wardrobePrism',rgb:'46,213,255',ink:'226,250,255'},
     epic:{wind:780,split:413,arrival:1000,hold:900,settle:1590,tilt:64,glow:.65,unseal:68,kick:153,land:246,cue:'wardrobeViolet',rgb:'194,91,255',ink:'247,222,255'},
     legendary:{wind:970,split:467,arrival:1080,hold:1010,settle:1700,tilt:68,glow:.79,unseal:62,kick:137,land:220,cue:'wardrobeGold',rgb:'255,189,37',ink:'255,247,187'},
-    prismatic:{wind:1040,split:660,arrival:1320,hold:1280,settle:2170,tilt:77,glow:.84,unseal:90,kick:278,land:366,cue:'wardrobeSpectrum',rgb:'100,228,255',ink:'241,251,255'}
+    prismatic:{wind:965,split:746,arrival:1320,hold:1280,settle:2170,tilt:77,glow:.84,unseal:90,kick:278,land:366,cue:'wardrobeSpectrum',rgb:'100,228,255',ink:'241,251,255'}
   });
   const chargeMs=1880, scanMs=410, lockMs=1120, contactMs=1452;
   const motes=Object.freeze({
@@ -32,8 +32,7 @@
     rare:[[-.87,-.25],[.88,-.28],[-.93,.36],[.92,.36],[.54,.62]],
     epic:[[-.94,.17],[.91,-.28],[-.60,-.61],[.64,.52],[-.72,.54],[.55,-.66]],
     legendary:[[0,-.87],[-.53,-.63],[.53,-.63],[-.86,-.24],[.86,-.24],[-1.02,.29],[1.02,.29],[.66,.58]],
-    prismatic:[[-.93,-.62],[.93,-.62],[-1.02,.04],[1.02,.04],[-.70,.57],[.70,.57],
-      [-.27,-.88],[.27,-.88]]
+    prismatic:[[0,-.96],[-.91,-.61],[.91,-.61],[-1.02,.04],[1.02,.04],[-.72,.54],[.72,.54]]
   };
   const trajectories={
     common:{curl:.09,lift:.39,drift:.10,linger:720},
@@ -52,6 +51,13 @@
       [-1.77,1.16,.061],[-1.23,1.16,.061],[-.99,1.29,.078],[-.76,1.42,.090],[-.54,1.53,.084],[-.32,1.63,.096]]
   };
   const spectrum=['90,242,230','125,221,255','181,143,255','252,150,223','255,206,133'];
+  // The two flanks open toward the centre optic. Cue times are relative to
+  // the same opening clock as the lid; the Opal Charge has these three notes.
+  const opalOptics=[
+    {index:1,socket:1,at:318,x:-.61,lift:.30,hue:'136,223,255'},
+    {index:2,socket:2,at:412,x:.61,lift:.30,hue:'254,139,227'},
+    {index:0,socket:0,at:514,x:0,lift:.64,hue:'174,251,242'}
+  ];
   const sprites=new Map(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
   function preload(){
     for(const [key,src] of [...Object.entries(motes),...blueprints]){
@@ -470,14 +476,62 @@
       c.globalAlpha=1;
       return 0;
     }
-    function displayReward(t,age,tier,w,h,r,source,spot){
+    function opalLight(ax,ay,bx,by,hue,a,width){
+      if(a<.018)return;
+      const len=Math.hypot(bx-ax,by-ay);
+      if(len<5)return;
+      c.save();c.translate(ax,ay);c.rotate(Math.atan2(by-ay,bx-ax));
+      const g=c.createLinearGradient(0,0,len,0);
+      g.addColorStop(0,`rgba(${hue},0)`);
+      g.addColorStop(.22,`rgba(${hue},${a*.43})`);
+      g.addColorStop(.76,`rgba(${hue},${a})`);
+      g.addColorStop(1,`rgba(${hue},${a*.24})`);
+      c.fillStyle=g;c.beginPath();c.moveTo(0,0);
+      c.quadraticCurveTo(len*.42,-width,len,0);
+      c.quadraticCurveTo(len*.36,width,0,0);c.fill();
+      c.restore();
+    }
+    function opalArray(t,age,s,world,x,y,ex,ey,art,sockets){
+      const o=looks.prismatic,positions=[];
+      // A three-note lock: each real emitter catches its own cut crystal.
+      // At the cut, the same pieces ease away into the reward arrangement.
+      for(const optic of opalOptics){
+        const {index,socket,at,lift,hue}=optic,[u,v]=art[index];
+        const stay=smooth((t-at)/165);
+        if(t<at)continue;
+        const split=age??0,release=smooth((split-28)/(index===0?620:555));
+        const lx=ex+optic.x*s,ly=Math.max(16,ey-s*lift);
+        const bx=mix(mix(ex,lx,stay),x+u*s,release);
+        const by=mix(mix(ey,ly,stay),y+v*s,release)+Math.sin(world+index*.8)*s*.035*release;
+        const alpha=smooth((t-at)/85);
+        const lock=smooth((t-at-27)/130)*(1-smooth((t-o.split+68)/148));
+        const reflection=age===null?0:pulse(split,16,112+(index===0?58:0),330);
+        if(sockets&&lock>.018){
+          const [sx,sy]=sockets[socket],wide=s*(index===0?.12:.087);
+          c.globalCompositeOperation='screen';
+          halo(sx,sy,s*.26,.56,hue,lock*.76,true);
+          opalLight(sx,sy,bx,by,hue,lock*.89,wide);
+          opalLight(bx,by,ex,ey,hue,lock*.59,wide*.74);
+          c.globalCompositeOperation='lighter';
+        }
+        // One optical recoil, not a second full-screen flash.
+        halo(bx,by,s*.40,.65,hue,(lock*.58+reflection*.39)*alpha,true);
+        positions[index]={bx,by,alpha,stay,release,hue,reflection};
+      }
+      const lockFocus=pulse(t,o.split-160,o.split-51,o.split+148);
+      halo(ex,ey,s*.30,.57,'238,220,255',lockFocus*.67,true);
+      return positions;
+    }
+    function displayReward(t,age,tier,w,h,r,source,spot,sockets){
       const p=looks[tier],[x,y]=awardPoint(w,h),s=Math.min(w*.329,h*.305,r*1.04);
       const [ex,ey]=source??[x,y+s*.29];
       const drift=age===null?0:Math.min(age,1e9);
       const flash=rewardLighting(t,age,tier,w,h,s,source,spot,x,y);
       const art=formations[tier],profile=trajectories[tier],prism=tier==='prismatic';
+      const optical=prism?opalArray(t,age,s,drift/profile.linger,x,y,ex,ey,art,sockets):null;
       for(let i=0;i<art.length;i++){
-        const [u,v]=art[i],start=p.kick-24+i*(prism?26:tier==='legendary'?15:13);
+        const [u,v]=art[i],optic=optical?.[i];
+        const start=prism?(i<3?opalOptics.find(o=>o.index===i).at:p.split-34+(i-3)*34):p.kick-24+i*(tier==='legendary'?15:13);
         const shape=tier;
         if(t<start)continue;
         const q=clamp((t-start)/(p.split-start+161+i*18)), launched=1-(1-q)**(tier==='rare'?2.74:2.16);
@@ -485,12 +539,12 @@
         const dir=u<0?-1:1,k=noise(i,9);
         const step=Math.sin(q*Math.PI),nudge=Math.sin(world*.84+i*1.35)*hang;
         const sweep=(tier==='epic'&&i%2===0?-dir:dir)*step*s*profile.curl;
-        const bx=mix(ex+u*s*.12,x+u*s,launched)+sweep+nudge*s*.034;
-        const by=mix(ey,y+v*s,launched)-step*s*(profile.lift+i%3*.037)+Math.sin(world+i*.74)*s*profile.drift*hang;
+        const bx=optic?.bx??(mix(ex+u*s*.12,x+u*s,launched)+sweep+nudge*s*.034);
+        const by=optic?.by??(mix(ey,y+v*s,launched)-step*s*(profile.lift+i%3*.037)+Math.sin(world+i*.74)*s*profile.drift*hang);
         const glint=(.5+.5*Math.sin(world*.86+i*1.73))**7;
-        const alpha=smooth(q/.23)*(.83+glint*.17);
+        const alpha=(optic?.alpha??smooth(q/.23))*(.83+glint*.17);
         const size=({common:19,rare:23,epic:27,legendary:28,prismatic:30}[tier])
-          *(1-k*.23)*(.35+.65*launched)*(1+.06*nudge);
+          *(1-k*.23)*(optic?(.43+.48*optic.stay+.09*optic.release):(.35+.65*launched))*(1+.06*nudge);
         const tilt=tier==='rare'?dir*(.53-.61*launched)+nudge*.11:
           tier==='epic'?dir*(.64*(1-launched)+.11)+nudge*.20:dir*(.16+.15*q)+nudge*.09;
         const img=sprites.get(shape),hh=size*(img?.naturalWidth?img.naturalHeight/img.naturalWidth:1);
@@ -498,7 +552,7 @@
         const sx=(size*cos+hh*sin)*.5+4,sy=(size*sin+hh*cos)*.5+4;
         const px=Math.max(sx,Math.min(w-sx,bx));
         const py=Math.max(ornamentLimit(px,Math.max(sx,sy),h),Math.min(h-sy,h*.78,by));
-        const hue=tier==='prismatic'?spectrum[i%5]:p.rgb;
+        const hue=optic?.hue??(prism?spectrum[i%5]:p.rgb);
         halo(px,py,size*.73,.89,hue,alpha*(.37+glint*.30+flash*.17));
         if(tier==='rare'){
           edgeSpark(px-dir*size*.43,py+size*.28,size*.56,-dir*.80,p.ink,alpha*(1-hang)*.80);
@@ -593,16 +647,15 @@
         }
         padImpulse(t-(tap===1?69:77),x,floor,r,sockets,tap===1?.47:.74);
       } else if(mode==='opening'){
-        if(!emitter&&!restored&&t>=power.kick-24)emitter=cavity();
+        const firstAnchor=!emitter&&!restored&&t>=power.kick-24;
+        if(firstAnchor)emitter=cavity();
         const age=flashAt===null?null:Math.max(0,now-flashAt);
-        displayReward(t,age,tier,w,h,r,emitter,paint.spot);
+        // Only the opal emitters follow the lowering tray during the lock.
+        // At release, freeze exactly where the launch met the physical mouth.
+        const anchor=tier==='prismatic'&&emitter&&!restored?(age===null?(firstAnchor?emitter:cavity()):paint.spot??emitter):emitter;
+        displayReward(t,age,tier,w,h,r,anchor,paint.spot,sockets);
         if(age!==null)padImpulse(age-power.land,x,floor,r,sockets,tier==='prismatic'?.87:.67);
         if(tier==='prismatic'){
-          // Hardware answers in three beats: left and right banks, then front LEDs.
-          for(const [i,[sx,sy]] of sockets.entries()){
-            const at=power.kick+(i===0?125:i===1?10:68);
-            halo(sx,sy,r*.15,.54,spectrum[i+1],pulse(t,at-25,at+47,at+360)*.75);
-          }
           for(const [i,[sx,sy]] of (dock?.front??[]).entries()){
             const at=power.split+136+i*76;
             halo(sx,sy,r*.08,.42,spectrum[i*2],pulse(t,at-36,at+29,at+361)*.83);
@@ -715,6 +768,9 @@
       const unseal=power.unseal/duration,kick=power.kick/duration,openAt=(power.kick+(prism?81:37))/duration,showAt=power.split/duration,settleAt=(power.split+power.land)/duration;
       const prismHold=prism?[{transform:hing(-20,-y*.36),opacity:1,offset:176/duration,easing:'cubic-bezier(.58,.05,.32,1)'}]:[];
       const cradleTurn=prism?[{transform:pose(-h-1,2,-6,-2,1.135,1.086),offset:174/duration,easing:ease}]:[];
+      const separation=prism?(compact()?8:13):0;
+      const suspended=prism?[{transform:hing(-80,-y-5-separation),opacity:1,offset:522/duration,easing:'ease-in-out'}]:[];
+      const yielding=prism?[{transform:pose(-h+separation,1,0,0,1.134,1.10),offset:522/duration,easing:'ease-in-out'}]:[];
       // The opal lid pauses at a visible crack, then opens fully while
       // the body counter-turns and hangs before yielding to the platform.
       run(cap,[{transform:top,opacity:1,offset:0},
@@ -723,14 +779,16 @@
         ...prismHold,
         {transform:hing(-power.tilt,-y-(prism?10:5)),opacity:1,offset:kick,easing:'cubic-bezier(.15,.55,.24,1)'},
         {transform:hing(-power.tilt+9,-y-3,-14),opacity:1,offset:openAt,easing:'ease-in-out'},
-        {transform:hing(-power.tilt+4,-y-4,-15),opacity:1,offset:(power.split-68)/duration,easing:'ease-out'},
-        {transform:hing(-power.tilt+6,-y-3,-14),opacity:1,offset:showAt,easing:'ease-out'},
+        ...suspended,
+        {transform:hing(-power.tilt+4,-y-4-separation,-15),opacity:1,offset:(power.split-68)/duration,easing:'ease-out'},
+        {transform:hing(-power.tilt+6,-y-3-separation,-14),opacity:1,offset:showAt,easing:'ease-out'},
         {transform:hing(-43,-y,-12),opacity:1}],duration,'linear');
       run(capsule,[{transform:body,offset:0,easing:ease},
         ...cradleTurn,
         {transform:pose(-h+5,prism?2:6,prism?6:0,prism?2:0,1.149,1.003),offset:kick,easing:ease},
         {transform:pose(-h-6,-1,0,0,1.146,1.127),offset:openAt,easing:'ease-in-out'},
-        {transform:pose(-h+2,1,0,0,1.134,1.10),offset:showAt,easing:'cubic-bezier(.58,.04,.94,.68)'},
+        ...yielding,
+        {transform:pose(-h+2+separation,1,0,0,1.134,1.10),offset:showAt,easing:'cubic-bezier(.58,.04,.94,.68)'},
         {transform:pose(4,2,0,0,1.067,.928),offset:settleAt,easing:ease},
         {transform:pose(-3,-1,0,0,1.012,1.026),offset:.88,easing:'ease-in-out'},
         {transform:pose(0)}],duration,'linear');

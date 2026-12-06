@@ -181,6 +181,7 @@
       $('.wardrobe-prize').hidden=!prize;
       if(prize){
         const art=$('.wardrobe-prize img');art.src=artUrl(prize);art.dataset.art=prize.id;
+        $('.wardrobe-prize-banner').textContent=prize.rarity==='prismatic'?'Спектр собран!':'Новый аксессуар!';
         $('#wardrobePrizeName').textContent=prize.name;
         $('#wardrobePrizeRarity').textContent=model.rarities[prize.rarity];
       }
@@ -284,7 +285,7 @@
         let i=0,shown=false;
         const publish=()=>{if(!shown){shown=true;show();}};
         // Use the animation timeline (not independent relative timers) for the
-        // four beats. If the tab is backgrounded, publish the saved reward
+        // cue sequence. If the tab is backgrounded, publish the saved reward
         // without playing stale mechanical sounds on return.
         const step=now=>{
           openingFrame=0;if(destroyed)return;

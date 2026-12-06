@@ -114,20 +114,24 @@ def main():
     add(a,tone(.49,149,147,.053,.19,.07),.016,.134)
     bell(a,[62,69,74,78,81,86],[.033,.099,.166,.273,.390,.532],.224,[.17,.18,.16,.16,.146,.114])
     output("gold",a,.55)
-    a=empty(.48)
-    add(a,tone(.47,261,405,.083,.192,.13),.016,.20)
-    add(a,tone(.24,530,706,.047,.105,.05),.131,.077)
-    output("opal-charge",a,.39)
+    # Left optic at 318ms, right at 412ms and centre at 514ms.
+    # This file starts at 156ms on the chest's opening timeline.
+    a=empty(.71)
+    add(a,tone(.62,230,372,.087,.22,.11),.012,.11)
+    bell(a,[81,86,83],[.162,.256,.358],.118,[.18,.18,.18])
+    add(a,tone(.19,535,789,.044,.061,.05),.442,.055)
+    output("opal-charge",a,.43)
     a=empty(.405);add(a,noise(.37,550,4800,.025,.13),0,.07)
     add(a,tone(.30,265,580,.034,.14,.10),.011,.18)
     add(a,note(83,.24,.072),.139,.10);output("send",a,.53)
     a=empty(.28);thoc(a,0,245,.47);add(a,note(88,.23,.080),.018,.15);output("pocket",a,.59)
-    a=empty(1.65)
-    add(a,tone(.60,174,208,.062,.27,.11),.014,.098)
-    add(a,tone(.64,387,625,.074,.29,.05),.041,.083)
-    # First two notes are the launch, the answering notes are the spectral fan.
-    bell(a,[65,72,77,81,84,89,93,89,84],
-         [.021,.089,.165,.271,.365,.458,.578,.722,.851],.251,[.16,.19,.18,.17,.15,.134,.093,.045,.04])
+    a=empty(1.78)
+    add(a,tone(.62,175,195,.057,.27,.11),.012,.093)
+    add(a,tone(.66,393,633,.075,.29,.05),.035,.069)
+    # A resolved chord answers the three optics, then one sparkle crosses
+    # the face of the accessory. Not the golden tier's rising arpeggio.
+    bell(a,[65,77,81,84,86,89,93,89,84],
+         [.027,.064,.110,.154,.249,.368,.539,.694,.867],.252,[.16,.19,.16,.17,.14,.123,.10,.060,.040])
     output("spectrum",a,.56)
 
 

@@ -245,7 +245,18 @@ fs.mkdirSync(out,{recursive:true});
       await p.emulateMedia({reducedMotion:'no-preference'});
       await open(p);await tab(p,'Капсулы').click();
       await p.evaluate(()=>{
-        const draw=CanvasRenderingContext2D.prototype.drawImage;
+        const draw=CanvasRenderingContext2D.prototype.drawImage,clear=CanvasRenderingContext2D.prototype.clearRect;
+        const opalFrames=[];window.__opalFrames=opalFrames;
+        CanvasRenderingContext2D.prototype.clearRect=function(...args){
+          if(this.canvas.classList.contains('wardrobe-energy')){
+            const app=this.canvas.closest('.wardrobe-appliance');
+            if(app.dataset.step==='opening'&&app.dataset.rarity==='prismatic'){
+              const clock=app.querySelector('.wardrobe-capsule-top').getAnimations().at(-1)?.currentTime;
+              opalFrames.push({clock,count:0});
+            }
+          }
+          return clear.apply(this,args);
+        };
         window.__starsSeen=[];window.__blueprints=new Set();window.__blueprintPeaks=new Map();window.__glints=0;window.__mouthGlow={a:0,at:0};window.__rewardCores=new Set();window.__ornamentOverflow=0;
         CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
           if(this.canvas.classList.contains('wardrobe-energy')){
@@ -265,6 +276,7 @@ fs.mkdirSync(out,{recursive:true});
                 window.__ornamentOverflow=Math.max(window.__ornamentOverflow,-p.x,-p.y,p.x-this.canvas.width,p.y-this.canvas.height);
               }
             }
+            if(step==='opening'&&image.src?.includes('/fx/mote-prismatic')&&this.globalCompositeOperation==='source-over'&&opalFrames.length)opalFrames.at(-1).count++;
             if(image.src?.includes('/fx/mote-')){
               if(step==='reveal')window.__glints++;
               const seen=window.__mouthGlow,now=performance.now();
@@ -393,8 +405,15 @@ fs.mkdirSync(out,{recursive:true});
       assert.deepEqual(await p.evaluate(()=>[...window.__rewardCores]),[core],'Only the matching cut gemstone accompanies the prize');
       if(tier==='prismatic'){
         const [partial,full]=[openingRecord.previewCrack,openingRecord.hinge].map(s=>Number(s?.match(/scaleY\(([\d.]+)\)/)?.[1]));
-        assert(partial>.86&&partial<.92&&full<.70&&openingRecord.hingeFrames===9&&openingRecord.kickAt-openingRecord.previewAt>.07,
+        assert(partial>.86&&partial<.92&&full<.70&&openingRecord.hingeFrames===10&&openingRecord.kickAt-openingRecord.previewAt>.07,
           JSON.stringify(openingRecord)+' Opal lid first opens a crack, then opens fully on its own beat');
+        const stages=await p.evaluate(()=>[[338,412,1],[434,514,2],[538,700,3]].map(([from,to,min])=>({
+          min,actual:Math.max(0,...window.__opalFrames.filter(f=>f.clock>from&&f.clock<to).map(f=>f.count))
+        })));
+        assert(stages.every(s=>s.actual===s.min),JSON.stringify(stages)+' One, then two, then three actual optical gemstones lock before the prize.');
+        assert(await p.locator('.wardrobe-prize-tile').evaluate(e=>{
+          const shine=getComputedStyle(e,'::after');return shine.animationName==='wardrobeOpalFacetPass'&&shine.maskImage.includes('prism-glasses.webp');
+        }),'Its own single glint stays within the accessory silhouette.');
       }
       assert.equal(await p.locator('.wardrobe-prize-tile').evaluate(n=>getComputedStyle(n).backgroundImage),'none','The accessory has no occluding prize tile');
       assert(await p.locator('.wardrobe-prize-tile').evaluate(n=>n.getAnimations().some(a=>a.animationName==='wardrobeRelicFloat'&&a.effect.getTiming().iterations===Infinity)),'Accessory is presented with a sustained gentle float');
@@ -500,7 +519,7 @@ fs.mkdirSync(out,{recursive:true});
     const foley=[];
     for(const [id,chime,matching] of [
       ['infinityGlasses','gold.mp3',[['latch.mp3',62],['hinge.mp3',137],['gold.mp3',467],['seat.mp3',687]]],
-      ['prismGlasses','spectrum.mp3',[['latch.mp3',90],['opal-charge.mp3',156],['hinge.mp3',278],['spectrum.mp3',660],['seat.mp3',1026]]]
+      ['prismGlasses','spectrum.mp3',[['latch.mp3',90],['opal-charge.mp3',156],['hinge.mp3',278],['spectrum.mp3',746],['seat.mp3',1112]]]
     ]){
     const audible=await setup({sound:true,researchUnits:270,wardrobe:{pendingAccessory:id,pendingAccessoryTaps:2}},{width:390,height:844});
     await audible.emulateMedia({reducedMotion:'no-preference'});await open(audible);await phase(audible,'tapping');

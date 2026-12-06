@@ -856,3 +856,21 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
 @container wardrobe-window (min-height:685px) {
   .wardrobe .wardrobe-card { height:clamp(55px,8cqh,67px); }
 }
+
+/* One spectral pass through the actual optical silhouette, never across the
+   whole screen or the name plate. No recurrent flash after the showcase. */
+@media (prefers-reduced-motion:no-preference) {
+  .wardrobe-appliance[data-phase=reveal][data-live-reward][data-rarity=prismatic] .wardrobe-prize-tile::after {
+    content:"";position:absolute;inset:0;pointer-events:none;
+    mask:url('../assets/ui/wardrobe/accessories/prism-glasses.webp') center / contain no-repeat;
+    background:linear-gradient(109deg,transparent 37%,#7efcff32 45%,#fff5fbce 50%,#ffb4ee56 56%,transparent 65%) -135% 0 / 240% 100% no-repeat;
+    mix-blend-mode:screen;opacity:0;
+    animation:wardrobeOpalFacetPass 760ms calc(var(--relic-arrival)*.39) ease-in-out both;
+  }
+}
+@keyframes wardrobeOpalFacetPass {
+  0% { opacity:0;background-position:137% 0; }
+  27% { opacity:.62; }
+  62% { opacity:.51; }
+  100% { opacity:0;background-position:-52% 0; }
+}
