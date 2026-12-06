@@ -46,9 +46,7 @@
     common:[[-1.58,1.1,.19],[-2.58,.81,.10],[-.65,.86,.10]],
     rare:[[-2.78,1.08,.104],[-1.98,1.30,.060],[-.99,1.02,.070],[-.30,1.19,.093]],
     epic:[[-2.89,1.01,.102],[-2.17,1.23,.126],[-1.34,1.29,.069],[-.68,1.07,.113],[-.12,.84,.105]],
-    legendary:[[-2.79,1.08,.109],[-2.38,1.2,.085],[-1.96,1.41,.091],[-1.56,1.58,.065],[-1.17,1.38,.092],[-.71,1.18,.081],[-.31,1.07,.112]],
-    prismatic:[[-2.90,1.59,.094],[-2.70,1.51,.075],[-2.47,1.38,.076],[-2.22,1.26,.072],
-      [-1.77,1.16,.061],[-1.23,1.16,.061],[-.99,1.29,.078],[-.76,1.42,.090],[-.54,1.53,.084],[-.32,1.63,.096]]
+    legendary:[[-2.79,1.08,.109],[-2.38,1.2,.085],[-1.96,1.41,.091],[-1.56,1.58,.065],[-1.17,1.38,.092],[-.71,1.18,.081],[-.31,1.07,.112]]
   };
   const spectrum=['90,242,230','125,221,255','181,143,255','252,150,223','255,206,133'];
   // The two flanks open toward the centre optic. Cue times are relative to
@@ -58,6 +56,23 @@
     {index:2,socket:2,at:412,x:.61,lift:.30,hue:'254,139,227'},
     {index:0,socket:0,at:514,x:0,lift:.64,hue:'174,251,242'}
   ];
+  const opalFan=[
+    [-1,.10,.26,1.38,'12,246,255',85],[-1,.32,.41,1.51,'53,145,255',123],
+    [-1,.53,.50,1.26,'160,77,255',176],
+    [1,.06,.24,1.35,'255,65,215',98],[1,.30,.40,1.49,'255,119,154',148],
+    [1,.51,.49,1.24,'255,203,76',206]
+  ];
+  const rankLight={
+    common:{pair:['44,255,177','147,255,200'],beat:[32,205,590],
+      folds:[[-2.08,.88,.19,-.52,'55,255,171'],[-1.04,.78,.18,.52,'154,255,210']]},
+    rare:{pair:['25,204,255','115,224,255'],beat:[38,223,670],
+      folds:[[-2.48,1.22,.13,-.75,'29,195,255'],[-.65,1.22,.13,.75,'104,225,255']]},
+    epic:{pair:['187,63,255','241,116,253'],beat:[49,277,815],
+      folds:[[-2.82,1.05,.17,.73,'123,93,255'],[-1.64,1.29,.155,-.61,'199,101,255'],[-.41,1.13,.16,-.78,'245,105,227']]},
+    legendary:{pair:['255,156,20','255,227,113'],beat:[50,269,925],
+      folds:[[-2.42,1.13,.19,-.58,'255,162,20'],[-1.57,1.65,.18,0,'255,229,115'],[-.70,1.13,.19,.58,'255,179,35']]},
+    prismatic:{pair:['65,222,255','245,107,225']}
+  };
   const sprites=new Map(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
   function preload(){
     for(const [key,src] of [...Object.entries(motes),...blueprints]){
@@ -358,6 +373,11 @@
       halo(x,y-depth*.40,lip*.63,depth*.45/(lip*.63),p.ink,amount*.48*breathe,true);
       c.globalCompositeOperation='lighter';
       halo(x,y-depth*.36,lip*1.10,depth*1.34/(lip*1.10),p.rgb,amount*.16,true);
+      for(const [i,hue] of rankLight[tier].pair.entries()){
+        const side=i===0?-1:1;
+        halo(x+side*lip*.44,y-depth*.34,lip*.44,depth*.69/(lip*.44),hue,
+          amount*(tier==='prismatic'?.34:.24),true);
+      }
     }
     function rayRoom(x,y,angle,w,h){
       const dx=Math.cos(angle),dy=Math.sin(angle);
@@ -365,6 +385,73 @@
       const ex=dx>0?(w-inset-x)/dx:dx<0?(inset-x)/dx:Infinity;
       const ey=dy>0?(bottom-y)/dy:dy<0?(top-y)/dy:Infinity;
       return Math.max(0,Math.min(ex,ey));
+    }
+    function spectralFold(x,y,angle,length,width,bow,hue,light){
+      if(length<7||light<.028)return;
+      c.save();c.translate(x,y);c.rotate(angle);
+      const g=c.createLinearGradient(0,0,length,0);
+      g.addColorStop(0,`rgba(${hue},0)`);
+      g.addColorStop(.21,`rgba(${hue},${light*.39})`);
+      g.addColorStop(.56,`rgba(${hue},${light*.84})`);
+      g.addColorStop(.82,`rgba(${hue},${light*.44})`);
+      g.addColorStop(1,`rgba(${hue},0)`);
+      c.fillStyle=g;c.beginPath();c.moveTo(0,0);
+      c.bezierCurveTo(length*.27,bow-width,length*.61,bow-width*1.35,length,0);
+      c.bezierCurveTo(length*.66,bow+width*.73,length*.31,bow+width*.48,0,0);c.fill();
+      c.beginPath();c.moveTo(length*.10,0);
+      c.quadraticCurveTo(length*.50,bow-width*.32,length*.93,0);
+      c.quadraticCurveTo(length*.55,bow-width*.02,length*.10,0);c.fill();
+      c.restore();
+    }
+    function rankBloom(tier,age,w,h,s,x,y){
+      if(age===null||age<17)return;
+      const style=rankLight[tier], [start,peak,end]=style.beat;
+      const flare=pulse(age,start,peak,end);
+      const visible=smooth((age-start)/330);
+      c.globalCompositeOperation='screen';
+      halo(x-s*.32,y-s*.08,s*.83,.74,style.pair[0],flare*.48+visible*.22,true);
+      halo(x+s*.29,y-s*.22,s*.71,.71,style.pair[1],flare*.40+visible*.15,true);
+      for(const [i,[heading,gain,depth,bow,hue]] of style.folds.entries()){
+        const delay=i*(tier==='legendary'?48:tier==='epic'?72:38);
+        const beat=pulse(age,start+delay,peak+delay,end+delay);
+        const spread=smooth((age-start-delay)/360);
+        const angled=heading+(bow||.05)*((1-spread)*.28);
+        const room=rayRoom(x,y,angled,w,h)-7;
+        spectralFold(x,y,angled,Math.min(room,s*gain*(.53+.47*spread)),s*depth,s*depth*bow,hue,
+          beat*(tier==='common'?.51:tier==='rare'?.61:.70)+spread*.19);
+      }
+      c.globalCompositeOperation='lighter';
+    }
+    function opalBloom(age,w,h,s,x,y){
+      if(age===null||age<17)return;
+      const charge=pulse(age,18,256,806), sweep=pulse(age,232,654,1504);
+      const full=smooth((age-46)/366);
+      // The broad opal wings carry the colour; the small central glint
+      // just marks the beat. Rings and full-screen whiteout aren't needed.
+      c.globalCompositeOperation='screen';
+      halo(x-s*.44,y-s*.05,s*.75,.72,'23,210,255',charge*.64+sweep*.40,true);
+      halo(x+s*.43,y-s*.19,s*.79,.79,'236,72,206',charge*.62+sweep*.40,true);
+      halo(x+s*.28,y-s*.54,s*.61,.71,'255,161,109',sweep*.42,true);
+      for(const [side,spread,bend,length,hue,start] of opalFan){
+        const peel=smooth((age-start)/459);
+        const first=pulse(age,start-45,start+160,start+650);
+        const echo=pulse(age,start+290,start+585,start+1190);
+        const intensity=first*.88+echo*.59+full*.24;
+        const angle=-Math.PI*.50+side*(spread+bend*peel);
+        const size=Math.min(s*length*(.38+.62*peel),rayRoom(x,y,angle,w,h)-7);
+        if(size<7||intensity<.027)continue;
+        const width=s*(.10+spread*.12);
+        spectralFold(x,y,angle,size,width,side*width*.66,hue,intensity);
+        const glint=pulse(age,start+178,start+318,start+566);
+        if(glint>.02&&spread>.23){
+          const q=.43+.42*smooth((age-start-178)/388);
+          const gx=x+Math.cos(angle)*size*q,gy=y+Math.sin(angle)*size*q;
+          halo(gx,gy,width*.85,.77,hue,glint*.48,true);
+          edgeSpark(gx,gy,width*1.08,angle+.35,hue,glint*.86);
+        }
+      }
+      edgeSpark(x,y,s*.49,-.22,'245,255,255',charge*.36);
+      c.globalCompositeOperation='lighter';
     }
     function revealLight(t,age,tier,w,h,s,source,spot,x,y){
       const p=looks[tier],prism=tier==='prismatic',crown=tier==='legendary',epic=tier==='epic',rare=tier==='rare';
@@ -384,22 +471,9 @@
       if(age!==null)neonWake(age,tier,w,h,s,fx,fy,originY,y);
       halo(fx,fy,s*(.64+rise*(crown?.86:.71)),.74,flare[tier],flash*(.60+p.glow*.20),true);
       halo(fx,fy,s*.35,.74,p.ink,flash*.24);
+      if(!prism)rankBloom(tier,age,w,h,s,fx,fy);
       if(prism){
-        c.globalCompositeOperation='screen';
-        for(let i=0;i<5;i++){
-          const side=i%2?-1:1,band=i>>1;
-          const slip=Math.sin(drift*.0021+i*.36);
-          const f=i/4, local=carry*(.61+.28*Math.sin(f*Math.PI));
-          halo(fx+side*s*(.21+band*.16+slip*.065),fy-s*(.23+band*.085),
-            s*(.48+f*.23),.88,spectrum[i],local*.44,true);
-        }
-        for(const [i,hue] of spectrum.entries()){
-          const beat=pulse(drift,116+i*44,326+i*52,785+i*61);
-          const angle=-2.95+i*.69+Math.sin(drift*.0023)*.10;
-          const safe=Math.min(s*(1.15+i*.045),rayRoom(fx,fy,angle,w,h));
-          if(safe>6)beamLeaf(fx,fy,safe,angle,s*.11,hue,beat*.62);
-        }
-        edgeSpark(fx,fy,s*.49,-.22,'245,255,255',flash*.48);
+        opalBloom(age,w,h,s,fx,fy);
       }else if(rare){
         for(const side of [-1,1])halo(fx+side*s*.53,fy-s*.18,s*.49,.67,p.rgb,carry*.33);
       }else if(epic){
@@ -411,15 +485,14 @@
       }else {
         halo(fx,fy-s*.22,s*.65,.75,p.rgb,carry*.28);
       }
-      if(steady||flash||carry){
+      if(!prism&&(steady||flash||carry)){
         const pan=drift*.00035;
         for(const [i,[angle,length,width]] of beams[tier].entries()){
-          const sway=Math.sin(pan+i*.71)*.12,spin=prism?Math.sin(drift*.00145+i*.67)*.085:0;
-          const weight=(i%2?.87:1),reach=.42+.58*smooth((drift+35)/(prism?282:190));
-          const f=prism?Math.min(i,beams[tier].length-1-i):0;
-          const color=prism?spectrum[f]:(i%3===0?p.ink:p.rgb);
-          const glow=weight*(steady*(prism?.145:.11)*breath+flash*.32+carry*(prism?.29:crown?.23:.19));
-          const tx=mix(fx,x,steady),ty=mix(fy,y,steady),heading=angle+sway+spin;
+          const sway=Math.sin(pan+i*.71)*.12;
+          const weight=(i%2?.87:1),reach=.42+.58*smooth((drift+35)/190);
+          const color=i%3===0?p.ink:p.rgb;
+          const glow=weight*(steady*.11*breath+flash*.32+carry*(crown?.23:.19));
+          const tx=mix(fx,x,steady),ty=mix(fy,y,steady),heading=angle+sway;
           const safe=Math.min(s*length*reach,rayRoom(tx,ty,heading,w,h));
           if(safe>6)beamLeaf(tx,ty,safe,heading,s*width,color,glow);
         }
@@ -445,7 +518,7 @@
       }
       c.globalCompositeOperation='source-over';
       halo(x,y,hot,.81,flare[tier],gate*.80+surge*.17,true);
-      halo(x,y,hot*.73,.81,p.rgb,gate*.67+surge*.18,true);
+      halo(x,y,hot*.73,.81,p.rgb,gate*(prism?.54:.67)+surge*.18,true);
       if(prism){
         for(const [i,hue] of spectrum.entries()){
           const angle=-Math.PI*.11+i*Math.PI*.42,dx=x+Math.cos(angle)*hot*.46,dy=y+Math.sin(angle)*hot*.32;
@@ -453,7 +526,7 @@
         }
       }
       c.globalCompositeOperation='lighter';
-      halo(x,y,hot*.42,.77,p.ink,gate*.21+surge*.15);
+      halo(x,y,hot*.42,.77,p.ink,gate*(prism?.15:.21)+surge*.15);
     }
     function rewardLighting(t,age,tier,w,h,s,source,spot,x,y){
       const p=looks[tier];
@@ -512,6 +585,12 @@
           halo(sx,sy,s*.26,.56,hue,lock*.76,true);
           opalLight(sx,sy,bx,by,hue,lock*.89,wide);
           opalLight(bx,by,ex,ey,hue,lock*.59,wide*.74);
+          const packet=smooth((t-at-15)/152),hit=pulse(t,at+15,at+84,at+201);
+          if(hit>.02){
+            const px=mix(sx,bx,packet),py=mix(sy,by,packet);
+            halo(px,py,s*.14,.90,hue,hit*.82,true);
+            edgeSpark(px,py,s*.12,Math.atan2(by-sy,bx-sx),hue,hit*.60);
+          }
           c.globalCompositeOperation='lighter';
         }
         // One optical recoil, not a second full-screen flash.
@@ -556,9 +635,12 @@
         halo(px,py,size*.73,.89,hue,alpha*(.37+glint*.30+flash*.17));
         if(tier==='rare'){
           edgeSpark(px-dir*size*.43,py+size*.28,size*.56,-dir*.80,p.ink,alpha*(1-hang)*.80);
-        }else if(tier==='legendary'||tier==='prismatic'){
-          edgeSpark(px,py,size*.50,tier==='prismatic'?(i%2?-.72:.24):-.45,
-            tier==='prismatic'?hue:p.ink,glint*alpha*.85);
+        }else if(prism){
+          const latch=age===null?0:pulse(age,148+i*48,300+i*54,660+i*67);
+          edgeSpark(px,py,size*(.50+latch*.38),i%2?-.72:.24,hue,Math.max(glint*.85,latch)*alpha);
+          if(latch>.14)halo(px,py,size*1.02,.87,hue,latch*.46,true);
+        }else if(tier==='legendary'){
+          edgeSpark(px,py,size*.50,-.45,p.ink,glint*alpha*.85);
         }
         // Painted core retains its outline; only the halo behind it is additive.
         c.globalCompositeOperation='source-over';star(shape,px,py,size,tilt,alpha);

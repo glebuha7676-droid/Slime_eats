@@ -54,7 +54,7 @@ html body #panelOverlay .slime-evolution-food .slime-stage-lock{position:absolut
 .slime-stage-progress i{position:absolute;inset:0 auto 0 0;background:#007b99}
 .slime-stage-progress b{position:relative;color:#fff;font-size:10px;line-height:1;font-weight:900;white-space:nowrap;text-shadow:0 1px 2px #062d40}
 html body #panelOverlay .slime-stage-open{flex:none;height:30px!important;min-height:30px!important;width:100%;padding:0 1px;font-size:12px!important;line-height:1;font-weight:900;cursor:pointer}
-.slime-stage-open:active{transform:translateY(1px)}
+
 html body #panelOverlay .slime-ultimate-kit{display:grid!important;align-content:center!important;gap:5px!important;flex:none;min-height:46px;padding:8px 2px!important;border:0!important;border-top:1px solid #54849b!important;border-radius:0!important;background:none!important;text-align:left}
 html body #panelOverlay .slime-ultimate-kit h4{margin:0!important;color:#ffe3a0!important;font-size:19px!important;line-height:1.25;font-weight:900!important}
 html body #panelOverlay .slime-ultimate-kit h4 small{font-size:12px;font-weight:900;letter-spacing:.04em;color:#b5dce9}
@@ -131,7 +131,7 @@ html body #panelOverlay .mutation-lab-v2 :is(.slime-stage-preview,.lab-view-tabs
 .evolution-prompt-actions button{min-height:46px;padding:8px 5px;border:2px solid #6f97a5;border-radius:12px;background:linear-gradient(#f4faf6,#bed1d1);font-family:inherit;color:#174359;font-size:15px;font-weight:900}
 .evolution-prompt-actions #mutationEvolutionConfirmBtn{border-color:#34642a;background:linear-gradient(#d4ff9b 0 4%,#89cf4e 10%,#4d8e30 40% 85%,#356924 90%);color:white;text-shadow:0 1px #214b1b}
 .evolution-prompt-actions #mutationEvolutionConfirmBtn:disabled{background:#476878;border-color:#7896a4;color:#b7d3df;text-shadow:none;cursor:default}
-.evolution-prompt-actions button:active:not(:disabled){transform:translateY(1px)}
+
 @container lab-window (max-height:720px){
   html body #panelOverlay .mutation-lab-v2{--collection-cell:clamp(52px,calc((100cqw - 24px) / 5),56px);grid-template-rows:34px minmax(0,1fr) 16px var(--collection-height)!important;gap:5px!important}
   html body #panelOverlay .mutation-lab-v2 .lab-view-tabs{height:34px!important}
@@ -220,15 +220,14 @@ html body #panelOverlay :is(.slime-stage-open,#mutationEvolutionConfirmBtn):disa
   color:#b3cfdb!important;text-shadow:none!important;-webkit-text-stroke:0;box-shadow:inset 0 2px var(--lab-button-top),inset 0 -3px var(--lab-button-bottom)!important;
   background:var(--lab-button-face)!important;cursor:default!important;
 }
-html body #panelOverlay .mutation-lab-v2 :is(.mutation-choose-btn,.mutation-synthesize-btn):active:not(:disabled),
-html body #panelOverlay :is(.slime-stage-open,.evolution-prompt-actions button):active:not(:disabled){transform:translateY(2px)!important}
+
 html body #panelOverlay .panel-modal:has(.mutation-lab-v2) #closePanelBtn{
   display:grid!important;place-items:center!important;flex:none!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
   margin:0!important;padding:0!important;border:2px solid #8b3e50!important;border-radius:12px!important;
   background:#f67f83!important;color:#fff!important;font-family:inherit!important;font-size:22px!important;font-weight:1000!important;line-height:1!important;
   box-shadow:inset 0 2px #ffc4bc,inset 0 -3px #d85b6a!important;text-shadow:0 1px #a84759!important;filter:none!important;
 }
-html body #panelOverlay .panel-modal:has(.mutation-lab-v2) #closePanelBtn:active{transform:translateY(1px)!important}
+
 @container lab-window (max-width:275px){
   html body #panelOverlay .panel-modal:has(.mutation-lab-v2) #panelTitle{font-size:17px!important;gap:5px!important}
   html body #panelOverlay .panel-modal:has(.mutation-lab-v2) .modal-head{gap:6px!important;padding:0!important}
@@ -249,14 +248,14 @@ html body #panelOverlay .panel-modal:has(.mutation-lab-v2) #closePanelBtn:active
 .admin-mutation-stages button{display:grid;place-content:center;gap:1px;height:44px;border:2px solid #7896a4;border-radius:11px;background:#dceef0;color:#214d62;box-shadow:none}
 .admin-mutation-stages button b{font-size:19px;line-height:1;font-weight:900}
 .admin-mutation-stages button small{font-size:8px;line-height:1.1;font-weight:800}
-.admin-mutation-stages button:active{transform:translateY(1px)}
+
 .admin-mutation-stages button:focus-visible{outline:3px solid #168ba8;outline-offset:2px}
 
 html body #panelOverlay .mutation-lab-v2 .mutation-collection-v2::-webkit-scrollbar{height:4px}
 html body #panelOverlay .mutation-lab-v2 .mutation-collection-v2::-webkit-scrollbar-track{background:#123e53;border-radius:4px}
 html body #panelOverlay .mutation-lab-v2 .mutation-collection-v2::-webkit-scrollbar-thumb{background:#8fc5d7;border-radius:4px}
 html body #panelOverlay .mutation-lab-v2 .mutation-collection-slot:focus-visible{outline:3px solid #ffe894;outline-offset:-3px}
-html body #panelOverlay .mutation-lab-v2 .mutation-collection-slot:not(:disabled):active{transform:scale(.95)}
+
 html body #panelOverlay .mutation-collection-head .mutation-collection-hint{display:none;margin-left:auto;margin-right:8px;color:#a7d8e9!important;font-size:10px!important;font-weight:800}
 html body #panelOverlay .mutation-lab-v2:has(.mutation-collection-v2.has-overflow) .mutation-collection-head .mutation-collection-hint{display:block}
 @container lab-window (max-height:560px){

@@ -134,7 +134,7 @@ body:has(#resultOverlay:not(.hidden),#runMenuOverlay:not(.hidden),#tutorialContr
 #resultOverlay #resultResearchBonus:after{display:none!important}
 #resultOverlay .result-reveal-ready .result-completion-values{animation:result-bonus-pop .4s cubic-bezier(.18,.82,.2,1.12)}
 #resultOverlay .result-continue-btn{min-height:48px;padding:9px 10px;border:2px solid #50828f;border-radius:15px;background:linear-gradient(#b9f6ec,#57c4c1 58%,#309ba9);box-shadow:inset 0 2px #e7ffff,0 3px #245165;font-size:16px;font-weight:1000;color:#103e55;text-shadow:0 1px #d8fcff}
-#resultOverlay .result-continue-btn:active{transform:translateY(2px);box-shadow:inset 0 2px #e7ffff,0 1px #245165}
+#resultOverlay .result-continue-btn:active{box-shadow:inset 0 2px #e7ffff,0 1px #245165}
 .home-reward-experience{width:31px;height:31px}
 @keyframes result-bonus-pop{45%{transform:scale(1.06)}100%{transform:scale(1)}}
 @keyframes result-bonus-arrive{from{opacity:0;transform:translateY(7px) scale(.97)}to{opacity:1;transform:none}}

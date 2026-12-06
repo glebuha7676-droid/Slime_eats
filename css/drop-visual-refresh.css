@@ -70,7 +70,7 @@ body[data-screen="drop"] #dropScreen .shaft{
 }
 #dropScreen .run-top-hud .run-menu-btn img{position:absolute!important;left:50%!important;top:50%!important;width:72px!important;height:72px!important;max-width:none!important;display:block!important;object-fit:contain!important;transform:translate(-50%,-50%)!important;filter:none!important;pointer-events:none!important}
 #dropScreen .run-top-hud .run-menu-btn span{display:none!important}
-#dropScreen .run-top-hud .run-menu-btn:active{transform:scale(.94)!important;box-shadow:none!important}
+#dropScreen .run-top-hud .run-menu-btn:active{box-shadow:none!important}
 @media(max-width:350px){
   #dropScreen .run-top-hud{left:5px;right:5px;gap:3px;padding-inline:4px}
   #dropScreen .run-top-hud .shaft-health{flex-basis:78px!important;width:78px!important}

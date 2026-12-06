@@ -9,7 +9,7 @@ html body #homeScreen .form-index-button{
   cursor:pointer;transition:transform .16s ease,filter .16s ease;
 }
 html body #homeScreen .form-index-button:hover{filter:brightness(1.07);transform:translateY(-2px)}
-html body #homeScreen .form-index-button:active{transform:translateY(2px)}
+
 html body #homeScreen .form-index-button:focus-visible{outline:3px solid #f6cf66;outline-offset:2px}
 #homeScreen .form-index-button img{width:45px;height:45px;object-fit:contain;filter:drop-shadow(0 2px 1px #18394244)}
 #homeScreen .form-index-button span{font-size:8px;line-height:1;font-weight:1000;letter-spacing:.3px}

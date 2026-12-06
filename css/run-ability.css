@@ -347,9 +347,12 @@
   font: 900 14px/1 var(--run-button-font);
 }
 
+#dropScreen #shaft .fall-button:is([data-pressed], :active) .fall-button-face {
+  /* Move the face, not the live steering target. */
+  transform: translateY(3px) scale(.94);
+}
 #dropScreen #shaft .fall-button:is([data-pressed], :active) .fall-button-face,
 #dropScreen #shaft .barrier-control #abilityBtn:active:not(:disabled) {
-  transform: translateY(3px) scale(.94);
   filter: brightness(1.18);
   box-shadow: inset 0 3px 5px #14264a77, inset 0 -1px #eaffff55,
     0 1px var(--button-edge), 0 0 10px color-mix(in srgb, var(--button-rim) 55%, transparent);

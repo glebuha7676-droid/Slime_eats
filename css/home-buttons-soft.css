@@ -75,7 +75,7 @@ html body[data-screen="home"] #app #homeScreen .accessories-at-form-slot:disable
 html body[data-screen="home"] #app :is(.header-rewards-btn,.header-admin-btn):not(:disabled):active,
 html body[data-screen="home"] #app #homeScreen .mutation-lab-button:not(:disabled):active{
   background:#d0e8f1!important;
-  filter:none!important;transform:translateY(1px)!important;box-shadow:none!important;
+  filter:none!important;box-shadow:none!important;
 }
 
 /* A ready action is green, matching the reference's Upgrade and Plus. */
@@ -125,7 +125,7 @@ html body[data-screen="home"] #app #homeScreen .quick-mutation-option{
   border:2px solid #627f88!important;border-radius:13px!important;
   background:#e9f6fa!important;box-shadow:none!important;
 }
-html body[data-screen="home"] #app #homeScreen .quick-mutation-option:not(:disabled):active{background:#d0e8f1!important;transform:translateY(1px)!important}
+html body[data-screen="home"] #app #homeScreen .quick-mutation-option:not(:disabled):active{background:#d0e8f1!important;}
 html body[data-screen="home"] #app :is(.header-rewards-btn,.header-admin-btn):focus-visible,
 html body[data-screen="home"] #app #homeScreen :is(.mutation-lab-button,.world-terminal-arrow,.terminal-launch,.quick-mutation-option):focus-visible{
   outline:3px solid #b6f7ee!important;outline-offset:3px!important;

@@ -42,11 +42,7 @@ html body :is(#app,#panelOverlay,#runMenuOverlay,#adminToolsOverlay,.tutorial-di
   background:var(--button-face)!important;color:#bdd5df!important;text-shadow:none!important;-webkit-text-stroke:0;
   box-shadow:inset 0 2px var(--button-top),inset 0 -3px var(--button-bottom)!important;opacity:1!important;
 }
-html body :is(#app,#panelOverlay,#runMenuOverlay,#adminToolsOverlay,.tutorial-dialog,#adOverlay,#resultOverlay,#gameCompleteOverlay,.boot-screen) button:is(
-  .primary,.icon-btn,.encyclopedia-world-tab,.buy-btn,.shop-tab,.run-menu-action,.result-continue-btn,.result-multiplier-btn,.game-complete-action,
-  .ad-btn,.secondary,.tutorial-next,.admin-unlock-all,.admin-infinite-flasks,.admin-reset-progress,
-  .admin-restart-btn,.admin-tutorial-skip,.glitch-choice-option,.home-mode-tab,.home-world-picker,
-  #tutorialGiftClaimBtn,#adCancelBtn):active:not(:disabled){transform:translateY(2px)!important}
+
 
 /* Service tiles on the home screen retain the light metal colour. */
 html body[data-screen="home"] #app .world-summary :is(.header-rewards-btn,.header-admin-btn),
@@ -87,7 +83,7 @@ html body #app #endRunBtn>.pause-glyph,html body #tutorialPauseBtn>.pause-glyph{
   display:block!important;width:24px!important;height:24px!important;margin:0!important;place-self:center!important;transform:none!important;pointer-events:none;
 }
 html body #app #endRunBtn:active,html body #tutorialPauseBtn:active{
-  transform:translateY(2px)!important;box-shadow:inset 0 2px #9af1ff,inset 0 -2px #058dcb!important;
+  box-shadow:inset 0 2px #9af1ff,inset 0 -2px #058dcb!important;
 }
 html body #app #endRunBtn:focus-visible,html body #tutorialPauseBtn:focus-visible{
   outline:3px solid #ffe894!important;outline-offset:3px!important;

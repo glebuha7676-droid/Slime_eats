@@ -411,9 +411,8 @@ fs.mkdirSync(out,{recursive:true});
           min,actual:Math.max(0,...window.__opalFrames.filter(f=>f.clock>from&&f.clock<to).map(f=>f.count))
         })));
         assert(stages.every(s=>s.actual===s.min),JSON.stringify(stages)+' One, then two, then three actual optical gemstones lock before the prize.');
-        assert(await p.locator('.wardrobe-prize-tile').evaluate(e=>{
-          const shine=getComputedStyle(e,'::after');return shine.animationName==='wardrobeOpalFacetPass'&&shine.maskImage.includes('prism-glasses.webp');
-        }),'Its own single glint stays within the accessory silhouette.');
+        assert(await p.locator('.wardrobe-prize-tile').evaluate(e=>getComputedStyle(e,'::after').maskImage==='none'),
+          'Prismatic rarity must not depend on a specific prize texture or silhouette.');
       }
       assert.equal(await p.locator('.wardrobe-prize-tile').evaluate(n=>getComputedStyle(n).backgroundImage),'none','The accessory has no occluding prize tile');
       assert(await p.locator('.wardrobe-prize-tile').evaluate(n=>n.getAnimations().some(a=>a.animationName==='wardrobeRelicFloat'&&a.effect.getTiming().iterations===Infinity)),'Accessory is presented with a sustained gentle float');
@@ -431,6 +430,41 @@ fs.mkdirSync(out,{recursive:true});
         requestAnimationFrame(step);
       }));
       assert(axis.frames>=8&&axis.span<=.65&&axis.back<=.65,JSON.stringify(axis)+' accessory rises with no sideways or reverse step');
+      const colors=await p.locator('.wardrobe-energy').evaluate((canvas,tier)=>{
+        const app=canvas.closest('.wardrobe-appliance'),layer=app.querySelector('.wardrobe-prize-tile');
+        const image=layer.querySelector('img'),rect=layer.getBoundingClientRect(),stage=canvas.getBoundingClientRect();
+        const scale=canvas.width/stage.width,s=canvas.height/stage.height;
+        const x=(rect.x+rect.width*.5-stage.x)*scale,y=(rect.y+rect.height*.5-stage.y)*s;
+        const ctx=canvas.getContext('2d');
+        const colorStats=()=>{
+          const width=tier==='prismatic'?224:116,above=tier==='prismatic'?130:47;
+          const data=ctx.getImageData(Math.round(x-width*scale*.5),Math.round(y-above*s),
+            Math.round(width*scale),Math.round((above+36)*s)).data;
+          const bins={mint:0,blue:0,violet:0,gold:0,pink:0};
+          let seen=0;
+          for(let i=0;i<data.length;i+=4){
+            const r=data[i],g=data[i+1],b=data[i+2],a=data[i+3];
+            if(a<38)continue;seen++;
+            if(g-r>24&&g-b>8)bins.mint++;
+            if(b-r>29&&b>g*.96)bins.blue++;
+            if(b>r&&r-g>20&&b-g>26)bins.violet++;
+            if(r-b>35&&g-b>13&&g<r)bins.gold++;
+            if(r-g>29&&b-g>14)bins.pink++;
+          }
+          return {seen,bins};
+        };
+        if(tier!=='prismatic')return colorStats();
+        // Substitute a non-eyewear texture for the same paid prize in this
+        // isolated test. The on-stage grade stays prismatic.
+        return (async()=>{
+          const original=image.src;image.src='assets/ui/wardrobe/accessories/moustache.webp';
+          try{await image.decode();await new Promise(r=>requestAnimationFrame(r));return colorStats();}
+          finally{image.src=original;}
+        })();
+      },tier);
+      const paletteKey={common:'mint',rare:'blue',epic:'violet',legendary:'gold',prismatic:'blue'}[tier];
+      assert(colors.seen>200&&colors.bins[paletteKey]>80&&(tier!=='prismatic'||colors.bins.pink>300),
+        JSON.stringify({tier,colors})+' Real stage pixels show the active rarity palette.');
       await p.waitForTimeout(1450);await saveImage(p,`rarity-${tier}`);
       const beforeIdle=await p.evaluate(()=>window.__glints);
       assert((await p.evaluate(()=>window.__ornamentOverflow))<=1,'Ornaments are fully inside their canvas');
@@ -459,7 +493,7 @@ fs.mkdirSync(out,{recursive:true});
       assert.equal(await p.locator('.wardrobe-preview-status').innerText(),'Примерка');
       assert.equal(await p.locator('[data-item="'+id+'"] .wardrobe-item-art').evaluate(n=>getComputedStyle(n).opacity),'1');
       const sequenceMs=Math.round(revealRecord.at-windup.at);assert(sequenceMs>=600&&sequenceMs<=1850,String(sequenceMs));
-      tiers.push({id,tier,forgeMs,finalMs,sequenceMs,tracks,axis});
+      tiers.push({id,tier,forgeMs,finalMs,sequenceMs,tracks,axis,colors});
       await p.context().close();
     }
     assert.equal(entrances.size,5,'Five timings share the same vertical reveal geometry');

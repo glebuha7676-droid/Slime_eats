@@ -57,7 +57,7 @@ body:has(#tutorialLayer:not([hidden]),.tutorial-dialog:not([hidden])) #panelOver
 @media(prefers-reduced-motion:reduce){.tutorial-pointer,.tutorial-credit-pop,.tutorial-dialog:not([hidden]) .tutorial-dialog-card{animation:none}}
 
 .tutorial-dialog .tutorial-dialog-card button.tutorial-next{border-color:#2b9a72;background:linear-gradient(#c4ffe3,#55eda9 58%,#20cf8a);box-shadow:inset 0 2px #edfff2,0 4px #157850;color:#104d39;text-shadow:0 1px #c1ffd5}
-.tutorial-dialog-card .tutorial-next:active{transform:translateY(2px);box-shadow:inset 0 2px #edfff2,0 2px #157850}
+.tutorial-dialog-card .tutorial-next:active{box-shadow:inset 0 2px #edfff2,0 2px #157850}
 .tutorial-memo-card{width:min(370px,100%);max-height:calc(100dvh - 35px);overflow:auto;gap:14px}
 .tutorial-memo-card>strong{font-size:24px;line-height:1.1}
 #tutorialMemoContent{width:100%;font-size:18px;font-weight:600;line-height:1.35;color:#163f50}
