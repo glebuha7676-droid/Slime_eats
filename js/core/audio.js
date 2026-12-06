@@ -79,6 +79,7 @@
     wardrobePrism: { file:'wardrobe/prism.mp3',volume:.55,size:1 },
     wardrobeViolet: { file:'wardrobe/violet.mp3',volume:.57,size:1 },
     wardrobeGold: { file:'wardrobe/gold.mp3',volume:.59,size:1 },
+    wardrobeSpectrum: { file:'wardrobe/spectrum.mp3',volume:.57,size:1 },
     wardrobeSend: { file:'wardrobe/send.mp3',volume:.48,size:1 },
     wardrobePocket: { file:'wardrobe/pocket.mp3',volume:.49,size:1 },
     fireWindup: { file: 'assets/powers/fire/audio/fire-gather.wav', volume: .63, size: 1 },

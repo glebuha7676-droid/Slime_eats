@@ -30,7 +30,7 @@
           <div class="wardrobe-grid-scroll" tabindex="0" role="group" aria-label="Коллекция аксессуаров"><div class="wardrobe-grid">
             ${catalog.map(entry=>`<button type="button" class="wardrobe-card" data-item="${entry.id}" data-rarity="${entry.rarity}">
               <span class="wardrobe-art-well"><img class="wardrobe-item-art" data-art="${entry.id}" src="${artUrl(entry)}" alt="" draggable="false">${lock}<span class="wardrobe-equipped-mark" aria-hidden="true">✓</span></span>
-              <span class="wardrobe-card-label">${entry.name}</span><span class="wardrobe-card-meta"><span class="wardrobe-rarity">${model.rarities[entry.rarity]}</span><small></small></span>
+              <span class="wardrobe-card-label">${entry.name}</span><span class="wardrobe-card-meta"><span class="wardrobe-rarity">${entry.rarity==='prismatic'?'Призма':model.rarities[entry.rarity]}</span><small></small></span>
             </button>`).join('')}
           </div></div><span class="wardrobe-scroll-hint" aria-hidden="true" hidden>⌄</span>
         </section>
@@ -102,7 +102,7 @@
       const locked=card.classList.contains('is-locked'),tier=card.dataset.rarity;
       const badge=card.querySelector('.wardrobe-rarity'),well=card.querySelector('.wardrobe-art-well');
       const target=locked?well.querySelector('.wardrobe-lock'):badge;
-      const [duration,count]=locked?[340,0]:{common:[490,1],rare:[610,2],epic:[720,3],legendary:[840,4]}[tier];
+      const [duration,count]=locked?[340,0]:{common:[490,1],rare:[610,2],epic:[720,3],legendary:[840,4],prismatic:[960,5]}[tier];
       const motion=target.animate([{scale:'1'},{scale:locked?'1.07':'1.085',offset:.36},{scale:'1'}],{duration,easing:'ease-out'});
       const actions=[motion],accents=[];
       if(!locked){
@@ -327,13 +327,13 @@
       wrap.setAttribute('aria-hidden','true');wrap.append(copy);
       Object.assign(wrap.style,{left:`${from.cx-from.w*.5}px`,top:`${from.cy-from.h*.5}px`,width:`${from.w}px`,height:`${from.h}px`});
       const spriteUrl=fxKit.motes[item.rarity],sparks=[];
-      const count={common:2,rare:3,epic:4,legendary:5}[item.rarity];
+      const count={common:2,rare:3,epic:4,legendary:5,prismatic:5}[item.rarity];
       for(let i=0;i<count;i++){
         const sprite=new Image();sprite.alt='';sprite.src=spriteUrl;
         sprite.className='wardrobe-transfer-spark';wrap.prepend(sprite);sparks.push(sprite);
       }
       card.classList.add('is-arriving');document.body.append(wrap);
-      const duration=item.rarity==='legendary'?780:660;
+      const duration=item.rarity==='prismatic'?845:item.rarity==='legendary'?780:660;
       const keys=Array.from({length:21},(_,i)=>{
         const offset=i/20,u=.5-.5*Math.cos(offset*Math.PI);
         const dx=point(u,limit(x*.10+bank),limit(x*.58+bank*.60),x);

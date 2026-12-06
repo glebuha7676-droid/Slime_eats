@@ -10,6 +10,16 @@ window.SlimeAccessoryFit=Object.freeze({
     "width": 1.32,
     "coversEyes": true
   },
+  "prismGlasses": {
+    "image": "assets/ui/wardrobe/accessories/prism-glasses.webp",
+    "pixelWidth": 576,
+    "pixelHeight": 202,
+    "anchorX": 288,
+    "anchorY": 103.020,
+    "targetY": 0.0231437,
+    "width": 1.48,
+    "coversEyes": true
+  },
   "round": {
     "image": "assets/ui/wardrobe/accessories/round.webp",
     "pixelWidth": 768,

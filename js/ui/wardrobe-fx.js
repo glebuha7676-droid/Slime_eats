@@ -6,14 +6,16 @@
     common:{wind:520,split:319,arrival:750,hold:630,settle:1360,tilt:48,glow:.33,cue:'wardrobeMint',rgb:'97,245,191',ink:'231,255,245'},
     rare:{wind:630,split:361,arrival:830,hold:690,settle:1460,tilt:58,glow:.47,cue:'wardrobePrism',rgb:'76,196,255',ink:'225,252,255'},
     epic:{wind:780,split:413,arrival:910,hold:765,settle:1550,tilt:64,glow:.60,cue:'wardrobeViolet',rgb:'183,105,255',ink:'255,227,255'},
-    legendary:{wind:970,split:467,arrival:1020,hold:880,settle:1700,tilt:68,glow:.74,cue:'wardrobeGold',rgb:'255,190,57',ink:'255,253,198'}
+    legendary:{wind:970,split:467,arrival:1020,hold:880,settle:1700,tilt:68,glow:.74,cue:'wardrobeGold',rgb:'255,190,57',ink:'255,253,198'},
+    prismatic:{wind:1040,split:540,arrival:1110,hold:950,settle:1920,tilt:73,glow:.78,cue:'wardrobeSpectrum',rgb:'113,219,255',ink:'246,248,255'}
   });
   const chargeMs=1880, scanMs=410, lockMs=1120, contactMs=1452, latchMs=62, hingeKickMs=137;
   const motes=Object.freeze({
     common:'assets/ui/wardrobe/fx/mote-common.webp',
     rare:'assets/ui/wardrobe/fx/mote-rare.webp',
     epic:'assets/ui/wardrobe/fx/mote-epic.webp',
-    legendary:'assets/ui/wardrobe/fx/mote-legendary.webp'
+    legendary:'assets/ui/wardrobe/fx/mote-legendary.webp',
+    prismatic:'assets/ui/wardrobe/fx/mote-prismatic.webp'
   });
   // Fixed examples, never derived from the pending reward, the owned items,
   // the available pool or the prize roll. They illustrate the synthesis only.
@@ -35,21 +37,27 @@
     rare:[[-.92,-.22,'shard'],[.92,-.24,'shard'],[-1.00,.31,'rare'],[1.02,.37,'rare'],[.50,.69,'common']],
     epic:[[-.92,.17,'epic'],[.88,-.28,'epic'],[-.51,-.63,'epic'],[.62,.59,'epic'],[-.71,.56,'rare'],[.48,-.64,'epic']],
     legendary:[[0,-.87,'gold'],[-.54,-.58,'gold'],[.54,-.58,'gold'],[-.89,-.21,'gold'],[.87,-.20,'gold'],
-      [-1.02,.26,'legendary'],[1.02,.26,'legendary'],[.72,.63,'common']]
+      [-1.02,.26,'legendary'],[1.02,.26,'legendary'],[.72,.63,'common']],
+    prismatic:[[-.91,-.73,'prismatic'],[.93,-.62,'prismatic'],[-1.03,-.08,'shard'],[1.06,-.02,'prismatic'],
+      [-.63,.37,'prismatic'],[.64,.35,'prismatic'],[-.23,-.88,'mint'],[.28,-.85,'prismatic'],[-.86,.52,'rare'],[.91,.54,'epic']]
   };
   const trajectories={
     common:{curl:.09,lift:.39,drift:.10,linger:720},
     rare:{curl:.10,lift:.18,drift:.04,linger:610},
     epic:{curl:.27,lift:.37,drift:.075,linger:545},
-    legendary:{curl:.16,lift:.32,drift:.053,linger:540}
+    legendary:{curl:.16,lift:.32,drift:.053,linger:540},
+    prismatic:{curl:.115,lift:.23,drift:.042,linger:590}
   };
   // Each rarity uses its own light shape, not just another tint.
   const beams={
     common:[[-1.58,1.1,.19],[-2.58,.81,.10],[-.65,.86,.10]],
     rare:[[-2.78,1.08,.104],[-1.98,1.30,.060],[-.99,1.02,.070],[-.30,1.19,.093]],
     epic:[[-2.89,1.01,.102],[-2.17,1.23,.126],[-1.34,1.29,.069],[-.68,1.07,.113],[-.12,.84,.105]],
-    legendary:[[-2.79,1.08,.109],[-2.38,1.2,.085],[-1.96,1.41,.091],[-1.56,1.58,.065],[-1.17,1.38,.092],[-.71,1.18,.081],[-.31,1.07,.112]]
+    legendary:[[-2.79,1.08,.109],[-2.38,1.2,.085],[-1.96,1.41,.091],[-1.56,1.58,.065],[-1.17,1.38,.092],[-.71,1.18,.081],[-.31,1.07,.112]],
+    prismatic:[[-2.90,1.59,.094],[-2.70,1.51,.075],[-2.47,1.38,.076],[-2.22,1.26,.072],
+      [-1.77,1.16,.061],[-1.23,1.16,.061],[-.99,1.29,.078],[-.76,1.42,.090],[-.54,1.53,.084],[-.32,1.63,.096]]
   };
+  const spectrum=['90,242,230','125,221,255','181,143,255','252,150,223','255,206,133'];
   const sprites=new Map(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
   function preload(){
     for(const [key,src] of [...Object.entries(motes),...Object.entries(facets),...blueprints]){
@@ -97,7 +105,7 @@
     resize.observe(canvas);resize.observe(platform);
     const compact=()=>appliance.clientHeight<315;
     const lift=()=>Math.min(appliance.clientHeight*.214,104);
-    const flightHeight=tier=>lift()*({common:.55,rare:.60,epic:.67,legendary:.73}[tier]);
+    const flightHeight=tier=>lift()*({common:.55,rare:.60,epic:.67,legendary:.73,prismatic:.77}[tier]);
     function cavity(){
       const point=mouth.getBoundingClientRect(),stage=canvas.getBoundingClientRect(),body=capsule.getBoundingClientRect();
       return [point.left+point.width*.5-stage.left,point.top+point.height*.5-stage.top,body.width,body.height];
@@ -176,9 +184,11 @@
     }
     function ornamentLimit(px,radius,h){
       if(ornamentGuard===null&&appliance.dataset.phase==='reveal')ornamentGuard=layoutRect(banner)??false;
-      const base=Math.min(h*.35,36),label=ornamentGuard;
-      return label&&px>=label.left-radius&&px<=label.right+radius
-        ?Math.max(base,label.bottom+radius+2):base;
+      const base=Math.min(h*.34,35),label=ornamentGuard;
+      if(!label)return base;
+      const outside=Math.max(label.left-px,px-label.right,0);
+      const near=1-smooth((outside-radius)/(radius*.70+5));
+      return mix(base,Math.max(base,label.bottom+radius+2),near);
     }
     function glassLight(x,y,r,flatten,color,amount,hot=white){
       if(amount<.015)return;
@@ -224,11 +234,12 @@
         // Open into a readable profile, then tip and tuck into the cavity.
         const shoulder=x+side*Math.min(w*.36,r*(.79+Math.abs(level)*.18));
         const hover=y-r*level;
-        const px=mix(mix(sx,shoulder,rise),x+side*r*.105,pull);
+        const flightX=mix(mix(sx,shoulder,rise),x+side*r*.105,pull);
         const py=mix(mix(sy-r*.07,hover,rise),y+r*.12,pull)-Math.sin(pass*Math.PI)*r*.115;
         if(q<1){
           const a=smooth(q/.18)*(1-smooth((q-.84)/.16));
           const width=size*(.35+.65*smooth(q/.34))*(1-.82*pull);
+          const px=Math.max(width*.60+5,Math.min(w-width*.60-5,flightX));
           const roll=side*(mix(-.30,-.045,rise)+pull*.48);
           const trails=.74*Math.sin(Math.PI*clamp(q));
           for(let j=1;j<=2;j++){
@@ -311,22 +322,38 @@
       halo(x,y+depth*.22,lip*.74,.33,p.rgb,amount*.20);
       for(const side of [-1,1])edgeSpark(x+side*lip*.60,y+depth*.39,lip*.185,-side*.19,p.ink,amount*.64);
     }
+    function rayRoom(x,y,angle,w,h){
+      const dx=Math.cos(angle),dy=Math.sin(angle);
+      const inset=10,top=Math.min(34,h*.25),bottom=h-10;
+      const ex=dx>0?(w-inset-x)/dx:dx<0?(inset-x)/dx:Infinity;
+      const ey=dy>0?(bottom-y)/dy:dy<0?(top-y)/dy:Infinity;
+      return Math.max(0,Math.min(ex,ey));
+    }
     function revealLight(t,age,tier,w,h,s,source,spot,x,y){
-      const p=looks[tier],crown=tier==='legendary',epic=tier==='epic',rare=tier==='rare';
+      const p=looks[tier],prism=tier==='prismatic',crown=tier==='legendary',epic=tier==='epic',rare=tier==='rare';
       const [sx,sy]=spot??source??[x,y+s*.29];
       const pre=age===null?smooth((t-92)/116)*(1-.19*smooth((t-234)/202)):1-smooth(age/246);
-      const flash=age===null?0:pulse(age,0,71,crown?518:epic?445:374);
-      const carry=age===null?0:pulse(age,44,crown?194:144,crown?618:490);
+      const flash=age===null?0:pulse(age,0,prism?114:71,prism?677:crown?518:epic?445:374);
+      const carry=age===null?0:pulse(age,44,prism?268:crown?194:144,prism?830:crown?618:490);
       const steady=age===null?0:smooth(age/440),drift=age??0;
       const breath=.92+.08*Math.sin(drift*.00145+(crown?.16:.68));
       const surround=age===null?smooth((t-130)/154):1-smooth(age/550);
-      edgeContrast(x,y+s*.04,w,h,surround*(crown?.25:epic?.22:.18));
+      edgeContrast(x,y+s*.04,w,h,surround*(prism?.275:crown?.25:epic?.22:.18));
       const rise=age===null?0:smooth(age/(p.arrival*.36));
       const fx=mix(sx,x,rise),fy=mix(sy,y,rise);
       cavityLight(spot??source,p,pre*(.48+p.glow*.19)+flash*.24,t);
       glassLight(fx,fy,s*(.63+rise*(crown?.83:.68)),.74,p.rgb,flash*(.80+p.glow*.20),p.ink);
       glassLight(x,y+s*.08,s*(crown?1.52:1.41),.83,p.rgb,steady*(.24+p.glow*.19)*breath,p.ink);
-      if(rare){
+      if(prism){
+        for(let i=0;i<5;i++){
+          const side=i%2?-1:1,band=i>>1;
+          const slip=Math.sin(drift*.0021+i*.36);
+          const f=i/4, local=carry*(.61+.28*Math.sin(f*Math.PI));
+          halo(fx+side*s*(.21+band*.16+slip*.065),fy-s*(.23+band*.085),
+            s*(.48+f*.23),.88,spectrum[i],local*.48);
+        }
+        edgeSpark(fx,fy,s*.54,-.22,'245,255,255',flash*.78);
+      }else if(rare){
         for(const side of [-1,1])halo(fx+side*s*.53,fy-s*.18,s*.49,.67,p.rgb,carry*.33);
       }else if(epic){
         halo(fx+s*.43,fy-s*.38,s*.68,.66,'222,136,255',carry*.48);
@@ -340,10 +367,14 @@
       if(steady||flash||carry){
         const pan=drift*.00035;
         for(const [i,[angle,length,width]] of beams[tier].entries()){
-          const sway=Math.sin(pan+i*.71)*.12;
-          const weight=(i%2?.87:1),reach=.42+.58*smooth((drift+35)/190);
-          const glow=weight*(steady*.083*breath+flash*.50+carry*(crown?.19:.12));
-          beamLeaf(mix(fx,x,steady),mix(fy,y,steady),s*length*reach,angle+sway,s*width,p.ink,glow);
+          const sway=Math.sin(pan+i*.71)*.12,spin=prism?Math.sin(drift*.00145+i*.67)*.085:0;
+          const weight=(i%2?.87:1),reach=.42+.58*smooth((drift+35)/(prism?282:190));
+          const f=prism?Math.min(i,beams[tier].length-1-i):0;
+          const color=prism?spectrum[f]:p.ink;
+          const glow=weight*(steady*(prism?.126:.083)*breath+flash*.50+carry*(prism?.25:crown?.19:.12));
+          const tx=mix(fx,x,steady),ty=mix(fy,y,steady),heading=angle+sway+spin;
+          const safe=Math.min(s*length*reach,rayRoom(tx,ty,heading,w,h));
+          if(safe>6)beamLeaf(tx,ty,safe,heading,s*width,color,glow);
         }
       }
       return flash;
@@ -355,7 +386,7 @@
       const flash=revealLight(t,age,tier,w,h,s,source,spot,x,y);
       const art=formations[tier],profile=trajectories[tier];
       for(let i=0;i<art.length;i++){
-        const [u,v,shape]=art[i],start=113+i*(tier==='legendary'?15:11);
+        const [u,v,shape]=art[i],start=113+i*(tier==='prismatic'?16:tier==='legendary'?15:11);
         if(t<start)continue;
         const q=clamp((t-start)/(p.split-start+141+i*15)), launched=1-(1-q)**(shape==='shard'?2.74:2.16);
         const hang=smooth((q-.73)/.27),world=drift/profile.linger;
@@ -366,17 +397,22 @@
         const by=mix(ey,y+v*s,launched)-step*s*(profile.lift+i%3*.037)+Math.sin(world+i*.74)*s*profile.drift*hang;
         const glint=(.5+.5*Math.sin(world*.86+i*1.73))**7;
         const alpha=smooth(q/.23)*(.83+glint*.17);
-        const size=(shape==='common'?18:shape==='shard'?27:tier==='legendary'?28:tier==='epic'?25:19)
+        const size=(shape==='common'?18:shape==='shard'?27:tier==='prismatic'?30:tier==='legendary'?28:tier==='epic'?25:19)
           *(1-k*.19)*(.35+.65*launched)*(shape==='common'?1+.07*nudge:1);
-        const margin=size*.63+3,px=Math.max(margin,Math.min(w-margin,bx));
-        const py=Math.max(ornamentLimit(px,margin,h),Math.min(h*.78,by));
         const tilt=shape==='shard'?dir*(.53-.61*launched)+nudge*.11:
           tier==='epic'?dir*(.64*(1-launched)+.11)+nudge*.20:dir*(.16+.15*q)+nudge*.09;
-        halo(px,py,size*.78,.91,p.rgb,alpha*(.37+glint*.30+flash*.17));
+        const img=sprites.get(shape),hh=size*(img?.naturalWidth?img.naturalHeight/img.naturalWidth:1);
+        const cos=Math.abs(Math.cos(tilt)),sin=Math.abs(Math.sin(tilt));
+        const sx=(size*cos+hh*sin)*.5+4,sy=(size*sin+hh*cos)*.5+4;
+        const px=Math.max(sx,Math.min(w-sx,bx));
+        const py=Math.max(ornamentLimit(px,Math.max(sx,sy),h),Math.min(h-sy,h*.78,by));
+        const hue=tier==='prismatic'?spectrum[i%5]:p.rgb;
+        halo(px,py,size*.73,.89,hue,alpha*(.37+glint*.30+flash*.17));
         if(tier==='rare'&&shape==='shard'){
           edgeSpark(px-dir*size*.43,py+size*.28,size*.56,-dir*.80,p.ink,alpha*(1-hang)*.80);
-        }else if(tier==='legendary'){
-          edgeSpark(px,py,size*.50,-.45,p.ink,glint*alpha*.85);
+        }else if(tier==='legendary'||tier==='prismatic'){
+          edgeSpark(px,py,size*.50,tier==='prismatic'?(i%2?-.72:.24):-.45,
+            tier==='prismatic'?hue:p.ink,glint*alpha*.85);
         }
         // Painted core retains its outline; only the halo behind it is additive.
         c.globalCompositeOperation='source-over';star(shape,px,py,size,tilt,alpha);
@@ -544,7 +580,7 @@
         const at=time();
         from(shell,{transform:'none'},145,ease);
         const power=looks[tier],h=flightHeight(tier);
-        const swing={common:3,rare:4,epic:6,legendary:7}[tier];
+        const swing={common:3,rare:4,epic:6,legendary:7,prismatic:8}[tier];
         play(capsule,[{transform:s,offset:0,easing:'ease-in'},
           {transform:pose(4,4,0,0,1.073,.904),offset:.17,easing:'cubic-bezier(.16,.76,.31,1)'},
           {transform:pose(-h*1.04,-3,-swing,-swing*.22,1.084,1.111),offset:.57,easing:'ease-in-out'},

@@ -54,7 +54,7 @@ fs.mkdirSync(out,{recursive:true});
   async function saveImage(p,name){await p.screenshot({path:`${out}/${name}.png`});}
   try {
     for(const [width,height] of sizes){
-      const p=await setup({}, {width,height},width<600);
+      const p=await setup(height===480?{wardrobe:{accessories:['round','moustache','visor','blindfold','aviator','pixel','pirate','lashes','infinityGlasses']}}:{}, {width,height},width<600);
       await open(p);
       assert.deepEqual(await p.getByRole('tab').allTextContents(),['Капсулы','Аксессуары']);
       assert.equal(await tab(p,'Аксессуары').getAttribute('aria-selected'),'true');
@@ -62,7 +62,7 @@ fs.mkdirSync(out,{recursive:true});
         assert(await p.locator(selector).evaluate(node=>node.scrollWidth<=node.clientWidth+2),
           `Label fits ${width}×${height}: ${selector}`);
       }
-      await assets(p,'.wardrobe-card .wardrobe-item-art',9);
+      await assets(p,'.wardrobe-card .wardrobe-item-art',10);
       const data=await p.locator('.wardrobe').evaluate(el=>{
         const box=q=>{const r=el.querySelector(q).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]};
         const gallery=el.querySelector('.wardrobe-grid-scroll');
@@ -72,17 +72,23 @@ fs.mkdirSync(out,{recursive:true});
       });
       assert(data.cards.every(([w,h,scroll,client])=>w>=54&&h>=52&&scroll<=client+2),JSON.stringify({width,data}));
       if(height>=568)assert(data.detail[3]<=data.root[3]+1,JSON.stringify({width,data}));
-      if(height>=844)assert(data.scroll<=2,JSON.stringify({width,data}));
+
+      await p.locator('[data-item=prismGlasses]').scrollIntoViewIfNeeded();
+      assert(await p.locator('[data-item=prismGlasses]').evaluate(card=>{
+        const area=card.closest('.wardrobe-grid-scroll').getBoundingClientRect(),box=card.getBoundingClientRect();
+        return box.top>=area.top-2&&box.bottom<=area.bottom+2;
+      }),'Tenth accessory is reachable without clipping');
       const rarityStyles=await p.locator('.wardrobe-card .wardrobe-rarity').evaluateAll(nodes=>nodes.map(el=>({
         tier:el.closest('button').dataset.rarity,background:getComputedStyle(el).backgroundImage,
         fits:el.scrollWidth<=el.clientWidth+1
       })));
-      assert.equal(new Set(rarityStyles.map(x=>x.background)).size,4,'Four clean badge colors, also on locked cards');
+      assert.equal(new Set(rarityStyles.map(x=>x.background)).size,5,'Five clean badge colors, also on locked cards');
       assert(rarityStyles.every(x=>x.fits),JSON.stringify({width,rarityStyles}));
       await saveImage(p,`collection-${width}`);
-      await p.locator('[data-item=infinityGlasses]').click();
-      assert.equal(await p.locator('#wardrobeItemName').innerText(),'Очки Бесконечности');
-      const lock=await p.locator('[data-item=infinityGlasses]').evaluate(card=>{
+      const locked=height===480?'prismGlasses':'infinityGlasses';
+      await p.locator('[data-item='+locked+']').click();
+      assert.equal(await p.locator('#wardrobeItemName').innerText(),locked==='prismGlasses'?'Очки «Призма»':'Очки Бесконечности');
+      const lock=await p.locator('[data-item='+locked+']').evaluate(card=>{
         const art=card.querySelector('.wardrobe-art-well'),lock=art.querySelector('.wardrobe-lock');
         const mid=e=>e.getBoundingClientRect().left+e.getBoundingClientRect().width/2;
         return {offset:Math.abs(mid(art)-mid(lock)),filter:getComputedStyle(art.querySelector('img')).filter};
@@ -144,7 +150,7 @@ fs.mkdirSync(out,{recursive:true});
       assert.equal(await p.locator('.wardrobe-preview-status').innerText(),'Аксессуар закрыт');
       assert(await p.locator('#wardrobeEquip').isDisabled());
     }
-    assert.equal(await p.locator('.wardrobe-card .wardrobe-rarity').count(),9,'Each accessory has a readable rarity badge');
+    assert.equal(await p.locator('.wardrobe-card .wardrobe-rarity').count(),10,'Each accessory has a readable rarity badge');
     assert(await p.locator('#wardrobeEquip').isDisabled());
     await p.locator('#wardrobeEquip').evaluate(btn=>btn.click());
     const legacyAccessor=(await state(p)).wardrobe.accessory;
@@ -182,7 +188,7 @@ fs.mkdirSync(out,{recursive:true});
     assert(await p.locator('#wardrobeDetailRarity').isVisible());
     assert.equal(await tab(p,'Аксессуары').getAttribute('aria-selected'),'true');
     assert.equal(await p.locator(`[data-item=${prize}] small`).innerText(),'Новое');
-    assert.equal(await p.locator('#wardrobeCount').innerText(),'2 / 9');
+    assert.equal(await p.locator('#wardrobeCount').innerText(),'2 / 10');
     const taken=await state(p);assert.equal(taken.researchUnits,270);
     assert(!taken.wardrobe.pendingAccessory);assert(taken.wardrobe.accessories.includes(prize));
     assert.equal(taken.wardrobe.emotion,'love');assert(taken.wardrobe.accessories.includes('mask'));
@@ -196,7 +202,7 @@ fs.mkdirSync(out,{recursive:true});
 
     for(const [name,researchUnits,wardrobe,caption] of [
       ['no-funds',29,{},'Не хватает осколков: 1'],
-      ['complete',300,{accessories:['round','moustache','visor','blindfold','aviator','pixel','pirate','lashes','infinityGlasses']},'Все аксессуары открыты'],
+      ['complete',300,{accessories:['round','moustache','visor','blindfold','aviator','pixel','pirate','lashes','infinityGlasses','prismGlasses']},'Все аксессуары открыты'],
     ]){
       const p=await setup({researchUnits,wardrobe});await open(p);await tab(p,'Капсулы').click();
       assert(await p.locator('#wardrobeSynthesize').isDisabled());
@@ -223,9 +229,9 @@ fs.mkdirSync(out,{recursive:true});
     await demo.locator('[data-item=moustache] .wardrobe-card-glint').first().waitFor({state:'detached'});
     await demo.waitForTimeout(150);await saveImage(demo,'new-390');await demo.context().close();
 
-    const ids=['round','moustache','visor','blindfold','aviator','pixel','pirate','lashes','infinityGlasses'];
+    const ids=['round','moustache','visor','blindfold','aviator','pixel','pirate','lashes','infinityGlasses','prismGlasses'];
     const examples=[['round','common','Обычная'],['aviator','rare','Редкая'],
-      ['moustache','epic','Эпическая'],['infinityGlasses','legendary','Легендарная']];
+      ['moustache','epic','Эпическая'],['infinityGlasses','legendary','Легендарная'],['prismGlasses','prismatic','Призматическая']];
     const tiers=[],entrances=new Set(),hinges=new Set();
     let opening=null;
     for(const [id,tier,label] of examples){
@@ -234,7 +240,7 @@ fs.mkdirSync(out,{recursive:true});
       await open(p);await tab(p,'Капсулы').click();
       await p.evaluate(()=>{
         const draw=CanvasRenderingContext2D.prototype.drawImage;
-        window.__starsSeen=[];window.__blueprints=new Set();window.__blueprintPeaks=new Map();window.__glints=0;window.__mouthGlow={a:0,at:0};window.__rewardCores=new Set();
+        window.__starsSeen=[];window.__blueprints=new Set();window.__blueprintPeaks=new Map();window.__glints=0;window.__mouthGlow={a:0,at:0};window.__rewardCores=new Set();window.__ornamentOverflow=0;
         CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
           if(this.canvas.classList.contains('wardrobe-energy')){
             const appliance=this.canvas.closest('.wardrobe-appliance');
@@ -247,6 +253,11 @@ fs.mkdirSync(out,{recursive:true});
             }
             if(step==='reveal'&&/(?:relief\/star-|fx\/mote-)/.test(image.src||'')&&this.globalCompositeOperation==='source-over'){
               window.__rewardCores.add(image.src.split('/').pop());
+              const m=this.getTransform(),[x,y,w,h]=args;
+              for(const [u,v] of [[x,y],[x+w,y],[x,y+h],[x+w,y+h]]){
+                const p=m.transformPoint(new DOMPoint(u,v));
+                window.__ornamentOverflow=Math.max(window.__ornamentOverflow,-p.x,-p.y,p.x-this.canvas.width,p.y-this.canvas.height);
+              }
             }
             if(image.src?.includes('/fx/mote-')){
               if(step==='reveal')window.__glints++;
@@ -369,7 +380,7 @@ fs.mkdirSync(out,{recursive:true});
       assert(firstMote&&firstMote.at-openingRecord.at>=60&&firstMote.at<revealRecord.at,
         'The tier motes follow visible hinge motion and precede the item');
       await p.waitForFunction(t=>window.__starsSeen.some(s=>s.step==='reveal'&&s.url.includes('mote-'+t)),tier);
-      const core={common:'star-mint.webp',rare:'star-blue.webp',epic:'mote-epic.webp',legendary:'star-gold.webp'}[tier];
+      const core={common:'star-mint.webp',rare:'star-blue.webp',epic:'mote-epic.webp',legendary:'star-gold.webp',prismatic:'mote-prismatic.webp'}[tier];
       await p.waitForFunction(id=>window.__rewardCores.has(id),core);
       assert.equal(await p.locator('.wardrobe-prize-tile').evaluate(n=>getComputedStyle(n).backgroundImage),'none','The accessory has no occluding prize tile');
       assert(await p.locator('.wardrobe-prize-tile').evaluate(n=>n.getAnimations().some(a=>a.animationName==='wardrobeRelicFloat'&&a.effect.getTiming().iterations===Infinity)),'Accessory is presented with a sustained gentle float');
@@ -377,6 +388,7 @@ fs.mkdirSync(out,{recursive:true});
       assert.equal(await p.locator('#wardrobeClaim').getAttribute('aria-disabled'),'true','Allow the item to become readable before enabling claim');
       await p.waitForTimeout(1850);await saveImage(p,`rarity-${tier}`);
       const beforeIdle=await p.evaluate(()=>window.__glints);
+      assert((await p.evaluate(()=>window.__ornamentOverflow))<=1,'Ornaments are fully inside their canvas');
       await p.waitForTimeout(260);
       assert((await p.evaluate(()=>window.__glints))>beforeIdle,'The posed ornaments keep floating after the reveal');
 
@@ -405,8 +417,8 @@ fs.mkdirSync(out,{recursive:true});
       tiers.push({id,tier,forgeMs,finalMs,sequenceMs,tracks});
       await p.context().close();
     }
-    assert.equal(entrances.size,4,'Four choreography tracks, not just four recolors');
-    assert.equal(hinges.size,4,'The lid really opens differently for each tier');
+    assert.equal(entrances.size,5,'Five choreography tracks, not just four recolors');
+    assert.equal(hinges.size,5,'The lid really opens differently for each tier');
     assert(tiers.every((entry,index)=>!index||entry.sequenceMs>tiers[index-1].sequenceMs+40),'The final tap has four visibly distinct pacing profiles');
     const calm=await setup({wardrobe:{accessories:ids.filter(x=>x!=='infinityGlasses')}});
     await open(calm);await tab(calm,'Капсулы').click();const reducedStart=Date.now();
@@ -487,6 +499,6 @@ fs.mkdirSync(out,{recursive:true});
     await audible.context().close();
     assert.deepEqual(errors,[]);
     fs.writeFileSync(`${out}/checks.json`,JSON.stringify({measurements,tiers,foley,errors,chromium:browser.version()},null,2));
-    console.log(`Wardrobe: ${sizes.length} viewports, labels and no locked fitting, tabs and focus, one debit, pending save through reload, claim, equip/remove, legacy save, no funds, full collection, four reveal rarities and capsule-opening phases, reduced motion and no browser errors.`);
+    console.log(`Wardrobe: ${sizes.length} viewports, labels and no locked fitting, tabs and focus, one debit, pending save through reload, claim, equip/remove, legacy save, no funds, full collection, five reveal rarities and capsule-opening phases, reduced motion and no browser errors.`);
   }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

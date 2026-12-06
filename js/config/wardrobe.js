@@ -10,7 +10,8 @@
     {id:'pixel',rarity:'rare',name:'Пиксельные очки',description:'Чёрные очки с пиксельным бликом.',image:'assets/ui/wardrobe/accessories/pixel.webp'},
     {id:'pirate',rarity:'rare',name:'Повязка пирата',description:'Повязка на один глаз.',image:'assets/ui/wardrobe/accessories/pirate.webp'},
     {id:'lashes',rarity:'common',name:'Ресницы',description:'Две дуги с аккуратными ресничками.',image:'assets/ui/wardrobe/accessories/lashes-code.png'},
-    {id:'infinityGlasses',rarity:'legendary',name:'Очки Бесконечности',description:'Сине-фиолетовые линзы с космическим бликом.',image:'assets/ui/wardrobe/accessories/infinity-glasses.webp'}
+    {id:'infinityGlasses',rarity:'legendary',name:'Очки Бесконечности',description:'Сине-фиолетовые линзы с космическим бликом.',image:'assets/ui/wardrobe/accessories/infinity-glasses.webp'},
+    {id:'prismGlasses',rarity:'prismatic',name:'Очки «Призма»',description:'Цветные грани преломляют свет, как маленькая радуга.',image:'assets/ui/wardrobe/accessories/prism-glasses.webp'}
   ]);
   const emotions = Object.freeze([
     {id:'laugh',name:'Тык-тык',description:'Палец тыкает с разных сторон. Слайм удивляется!',image:'assets/ui/tutorial-pointer.webp'},
@@ -21,7 +22,7 @@
     {id:'surprise',comingSoon:true,name:'Вот это да!',description:'Удивляется и отскакивает назад.'},
     {id:'grumpy',comingSoon:true,name:'Ворчун',description:'Надувается, а потом снова улыбается.'}
   ]);
-  const rarities=Object.freeze({common:'Обычная',rare:'Редкая',epic:'Эпическая',legendary:'Легендарная'});
+  const rarities=Object.freeze({common:'Обычная',rare:'Редкая',epic:'Эпическая',legendary:'Легендарная',prismatic:'Призматическая'});
   const catalogs = {accessories,emotions};
   const accessoryTaps=3;
   const costs = Object.freeze({accessories:30,emotions:20});

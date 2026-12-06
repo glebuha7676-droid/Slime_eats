@@ -2,6 +2,7 @@
 from pathlib import Path
 import math
 import subprocess
+import sys
 import tempfile
 import wave
 
@@ -60,6 +61,8 @@ def note(midi, seconds=.55, decay=.18):
 
 
 def output(name, data, peak=.67):
+    if len(sys.argv)>1 and name not in sys.argv[1:]:
+        return
     # No rough end cut. High-pass DC removal and ample preset headroom.
     data = data - np.mean(data)
     tail = min(round(RATE*.035),len(data))
@@ -112,6 +115,13 @@ def main():
     add(a,tone(.30,265,580,.034,.14,.10),.011,.18)
     add(a,note(83,.24,.072),.139,.10);output("send",a,.53)
     a=empty(.28);thoc(a,0,245,.47);add(a,note(88,.23,.080),.018,.15);output("pocket",a,.59)
+    a=empty(1.43);add(a,noise(.34,1350,6200,.022,.12),0,.085)
+    add(a,tone(.27,294,135,.008,.075,.19),.008,.19)
+    for i,(pitch,at) in enumerate([(62,.023),(69,.075),(76,.14),(81,.22),(86,.315),(90,.427),(93,.537)]):
+        add(a,note(pitch,.85 if i<4 else .61,.25),at,.23-i*.013)
+    add(a,note(88,.53,.15),.636,.087)
+    add(a,note(78,.65,.22),.494,.084)
+    output("spectrum",a,.75)
 
 
 if __name__=="__main__":
