@@ -40,6 +40,17 @@ fs.mkdirSync(out,{recursive:true});
   async function phase(p,phase){
     await p.locator(`.wardrobe-appliance[data-phase=${phase}]`).waitFor();
   }
+  async function tapCase(p,useLower=false) {
+    await p.locator(useLower?'#wardrobeSynthesize':'#wardrobeTapCase').tap();
+  }
+  async function openCase(p,useLower=false) {
+    await phase(p,'tapping');
+    for(let i=0;i<3;i++){
+      await tapCase(p,useLower);
+      if(i<2)await p.waitForTimeout(205);
+    }
+    await phase(p,'reveal');
+  }
   async function saveImage(p,name){await p.screenshot({path:`${out}/${name}.png`});}
   try {
     for(const [width,height] of sizes){
@@ -134,8 +145,19 @@ fs.mkdirSync(out,{recursive:true});
     assert(prize);assert.equal(reserved.researchUnits,270);assert(!reserved.wardrobe.accessories.includes(prize));
     await p.locator('#closePanelBtn').click();await p.reload();await open(p);
     assert.equal(await tab(p,'Капсулы').getAttribute('aria-selected'),'true');
-    await phase(p,'reveal');
+    await phase(p,'tapping');
     assert.equal((await state(p)).wardrobe.pendingAccessory,prize);
+    assert.equal((await state(p)).wardrobe.pendingAccessoryTaps,0);
+    await tapCase(p);
+    assert.equal((await state(p)).wardrobe.pendingAccessoryTaps,1);
+    await tab(p,'Аксессуары').click();await tab(p,'Капсулы').click();
+    assert.equal(await p.locator('.wardrobe-tap-count .is-lit').count(),1);
+    await p.reload();await open(p);await phase(p,'tapping');
+    assert.equal(await p.locator('.wardrobe-tap-count .is-lit').count(),1);
+    await p.locator('#wardrobeTapCase').focus();await p.keyboard.press('Space');await p.waitForTimeout(205);
+    assert.equal((await state(p)).wardrobe.pendingAccessoryTaps,2);
+    assert(await p.locator('#wardrobeClaim').isHidden());
+    await p.keyboard.press('Enter');await phase(p,'reveal');
     await p.locator('#wardrobeClaim').click();
     await p.waitForFunction(id=>document.activeElement.dataset.item===id,prize);
     assert.equal(await p.locator(`[data-item=${prize}] .wardrobe-item-art`).evaluate(e=>getComputedStyle(e).filter),'none');
@@ -169,7 +191,7 @@ fs.mkdirSync(out,{recursive:true});
     await demo.emulateMedia({reducedMotion:'no-preference'});
     await demo.evaluate(()=>{Math.random=()=>.12;}); // Roll the existing moustache art for a reproducible capture.
     await demo.locator('#wardrobeSynthesize').focus();await demo.keyboard.press('Enter');await phase(demo,'mixing');
-    await phase(demo,'reveal');assert.equal(await demo.evaluate(()=>document.activeElement.id),'wardrobeClaim');
+    await openCase(demo,true);assert.equal(await demo.evaluate(()=>document.activeElement.id),'wardrobeClaim');
     await demo.waitForTimeout(680);await saveImage(demo,'reward-390');
     await demo.keyboard.press('Enter');await phase(demo,'collect');
     assert.equal((await state(demo)).wardrobe.pendingAccessory,undefined,'Saved immediately on claim');
@@ -196,64 +218,69 @@ fs.mkdirSync(out,{recursive:true});
       assert(await p.locator('.wardrobe-prize').isHidden());
       assert.equal(await p.locator('.wardrobe-prize img[src]').count(),0);
       assert.equal(await p.locator('.wardrobe-appliance').getAttribute('data-rarity'),'');
-      await p.locator('.wardrobe-appliance[data-step=scanning]').waitFor();
       const poses=await p.locator('.wardrobe-appliance').evaluate(e=>{
         const tracks=q=>e.querySelector(q).getAnimations().map(a=>a.effect.getKeyframes());
         return {case:tracks('.wardrobe-capsule'),paint:tracks('.wardrobe-case-imprint'),
-          beam:tracks('.wardrobe-charge-beam'),camera:e.getAnimations().map(a=>a.effect.getKeyframes()),
-          particleMotion:e.querySelector('.wardrobe-motes').getAnimations({subtree:true}).length,
-          auraOpacity:getComputedStyle(e.querySelector('.wardrobe-chamber-burst')).opacity};
+          camera:e.getAnimations().map(a=>a.effect.getKeyframes())};
       });
-      if(opening)assert.deepEqual(poses,opening,'Formation and camera never spoil which item is inside');
+      if(opening)assert.deepEqual(poses,opening,'Formation never spoils which item is inside');
       else opening=poses;
-      assert(poses.case.flat().every(k=>!k.rotate&&!k.transform?.includes('rotate')),'Case is never spun');
-      assert(poses.paint[0].some(k=>k.clipPath==='inset(0px)')||poses.paint[0].at(-1).clipPath.includes('0%'));
-      assert(poses.beam[0].some(k=>+k.opacity>=.9));
-      assert.equal(poses.camera[0].at(-1).transform,'scale(1.075)');
-      assert(!poses.particleMotion&&poses.auraOpacity==='0','No prize effects before synthesis finishes');
-      assert(await p.locator('#wardrobeScanRarity').isHidden());
-      await p.locator('.wardrobe-appliance[data-step=holding]').waitFor();
-      const quiet=await p.locator('.wardrobe-appliance').evaluate(e=>{
-        const c=e.querySelector('.wardrobe-capsule');
-        return {hop:c.getAnimations().at(-1).effect.getKeyframes().some(k=>k.transform.includes('-33px')),
-          color:e.dataset.rarity,hidden:e.querySelector('#wardrobeScanRarity').hidden,
-          sparks:e.querySelector('.wardrobe-motes').getAnimations({subtree:true}).length};
+      assert(poses.case.flat().some(k=>k.transform?.includes('rotateX')),'Continuous axes, no spritesheet');
+      assert(poses.paint[0].some(k=>parseFloat(k.opacity)>.7));
+      assert.equal(poses.camera[0].at(-1).transform,'scale(1.033)');
+      await phase(p,'tapping');
+      const forgeMs=Date.now()-clock;assert(forgeMs>=1300&&forgeMs<3200,forgeMs+'ms forge');
+      assert(await p.locator('#wardrobeTapCase').isVisible());
+      await p.waitForTimeout(690);
+      assert.equal((await state(p)).wardrobe.pendingAccessoryTaps,0,'No automatic reveal');
+      assert(await p.locator('.wardrobe-prize').isHidden());
+      await tapCase(p);
+      await p.locator('#wardrobeTapCase').evaluate(n=>{for(let i=0;i<12;i++)n.click()});
+      assert.equal((await state(p)).wardrobe.pendingAccessoryTaps,1,'A burst of clicks cannot skip the ceremony');
+      assert.equal(await p.locator('.wardrobe-tap-count .is-lit').count(),1);
+      const first=await p.locator('.wardrobe-capsule-top').evaluate(n=>n.getAnimations().at(-1).effect.getKeyframes().at(-1).transform);
+      await p.waitForTimeout(210);await tapCase(p);
+      const second=await p.locator('.wardrobe-capsule-top').evaluate(n=>n.getAnimations().at(-1).effect.getKeyframes().at(-1).transform);
+      assert.notEqual(first,second,'Each tap changes the physical lid');
+      assert.equal(await p.locator('.wardrobe-appliance').getAttribute('data-rarity'),'');
+      assert(await p.locator('.wardrobe-prize').isHidden());
+      await p.locator('.wardrobe-appliance').evaluate(e=>{
+        window.__capsuleTimeline=[];
+        const watcher=new MutationObserver(()=>{
+          const step=e.dataset.step;
+          if(step!=='windup'&&step!=='opening')return;
+          const lid=e.querySelector('.wardrobe-capsule-top').getAnimations().at(-1)?.effect.getKeyframes();
+          if(window.__capsuleTimeline.at(-1)?.step!==step)window.__capsuleTimeline.push({
+            step,rarity:e.dataset.rarity,hinge:lid?.some(f=>f.transform?.includes('-68deg')),
+            tracks:e.getAnimations({subtree:true}).length
+          });
+          if(step==='opening')watcher.disconnect();
+        });
+        watcher.observe(e,{attributes:true,attributeFilter:['data-step']});
       });
-      assert.deepEqual(quiet,{hop:true,color:'',hidden:true,sparks:0},'The formed case hops without spoiling the surprise');
-      await p.locator('.wardrobe-appliance[data-step=settled]').waitFor();
-      assert.equal(await p.locator('#wardrobeScanRarity').innerText(),label);
-      assert(await p.locator('.wardrobe-capsule-seam').evaluate(e=>e.getAnimations().length>0),'Rarity light comes through the case seam');
-      assert.equal(await p.locator('.wardrobe-motes').evaluate(n=>n.getAnimations({subtree:true}).length),0);
-
-      const alignment=await p.locator('#wardrobeScanRarity').evaluate(label=>{
-        const mid=node=>{const r=node.getBoundingClientRect();return (r.left+r.right)/2};
-        return Math.abs(mid(label)-mid(label.closest('.wardrobe-chamber').querySelector('.wardrobe-capsule')));
-      });
-      assert(alignment<2,'Scan label does not shift the capsule or move off centre');
-      assert(await p.locator('.wardrobe-prize').isHidden(),'Rarity appears at the stop; the item is still sealed');
-      await p.locator('.wardrobe-appliance[data-step=opening]').waitFor();
-      assert(await p.locator('.wardrobe-capsule-top').evaluate(e=>e.getAnimations().length>0));
-      const particleBudget=await p.locator('.wardrobe-appliance').evaluate(e=>e.getAnimations({subtree:true}).length);
-      assert(particleBudget>0&&particleBudget<=16,String(particleBudget));
+      await p.waitForTimeout(210);const last=Date.now();await tapCase(p);
       await phase(p,'reveal');
-      const elapsed=Date.now()-clock;assert(elapsed>=3350&&elapsed<5100,`${tier} ${elapsed}ms`);
+      const [windup,openingRecord]=await p.evaluate(()=>window.__capsuleTimeline);
+      assert.equal(windup?.step,'windup');assert.equal(windup.rarity,'');
+      assert.equal(openingRecord?.step,'opening');assert.equal(openingRecord.rarity,tier);assert(openingRecord.hinge);
+      const {tracks}=openingRecord;assert(tracks>0&&tracks<=7,String(tracks));
+      const finalMs=Date.now()-last;assert(finalMs>=510&&finalMs<1850,`${tier} ${finalMs}ms`);
       assert.equal(await p.locator('.wardrobe-appliance').getAttribute('data-rarity'),tier);
-      await assets(p,'.wardrobe-prize img,.wardrobe-chamber-burst',2);
-      assert(await p.locator('.wardrobe-appliance').evaluate(e=>new DOMMatrix(getComputedStyle(e).transform).a>1.05),
-        'Camera stays close during the reveal, then restores on claim');
+      await assets(p,'.wardrobe-prize img',1);
+      await p.waitForFunction(()=>document.querySelector('.wardrobe-energy').width>300/2);
       assert.equal(await p.locator('#wardrobePrizeRarity').innerText(),label);
       await p.waitForTimeout(1170);await saveImage(p,`rarity-${tier}`);
       await p.locator('#wardrobeClaim').click();
       await p.locator('[data-item="'+id+'"]').waitFor({state:'visible'});
       assert.equal((await state(p)).researchUnits,270);
       await p.locator('.wardrobe-transfer').waitFor({state:'detached'});
-      tiers.push({id,tier,elapsed,particleBudget});
+      tiers.push({id,tier,forgeMs,finalMs,tracks});
       await p.context().close();
     }
     const calm=await setup({wardrobe:{accessories:ids.filter(x=>x!=='infinityGlasses')}});
     await open(calm);await tab(calm,'Капсулы').click();const reducedStart=Date.now();
-    await calm.locator('#wardrobeSynthesize').click();await phase(calm,'reveal');
-    assert(Date.now()-reducedStart<1000);
+    await calm.locator('#wardrobeSynthesize').click();await phase(calm,'tapping');
+    assert(Date.now()-reducedStart<1000);await openCase(calm);
     assert.equal(await calm.locator('.wardrobe-appliance').evaluate(e=>e.getAnimations({subtree:true}).length),0);
     await calm.locator('#wardrobeClaim').click();
     await calm.locator('[data-item=infinityGlasses]').waitFor({state:'visible'});
@@ -278,6 +305,6 @@ fs.mkdirSync(out,{recursive:true});
     await recovered.context().close();
     assert.deepEqual(errors,[]);
     fs.writeFileSync(`${out}/checks.json`,JSON.stringify({measurements,tiers,errors,chromium:browser.version()},null,2));
-    console.log(`Wardrobe: ${sizes.length} viewports, labels and no locked fitting, tabs and focus, one debit, pending save through reload, claim, equip/remove, legacy save, no funds, full collection, four scanned rarities and capsule-opening phases, reduced motion and no browser errors.`);
+    console.log(`Wardrobe: ${sizes.length} viewports, labels and no locked fitting, tabs and focus, one debit, pending save through reload, claim, equip/remove, legacy save, no funds, full collection, four reveal rarities and capsule-opening phases, reduced motion and no browser errors.`);
   }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

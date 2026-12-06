@@ -23,6 +23,7 @@
   ]);
   const rarities=Object.freeze({common:'Обычная',rare:'Редкая',epic:'Эпическая',legendary:'Легендарная'});
   const catalogs = {accessories,emotions};
+  const accessoryTaps=3;
   const costs = Object.freeze({accessories:30,emotions:20});
   function normalize(value) {
     const source = value && typeof value === 'object' ? value : {};
@@ -41,6 +42,9 @@
     }
     if (accessories.some(item=>item.id===source.pendingAccessory)&&!result.accessories.includes(source.pendingAccessory)) {
       result.pendingAccessory=source.pendingAccessory;
+      // A paid capsule from older builds was already ready to claim.
+      result.pendingAccessoryTaps=Number.isInteger(source.pendingAccessoryTaps)
+        ? Math.min(accessoryTaps,Math.max(0,source.pendingAccessoryTaps)) : accessoryTaps;
     }
     return result;
   }
@@ -61,14 +65,22 @@
     if(!Number.isFinite(save.researchUnits)||save.researchUnits<cost)return {ok:false,reason:'balance'};
     const item=chooseItem(pool,random);
     // Persist the payment and the reserved accessory together. Reopening never rerolls.
-    state.pendingAccessory=item.id;
+    state.pendingAccessory=item.id;state.pendingAccessoryTaps=0;
     save.researchUnits-=cost;save.wardrobe=state;
     return {ok:true,item,cost};
+  }
+  function tapAccessoryCase(save) {
+    const state=normalize(save.wardrobe);
+    if(!state.pendingAccessory||state.pendingAccessoryTaps>=accessoryTaps)return {ok:false,reason:'sealed'};
+    state.pendingAccessoryTaps++;
+    save.wardrobe=state;
+    return {ok:true,taps:state.pendingAccessoryTaps};
   }
   function claimAccessory(save) {
     const state=normalize(save.wardrobe),item=accessories.find(entry=>entry.id===state.pendingAccessory);
     if(!item)return {ok:false,reason:'pending'};
-    delete state.pendingAccessory;
+    if(state.pendingAccessoryTaps<accessoryTaps)return {ok:false,reason:'sealed'};
+    delete state.pendingAccessory;delete state.pendingAccessoryTaps;
     state.accessories.push(item.id);state.lastPrize={category:'accessories',id:item.id};
     save.wardrobe=state;
     return {ok:true,item};
@@ -86,5 +98,5 @@
     save.wardrobe = state;
     return {ok:true,item,category,cost};
   }
-  window.SlimeWardrobe = Object.freeze({catalogs,rarities,costs,normalize,remaining,purchase,beginAccessorySynthesis,claimAccessory});
+  window.SlimeWardrobe = Object.freeze({catalogs,rarities,costs,normalize,remaining,purchase,beginAccessorySynthesis,tapAccessoryCase,claimAccessory,accessoryTaps});
 })();

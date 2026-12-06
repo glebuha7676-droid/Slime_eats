@@ -1,207 +1,191 @@
-/* The chamber is a raster stage. Only its opacity and transforms animate. */
+/* A raster stage: compositor-driven shell with a hinge, and a bounded additive
+ * light pass using painted textures. No sprite-frame playback or idle RAF. */
 (() => {
   'use strict';
   const looks=Object.freeze({
-    common:{count:5,reveal:960,reach:.65,twist:.24,cue:'homeRewardBurst',glow:.66,spread:.88},
-    rare:{count:7,reveal:1080,reach:.86,twist:.75,cue:'machineReady',glow:.76,spread:1.04},
-    epic:{count:9,reveal:1200,reach:.97,twist:1.38,cue:'epic',glow:.85,spread:1.13},
-    legendary:{count:11,reveal:1360,reach:1.06,twist:1.64,cue:'evolutionReady',glow:.98,spread:1.25}
+    common:{count:5,reveal:760,reach:.64,cue:'homeRewardBurst',glow:.55},
+    rare:{count:7,reveal:900,reach:.80,cue:'machineReady',glow:.66},
+    epic:{count:9,reveal:1060,reach:.92,cue:'epic',glow:.78},
+    legendary:{count:12,reveal:1240,reach:1.04,cue:'evolutionReady',glow:.90}
   });
-  // Every case is formed the same way. The reserved result first colours the seam.
-  const scanAt=420,holdAt=1760,settleAt=2380,splitAt=3020,chargeMs=3480;
-  const casePose=(y,sx=1,sy=sx)=>`translate3d(0,${y}px,0) scale(${sx},${sy})`;
-  const auras=Object.freeze({
-    common:'assets/ui/wardrobe/fx/aura-common.webp',
-    rare:'assets/ui/wardrobe/fx/aura-rare.webp',
-    epic:'assets/ui/wardrobe/fx/aura-epic.webp',
-    legendary:'assets/ui/wardrobe/fx/aura-legendary.webp'
-  });
+  const chargeMs=1490, windupMs=385, splitMs=255;
+  const tiers=Object.keys(looks);
   const motes=Object.freeze({
     common:'assets/ui/wardrobe/fx/mote-common.webp',
     rare:'assets/ui/wardrobe/fx/mote-rare.webp',
     epic:'assets/ui/wardrobe/fx/mote-epic.webp',
-    legendary:'assets/ui/wardrobe/fx/mote-legendary.webp'
+    legendary:'assets/ui/wardrobe/fx/mote-legendary.webp',
   });
-  const polar=(angle,r,aspect=1)=>[Math.cos(angle)*r,Math.sin(angle)*r*aspect];
-  const pose=([x,y],s=1,d=0)=>`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${d}deg) scale(${s})`;
+  const auras=Object.freeze({
+    common:'assets/ui/wardrobe/fx/aura-common.webp',
+    rare:'assets/ui/wardrobe/fx/aura-rare.webp',
+    epic:'assets/ui/wardrobe/fx/aura-epic.webp',
+    legendary:'assets/ui/wardrobe/fx/aura-legendary.webp',
+  });
+  const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t);};
+  const wave=(t,i,j,k)=>smooth((t-i)/(j-i))*(1-smooth((t-j)/(k-j)));
+  const image=src=>{const img=new Image();img.decoding='async';img.src=src;return img;};
+  let atlas,halfGlows,glints,neutralSpark;
+  function resources(){
+    atlas ||= image('assets/ui/wardrobe/fx/painted-energy.webp');
+    neutralSpark ||= image('assets/ui/wardrobe/fx/spark-mint.webp');
+    halfGlows ||= Object.fromEntries(tiers.map(t=>[t,image(auras[t])]));
+    glints ||= Object.fromEntries(tiers.map(t=>[t,image(motes[t])]));
+  }
   function mount(appliance){
-    const glow=appliance.querySelector('.wardrobe-chamber-burst');
-    const capsule=appliance.querySelector('.wardrobe-capsule');
-    const imprint=appliance.querySelector('.wardrobe-case-imprint');
-    const shell=appliance.querySelector('.wardrobe-capsule-shell');
-    const lamps=appliance.querySelector('.wardrobe-machine-lamps');
-    const lens=appliance.querySelector('.wardrobe-emitter-glow');
-    const charge=appliance.querySelector('.wardrobe-charge-light');
-    const ring=appliance.querySelector('.wardrobe-charge-ring');
-    const beam=appliance.querySelector('.wardrobe-charge-beam');
-    const waves=[...appliance.querySelectorAll('.wardrobe-reveal-wave')];
-    const seam=appliance.querySelector('.wardrobe-capsule-seam');
-    const cap=appliance.querySelector('.wardrobe-capsule-top');
-    const base=appliance.querySelector('.wardrobe-capsule-bottom');
-    const chamber=appliance.querySelector('.wardrobe-chamber');
-    const bits=[...appliance.querySelectorAll('.wardrobe-mote')];
-    const ornaments=[...appliance.querySelectorAll('.wardrobe-keepsake')];
-    const live=new Set();
-    function play(node,frames,options){
-      const a=node.animate(frames,options);live.add(a);
-      a.finished.then(()=>{if(!['forwards','both'].includes(options.fill))live.delete(a)},()=>live.delete(a));
-      return a;
+    const $=sel=>appliance.querySelector(sel);
+    const capsule=$('.wardrobe-capsule'), imprint=$('.wardrobe-case-imprint');
+    const shell=$('.wardrobe-capsule-shell'), cap=$('.wardrobe-capsule-top');
+    const seam=$('.wardrobe-capsule-seam');
+    const canvas=$('.wardrobe-energy');
+    const ctx=canvas.getContext('2d',{alpha:true});
+    const live=new Map();let frame=0,paint=null;
+    const bez='cubic-bezier(.15,.64,.27,1)';
+    function play(node,frames,duration,easing=bez){
+      live.get(node)?.cancel();
+      if(!node.animate)return;
+      live.set(node,node.animate(frames,{duration,easing,fill:'both'}));
+    }
+    function from(node,to,duration,easing=bez){
+      const style=getComputedStyle(node),before={};
+      for(const key of Object.keys(to))before[key]=style[key];
+      play(node,[before,to],duration,easing);
+    }
+    const pose=(y,rx=0,ry=0,rz=0,sx=1,sy=sx)=>`translate3d(0,${y}px,0) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${sx},${sy})`;
+    const hinge=(angle,y=0)=>`translate3d(0,${y}px,0) rotateX(${angle}deg)`;
+    const poseFor=n=>n===2?pose(-5,3,-8,-2,1.06):n===1?pose(-2,-2,3,.8,1.025):pose(0);
+    const hingeFor=n=>hinge(n===2?-23:n===1?-6:0,n===2?-7:n===1?-1:0);
+    const tapsound=[0,37,93]; // flash origins travel up from the latch, not from the screen.
+    function lit(mode,tier='common',tap=0){
+      if(!ctx)return;
+      resources();paint={mode,tier,tap,since:performance.now()};
+      if(!frame)frame=requestAnimationFrame(draw);
+    }
+    function picture(img,x,y,w,h,alpha,angle=0,tile=-1,flip=false){
+      if(!img?.naturalWidth||alpha<=.005||w<=0||h<=0)return;
+      ctx.save();ctx.translate(x,y);if(angle)ctx.rotate(angle);if(flip)ctx.scale(-1,1);
+      ctx.globalAlpha=Math.min(alpha,1);
+      if(tile<0)ctx.drawImage(img,-w/2,-h/2,w,h);
+      else {
+        const sw=img.naturalWidth/5;
+        ctx.drawImage(img,sw*tile,0,sw,img.naturalHeight,-w/2,-h/2,w,h);
+      }
+      ctx.restore();
+    }
+    function draw(now){
+      frame=0;if(!paint||!appliance.isConnected||document.hidden){paint=null;return;}
+      const {mode,tier,tap,since}=paint,t=now-since;
+      const w=canvas.clientWidth,h=canvas.clientHeight;
+      if(!w||!h){paint=null;return;}
+      const dpr=Math.min(devicePixelRatio||1,1.65);
+      const px=Math.round(w*dpr),py=Math.round(h*dpr);
+      if(canvas.width!==px||canvas.height!==py){canvas.width=px;canvas.height=py;}
+      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+      ctx.globalCompositeOperation='lighter';
+      const x=w*.5, y=h*.677, color=tiers.indexOf(tier)+1, unit=Math.min(w,h)*.69;
+      let end=0;
+      if(mode==='synth'){
+        end=chargeMs+45;
+        const beam=wave(t,75,405,1190),weld=wave(t,395,870,1370);
+        // Long, diffused shafts use the same painted flame texture, elongated and reflected.
+        picture(atlas,x,h*(.05+.28*smooth(t/500)),unit*(.29+.12*beam),h*.76,beam*.65,0,0);
+        picture(atlas,x,h*(.015+.25*smooth(t/515)),unit*.14,h*.65,beam*.67,0,0,true);
+        picture(atlas,x,y+unit*.25,unit*(.8+.30*weld),unit*.26,weld*.63,0,0);
+        picture(halfGlows.common,x,h*.045,unit*.90,unit*.26,beam*.94);
+        for(let i=0;i<5;i++){
+          const q=smooth((t-250-i*58)/595);
+          picture(neutralSpark,x+Math.sin(i*2.9+q*3)*w*.19*q,h*.07+(y-h*.07)*q,11+3*(i%2),17,wave(t,190+i*58,510+i*67,940+i*68)*.78);
+        }
+      } else if(mode==='tap'||mode==='wind'){
+        end=mode==='tap'?600:windupMs;
+        const b=mode==='tap'?wave(t,0,104,550):smooth(t/270);
+        const boost=.42+tap*.17, spread=mode==='tap'?smooth(t/540):0;
+        picture(halfGlows.common,x,y-4,unit*(.73+.24*spread),unit*.28,b*boost);
+        picture(atlas,x,y+unit*.16,unit*(.62+spread*.55),unit*.20,b*boost,.03,0);
+        for(let i=0;i<tap+2;i++){
+          const q=smooth((t-tapsound[i%3])/490),side=i%2?1:-1;
+          picture(neutralSpark,x+side*unit*(.18+.41*q),y-unit*(.4+.22*(i%2))*q,
+            11+(i%3)*3,13,b*(1-q*.56)*1.13,q*side);
+        }
+      } else {
+        const profile=looks[tier], p=smooth(t/profile.reveal);
+        end=profile.reveal+175;
+        const flare=wave(t,0,120,680),soft=wave(t,25,245,end);
+        const spread=profile.reach;
+        picture(halfGlows[tier],x,y-unit*(.01+.41*p),unit*(.70+1.43*p)*spread,
+          unit*(.35+1.11*p)*spread,soft*profile.glow);
+        // Mint stays low and soft, blue opens like wings, violet curls, gold blooms upward.
+        for(let i=0;i<(tier==='legendary'?4:tier==='common'?1:2);i++){
+          const delayed=t-i*82,side=i%2?-1:1, q=smooth(delayed/(460+i*90));
+          const f=wave(delayed,0,125+i*12,650+i*83);
+          const angle=tier==='common'?.04:tier==='rare'?side*(.83+q*.17):tier==='epic'?side*(.44+q*.86):side*(.16+q*.45);
+          picture(atlas,x+(tier==='common'?0:side*q*unit*(.30+i*.085)),y-unit*(.10+q*(i>=2?.89:.48)),
+            unit*(.44+q*.66)*spread,unit*(.20+q*(tier==='legendary'?1.06:.71)),f*profile.glow*.72,angle,color,i%2===1);
+        }
+        // Exactly one localized soft flash, behind the object. No repeated white strobe.
+        picture(halfGlows[tier],x,y-9,unit*(.59+.42*p),unit*.37,flare*.76);
+        for(let i=0;i<profile.count;i++){
+          const seed=i*2.399963,dt=t-i*(tier==='legendary'?26:19),q=smooth(dt/(660+(i%3)*72));
+          const radius=unit*spread*(.54+i%3*.15), angle=seed+(tier==='epic'?q*.68:0);
+          const gx=x+Math.sin(angle)*q*radius,gy=y+Math.cos(angle)*q*radius*.73-q*unit*.33;
+          const size=(tier==='legendary'?22:tier==='common'?13:17)*(1-i%4*.11)*(1-q*.38);
+          picture(tier==='common'?neutralSpark:glints[tier],gx,gy,size,size,wave(dt,14,174,790)*(.65+i%3*.15),q*seed*.15);
+        }
+      }
+      ctx.globalCompositeOperation='source-over';
+      if(t<end)frame=requestAnimationFrame(draw);else {ctx.clearRect(0,0,w,h);paint=null;}
     }
     function stop(){
-      for(const a of live)a.cancel();
-      live.clear();
+      for(const a of live.values())a.cancel();live.clear();
+      if(frame)cancelAnimationFrame(frame);frame=0;paint=null;
+      ctx?.clearRect(0,0,canvas.width,canvas.height);
       delete appliance.dataset.liveSynthesis;
     }
-    function prepare(tier){
-      // Setting these while hidden is only a preload: no item image is in this layer.
-      if(glow.getAttribute('src')!==auras[tier])glow.src=auras[tier];
-      for(const bit of [...bits,...ornaments])if(bit.getAttribute('src')!==motes[tier])bit.src=motes[tier];
+    function restore(taps,still){
+      stop();appliance.dataset.liveSynthesis='';
+      shell.style.opacity='1';imprint.style.opacity='0';
+      capsule.style.transform=still?pose(0):poseFor(taps);
+      cap.style.transform=still?hinge(0):hingeFor(taps);
+      seam.style.opacity=String(taps*.29);
     }
     function synthesize(){
-      stop();
-      appliance.dataset.liveSynthesis='';
-      play(appliance,[
-        {transform:'scale(1)',offset:0},
-        {transform:'scale(1.035)',offset:.28,easing:'ease-in-out'},
-        {transform:'scale(1.075)',offset:.77},
-        {transform:'scale(1.075)',offset:1}
-      ],{duration:holdAt,fill:'forwards',easing:'ease-in-out'});
-      play(lamps,[
-        {opacity:0,offset:0},{opacity:.83,offset:.12},
-        {opacity:.38,offset:.34},{opacity:.92,offset:.55},
-        {opacity:.53,offset:.72},{opacity:.15,offset:.90},{opacity:0,offset:1}
-      ],{duration:holdAt,easing:'ease-in-out'});
-      play(lens,[
-        {opacity:0,transform:'scale(.64)',offset:0},
-        {opacity:.91,transform:'scale(1.06)',offset:.22},
-        {opacity:.69,transform:'scale(.96)',offset:.65},
-        {opacity:0,transform:'scale(.80)',offset:1}
-      ],{duration:holdAt+160,easing:'ease-out'});
-      play(beam,[
-        {opacity:0,transform:'scale(.42,.06)',offset:0},
-        {opacity:.76,transform:'scale(.72,.60)',offset:.17},
-        {opacity:.93,transform:'scale(1,1)',offset:.31},
-        {opacity:.74,transform:'scale(.93,.99)',offset:.57},
-        {opacity:.51,transform:'scale(.67,.92)',offset:.78},
-        {opacity:0,transform:'scale(.20,.71)',offset:1}
-      ],{duration:holdAt+180,fill:'forwards',easing:'ease-in-out'});
-      play(charge,[
-        {opacity:0,transform:pose([0,5],.37),offset:0},
-        {opacity:.71,transform:pose([0,0],.85),offset:.36},
-        {opacity:.64,transform:pose([0,0],.91),offset:.66},
-        {opacity:.18,transform:pose([0,0],.55)}
-      ],{duration:holdAt+240,fill:'forwards',easing:'ease-in-out'});
+      restore(0,false);lit('synth');
+      play(appliance,[{transform:'scale(1)'},{transform:'scale(1.047)',offset:.75},{transform:'scale(1.033)'}],chargeMs,bez);
       play(capsule,[
-        {transform:casePose(4,.92),offset:0},
-        {transform:casePose(0,1.035),offset:.68},
-        {transform:casePose(12,1),offset:1}
-      ],{duration:holdAt,fill:'forwards',easing:'ease-in-out'});
-      play(imprint,[
-        {opacity:0,clipPath:'inset(0 0 100% 0)',offset:0},
-        {opacity:.87,clipPath:'inset(0 0 53% 0)',offset:.26},
-        {opacity:.96,clipPath:'inset(0 0 0% 0)',offset:.57},
-        {opacity:.84,clipPath:'inset(0 0 0% 0)',offset:.69},
-        {opacity:0,clipPath:'inset(0 0 0% 0)',offset:1}
-      ],{delay:scanAt,duration:1040,fill:'forwards',easing:'ease-in-out'});
-      play(shell,[
-        {opacity:0,offset:0},{opacity:.55,offset:.34},{opacity:1,offset:1}
-      ],{delay:scanAt+475,duration:470,fill:'forwards',easing:'ease-in-out'});
-      play(ring,[
-        {opacity:0,transform:pose([0,33],.48),offset:0},
-        {opacity:.45,transform:pose([0,33],.82),offset:.49},
-        {opacity:.57,transform:pose([0,34],1),offset:.73},
-        {opacity:.19,transform:pose([0,34],.81),offset:1}
-      ],{duration:holdAt+210,fill:'forwards',easing:'ease-in-out'});
+        {transform:pose(-23,-2,-9,-2,.85),offset:0},
+        {transform:pose(-17,5,4,2,.97),offset:.60},
+        {transform:pose(2,5,0,0,1.045,.94),offset:.86,easing:'ease-out'},
+        {transform:pose(0)}
+      ],chargeMs,'ease-in-out');
+      play(imprint,[{opacity:0,offset:0},{opacity:0,offset:.21},
+        {opacity:.84,offset:.42},{opacity:.83,offset:.54},{opacity:0,offset:.86},{opacity:0}],chargeMs,'ease-in-out');
+      play(shell,[{opacity:0,offset:0},{opacity:0,offset:.45},{opacity:1,offset:.75},{opacity:1}],chargeMs,'ease-in-out');
     }
-    function hop(){
-      const time=splitAt-holdAt;
+    function tap(n,still){
+      if(still){restore(Math.min(n,2),true);return;}
+      const s=getComputedStyle(capsule).transform, dir=n===1?-1:1;
       play(capsule,[
-        {transform:casePose(12),offset:0,easing:'ease-in-out'},
-        {transform:casePose(20,1.10,.88),offset:.16,easing:'cubic-bezier(.15,.55,.3,1)'},
-        {transform:casePose(-27,1.03,1.12),offset:.43,easing:'ease-in-out'},
-        {transform:casePose(-33,1.09,1.11),offset:.58,easing:'ease-in-out'},
-        {transform:casePose(-17,1.12,1.07),offset:.84,easing:'ease-out'},
-        {transform:casePose(-18,1.12),offset:1}
-      ],{duration:time,fill:'forwards'});
+        {transform:s,offset:0},
+        {transform:pose(2,7,dir*5,dir*1.6,1.06,.94),offset:.22,easing:bez},
+        {transform:pose(n===3?-11:-8,-6,-dir*9,-dir*2.6,1.085,1.075),offset:.56,easing:'ease-in-out'},
+        {transform:n===3?pose(-9,-5,0,0,1.086):poseFor(n)}
+      ],n===3?windupMs:440,'ease-in-out');
+      from(cap,{transform:n===3?hinge(-29,-9):hingeFor(n)},n===3?windupMs:370);
+      from(seam,{opacity:n===3?'.90':String(n*.29)},280);
+      lit(n===3?'wind':'tap','common',n);
     }
-    function seal(tier){
-      prepare(tier);
-      const lock=splitAt-settleAt;
-      play(charge,[{opacity:.18},{opacity:0}],{duration:lock,easing:'ease-out',fill:'forwards'});
-      play(ring,[{opacity:.19},{opacity:0}],{duration:lock,easing:'ease-out',fill:'forwards'});
-      play(seam,[
-        {opacity:0,transform:'scaleX(.18)'},
-        {opacity:.78,transform:'scaleX(.82)',offset:.66},
-        {opacity:1,transform:'scaleX(1)'}
-      ],{duration:lock,easing:'ease-in-out',fill:'forwards'});
-      play(glow,[
-        {opacity:0,transform:pose([0,-5],.42)},
-        {opacity:.31,transform:pose([0,-17],.65)}
-      ],{duration:lock,easing:'ease-in-out',fill:'forwards'});
-    }
-    function open(){
-      // Let the launched item overlap the shell for part of its exit so it comes from inside.
-      const dur=chargeMs-splitAt+200;
+    function open(tier,still){
+      if(still){stop();return;}
+      const s=getComputedStyle(cap).transform;
       play(cap,[
-        {transform:'translateY(0)',opacity:1,offset:0},
-        {transform:'translateY(-9px)',opacity:1,offset:.23,easing:'cubic-bezier(.16,.53,.27,1)'},
-        {transform:'translate(-11px,-38px) rotate(-13deg)',opacity:.92,offset:.60},
-        {transform:'translate(-20px,-52px) rotate(-19deg) scale(.93)',opacity:0}
-      ],{duration:dur,fill:'forwards'});
-      play(base,[
-        {transform:'translateY(0)',opacity:1,offset:0},
-        {transform:'translateY(5px)',opacity:1,offset:.23,easing:'cubic-bezier(.18,.56,.27,1)'},
-        {transform:'translate(6px,23px) rotate(6deg)',opacity:.94,offset:.67},
-        {transform:'translate(14px,32px) rotate(9deg) scale(.92)',opacity:0}
-      ],{duration:dur,fill:'forwards'});
-      play(seam,[
-        {opacity:1,transform:'scale(1)'},
-        {opacity:.86,transform:'scale(1.20,2.1)',offset:.41},
-        {opacity:0,transform:'scale(1.37,.52)'}
-      ],{duration:dur,easing:'ease-out',fill:'forwards'});
-      play(glow,[
-        {opacity:.31,transform:pose([0,-17],.65)},
-        {opacity:.56,transform:pose([0,-7],.89)}
-      ],{duration:chargeMs-splitAt,easing:'ease-in-out',fill:'forwards'});
+        {transform:s,opacity:1,offset:0,easing:bez},
+        {transform:hinge(-68,-37),opacity:1,offset:.62,easing:'ease-in-out'},
+        {transform:hinge(-60,-32),opacity:.60}
+      ],570,'ease-in-out');
+      from(seam,{opacity:'0'},splitMs);
+      lit('reveal',tier);
     }
-    function reveal(tier){
-      prepare(tier);
-      const {count,reveal,reach,twist,glow:peak,spread}=looks[tier],r=chamber.clientWidth*.44;
-      play(glow,[
-        {opacity:.56,transform:pose([0,-7],.89)},
-        {opacity:peak,transform:pose([0,-3],spread),offset:.27},
-        {opacity:.67,transform:pose([0,0],1)}
-      ],{duration:reveal,easing:'cubic-bezier(.22,.62,.34,1)',fill:'forwards'});
-      if(tier!=='common'){
-        const rings=tier==='legendary'?[0,165]:[0];
-        rings.forEach((delay,i)=>play(waves[i],[
-          {opacity:0,transform:pose([0,0],.46)},
-          {opacity:tier==='legendary'?.67:.47,transform:pose([0,0],.86),offset:.28},
-          {opacity:0,transform:pose([0,0],tier==='legendary'?1.46:1.26)}
-        ],{duration:tier==='legendary'?810:690,delay,easing:'cubic-bezier(.19,.62,.36,1)'}));
-      }
-      for(let i=0;i<count;i++){
-        const side=i%2?1:-1;
-        const angle=tier==='rare' ? side*(.31+(i>>1)*.49) + (side<0?Math.PI:0)
-          : tier==='epic' ? i*.82-.8 : i*2.39996-.8;
-        const late=tier==='legendary'&&i>=7;
-        const distance=r*reach*(.54+(i%5)*.11);
-        const end=tier==='common'?[side*distance,-15-i*7]:polar(angle,distance,.85);
-        const over=tier==='epic'?polar(angle+.38,distance*1.14,.85)
-          : tier==='common'?[end[0]*1.12,end[1]-13]:end.map(v=>v*1.14);
-        play(bits[i],[
-          {opacity:0,transform:pose([0,0],.23)},
-          {opacity:late?.88:1,transform:pose(end,.53+(i%4)*.16,i*10*twist),offset:.31},
-          {opacity:.56,transform:pose(end.map((v,k)=>(v+over[k])*.5),.44+(i%4)*.14,i*14*twist),offset:.67},
-          {opacity:0,transform:pose(over,.18,i*17*twist)}
-        ],{duration:reveal*.85,delay:late?230+(i-7)*43:72+i*22,easing:'cubic-bezier(.15,.55,.31,1)'});
-      }
-    }
-    function preload(tier) {
-      // Decode off-stage; rarity is not shown while the case is being formed.
-      for(const src of [auras[tier],motes[tier]]){const img=new Image();img.decoding='async';img.src=src;img.decode?.().catch(()=>{});}
-    }
-    return {prepare,preload,synthesize,hop,seal,open,reveal,stop};
+    return {preload:resources,synthesize,restore,tap,open,stop};
   }
-  window.SlimeWardrobeFX=Object.freeze({mount,looks,scanAt,holdAt,settleAt,splitAt,chargeMs,motes});
+  window.SlimeWardrobeFX=Object.freeze({mount,looks,chargeMs,windupMs,splitMs,motes});
 })();
