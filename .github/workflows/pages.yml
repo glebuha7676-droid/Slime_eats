@@ -37,6 +37,23 @@ jobs:
         run: python tools/build_yandex_release.py
       - name: Verify complete runtime
         run: node tools/check_project.cjs release
+      - name: Check out the wardrobe preview
+        uses: actions/checkout@v4
+        with:
+          # Only move this pin after the preview branch passes its browser checks.
+          ref: 6d2fb27b92930aa05abd95b6170639ddd5276321
+          path: .wardrobe-preview-source
+          persist-credentials: false
+      - name: Build and verify the wardrobe preview
+        working-directory: .wardrobe-preview-source
+        run: |
+          python tools/build_yandex_release.py
+          node tools/check_project.cjs release
+      - name: Add an isolated wardrobe test beside the main game
+        run: |
+          preview=.wardrobe-preview-source
+          revision="$(git -C "$preview" rev-parse HEAD)"
+          python tools/stage_wardrobe_preview.py "$preview/dist/yandex" dist/yandex "$revision"
       - name: Upload game
         uses: actions/upload-pages-artifact@v4
         with:
