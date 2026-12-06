@@ -140,6 +140,8 @@ fs.mkdirSync(out,{recursive:true});
     await phase(demo,'reveal');assert.equal(await demo.evaluate(()=>document.activeElement.id),'wardrobeClaim');
     await demo.waitForTimeout(680);await saveImage(demo,'reward-390');
     await demo.keyboard.press('Enter');assert.equal(await demo.locator('[data-item=moustache] small').innerText(),'Новое');
+    await demo.locator('.wardrobe-transfer').waitFor({state:'attached'});
+    await demo.locator('.wardrobe-transfer').waitFor({state:'detached'});
     await demo.waitForTimeout(150);await saveImage(demo,'new-390');await demo.context().close();
 
     assert.deepEqual(errors,[]);

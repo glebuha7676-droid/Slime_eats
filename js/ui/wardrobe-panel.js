@@ -6,7 +6,7 @@
     let tab=initial.pendingAccessory?'synthesis':'accessories',viewId=(initial.lastPrize?.category==='accessories'?initial.lastPrize.id:initial.accessory);
     if(!catalog.some(entry=>entry.id===viewId))viewId=catalog[0].id;
     let previewId=viewId,frame=0,lastFrame=0,busy=false,timeout=0,destroyed=false;
-    let happyUntil=0;
+    let happyUntil=0,flight=null;
     const tapEmotion=window.SlimeTapEmotions.create();
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
     const artUrl=entry=>window.SlimeGameAssets.versionedAsset(entry.image);
@@ -159,12 +159,34 @@
         if(retainFocus)claim.focus({preventScroll:true});
       },reduce.matches?160:1200);
     }
+    function flyToCollection(source,card) {
+      if(reduce.matches||!source?.width||!card)return;
+      const target=card.querySelector('.wardrobe-item-art'),end=target.getBoundingClientRect();
+      if(!end.width||!end.height)return;
+      const copy=target.cloneNode();
+      copy.classList.add('wardrobe-transfer');copy.setAttribute('aria-hidden','true');
+      Object.assign(copy.style,{left:`${source.left}px`,top:`${source.top}px`,width:`${source.width}px`,height:`${source.height}px`});
+      document.body.append(copy);
+      const x=end.x+end.width/2-source.x-source.width/2,y=end.y+end.height/2-source.y-source.height/2;
+      const scale=Math.min(end.width/source.width,end.height/source.height);
+      const animation=copy.animate([
+        {transform:'translate(0,0) scale(1)',opacity:1},
+        {transform:`translate(${x*.6}px,${y*.55-28}px) scale(${(1+scale)/2})`,offset:.56,opacity:1},
+        {transform:`translate(${x}px,${y}px) scale(${scale})`,opacity:0}
+      ],{duration:420,easing:'cubic-bezier(.27,.55,.36,1)'});
+      card.classList.add('is-arriving');
+      const finish=()=>{copy.remove();card.classList.remove('is-arriving');if(flight?.copy===copy)flight=null;};
+      flight={copy,stop(){animation.cancel();finish();}};
+      animation.finished.then(finish,finish);
+    }
     function collect() {
+      const source=$('.wardrobe-prize img').getBoundingClientRect();
       const result=model.claimAccessory(getSave());
       if(!result.ok)return;
       viewId=previewId=result.item.id;happyUntil=performance.now()+850;
       commit();onChange();selectTab('accessories',true);sound('coin');
-      cards.find(card=>card.dataset.item===viewId)?.focus({preventScroll:true});
+      const card=cards.find(card=>card.dataset.item===viewId);
+      card?.focus({preventScroll:true});flight?.stop();flyToCollection(source,card);
     }
     function handle(event) {
       const button=event.target.closest('button');if(!button||button.disabled||busy)return;
@@ -209,7 +231,7 @@
     const observer=new ResizeObserver(updateScrollHint);observer.observe(scroller);
     refresh();wake();
     return {refresh,destroy(){
-      destroyed=true;document.removeEventListener('slime:ui-visibility',wake);
+      destroyed=true;flight?.stop();document.removeEventListener('slime:ui-visibility',wake);
       window.SlimeTapEmotions.clear(tapEmotion);cancelAnimationFrame(frame);clearTimeout(timeout);
       root.removeEventListener('click',handle);root.removeEventListener('keydown',handleTabs);
       observer.disconnect();scroller.removeEventListener('scroll',updateScrollHint);
