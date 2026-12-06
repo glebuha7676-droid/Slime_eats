@@ -6,7 +6,7 @@
     let tab=initial.pendingAccessory?'synthesis':'accessories',viewId=(initial.lastPrize?.category==='accessories'?initial.lastPrize.id:initial.accessory);
     if(!catalog.some(entry=>entry.id===viewId))viewId=catalog[0].id;
     let previewId=viewId,frame=0,lastFrame=0,busy=false,timeout=0,destroyed=false;
-    let happyUntil=0,flight=null,readyCue=0,claimLocked=false,collectTimer=0,collectItem=null,cardMotion=null;
+    let happyUntil=0,flight=null,readyCue=0,landCue=0,claimLocked=false,collectTimer=0,collectItem=null,cardMotion=null;
     const fabTimers=[];
     const tapEmotion=window.SlimeTapEmotions.create();
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -56,6 +56,7 @@
                   <div class="wardrobe-capsule-shell">
                     <img class="wardrobe-capsule-top" src="assets/ui/wardrobe/pad/chest-lid.webp" alt="" draggable="false">
                     <img class="wardrobe-capsule-bottom" src="assets/ui/wardrobe/pad/chest-base.webp" alt="" draggable="false">
+                    <span class="wardrobe-cavity-point"></span>
                   </div>
                   <span class="wardrobe-case-imprint"></span>
                 </div>
@@ -230,7 +231,7 @@
       const still=noMotion();
       if(!still){
         fx.synthesize();
-        for(const [at,state,cue] of [[fxKit.scanMs,'scan','mealBeam'],[fxKit.lockMs,'lock','uiSelect'],[fxKit.contactMs,'land','mealFlash']]){
+        for(const [at,state,cue] of [[fxKit.scanMs,'scan','mealBeam'],[fxKit.lockMs,'lock','uiSelect'],[fxKit.contactMs,'land','bounce']]){
           fabTimers.push(setTimeout(()=>{
             if(destroyed)return;
             appliance.dataset.fab=state;refresh();
@@ -253,7 +254,7 @@
       const still=noMotion();
       const pending=catalog.find(entry=>entry.id===getSave().wardrobe.pendingAccessory);
       fx.tap(taps,still,pending.rarity);
-      sound(taps===1?'uiSelect':taps===2?'mealSwitch':'machineFill');
+      if(!document.hidden)sound(taps===1?'uiSelect':taps===2?'uiPress':'mealSwitch');
       if(taps<model.accessoryTaps){refresh();return;}
       const timing=fxKit.looks[pending.rarity];
       waitingTap=false;busy=true;appliance.dataset.step='windup';refresh();
@@ -261,8 +262,9 @@
       const show=()=>{
         if(destroyed)return;
         const animated=!noMotion();
-        if(animated)fx.present(pending.rarity);else fx.stop();
+        if(!animated)fx.stop();
         busy=false;claimLocked=animated;delete appliance.dataset.step;refresh();
+        if(animated)fx.present(pending.rarity);
         if(!document.hidden)sound(timing.cue);
         if(claimLocked)readyCue=setTimeout(()=>{
           if(destroyed)return;claimLocked=false;refresh();
@@ -273,6 +275,7 @@
       timeout=setTimeout(()=>{
         if(destroyed)return;
         appliance.dataset.step='opening';refresh();if(!document.hidden)sound('uiOpen');fx.open(pending.rarity,noMotion());
+        landCue=setTimeout(()=>{if(!destroyed&&!noMotion())sound('bounce');},timing.split+220);
         timeout=setTimeout(show,timing.split);
       },timing.wind);
     }
@@ -320,6 +323,8 @@
       if(collectItem||claimLocked)return;
       const result=model.claimAccessory(getSave());
       if(!result.ok)return;
+      const tile=$('.wardrobe-prize-tile');
+      if(!noMotion())tile.style.setProperty('--wardrobe-collect-from',getComputedStyle(tile).transform);
       collectItem=result.item;commit();onChange();refresh();sound('uiConfirm');
       // It is already saved even if the player leaves during the animation.
       const transfer=()=>{
@@ -401,7 +406,7 @@
     refresh();wake();
     if(tab==='synthesis'&&appliance.dataset.phase==='reveal')fx.idleReward(appliance.dataset.rarity);
     return {refresh,destroy(){
-      destroyed=true;flight?.stop();cardMotion?.stop();fx.destroy();fabTimers.forEach(clearTimeout);clearTimeout(readyCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
+      destroyed=true;flight?.stop();cardMotion?.stop();fx.destroy();fabTimers.forEach(clearTimeout);clearTimeout(readyCue);clearTimeout(landCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
       window.SlimeTapEmotions.clear(tapEmotion);cancelAnimationFrame(frame);clearTimeout(timeout);
       root.removeEventListener('click',handle);root.removeEventListener('keydown',handleTabs);
       observer.disconnect();scroller.removeEventListener('scroll',updateScrollHint);

@@ -106,6 +106,7 @@ fs.mkdirSync(out,{recursive:true});
       await phase(p,'idle');
       await saveImage(p,`synthesis-${width}-${height}`);
       if(height<=480){
+        if(height===480)await p.emulateMedia({reducedMotion:'no-preference'});
         await p.locator('#wardrobeSynthesize').click();
         await phase(p,'tapping');
         for(let i=0;i<3;i++){await p.locator('#wardrobeTapCase').click();if(i<2)await p.waitForTimeout(205);}
@@ -119,6 +120,7 @@ fs.mkdirSync(out,{recursive:true});
             &&[...header.children].every(node=>node.getBoundingClientRect().right<=deck.right-1)
             &&prize.getBoundingClientRect().bottom<=deck.bottom;
         }), 'Header, reward and claim fit jointly on '+width+'×'+height);
+        if(height===480)await p.waitForTimeout(1450);
         await saveImage(p,`compact-reward-${width}-${height}`);
       }
       await p.context().close();
@@ -261,7 +263,9 @@ fs.mkdirSync(out,{recursive:true});
       else opening=poses;
       assert(poses.case.flat().some(k=>k.transform?.includes('rotateX')),'Continuous axes, no spritesheet');
       assert(poses.paint[0].some(k=>parseFloat(k.opacity)>.5)&&poses.paint[0].every(k=>parseFloat(k.opacity)<.75),'Thin scan mask instead of a white silhouette');
-      assert(poses.plate[0].some(k=>k.filter==='brightness(1.19)'));
+      const contact=poses.plate[0].find(k=>k.filter==='brightness(1.19)');
+      assert(contact?.transform?.includes('translateY(3px)')&&poses.case[0][3].offset===contact.offset,
+        'Platform compression and chest contact share the same instant');
       const onset=track=>track[0].find(k=>+k.opacity>=1).offset;
       assert(onset(poses.lower)<onset(poses.lid),'The tray is assembled before the lid');
       assert.equal(await p.locator('.wardrobe-machine').count(),0,'No upright synthesizer');
@@ -286,6 +290,7 @@ fs.mkdirSync(out,{recursive:true});
       await p.locator('#wardrobeTapCase').evaluate(n=>{for(let i=0;i<12;i++)n.click()});
       assert.equal((await state(p)).wardrobe.pendingAccessoryTaps,1,'A burst of clicks cannot skip the ceremony');
       assert.equal(await p.locator('.wardrobe-tap-count .is-lit').count(),1);
+      assert(await p.locator('.wardrobe-tap-count .is-lit').evaluate(n=>n.getAnimations().some(a=>a.animationName==='wardrobePipOn')),'Tap lights the next pip with a specific reaction');
       const first=await p.locator('.wardrobe-capsule-top').evaluate(n=>n.getAnimations().at(-1).effect.getKeyframes().at(-1).transform);
       await p.waitForTimeout(210);await tapCase(p);
       const second=await p.locator('.wardrobe-capsule-top').evaluate(n=>n.getAnimations().at(-1).effect.getKeyframes().at(-1).transform);
@@ -323,6 +328,14 @@ fs.mkdirSync(out,{recursive:true});
       await assets(p,'.wardrobe-prize img',1);
       await p.waitForFunction(()=>document.querySelector('.wardrobe-energy').width>300/2);
       assert.equal(await p.locator('#wardrobePrizeRarity').innerText(),label);
+      const origin=await p.locator('.wardrobe-appliance').evaluate(e=>{
+        const tile=e.querySelector('.wardrobe-prize-tile');
+        const pose=tile.getAnimations().find(a=>a.animationName!=='wardrobeRelicFloat')?.effect?.getKeyframes()[0];
+        return {source:parseFloat(e.style.getPropertyValue('--relic-source-y')),
+          x:parseFloat(e.style.getPropertyValue('--relic-source-x')), frame:pose?.transform};
+      });
+      assert(origin.source>4&&origin.source<160&&Math.abs(origin.x)<12&&origin.frame?.includes(origin.source+'px'),
+        JSON.stringify(origin)+' reveal starts at the tested physical cavity');
       const firstMote=await p.evaluate(()=>window.__starsSeen.find(s=>s.step==='opening'));
       assert(firstMote&&firstMote.at-openingRecord.at>=60&&firstMote.at<revealRecord.at,
         'The tier motes follow visible hinge motion and precede the item');
