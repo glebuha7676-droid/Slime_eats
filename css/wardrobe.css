@@ -276,3 +276,10 @@ html body #panelOverlay .wardrobe-modal .wardrobe { min-height:0 !important; }
   82% { transform:scale(1.09); opacity:1; }
   100% { transform:scale(1); opacity:1; }
 }
+/* A little more vertical presence on tall phones; short layouts keep the native ratio. */
+@container wardrobe-window (min-height:685px) {
+  .wardrobe-appliance { aspect-ratio:.90; }
+  .wardrobe-machine { object-fit:fill; }
+  .wardrobe-chamber { inset:26% 20% 16%; }
+}
+html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 1px #e6ffc97d; }
