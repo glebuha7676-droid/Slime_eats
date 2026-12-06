@@ -7,7 +7,9 @@
     epic:{count:11,reveal:980,reach:.94,twist:1.55,cue:'epic'},
     legendary:{count:14,reveal:1080,reach:1.08,twist:2.08,cue:'evolutionReady'}
   });
-  const chargeMs=2980; // Every result has the same pre-reveal rhythm and color.
+  // A single result is reserved server-side before this animation. Color cycling changes no odds.
+  const scanAt=720,settleAt=2150,splitAt=2690,chargeMs=3220;
+  const tints=Object.freeze({common:-13,rare:37,epic:105,legendary:-125});
   const auras=Object.freeze({
     common:'assets/ui/wardrobe/fx/aura-common.webp',
     rare:'assets/ui/wardrobe/fx/aura-rare.webp',
@@ -24,14 +26,17 @@
   const pose=([x,y],s=1,d=0)=>`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${d}deg) scale(${s})`;
   function mount(appliance){
     const glow=appliance.querySelector('.wardrobe-chamber-burst');
-    const core=appliance.querySelector('.wardrobe-chamber-core');
+    const capsule=appliance.querySelector('.wardrobe-capsule');
+    const shell=appliance.querySelector('.wardrobe-capsule-shell');
+    const cap=appliance.querySelector('.wardrobe-capsule-top');
+    const base=appliance.querySelector('.wardrobe-capsule-bottom');
     const chamber=appliance.querySelector('.wardrobe-chamber');
     const bits=[...appliance.querySelectorAll('.wardrobe-mote')];
     const ornaments=[...appliance.querySelectorAll('.wardrobe-keepsake')];
     const live=new Set();
     function play(node,frames,options){
       const a=node.animate(frames,options);live.add(a);
-      a.finished.then(()=>live.delete(a),()=>live.delete(a));
+      a.finished.then(()=>{if(!['forwards','both'].includes(options.fill))live.delete(a)},()=>live.delete(a));
       return a;
     }
     function stop(){
@@ -41,43 +46,79 @@
     function prepare(tier){
       // Setting these while hidden is only a preload: no item image is in this layer.
       if(glow.getAttribute('src')!==auras[tier])glow.src=auras[tier];
-      if(core.getAttribute('src')!==motes[tier])core.src=motes[tier];
       for(const bit of [...bits,...ornaments])if(bit.getAttribute('src')!==motes[tier])bit.src=motes[tier];
     }
-    function charge(){
+    function spin(tier){
       stop();prepare('common');
-      const count=7,charge=chargeMs,twist=.75,r=chamber.clientWidth*.36;
+      const tilt=(n,y,angle)=>`translate3d(0,${y}px,0) rotate(${angle}deg) scale(${n})`;
+      play(capsule,[
+        {transform:tilt(.97,12,0),offset:0},
+        {transform:tilt(1.09,-3,-14),offset:.17,easing:'cubic-bezier(.27,.53,.60,1)'},
+        {transform:tilt(1.03,-12,292),offset:.59},
+        {transform:tilt(1.06,-6,602),offset:.80,easing:'cubic-bezier(.10,.62,.30,1)'},
+        {transform:tilt(1,-5,720),offset:1}
+      ],{duration:settleAt,fill:'forwards'});
+      const filter=(h,n=1)=>`hue-rotate(${h}deg) saturate(${n})`;
+      play(shell,[
+        {filter:filter(0,.82),offset:0},
+        {filter:filter(0,.95),offset:.28},
+        {filter:filter(35,1.18),offset:.40},
+        {filter:filter(105,1.22),offset:.53},
+        {filter:filter(-125,1.14),offset:.66},
+        {filter:filter(-13,1.05),offset:.78},
+        {filter:filter(tints[tier],1.22),offset:1}
+      ],{duration:settleAt,fill:'forwards'});
       play(glow,[
-        {opacity:0,transform:pose([0,24],.28)},
-        {opacity:.27,transform:pose([0,17],.56),offset:.36},
-        {opacity:.60,transform:pose([0,0],.71),offset:.76},
-        {opacity:.47,transform:pose([0,0],.46),offset:.91},
-        {opacity:.54,transform:pose([0,0],.52)}
-      ],{duration:charge,easing:'ease-in-out'});
-      play(core,[
-        {opacity:0,transform:pose([0,46],.13,-14)},
-        {opacity:.86,transform:pose([0,26],.52,0),offset:.34},
-        {opacity:1,transform:pose([0,-3],.93,15),offset:.72},
-        {opacity:.8,transform:pose([0,0],.54,10),offset:.94},
-        {opacity:0,transform:pose([0,0],.22,0)}
-      ],{duration:charge,easing:'ease-in-out'});
-      for(let i=0;i<count;i++){
-        const side=i%2?1:-1, angle=i*2.39996, wave=i/count, delay=130+i*46;
-        const origin=[side*r*(.30+wave*.56),r*(.58+wave*.30)];
-        const p1=polar(angle+side*twist*.42,r*(.57+wave*.33),.74);
-        const p2=polar(angle+side*twist,r*(.37+wave*.17),.79);
-        const size=.40+(i%4)*.17;
+        {opacity:.05,transform:pose([0,24],.30)},
+        {opacity:.24,transform:pose([0,14],.51),offset:.34},
+        {opacity:.53,transform:pose([0,0],.78),offset:.71},
+        {opacity:.38,transform:pose([0,0],.66)}
+      ],{duration:settleAt,easing:'ease-in-out',fill:'forwards'});
+      const radius=chamber.clientWidth*.29;
+      for(let i=0;i<7;i++){
+        const side=i%2?1:-1, angle=i*2.39996, delay=130+i*76;
         play(bits[i],[
-          {opacity:0,transform:pose(origin,size*.42)},
-          {opacity:.90,transform:pose(p1,size,side*33),offset:.30},
-          {opacity:.76,transform:pose(p2,size*.78,side*82),offset:.67},
-          {opacity:0,transform:pose([0,0],.18,side*115)}
-        ],{duration:charge-delay-60-(i%3)*78,delay,easing:'cubic-bezier(.27,.40,.34,1)'});
+          {opacity:0,transform:pose([side*radius*.9,22],.22)},
+          {opacity:.76,transform:pose(polar(angle,radius,.82),.62,side*46),offset:.39},
+          {opacity:.68,transform:pose(polar(angle+.9,radius*.81,.82),.47,side*75),offset:.73},
+          {opacity:0,transform:pose([0,-3],.19,side*110)}
+        ],{duration:settleAt-delay-105,delay,easing:'ease-in-out'});
       }
+    }
+    function seal(tier){
+      prepare(tier);
+      play(capsule,[
+        {transform:'translateY(-5px) scale(1)'},
+        {transform:'translateY(-4px) scale(1.09,.92)',offset:.42},
+        {transform:'translateY(-5px) scale(1)'}
+      ],{duration:480,easing:'ease-in-out',fill:'forwards'});
+    }
+    function open(tier){
+      const dur=chargeMs-splitAt;
+      play(cap,[
+        {transform:'translateY(0)',opacity:1},
+        {transform:'translate(-6px,-17px) rotate(-8deg) scale(1.03)',opacity:1,offset:.49},
+        {transform:'translate(-16px,-39px) rotate(-17deg) scale(.81)',opacity:0}
+      ],{duration:dur,fill:'forwards',easing:'cubic-bezier(.16,.72,.28,1)'});
+      play(base,[
+        {transform:'translateY(0)',opacity:1},
+        {transform:'translate(5px,12px) rotate(7deg)',opacity:1,offset:.48},
+        {transform:'translate(12px,29px) rotate(12deg) scale(.88)',opacity:0}
+      ],{duration:dur,fill:'forwards',easing:'cubic-bezier(.16,.72,.28,1)'});
+      play(glow,[
+        {opacity:.38,transform:pose([0,2],.54)},
+        {opacity:.86,transform:pose([0,0],.88),offset:.56},
+        {opacity:.63,transform:pose([0,0],.87)}
+      ],{duration:dur,easing:'ease-out',fill:'forwards'});
+      if(tier==='legendary')play(ornaments[0],[
+        {opacity:0,transform:'scale(.6)'},
+        {opacity:1,transform:'scale(1.25)',offset:.44},
+        {opacity:0,transform:'scale(1)'}
+      ],{duration:dur});
     }
     function reveal(tier){
       stop();prepare(tier);
-      const {count,reveal,reach}=looks[tier],r=chamber.clientWidth*.49;
+      const {count,reveal,reach}=looks[tier],r=chamber.clientWidth*.47;
       play(glow,[
         {opacity:.38,transform:pose([0,4],.54)},
         {opacity:.87,transform:pose([0,0],1.04),offset:.39},
@@ -86,7 +127,7 @@
       for(let i=0;i<count;i++){
         const angle=i*2.39996-.8,late=tier==='legendary'&&i>=9;
         const end=polar(angle,r*reach*(.62+(i%5)*.11),.89);
-        const over=end.map(v=>v*1.14);
+        const over=tier==='epic'?polar(angle+.28,r*reach*(.75+(i%5)*.11),.89):end.map(v=>v*1.14);
         play(bits[i],[
           {opacity:0,transform:pose([0,0],.21)},
           {opacity:1,transform:pose(end,.53+(i%4)*.17,i*14),offset:.37},
@@ -98,7 +139,7 @@
       // Decode off-stage so the shift in color only happens on the reveal frame.
       for(const src of [auras[tier],motes[tier]]){const img=new Image();img.decoding='async';img.src=src;img.decode?.().catch(()=>{});}
     }
-    return {prepare,preload,charge,reveal,stop};
+    return {prepare,preload,spin,seal,open,reveal,stop};
   }
-  window.SlimeWardrobeFX=Object.freeze({mount,looks,chargeMs,motes});
+  window.SlimeWardrobeFX=Object.freeze({mount,looks,scanAt,settleAt,splitAt,chargeMs,motes});
 })();

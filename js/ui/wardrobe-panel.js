@@ -6,7 +6,7 @@
     let tab=initial.pendingAccessory?'synthesis':'accessories',viewId=(initial.lastPrize?.category==='accessories'?initial.lastPrize.id:initial.accessory);
     if(!catalog.some(entry=>entry.id===viewId))viewId=catalog[0].id;
     let previewId=viewId,frame=0,lastFrame=0,busy=false,timeout=0,destroyed=false;
-    let happyUntil=0,flight=null,chargeCue=0,readyCue=0,claimLocked=false,collectTimer=0,collectItem=null,cardMotion=null;
+    let happyUntil=0,flight=null,chargeCues=[],readyCue=0,claimLocked=false,collectTimer=0,collectItem=null,cardMotion=null;
     const tapEmotion=window.SlimeTapEmotions.create();
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
     const artUrl=entry=>window.SlimeGameAssets.versionedAsset(entry.image);
@@ -14,7 +14,7 @@
     const flask='<img src="assets/worlds/shared/ores/currency.webp?v=20261022-v700" alt="" aria-hidden="true">';
     root.innerHTML=`<section class="wardrobe" aria-label="Гардероб слайма">
       <div class="wardrobe-tabs" role="tablist" aria-label="Разделы гардероба">
-        <button type="button" role="tab" id="wardrobeSynthesisTab" aria-controls="wardrobeSynthesis" data-tab="synthesis">Синтез</button>
+        <button type="button" role="tab" id="wardrobeSynthesisTab" aria-controls="wardrobeSynthesis" data-tab="synthesis">Капсулы</button>
         <button type="button" role="tab" id="wardrobeAccessoriesTab" aria-controls="wardrobeCollection" data-tab="accessories">Аксессуары</button>
       </div>
       <section id="wardrobeCollection" class="wardrobe-accessories" role="tabpanel" aria-labelledby="wardrobeAccessoriesTab">
@@ -44,12 +44,18 @@
       <section id="wardrobeSynthesis" class="wardrobe-synthesis-panel" role="tabpanel" aria-labelledby="wardrobeSynthesisTab" hidden>
         <div class="wardrobe-synthesis">
           <div class="wardrobe-machine-deck">
-            <header><span>МАСТЕРСКАЯ</span><span id="wardrobeSynthCount"></span></header>
+            <header><span>ЛАБОРАТОРИЯ</span><span id="wardrobeSynthCount"></span></header>
             <div class="wardrobe-appliance" data-phase="idle">
-              <img class="wardrobe-machine" src="assets/ui/wardrobe/accessory-machine.webp" alt="" draggable="false">
+              <img class="wardrobe-machine" src="assets/ui/wardrobe/capsule-station.webp" alt="" draggable="false">
               <div class="wardrobe-chamber">
                 <img class="wardrobe-chamber-burst" alt="" draggable="false" aria-hidden="true">
-                <img class="wardrobe-chamber-core" alt="" draggable="false" aria-hidden="true">
+                <div class="wardrobe-capsule" aria-hidden="true">
+                  <div class="wardrobe-capsule-shell">
+                    <img class="wardrobe-capsule-top" src="assets/ui/wardrobe/capsule-upper.webp" alt="" draggable="false">
+                    <img class="wardrobe-capsule-bottom" src="assets/ui/wardrobe/capsule-lower.webp" alt="" draggable="false">
+                  </div>
+                </div>
+                <span class="wardrobe-scan-rarity wardrobe-rarity" id="wardrobeScanRarity" hidden></span>
                 <div class="wardrobe-motes" aria-hidden="true">${'<img class="wardrobe-mote" alt="" draggable="false">'.repeat(14)}</div>
                 <div class="wardrobe-keepsakes" aria-hidden="true">${'<img class="wardrobe-keepsake" alt="" draggable="false">'.repeat(5)}</div>
                 <div class="wardrobe-prize" hidden>
@@ -61,7 +67,7 @@
             </div>
           </div>
           <div class="wardrobe-synth-controls">
-            <div class="wardrobe-synth-tip"><h3>Синтез аксессуара</h3><p id="wardrobeSynthHint" aria-live="polite"></p></div>
+            <div class="wardrobe-synth-tip"><h3>Капсула с аксессуаром</h3><p id="wardrobeSynthHint" aria-live="polite"></p></div>
             <button type="button" class="wardrobe-lab-action" id="wardrobeSynthesize"><span></span><span class="wardrobe-price">${flask}<b>${cost}</b></span></button>
             <button type="button" id="wardrobeClaim" hidden>Получить</button>
           </div>
@@ -88,31 +94,29 @@
     function animateCard(card){
       cardMotion?.stop();if(reduce.matches||!card)return;
       const locked=card.classList.contains('is-locked'),tier=card.dataset.rarity;
-      const target=card.querySelector(locked?'.wardrobe-lock':'.wardrobe-item-art');
-      const slot=card.querySelector('.wardrobe-art-well');
-      const spec={common:[390,1.08,0],rare:[490,1.10,5],epic:[620,1.13,8],legendary:[720,1.16,4]}[tier];
-      const [duration,pop,tilt]=locked?[340,1.07,0]:spec;
-      const motion=target.animate(locked?[
-        {scale:'1'},{scale:String(pop),offset:.38},{scale:'1'}
-      ]:[
-        {transform:'none'},
-        {transform:`translateY(-3px) rotate(${-tilt}deg) scale(${pop})`,offset:.40},
-        {transform:`translateY(0) rotate(${tilt*.30}deg) scale(1.02)`,offset:.70},
-        {transform:'none'}
-      ],{duration,easing:'ease-out'});
+      const badge=card.querySelector('.wardrobe-rarity'),well=card.querySelector('.wardrobe-art-well');
+      const target=locked?well.querySelector('.wardrobe-lock'):badge;
+      const [duration,count]=locked?[340,0]:{common:[490,1],rare:[610,2],epic:[720,3],legendary:[840,4]}[tier];
+      const motion=target.animate([{scale:'1'},{scale:locked?'1.07':'1.085',offset:.36},{scale:'1'}],{duration,easing:'ease-out'});
       const actions=[motion],accents=[];
       if(!locked){
-        const count={common:0,rare:1,epic:2,legendary:3}[tier];
         card.classList.add('is-reacting');
+        const gleam=document.createElement('span');gleam.className='wardrobe-badge-gleam';
+        gleam.setAttribute('aria-hidden','true');badge.append(gleam);accents.push(gleam);
+        actions.push(gleam.animate([
+          {transform:'translateX(-140%) skewX(-17deg)',opacity:0},
+          {opacity:.6,offset:.38},
+          {transform:'translateX(370%) skewX(-17deg)',opacity:0}
+        ],{duration:duration-60,delay:35,easing:'ease-in-out'}));
         for(let i=0;i<count;i++){
           const img=new Image();img.alt='';img.src=fxKit.motes[tier];img.className='wardrobe-card-glint';
-          slot.append(img);accents.push(img);
-          const x=(i%2===0?-1:1)*(18+7*i),y=-11-i*4;
+          well.append(img);accents.push(img);
+          const side=i%2?-1:1, x=side*(21+6*i),y=-9-(i%3)*7;
           actions.push(img.animate([
-            {opacity:0,transform:'translate(-50%,0) scale(.28)'},
-            {opacity:.88,transform:`translate(${x}px,${y}px) scale(.88)`,offset:.45},
-            {opacity:0,transform:`translate(${x*1.35}px,${y-4}px) scale(.35)`}
-          ],{duration:duration-60,delay:i*39,easing:'ease-out'}));
+            {opacity:0,transform:'translate(-50%,3px) scale(.30)'},
+            {opacity:.93,transform:`translate(${x}px,${y}px) scale(.90)`,offset:.40},
+            {opacity:0,transform:`translate(${x*1.21}px,${y-8}px) scale(.44)`}
+          ],{duration:duration-33*i,delay:i*33,easing:'cubic-bezier(.18,.62,.29,1)'}));
         }
       }
       const clean=()=>{accents.forEach(img=>img.remove());card.classList.remove('is-reacting');if(cardMotion?.card===card)cardMotion=null;};
@@ -139,7 +143,7 @@
       status.querySelector('span').textContent=worn?'На слайме':!owned?'Аксессуар закрыт':previewId===viewId?'Примерка':'Не надет';
       $('.wardrobe-preview-note').textContent=state.lastPrize?.category==='accessories'&&state.lastPrize.id===current.id?'НОВЫЙ АКСЕССУАР':'ПРИМЕРОЧНАЯ';
       $('#wardrobeItemName').textContent=current.name;
-      $('#wardrobeItemHint').textContent=owned?current.description:'Откроется в синтезе';
+      $('#wardrobeItemHint').textContent=owned?current.description:'Откроется из капсулы';
       const detail=$('.wardrobe-detail');detail.classList.toggle('is-locked',!owned);detail.dataset.rarity=current.rarity;
       const rarity=$('#wardrobeDetailRarity');rarity.hidden=false;rarity.textContent=model.rarities[current.rarity];
       const detailImage=$('#wardrobeDetailImage');detailImage.src=artUrl(current);detailImage.dataset.art=current.id;
@@ -162,7 +166,10 @@
       }
       const missing=Math.max(0,cost-save.researchUnits),button=$('#wardrobeSynthesize');
       appliance.dataset.phase=collectItem?'collect':busy?'mixing':prize?'reveal':!pool.length?'complete':'idle';
-      appliance.dataset.rarity=busy?'':pending?.rarity||'';
+      const sealed=busy&&Boolean(pending)&&(appliance.dataset.step==='settled'||appliance.dataset.step==='opening');
+      appliance.dataset.rarity=busy&&!sealed?'':pending?.rarity||'';
+      const scanBadge=$('#wardrobeScanRarity');scanBadge.hidden=!sealed;
+      if(sealed)scanBadge.textContent=model.rarities[pending.rarity];
       $('.wardrobe-prize').hidden=!prize;
       if(prize){
         fx.prepare(prize.rarity);
@@ -170,14 +177,15 @@
         $('#wardrobePrizeName').textContent=prize.name;
         $('#wardrobePrizeRarity').textContent=model.rarities[prize.rarity];
       }
-      $('.wardrobe-synth-tip h3').textContent=prize?'Аксессуар готов':'Синтез аксессуара';
-      $('#wardrobeSynthHint').textContent=collectItem?'Отправляем в коллекцию…':busy?(appliance.dataset.step==='forming'?'Предмет обретает форму…':'Собираем энергию…'):prize?'Забери его в свою коллекцию.':!pool.length?'Все аксессуары открыты':missing?`Не хватает осколков: ${missing}`:'Один новый аксессуар без повторов.';
+      $('.wardrobe-synth-tip h3').textContent=prize?'Аксессуар найден':'Капсула с аксессуаром';
+      const stageHint={launch:'Запускаем сканер…',scanning:'Считываем энергию капсулы…',settled:'Редкость определена',opening:'Открываем оболочку…'};
+      $('#wardrobeSynthHint').textContent=collectItem?'Отправляем в коллекцию…':busy?stageHint[appliance.dataset.step]:prize?'Забери его в свою коллекцию.':!pool.length?'Все аксессуары открыты':missing?`Не хватает осколков: ${missing}`:'Внутри новый аксессуар. Без повторов.';
       claim.hidden=!prize;claim.setAttribute('aria-disabled',String(Boolean(collectItem)||claimLocked));button.hidden=!!prize;
       // Keep focus on the same button until the reward is ready to claim.
       button.disabled=!busy&&(!pool.length||missing>0);
       button.setAttribute('aria-disabled',String(busy||button.disabled));
-      button.querySelector('span').textContent=busy?'Синтез…':pool.length?'Синтезировать':'Коллекция собрана';
-      button.setAttribute('aria-label',busy?'Идёт синтез':!pool.length?'Коллекция собрана':`Синтезировать аксессуар за ${cost} осколков`);
+      button.querySelector('span').textContent=busy?'Открываем…':pool.length?'Открыть капсулу':'Коллекция собрана';
+      button.setAttribute('aria-label',busy?'Капсула открывается':!pool.length?'Коллекция собрана':`Открыть капсулу за ${cost} осколков`);
       button.querySelector('.wardrobe-price').hidden=!pool.length||busy;
       updateScrollHint();
     }
@@ -201,21 +209,24 @@
       const result=model.beginAccessorySynthesis(getSave());
       if(!result.ok){refresh();return}
       const {rarity}=result.item,timing=fxKit.looks[rarity],still=reduce.matches||document.hidden;
-      busy=true;appliance.dataset.step='charge';commit();onChange();sound('machineFill');
+      busy=true;appliance.dataset.step='launch';commit();onChange();sound('machineFill');
       const preload=new Image();preload.src=artUrl(result.item);refresh();
       fx.preload(rarity);
       if(!still){
-        fx.charge();
-        chargeCue=setTimeout(()=>{
+        fx.spin(rarity);
+        const stage=(at,name,next)=>chargeCues.push(setTimeout(()=>{
           if(destroyed)return;
-          appliance.dataset.step='forming';refresh();sound('mealBeam');
-        },Math.round(fxKit.chargeMs*.55));
+          appliance.dataset.step=name;refresh();next?.();
+        },at));
+        stage(fxKit.scanAt,'scanning',()=>sound('mealBeam'));
+        stage(fxKit.settleAt,'settled',()=>{fx.seal(rarity);sound('uiSelect');});
+        stage(fxKit.splitAt,'opening',()=>{fx.open(rarity);sound('uiOpen');});
       }
       timeout=setTimeout(()=>{
         if(destroyed)return;
         const retainFocus=document.activeElement===$('#wardrobeSynthesize');
         const animate=!still&&!reduce.matches&&!document.hidden;
-        busy=false;claimLocked=animate;delete appliance.dataset.step;refresh();sound(timing.cue);
+        busy=false;chargeCues.length=0;claimLocked=animate;delete appliance.dataset.step;refresh();sound(timing.cue);
         if(animate)readyCue=setTimeout(()=>{
           if(destroyed)return;
           claimLocked=false;refresh();
@@ -260,7 +271,7 @@
       let settle=0;
       flight={wrap,stop(){clearTimeout(settle);animation.cancel();cleanup();}};
       animation.finished.then(()=>{
-        wrap.remove();card.classList.remove('is-arriving');card.classList.add('has-landed');sound('homeRewardCollect');
+        wrap.remove();card.classList.remove('is-arriving');card.classList.add('has-landed');animateCard(card);sound('homeRewardCollect');
         settle=setTimeout(cleanup,640);
       },cleanup);
     }
@@ -347,7 +358,7 @@
     observer.observe(scroller);observer.observe(scene);
     refresh();wake();
     return {refresh,destroy(){
-      destroyed=true;flight?.stop();cardMotion?.stop();fx.stop();clearTimeout(chargeCue);clearTimeout(readyCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
+      destroyed=true;flight?.stop();cardMotion?.stop();fx.stop();chargeCues.forEach(clearTimeout);clearTimeout(readyCue);clearTimeout(collectTimer);document.removeEventListener('slime:ui-visibility',wake);
       window.SlimeTapEmotions.clear(tapEmotion);cancelAnimationFrame(frame);clearTimeout(timeout);
       root.removeEventListener('click',handle);root.removeEventListener('keydown',handleTabs);
       observer.disconnect();scroller.removeEventListener('scroll',updateScrollHint);
