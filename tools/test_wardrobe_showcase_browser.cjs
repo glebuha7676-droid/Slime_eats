@@ -62,6 +62,12 @@ fs.mkdirSync(out,{recursive:true});
       assert(data.cards.every(([w,h,scroll,client])=>w>=54&&h>=52&&scroll<=client+2),JSON.stringify({width,data}));
       if(height>=568)assert(data.detail[3]<=data.root[3]+1,JSON.stringify({width,data}));
       if(height>=844)assert(data.scroll<=2,JSON.stringify({width,data}));
+      const rarityStyles=await p.locator('.wardrobe-card .wardrobe-rarity').evaluateAll(nodes=>nodes.map(el=>({
+        tier:el.closest('button').dataset.rarity,background:getComputedStyle(el).backgroundImage,
+        fits:el.scrollWidth<=el.clientWidth+1
+      })));
+      assert.equal(new Set(rarityStyles.map(x=>x.background)).size,4,'Four clean badge colors, also on locked cards');
+      assert(rarityStyles.every(x=>x.fits),JSON.stringify({width,rarityStyles}));
       await saveImage(p,`collection-${width}`);
       await p.locator('[data-item=infinityGlasses]').click();
       assert.equal(await p.locator('#wardrobeItemName').innerText(),'Очки Бесконечности');
@@ -191,18 +197,33 @@ fs.mkdirSync(out,{recursive:true});
       assert.equal(await p.locator('.wardrobe-prize img[src]').count(),0);
       assert.equal(await p.locator('.wardrobe-appliance').getAttribute('data-rarity'),'');
       await p.locator('.wardrobe-appliance[data-step=scanning]').waitFor();
-      const poses=await p.locator('.wardrobe-capsule').evaluate(e=>e.getAnimations()[0].effect.getKeyframes());
-      if(opening)assert.deepEqual(poses,opening,'The spin never changes with the prize');
+      const poses=await p.locator('.wardrobe-appliance').evaluate(e=>{
+        const capsule=e.querySelector('.wardrobe-capsule');
+        return {spin:capsule.getAnimations().map(a=>a.effect.getKeyframes()),
+          scene:[...e.querySelectorAll('.wardrobe-charge-light,.wardrobe-charge-ring')].map(n=>n.getAnimations()[0].effect.getKeyframes()),
+          shellFilters:[...e.querySelectorAll('.wardrobe-capsule,.wardrobe-capsule-shell,.wardrobe-capsule img')].map(n=>getComputedStyle(n).filter),
+          particleMotion:e.querySelector('.wardrobe-motes').getAnimations({subtree:true}).length,
+          particleVisible:[...e.querySelectorAll('.wardrobe-mote')].some(n=>Number(getComputedStyle(n).opacity)>0),
+          auraOpacity:getComputedStyle(e.querySelector('.wardrobe-chamber-burst')).opacity};
+      });
+      if(opening)assert.deepEqual(poses,opening,'The charge and spin never vary with the prize');
       else opening=poses;
+      assert.deepEqual(poses.spin[0].map(k=>k.rotate),['0deg','720deg']);
+      assert(poses.shellFilters.every(v=>v==='none'));
+      assert(!poses.particleMotion&&!poses.particleVisible&&poses.auraOpacity==='0','No bubbles or rarity effects during charge');
       assert(await p.locator('#wardrobeScanRarity').isHidden());
       await p.locator('.wardrobe-appliance[data-step=settled]').waitFor();
       assert.equal(await p.locator('#wardrobeScanRarity').innerText(),label);
+      const stopped=await p.locator('.wardrobe-capsule').evaluate(e=>e.getAnimations().find(a=>a.effect.getKeyframes()[0].rotate).playState);
+      assert.equal(stopped,'finished','Color only after spin has come to a complete stop');
+      assert.equal(await p.locator('.wardrobe-motes').evaluate(n=>n.getAnimations({subtree:true}).length),0);
+
       const alignment=await p.locator('#wardrobeScanRarity').evaluate(label=>{
         const mid=node=>{const r=node.getBoundingClientRect();return (r.left+r.right)/2};
         return Math.abs(mid(label)-mid(label.closest('.wardrobe-chamber').querySelector('.wardrobe-capsule')));
       });
       assert(alignment<2,'Scan label does not shift the capsule or move off centre');
-      assert(await p.locator('.wardrobe-prize').isHidden(),'Only the color stops on the result; item still sealed');
+      assert(await p.locator('.wardrobe-prize').isHidden(),'Rarity appears at the stop; the item is still sealed');
       await p.locator('.wardrobe-appliance[data-step=opening]').waitFor();
       assert(await p.locator('.wardrobe-capsule-top').evaluate(e=>e.getAnimations().length>0));
       const particleBudget=await p.locator('.wardrobe-appliance').evaluate(e=>e.getAnimations({subtree:true}).length);

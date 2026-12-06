@@ -49,10 +49,13 @@
               <img class="wardrobe-machine" src="assets/ui/wardrobe/capsule-station.webp" alt="" draggable="false">
               <div class="wardrobe-chamber">
                 <img class="wardrobe-chamber-burst" alt="" draggable="false" aria-hidden="true">
+                <span class="wardrobe-charge-light" aria-hidden="true"></span>
+                <span class="wardrobe-charge-ring" aria-hidden="true"></span>
                 <div class="wardrobe-capsule" aria-hidden="true">
                   <div class="wardrobe-capsule-shell">
                     <img class="wardrobe-capsule-top" src="assets/ui/wardrobe/capsule-upper.webp" alt="" draggable="false">
                     <img class="wardrobe-capsule-bottom" src="assets/ui/wardrobe/capsule-lower.webp" alt="" draggable="false">
+                    <span class="wardrobe-capsule-seam"></span>
                   </div>
                 </div>
                 <span class="wardrobe-scan-rarity wardrobe-rarity" id="wardrobeScanRarity" hidden></span>
@@ -178,7 +181,7 @@
         $('#wardrobePrizeRarity').textContent=model.rarities[prize.rarity];
       }
       $('.wardrobe-synth-tip h3').textContent=prize?'Аксессуар найден':'Капсула с аксессуаром';
-      const stageHint={launch:'Запускаем сканер…',scanning:'Считываем энергию капсулы…',settled:'Редкость определена',opening:'Открываем оболочку…'};
+      const stageHint={launch:'Капсула поднимается…',scanning:'Капсула набирает энергию…',settled:'Редкость определена',opening:'Открываем оболочку…'};
       $('#wardrobeSynthHint').textContent=collectItem?'Отправляем в коллекцию…':busy?stageHint[appliance.dataset.step]:prize?'Забери его в свою коллекцию.':!pool.length?'Все аксессуары открыты':missing?`Не хватает осколков: ${missing}`:'Внутри новый аксессуар. Без повторов.';
       claim.hidden=!prize;claim.setAttribute('aria-disabled',String(Boolean(collectItem)||claimLocked));button.hidden=!!prize;
       // Keep focus on the same button until the reward is ready to claim.
@@ -213,7 +216,7 @@
       const preload=new Image();preload.src=artUrl(result.item);refresh();
       fx.preload(rarity);
       if(!still){
-        fx.spin(rarity);
+        fx.spin();
         const stage=(at,name,next)=>chargeCues.push(setTimeout(()=>{
           if(destroyed)return;
           appliance.dataset.step=name;refresh();next?.();
@@ -231,7 +234,7 @@
           if(destroyed)return;
           claimLocked=false;refresh();
         },Math.round(timing.reveal*.56));
-        if(animate)fx.reveal(rarity);
+        if(animate)fx.reveal(rarity);else fx.stop();
         if(retainFocus)claim.focus({preventScroll:true});
       },still?130:fxKit.chargeMs);
     }

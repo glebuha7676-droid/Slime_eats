@@ -442,10 +442,6 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
   max-width:100%; padding:2px 6px; font-size:clamp(8px,2.55cqw,10.5px);
   overflow:hidden;text-overflow:ellipsis;
 }
-.wardrobe-card.is-locked .wardrobe-rarity,.wardrobe-detail.is-locked .wardrobe-rarity {
-  background:color-mix(in srgb,var(--rarity-light) 51%,#e0e9ed);
-  color:color-mix(in srgb,var(--rarity-ink) 57%,#365163);
-}
 .wardrobe-card-meta small { display:none; }
 .wardrobe-card:is(.is-prize,.is-equipped) .wardrobe-card-meta small {
   display:block;position:absolute;z-index:2;right:3px;top:3px;
@@ -524,17 +520,64 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
   position:absolute;top:-30%;bottom:-30%;left:0;width:38%;pointer-events:none;
   opacity:0;background:linear-gradient(90deg,transparent,#ffffffd2,transparent);
 }
-.wardrobe-card:not(.is-locked)[data-rarity=legendary] .wardrobe-card-meta .wardrobe-rarity {
-  background:linear-gradient(#fff7bb,#ffcf53);color:#523509;
+/* One clean candy colour per rarity. Locks mute the art, not the classification. */
+.wardrobe {
+  --badge-top:#b8ffe6; --badge-fill:#63e4b7; --badge-edge:#268f79; --badge-ink:#104837; --card-tint:#b4eddf;
 }
-.wardrobe-card:not(.is-locked)[data-rarity=epic] .wardrobe-card-meta .wardrobe-rarity {
-  background:linear-gradient(#f3d9ff,#d6a1fb);color:#40205e;
+.wardrobe [data-rarity=rare] {
+  --badge-top:#b4efff; --badge-fill:#69caff; --badge-edge:#327fbd; --badge-ink:#103e6a; --card-tint:#b7dfff;
 }
-.wardrobe-card:not(.is-locked)[data-rarity=rare] .wardrobe-card-meta .wardrobe-rarity {
-  background:linear-gradient(#dbf5ff,#91cdff);color:#133c68;
+.wardrobe [data-rarity=epic] {
+  --badge-top:#f1ceff; --badge-fill:#d193ff; --badge-edge:#8f56bd; --badge-ink:#48226d; --card-tint:#e4c7fc;
 }
-.wardrobe-card:not(.is-locked)[data-rarity=common] .wardrobe-card-meta .wardrobe-rarity {
-  background:linear-gradient(#e1fbef,#9cddc7);color:#155349;
+.wardrobe [data-rarity=legendary] {
+  --badge-top:#fff2a1; --badge-fill:#ffcf42; --badge-edge:#ba811b; --badge-ink:#533607; --card-tint:#ffe59c;
+}
+.wardrobe .wardrobe-rarity {
+  border:1px solid var(--badge-edge);
+  color:var(--badge-ink);
+  background:linear-gradient(180deg,var(--badge-top),var(--badge-fill) 83%);
+  box-shadow:inset 0 1px #ffffffac;
+}
+.wardrobe .wardrobe-card-meta .wardrobe-rarity {
+  padding-block:1px;
+  padding-inline:clamp(2px,1.3cqw,5px);
+}
+.wardrobe .wardrobe-card:not(.is-locked) {
+  border-color:var(--badge-edge);
+  background:linear-gradient(160deg,#f4fbfe,var(--card-tint));
+  box-shadow:inset 0 1px #fff,inset 0 -2px color-mix(in srgb,var(--badge-edge) 46%,transparent),0 2px 3px #0e3c5366;
+}
+.wardrobe .wardrobe-card.is-viewed {
+  border-color:#effcff;
+  box-shadow:0 0 0 2px #84cee8,inset 0 1px #fff,inset 0 -2px #5394ab66;
+}
+.wardrobe .wardrobe-card.is-reacting:not(.is-locked) {
+  box-shadow:0 0 0 2px var(--badge-fill),inset 0 1px #fff,inset 0 -2px color-mix(in srgb,var(--badge-edge) 46%,transparent);
+}
+.wardrobe-card:not(.is-locked) .wardrobe-art-well::before { display:none; }
+
+/* Neutral energy stays contained in the glass. The only coloured light is the result. */
+.wardrobe-charge-light,.wardrobe-charge-ring {
+  position:absolute; pointer-events:none; opacity:0;
+}
+.wardrobe-charge-light {
+  width:92%; aspect-ratio:1;
+  background:radial-gradient(ellipse,#ecffffd9 0%,#a3fcf794 27%,#54ead668 46%,#45c8ff23 63%,transparent 73%);
+}
+.wardrobe-charge-ring {
+  width:75%; aspect-ratio:4.7; border-radius:50%;
+  border:1px solid #d5fffa;
+  box-shadow:0 0 7px #65ffe8c9,inset 0 0 6px #9afff19a;
+}
+.wardrobe-capsule-seam {
+  position:absolute; left:17%; right:17%; top:50.9%; height:2px; opacity:0;
+  border-radius:50%;
+  background:linear-gradient(90deg,transparent,var(--badge-fill) 17%,#fffdef 48%,var(--badge-fill) 82%,transparent);
+  box-shadow:0 0 6px 1px var(--badge-fill);
+}
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-tile {
+  animation-duration:.93s;
 }
 @container wardrobe-window (max-height:620px) {
   .wardrobe-appliance { width:min(88%,304px); }
