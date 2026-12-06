@@ -1508,12 +1508,14 @@
     targetCtx.restore();
   }
 
-  async function whenReady() {
-    const base = await Promise.all([referenceBodyImage, referenceEyeSocketsImage, referencePupilsImage,
-      referenceCheeksImage, referenceEyeExpressionsImage, referenceMouthExpressionsImage]
-      .map(image => loadImage(image, image.src)));
-    const variants = await Promise.all(appearanceLoads.values());
-    await window.SlimeAccessories?.whenReady();
+  async function whenReady(accessory = 'none') {
+    const [base, variants] = await Promise.all([
+      Promise.all([referenceBodyImage, referenceEyeSocketsImage, referencePupilsImage,
+        referenceCheeksImage, referenceEyeExpressionsImage, referenceMouthExpressionsImage]
+        .map(image => loadImage(image, image.src))),
+      Promise.all(appearanceLoads.values()),
+      window.SlimeAccessories?.whenReady(accessory)
+    ]);
     if (base.includes(false) || variants.some(results => results.includes(false))) throw new Error('Slime artwork unavailable');
   }
   window.SlimeAvatarRenderer = Object.freeze({ drawSlimeAvatar, preloadAppearance, whenReady });

@@ -39,4 +39,37 @@ frameContext.platformSuspended=true;frameContext.gameFrame(1200);
 assert.equal(pauses,1);assert.equal(frameContext.autoResumeRunAfterVisibility,true);
 const before=paints;frameContext.platformSuspended=false;frameContext.document.hidden=true;frameContext.gameFrame(1300);
 assert.equal(paints,before,'Backgrounding must stop rendering and physics');
-console.log('Optimization: active fire queue, quiet currency persistence, safe save normalization and current asset manifest passed');
+
+// A normal tile emitted no pixels before the optimization either. Require
+// it to do zero Canvas work, but still route every active effect to its painter.
+const trace=[];
+const canvas=new Proxy({}, {get(_target,name){return (...args)=>trace.push([name,...args]);}});
+let shocks=0;
+const overlayContext={ctx:canvas,blockIsGolden:b=>Boolean(b.gold),Math,
+  smoothFireVisual:x=>x,fireCharringProgress:()=>0,prepareElementalBlockCanvas(){},elementalBlockCtx:{},elementalBlockCanvas:{},
+  menuReducedMotion:false,window:{BlockEffectDraft:{drawBurningBlock(){trace.push(['burn']);}},
+    SlimeMutationImpacts:{electricHit(){shocks++;}}}};
+vm.runInNewContext(take('drawBlockElementalOverlay'),overlayContext);
+const tile={x:10,w:55,h:55,id:1};
+for(let i=0;i<80;i++)overlayContext.drawBlockElementalOverlay(tile,20,600);
+assert.equal(trace.length,0,'Unmarked tiles must not need a clip, fill or Canvas state stack at all');
+overlayContext.drawBlockElementalOverlay({...tile,gold:true,elementalFrozen:true,fireDamageAt:900,electricFlashStartedAt:500,electricFlashUntil:900},20,600);
+assert(trace.some(([name])=>name==='clip'));
+assert(trace.some(([name])=>name==='burn'));
+assert.equal(shocks,1);
+assert.equal(trace.filter(([name])=>name==='strokeRect').length,2,'Gold and frost retain their active outlines');
+
+const testImage=()=>({src:'',getAttribute(){return this.src||null;}});
+const castArt={phoenixUltimateSprite:testImage(),technoMechSprite:testImage(),frostStormFlakeSprite:testImage(),miniMushroomSprite:testImage(),versionedAsset:p=>p};
+const artStart=source.indexOf('  function warmRunEffectArt(');
+const artEnd=source.indexOf('\n  }',artStart)+4;
+assert.ok(artStart>=0&&artEnd>artStart);
+vm.runInNewContext(source.slice(artStart,artEnd),castArt);
+castArt.warmRunEffectArt('psionics');
+assert.equal(castArt.phoenixUltimateSprite.src,'');
+castArt.warmRunEffectArt('fire');castArt.warmRunEffectArt('fire');
+assert.match(castArt.phoenixUltimateSprite.src,/fire-phoenix-ultimate\.webp$/);
+assert.equal(castArt.technoMechSprite.src,'','Another mutation must not request its heavy cast art yet');
+castArt.warmRunEffectArt('nano');
+assert.match(castArt.technoMechSprite.src,/techno-drill-mech/);
+console.log('Optimization: active fire queue, quiet currency persistence, safe save normalization, finite artwork preparation and no empty overlays passed');

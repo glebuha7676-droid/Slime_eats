@@ -2,18 +2,25 @@
 (() => {
   'use strict';
   const fits=window.SlimeAccessoryFit || {},sprites=new Map();
-  const pending=Object.entries(fits).filter(([,fit])=>fit.image).map(([id,fit])=>{
+  function load(id){
+    if(sprites.has(id))return sprites.get(id);
+    const fit=fits[id];
+    if(!fit?.image)return null;
     const image=new Image();image.decoding='async';
     const entry={image,ready:false};sprites.set(id,entry);
-    return new Promise((resolve,reject)=>{
-      image.onload=()=>{entry.ready=true;resolve()};image.onerror=()=>reject(new Error(`Accessory unavailable: ${id}`));
+    entry.loaded=new Promise((resolve,reject)=>{
+      image.onload=()=>{entry.ready=true;resolve()};
+      image.onerror=()=>reject(new Error(`Accessory unavailable: ${id}`));
       image.src=window.SlimeGameAssets.versionedAsset(fit.image);
     });
-  });
-  const ready=Promise.all(pending);ready.catch(()=>{});
+    // Drawing is synchronous. A selected accessory is awaited by the first
+    // scene; card/try-on requests can finish while their panel is open.
+    entry.loaded.catch(()=>{});
+    return entry;
+  }
   const closedLid=(id,{blink=false,emotion='focused'}={})=>id==='lashes'&&(blink||['petting','pleased','chewing','savoring','anticipating','impact','power'].includes(emotion));
   function draw(ctx,id,{radius,cuteV2=true,blink=false,eyeClosure=0,emotion='focused'}={}) {
-    const fit=fits[id],sprite=sprites.get(id);if(!fit||!Number.isFinite(radius)||radius<=0)return;
+    const fit=fits[id];if(!fit||!Number.isFinite(radius)||radius<=0)return;
     const faceScale=cuteV2?1:.82;
     if(fit.kind==='lashes'){
       if(emotion==='hurt'&&!blink)return;
@@ -45,13 +52,13 @@
       ctx.restore();
       return;
     }
-    if(!sprite?.ready)return;
+    const sprite=load(id);if(!sprite?.ready)return;
     const scale=fit.span?radius*fit.targetSpan*faceScale/fit.span:radius*fit.width*faceScale/fit.pixelWidth;
     const anchorY=cuteV2?fit.targetY:fit.targetY-(fit.coversMouth ? .12 : .15);
     ctx.save();ctx.translate(radius*(fit.targetX||0)*faceScale,radius*anchorY);if(fit.rotation)ctx.rotate(fit.rotation);
     ctx.drawImage(sprite.image,-fit.anchorX*scale,-fit.anchorY*scale,fit.pixelWidth*scale,fit.pixelHeight*scale);ctx.restore();
   }
-  window.SlimeAccessories=Object.freeze({draw,whenReady:()=>ready,
+  window.SlimeAccessories=Object.freeze({draw,whenReady:id=>load(id)?.loaded,
     coversMouth:id=>Boolean(fits[id]?.coversMouth),coversEyes:id=>Boolean(fits[id]?.coversEyes),
     info:id=>fits[id]||null});
 })();

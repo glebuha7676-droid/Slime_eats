@@ -160,11 +160,21 @@
   const ELECTRIC_STORM_BOLT_MS = 59;
   const ELECTRIC_STORM_EXIT_MS = 720;
   const phoenixUltimateSprite = new Image();
-  phoenixUltimateSprite.src = versionedAsset('assets/powers/fire/effects/fire-phoenix-ultimate.webp');
   const technoMechSprite = new Image();
-  technoMechSprite.src = versionedAsset('assets/vfx/techno-drill-mech-blue-v2.webp');
   const frostStormFlakeSprite = new Image();
-  frostStormFlakeSprite.src = versionedAsset('assets/powers/frost/effects/frost-storm-flake.webp');
+
+  // All ranks retain their original effects. Start loading heavy cast art
+  // with the chosen mutation rather than with every cold home-screen visit.
+  function warmRunEffectArt(type) {
+    const pair = type === 'fire' ? [phoenixUltimateSprite, 'assets/powers/fire/effects/fire-phoenix-ultimate.webp']
+      : type === 'nano' ? [technoMechSprite, 'assets/vfx/techno-drill-mech-blue-v2.webp']
+      : type === 'frost' ? [frostStormFlakeSprite, 'assets/powers/frost/effects/frost-storm-flake.webp']
+      : type === 'cloning' ? [miniMushroomSprite, 'assets/powers/spores/effects/spores-mini-mushroom.webp'] : null;
+    if(pair && !pair[0].getAttribute('src')) {
+      pair[0].decoding='async';
+      pair[0].src=versionedAsset(pair[1]);
+    }
+  }
 
   const WORLD_CONTENT = window.SlimeWorldCatalog?.load?.() || { worlds: [] };
   let GAME_BALANCE = window.SlimeBalance?.load?.() || window.SlimeBalance?.defaults?.() || null;
@@ -4397,6 +4407,8 @@
     const mutationId = infinityStage ? 'infinity' : mutationIdForFamily(foodRecipeFamily(session.foods[0]));
     const elementalAbilityType = infinityStage ? 'infinity' : mutationId;
     const anomalyPool = elementalAbilityType === 'anomaly' ? unlockedAnomalyCasts() : null;
+    if(anomalyPool)anomalyPool.forEach(warmRunEffectArt);
+    else warmRunEffectArt(elementalAbilityType);
     if (infinityStage) window.SlimeAvatarRenderer.preloadAppearance({bodyVariant:'infinity'});
     if (elementalAbilityType === 'cloning' || elementalAbilityType === 'anomaly') {
       for (const bodyVariant of ['sporesStage2', 'sporesUltra']) window.SlimeAvatarRenderer.preloadAppearance({ bodyVariant });
@@ -10368,6 +10380,7 @@
     if (!canCastActiveAttack(timestamp)) return false;
     const { x, y, radius } = run.slime;
     const type = activeAttackType(run);
+    warmRunEffectArt(type);
     const anomaly = run.anomaly;
     if (type === 'telekinesis') {
       if (!startPsionicShot(timestamp, Boolean(anomaly))) {
@@ -10529,6 +10542,7 @@
   }
 
   function commitElementalAbility(type, timestamp, originX, originY) {
+    warmRunEffectArt(type);
     const profile = run.ultimateProfile || {};
     if (type !== 'glitch') playAnomalyCastEffect(timestamp);
     const duration = profile.durationMs || ELEMENTAL_ABILITY_DURATION_MS[type];
@@ -12218,8 +12232,9 @@
 
   function drawBackground(world, timestamp) {
     const stagedLayers = ensureWorldBackgroundLayers(world.id, run.backgroundStage);
-    const layers = stagedLayers.every(({ image }) => image.complete && image.naturalWidth)
-      ? stagedLayers : ensureWorldBackgroundLayers(world.id, 0);
+    const baseLayers = ensureWorldBackgroundLayers(world.id, 0);
+    const layers = stagedLayers === baseLayers || stagedLayers.every(({ image }) => image.complete && image.naturalWidth)
+      ? stagedLayers : baseLayers;
     window.SlimeWorldBackground.draw(ctx, {
       layers, width: VIEW_W,
       height: VIEW_H, cameraY: run.cameraY,padding:run.coreEncounter?40:0
@@ -12241,13 +12256,7 @@
 
     const depth = (run.endlessDepthOffset || 0) + Math.max(0, Math.min(run.world.targetDepth,
       Math.floor((run.cameraY + 20 - 285) / (run.rowCount * run.cellSize) * run.world.targetDepth)));
-    ctx.fillStyle = 'rgba(11,10,18,.42)';
-    roundedRect(ctx, 10, 10, 72, 25, 12);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.font = '900 11px system-ui';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${depth} м`, 46, 27);
+    window.SlimeWorldBackground.drawDepth(ctx, depth, els.canvas.width / VIEW_W);
   }
 
   function drawHoneyZones(timestamp, foreground) {
@@ -12855,6 +12864,13 @@
   }
 
   function drawBlockElementalOverlay(block, sy, timestamp) {
+    const golden = blockIsGolden(block, timestamp);
+    const frozen = block.elementalFrozen;
+    const burning = timestamp < Math.max(block.fireDamageAt || 0, block.fireFlashUntil || 0);
+    const electric = timestamp >= (block.electricFlashStartedAt || 0) && timestamp < (block.electricFlashUntil || 0);
+    // Clean tiles never emit pixels on this layer. Don't create a clip stack
+    // for them on every frame; preserve the exact paths for all active hits.
+    if (!golden && !frozen && !burning && !electric) return;
     const x = block.x;
     const w = block.w;
     const h = block.h;
@@ -12863,7 +12879,7 @@
     ctx.rect(x + 1, sy + 1, w - 2, h - 2);
     ctx.clip();
 
-    if (blockIsGolden(block, timestamp)) {
+    if (golden) {
       const flash = timestamp < (block.goldFlashUntil || 0) ? .2 : 0;
       const shimmer = .5 + Math.sin(timestamp / 125 + block.id * .7) * .5;
       ctx.fillStyle = `rgba(255,197,35,${.3 + flash + shimmer * .08})`;
@@ -12884,7 +12900,7 @@
       }
     }
 
-    if (block.elementalFrozen) {
+    if (frozen) {
       const flash = timestamp < (block.frostFlashUntil || 0) ? .18 : 0;
       ctx.fillStyle = `rgba(151,229,255,${.24 + flash})`;
       ctx.fillRect(x + 1, sy + 1, w - 2, h - 2);
@@ -12898,7 +12914,7 @@
       ctx.stroke();
     }
 
-    if (timestamp < Math.max(block.fireDamageAt || 0, block.fireFlashUntil || 0)) {
+    if (burning) {
       const age = Math.max(0, timestamp - (block.fireIgnitedAt || timestamp - 180));
       const ignite = smoothFireVisual(age / 51);
       const release = smoothFireVisual(((block.fireFlashUntil || timestamp) - timestamp) / 190);
@@ -12910,7 +12926,7 @@
       ctx.globalAlpha = 1;
     }
 
-    if (timestamp >= (block.electricFlashStartedAt || 0) && timestamp < (block.electricFlashUntil || 0)) {
+    if (electric) {
       window.SlimeMutationImpacts.electricHit(ctx,block,sy,timestamp,menuReducedMotion);
     }
     ctx.restore();
@@ -14027,16 +14043,25 @@
     menuSlimeCtx.setTransform(width / 260, 0, 0, height / 260, 0, 0);
     menuSlimeCtx.imageSmoothingEnabled = true;
     menuSlimeCtx.imageSmoothingQuality = 'high';
-    menuEdgeFade = menuSlimeCtx.createRadialGradient(130, 130, 102, 130, 130, 128);
-    menuEdgeFade.addColorStop(0, '#000');
-    menuEdgeFade.addColorStop(1, 'transparent');
+    // The soft edge stays fixed even while the avatar animates. Rasterize
+    // its mask only when the backing canvas changes, at that same size.
+    menuEdgeFade ||= document.createElement('canvas');
+    menuEdgeFade.width = width;
+    menuEdgeFade.height = height;
+    const mask = menuEdgeFade.getContext('2d');
+    mask.setTransform(width / 260, 0, 0, height / 260, 0, 0);
+    const fade = mask.createRadialGradient(130, 130, 102, 130, 130, 128);
+    fade.addColorStop(0, '#000');
+    fade.addColorStop(1, 'transparent');
+    mask.fillStyle = fade;
+    mask.fillRect(0, 0, 260, 260);
     return true;
   }
 
   function drawMenuSlime(timestamp) {
     const paintStartedAt = performance.now();
     const petPose = window.MenuPetpet.sample(menuPetpet, timestamp);
-    if (!petPose.active) els.slime.classList.remove('petting');
+    if (!petPose.active && els.slime.classList.contains('petting')) els.slime.classList.remove('petting');
     menuSlimeCtx.clearRect(0, 0, 260, 260);
     const menuVisual = updateMenuCategoryVisuals(timestamp);
     const infinity = menuVisual.infinity > 0 && !tutorialActive();
@@ -14090,8 +14115,7 @@
     // Fade particles at the expanded canvas edge so no effect ends on a hard square.
     menuSlimeCtx.save();
     menuSlimeCtx.globalCompositeOperation = 'destination-in';
-    menuSlimeCtx.fillStyle = menuEdgeFade;
-    menuSlimeCtx.fillRect(0, 0, 260, 260);
+    if(menuEdgeFade)menuSlimeCtx.drawImage(menuEdgeFade,0,0,260,260);
     menuSlimeCtx.restore();
     // The particle edge mask must not erase the planets or their nearby stars.
     if (showAvatar && categoryVisual.cosmos >= .5) {
@@ -15229,7 +15253,6 @@
   }
 
   const miniMushroomSprite = new Image();
-  miniMushroomSprite.src = versionedAsset('assets/powers/spores/effects/spores-mini-mushroom.webp');
   const sporeSeedSprite = new Image();
   const sporePodSprite = new Image();
   let sporeSpritesRequested = false;
@@ -18484,7 +18507,7 @@
     const startupSprites = Object.values(window.SlimeGameAssets.ensureWorldSprites(session?.worldId || save.world || 1) || {});
     startupSprites.push(...ensureWorldBackgroundLayers(session?.worldId || save.world || 1).map(layer => layer.image));
     preloadInterfaceAudio();
-    await window.SlimeBootLoader?.finish(yandexPlatform, startupSprites);
+    await window.SlimeBootLoader?.finish(yandexPlatform, startupSprites, {accessory:save.wardrobe?.accessory});
     drawMenuSlime(performance.now());
     restoreTutorial();
     checkOnboardingProgress();

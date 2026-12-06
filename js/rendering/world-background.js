@@ -84,8 +84,16 @@
     const transform = ctx.getTransform();
     const scaleY = Math.abs(transform.d) || 1;
     const snap = y => (Math.round(y * scaleY + transform.f) - transform.f) / scaleY;
+    // Keep authored coverage during cinematics. In the normal axis-aligned
+    // scene, don't submit texture pixels outside the raster. Two raster pixels
+    // of guard preserve bilinear samples even under a fractional camera shake.
+    const crop = !padding && transform.a > 0 && transform.d > 0 && !transform.b && !transform.c && ctx.canvas?.width;
+    const clipLeft = crop ? (-transform.e - 2) / transform.a : -Infinity;
+    const clipRight = crop ? (ctx.canvas.width - transform.e + 2) / transform.a : Infinity;
+    const clipTop = crop ? (-transform.f - 2) / transform.d : -Infinity;
+    const clipBottom = crop ? (ctx.canvas.height - transform.f + 2) / transform.d : Infinity;
+    const alpha = ctx.globalAlpha;
     let count = 0;
-    ctx.save();
     for (const layer of layers) {
       const sourceImage = layer.image;
       if (!sourceImage?.complete || !sourceImage.naturalWidth || !sourceImage.naturalHeight) continue;
@@ -97,10 +105,21 @@
       const scroll = cameraY * layer.speed;
       const first = Math.floor(scroll / tileHeight);
       const offset = first * tileHeight - scroll;
-      ctx.save();
-      ctx.globalAlpha *= layer.opacity ?? 1;
-      const paintTile=(y,h)=>{
-        ctx.drawImage(image,imageX,y,imageWidth,h);
+      const left = Math.max(imageX, clipLeft);
+      const right = Math.min(imageX + imageWidth, clipRight);
+      if (right <= left) continue;
+      const sourceX=(left-imageX)*image.naturalWidth/imageWidth;
+      const sourceW=Math.min(image.naturalWidth-sourceX,(right-left)*image.naturalWidth/imageWidth);
+      ctx.globalAlpha = alpha * (layer.opacity ?? 1);
+      const paintTile=(y,h,mirror=false)=>{
+        const top=mirror?y:Math.max(y,clipTop),bottom=mirror?y+h:Math.min(y+h,clipBottom);
+        if(bottom<=top)return;
+        if(left===imageX&&right===imageX+imageWidth&&top===y&&bottom===y+h)ctx.drawImage(image,imageX,y,imageWidth,h);
+        else {
+          const sourceY=(top-y)*image.naturalHeight/h;
+          const sourceH=Math.min(image.naturalHeight-sourceY,(bottom-top)*image.naturalHeight/h);
+          ctx.drawImage(image,sourceX,sourceY,sourceW,sourceH,left,top,right-left,bottom-top);
+        }
         if(!padding || imageX <= -padding)return;
         const source=Math.min(image.naturalWidth,image.naturalWidth*padding/width);
         ctx.save();ctx.scale(-1,1);ctx.drawImage(image,0,0,source,image.naturalHeight,0,y,padding,h);ctx.restore();
@@ -113,16 +132,44 @@
           ctx.save();
           ctx.translate(0, bottom);
           ctx.scale(1, -1);
-          paintTile(0,bottom-top);
+          paintTile(0,bottom-top,true);
           ctx.restore();
         } else paintTile(top,bottom-top);
         count += 1;
       }
-      ctx.restore();
     }
-    ctx.restore();
+    ctx.globalAlpha = alpha;
     return count;
   }
 
-  window.SlimeWorldBackground = Object.freeze({ draw });
+  // The badge scrolls with the original camera, but its label only needs
+  // new pixels when the whole metre changes. Rasterize at the backing size.
+  const badges=new WeakMap();
+  function drawDepth(ctx, metres, scale) {
+    const w=72,h=25,x=10,y=10;
+    const ratio=Number.isFinite(scale)&&scale>0?scale:1;
+    let badge=badges.get(ctx);
+    if(!badge||badge.ratio!==ratio){
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.ceil(w*ratio);canvas.height=Math.ceil(h*ratio);
+      badge={canvas,ink:canvas.getContext('2d'),ratio,metres:null};
+      badges.set(ctx,badge);
+    }
+    if(badge.metres!==metres){
+      const {canvas,ink}=badge;
+      ink.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
+      ink.clearRect(0,0,w,h);
+      ink.fillStyle='rgba(11,10,18,.42)';
+      ink.beginPath();ink.moveTo(12,0);
+      ink.arcTo(w,0,w,h,12);ink.arcTo(w,h,0,h,12);
+      ink.arcTo(0,h,0,0,12);ink.arcTo(0,0,w,0,12);
+      ink.closePath();ink.fill();
+      ink.fillStyle='#fff';ink.font='900 11px system-ui';ink.textAlign='center';
+      ink.fillText(`${metres} м`,36,17);
+      badge.metres=metres;
+    }
+    ctx.drawImage(badge.canvas,x,y,w,h);
+  }
+
+  window.SlimeWorldBackground = Object.freeze({ draw, drawDepth });
 })();
