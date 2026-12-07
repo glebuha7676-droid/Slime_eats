@@ -1,3 +1,4 @@
+/* Reuse the versioned mutation emblems already requested by the game. */
 #homeScreen>.play-setup-card[data-mode="endless"]{
   grid-template-rows:minmax(5px,1fr) 54px 90px 48px 56px!important;
   background:linear-gradient(180deg,
@@ -265,14 +266,14 @@ body[data-screen="drop"] .research-wallet{display:none}
 #homeScreen .food-category-badge.family-blast{--food-family-fill:#ff775d!important;--food-family-line:#8b3c34!important}
 #homeScreen .food-category-badge.family-secret{--food-family-fill:#3f1024!important;--food-family-line:#8d2142!important}
 
-#homeScreen .family-fire,#homeScreen .family-damage,.recipe-book-family.family-fire,.recipe-book-family.family-damage{--recipe-category-icon:url("../assets/powers/fire/ui/emblem.webp?v=20261008-optimized-v1")}
-#homeScreen .family-ice,.recipe-book-family.family-ice{--recipe-category-icon:url("../assets/powers/frost/ui/emblem.webp?v=20261008-optimized-v1")}
-#homeScreen .family-electric,.recipe-book-family.family-electric{--recipe-category-icon:url("../assets/powers/electric/ui/emblem.webp?v=20261008-optimized-v1")}
+#homeScreen .family-fire,#homeScreen .family-damage,.recipe-book-family.family-fire,.recipe-book-family.family-damage{--recipe-category-icon:url("../assets/powers/fire/ui/emblem.webp?v=20261022-v700")}
+#homeScreen .family-ice,.recipe-book-family.family-ice{--recipe-category-icon:url("../assets/powers/frost/ui/emblem.webp?v=20261022-v700")}
+#homeScreen .family-electric,.recipe-book-family.family-electric{--recipe-category-icon:url("../assets/powers/electric/ui/emblem.webp?v=20261022-v700")}
 #homeScreen .family-gold,.recipe-book-family.family-gold{--recipe-category-icon:url("../assets/ui/recipe-categories/gold-aligned.webp?v=20261008-optimized-v1")}
 #homeScreen .family-bounce,.recipe-book-family.family-bounce{--recipe-category-icon:url("../assets/ui/recipe-categories/mobility-aligned.webp?v=20261008-optimized-v1")}
 #homeScreen .family-mass,#homeScreen .family-health,.recipe-book-family.family-mass,.recipe-book-family.family-health{--recipe-category-icon:url("../assets/ui/recipe-categories/weight-aligned.webp?v=20261008-optimized-v1")}
 #homeScreen .family-protection,#homeScreen .family-shield,.recipe-book-family.family-protection,.recipe-book-family.family-shield{--recipe-category-icon:url("../assets/ui/recipe-categories/protection-aligned.webp?v=20261008-optimized-v1")}
-#homeScreen .family-blast,.recipe-book-family.family-blast{--recipe-category-icon:url("../assets/legacy/powers/explosion/ui/emblem.webp?v=20261008-optimized-v1")}
+#homeScreen .family-blast,.recipe-book-family.family-blast{--recipe-category-icon:url("../assets/legacy/powers/explosion/ui/emblem.webp?v=20261022-v700")}
 
 #homeScreen .food-category-badge:not(.family-secret),
 #homeScreen .recipe-category-slot.filled:not(.family-secret){
@@ -1554,22 +1555,22 @@ body[data-screen="home"] .world-summary .header-admin-btn{order:4!important}
   color:#fff!important;
 }
 #homeScreen .family-cosmos,.recipe-book-family.family-cosmos{
-  --recipe-category-icon:url("../assets/legacy/powers/cosmos/ui/emblem.webp?v=20261008-optimized-v1");
+  --recipe-category-icon:url("../assets/legacy/powers/cosmos/ui/emblem.webp?v=20261022-v700");
 }
 #homeScreen .family-nano,.recipe-book-family.family-nano{
-  --recipe-category-icon:url("../assets/powers/techno/ui/emblem.webp");
+  --recipe-category-icon:url("../assets/powers/techno/ui/emblem.webp?v=20261022-v700");
 }
 #homeScreen .family-telekinesis,.recipe-book-family.family-telekinesis{
-  --recipe-category-icon:url("../assets/powers/psionics/ui/emblem.webp?v=20261008-optimized-v1");
+  --recipe-category-icon:url("../assets/powers/psionics/ui/emblem.webp?v=20261022-v700");
 }
 #homeScreen .family-cloning,.recipe-book-family.family-cloning{
-  --recipe-category-icon:url("../assets/powers/spores/ui/emblem.webp?v=20261008-optimized-v1");
+  --recipe-category-icon:url("../assets/powers/spores/ui/emblem.webp?v=20261022-v700");
 }
 #homeScreen .family-phantom,.recipe-book-family.family-phantom{
   --recipe-category-icon:url("../assets/legacy/powers/phantom/ui/emblem-alternate.webp?v=561");
 }
 #homeScreen .family-glitch,.recipe-book-family.family-glitch{
-  --recipe-category-icon:url("../assets/legacy/powers/glitch/ui/emblem.webp?v=20261008-optimized-v1");
+  --recipe-category-icon:url("../assets/legacy/powers/glitch/ui/emblem.webp?v=20261022-v700");
 }
 
 #homeScreen .food-choices>.food-card.conveyor-food-pick>.food-category-badge.family-cosmos{

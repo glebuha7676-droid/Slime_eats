@@ -26,6 +26,15 @@ assert.ok(!award.includes('updatePersistentUI()'),'Collecting currency must not 
 const manifest={window:{}};vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../js/core/boot-manifest.js'),'utf8'),manifest);
 for(const asset of manifest.window.SlimeBootManifest.assets) assert.ok(fs.existsSync(require('node:path').join(__dirname,'..',asset.url)),asset.url);
 assert.ok(!manifest.window.SlimeBootManifest.assets.some(a=>a.url.includes('ЕДА/Новая')),'Original high-resolution foods are excluded from startup');
+// Shared mutation art gets a single browser cache key on boot, in the
+// authored markup, the recipe CSS and when the UI renders it from JS.
+const assetRevision=fs.readFileSync('js/config/game-config.js','utf8').match(/ASSET_REVISION:\s*'([^']+)'/)?.[1];
+assert.ok(assetRevision);
+for(const file of ['index.html','css/home-mode-fix.css']){
+  const refs=[...fs.readFileSync(file,'utf8').matchAll(/(assets\/(?:legacy\/)?powers\/[a-z-]+\/ui\/emblem\.webp)(?:\?([^"']+))?["']/g)];
+  assert.ok(refs.length>0,`Keep the shared emblem references covered in ${file}`);
+  for(const [,asset,query] of refs)assert.equal(query,`v=${assetRevision}`,`Use a shared cache key for ${asset} in ${file}`);
+}
 let paints=0, pauses=0;
 const frameContext={run:{ended:false,paused:false},document:{hidden:false},platformSuspended:false,windowSuspended:false,
   performance:{now:()=>0},
