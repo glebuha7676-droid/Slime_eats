@@ -14,6 +14,11 @@
     savoring:['chew','bliss'],petting:['bliss','bliss'],pleased:['bliss','bliss'],
     surprised:['surprise','surprise'],joy:['joy','joy'],impact:['impact','impact'],power:['power','power'],hurt:['hurt','hurt']
   };
+  const animeStates=Object.freeze({
+    idle:'idle', focused:'focused', anticipating:'anticipating', hungry:'hungry',
+    chewing:'chew', savoring:'savoring', petting:'petting', pleased:'pleased',
+    surprised:'surprise', joy:'joy', impact:'impact', power:'power', hurt:'hurt'
+  });
   const emojiFiles=[...new Set(Object.values(emojiStates).flatMap(([eyes,mouth])=>[
     `e-${eyes}L`,`e-${eyes}R`,`e-${mouth}M`]).concat('bite'))];
   const files={
@@ -21,7 +26,7 @@
     emojiFace:emojiFiles,
     sigmaFace:['sigma-left','sigma-right','sigma-mouth','e-chewM','bite'],
     robloxFace:['roblox-idle'],
-    animeFace:['anime-idle','anime-focused','anime-joy','anime-hurt','anime-chew','anime-surprise'],
+    animeFace:[...Object.values(animeStates).map(key=>'anime-'+key),'anime-chew-bite'],
     ledMask:['led-base','led-neutral','led-blink','led-happy','led-surprised','led-hurt','led-power'],
     buldakCup:['buldak-cup'],
     buttonEyes:['button-eye'],
@@ -84,8 +89,7 @@
     if(id==='emojiFace')return emojiStates[e]?e:'native';
     if(id==='sigmaFace')return e==='idle'?'focused':e;
     if(id==='robloxFace')return 'idle';
-    if(id==='animeFace')return quick.has(e)?'hurt':e==='chewing'?'chew':joy.has(e)?'joy':
-      e==='hungry'||e==='surprised'?'surprise':e==='power'||e==='anticipating'?'focused':'idle';
+    if(id==='animeFace')return Object.hasOwn(animeStates,e)?animeStates[e]:'idle';
     if(id==='ledMask') {
       const chew=e==='chewing'&&!motion?.matches&&((o.emotionTime||o.timestamp||0)%440)<125;
       return o.blink||o.eyeClosure>.78||chew?'blink':quick.has(e)?'hurt':
@@ -125,7 +129,7 @@
     }
     timeline.last=t;
     const fast=quick.has(o.emotion), pop=lifted.has(o.emotion);
-    const duration=id==='ledMask'?(fast?64:112):fast?76:pop?148:184;
+    const duration=id==='ledMask'?(fast?64:112):id==='animeFace'?(fast?72:pop?132:158):fast?76:pop?148:184;
     const elapsed=Math.max(0,t-timeline.since);
     const phase=motion?.matches||timeline.previous===next?1:fast?mix(.8,1,ease(elapsed/duration)):ease(elapsed/duration);
     const native=key=>key==='native'?1:0;
@@ -179,31 +183,32 @@
       faceSprite(ctx,'bite',o,383,483+settle,46,{opacity:chewAmount*t});
     }
   }
-  function drawCompiledFace(ctx,id,key,o,a,settle) {
-    const name=(id==='animeFace'?'anime-':'roblox-')+key;
-    const blink=o.blink&&!motion?.matches, chew=id==='animeFace'&&key==='chew'&&!motion?.matches;
-    if(!blink&&!chew) {faceSprite(ctx,name,o,380,432+settle,252,{opacity:a});return;}
+  function drawCompiledFace(ctx,id,key,o,a,settle,swap=0) {
+    const anime=id==='animeFace', name=(anime?'anime-':'roblox-')+key;
+    const reduce=motion?.matches;
+    const blink=o.blink&&!reduce, chew=anime&&key==='chew'&&!reduce&&has('anime-chew-bite');
+    if(!blink&&!chew&&!swap) {faceSprite(ctx,name,o,380,432+settle,252,{opacity:a});return;}
     // Work on separate bands so blinking does not squash the mouth and chewing does not move the eyes.
     const s=o.radius/172, f=o.cuteV2?1:.82;
     const seam=(42*f-(o.cuteV2?0:24))*s, eyeLine=(2*f-(o.cuteV2?0:24))*s;
     const mouthLine=(66*f-(o.cuteV2?0:24))*s;
     ctx.save();ctx.beginPath();ctx.rect(-s*135,-s*100,s*270,seam+s*100);ctx.clip();
-    if(blink){
-      ctx.translate(0,eyeLine);ctx.scale(1,.32);ctx.translate(0,-eyeLine);
+    if(blink||swap){
+      ctx.translate(0,eyeLine);ctx.scale(1,blink?.32:1-swap*.29);ctx.translate(0,-eyeLine);
       ctx.beginPath();ctx.rect(-s*135,-s*100,s*270,seam+s*100);ctx.clip();
     }
     faceSprite(ctx,name,o,380,432+settle,252,{opacity:a});ctx.restore();
     ctx.save();ctx.beginPath();ctx.rect(-s*135,seam,s*270,s*125);ctx.clip();
-    if(chew) {
-      const beat=chewBlend(o);
-      ctx.translate(0,mouthLine);ctx.scale(mix(1,1.10,beat),mix(1,.66,beat));ctx.translate(0,-mouthLine);
-    }
-    faceSprite(ctx,name,o,380,432+settle,252,{opacity:a});ctx.restore();
+    if(swap){ctx.translate(0,mouthLine);ctx.scale(1,1-swap*.19);ctx.translate(0,-mouthLine);}
+    const beat=chew?chewBlend(o):0;
+    faceSprite(ctx,name,o,380,432+settle,252,{opacity:a*(1-beat)});
+    if(beat)faceSprite(ctx,'anime-chew-bite',o,380,432+settle,252,{opacity:a*beat});
+    ctx.restore();
   }
   function drawLayer(ctx,id,key,o,a,settle) {
     if(a<.006)return;
     if(id==='emojiFace')drawEmoji(ctx,key,o,a,settle);
-    else if(id==='animeFace'||id==='robloxFace')drawCompiledFace(ctx,id,key,o,a,settle);
+    else if(id==='robloxFace')drawCompiledFace(ctx,id,key,o,a,settle);
   }
 
   const lensPoints=[[63,102],[70,86],[86,66],[113,43],[132,40],[189,40],[208,47],[231,70],
@@ -285,6 +290,12 @@
       const draw=(name,a)=>faceSprite(ctx,'led-'+name,o,380,417,265,{opacity:a,scaleY:1});
       if(p.phase<.999)draw(p.previous,1-p.phase);
       draw(p.current,p.phase);
+    } else if(id==='animeFace'&&p) {
+      // Swap through a short eyelid compression, never blend two visible pairs of pupils.
+      const moving=!motion?.matches&&p.phase<.999;
+      const swap=moving?Math.sin(Math.PI*p.phase):0;
+      const next=p.phase<.5?p.previous:p.current;
+      drawCompiledFace(ctx,id,next,o,1,-1.7*swap,swap);
     } else if(p&&fullFace.has(id)) {
       const settle=motion?.matches||p.phase>=.999?0:Math.sin(Math.PI*p.phase)*-2.6;
       if(id==='sigmaFace'){drawSigma(ctx,o,p,settle);return;}
