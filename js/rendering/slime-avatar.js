@@ -1132,7 +1132,7 @@
     const layerState = { radius, tipX, skinId, timestamp, colors, cuteV2, bodyVariant };
 
     const reactive = window.SlimeReactiveAccessories;
-    if (!hideFace && accessory === 'catFace') reactive?.drawBehind(targetCtx, accessory, layerState);
+    if (!hideFace && (accessory === 'catFace' || accessory === 'buldakCup')) reactive?.drawBehind(targetCtx, accessory, layerState);
     if (typeof backLayer === 'function') backLayer(targetCtx, layerState);
 
     if (ghostAura > 0) {
@@ -1364,8 +1364,8 @@
       return;
     }
 
-    const accessoryOptions = { radius,cuteV2,blink,eyeClosure,emotion,timestamp,emotionTime,bodyVariant,accessoryVitals };
-    if (accessory === 'pixelHearts') reactive?.drawBodyFront(targetCtx,accessory,accessoryOptions);
+    const accessoryOptions = { radius,cuteV2,blink,eyeClosure,emotion,timestamp,emotionTime,bodyVariant,accessoryVitals,gazeX,gazeY };
+    if (accessory === 'pixelHearts' || accessory === 'sigmaFace') reactive?.drawBodyFront(targetCtx,accessory,accessoryOptions);
     const accessoryPose = reactive?.pose(targetCtx,accessory,accessoryOptions);
     const nativeEyes = accessoryPose?.nativeEyes ?? 1, nativeMouth = accessoryPose?.nativeMouth ?? 1;
     const hideAccessoryEyes = Boolean(window.SlimeAccessories?.coversEyes(accessory));

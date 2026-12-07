@@ -43,14 +43,14 @@ fs.mkdirSync(directory,{recursive:true});
   for(const id of ids)await A.whenReady(id);
   const c=document.createElement('canvas');c.width=c.height=760;
   const t=c.getContext('2d',{willReadFrequently:true});
-  function frame(accessory,form,e='focused',ts=12000,vitals){
+  function frame(accessory,form,e='focused',ts=12000,vitals,extras={}){
    t.clearRect(0,0,760,760);
-   A.drawSlimeAvatar(t,{...base,...forms[form],emotion:e,timestamp:ts,accessory,accessoryVitals:vitals});
+   A.drawSlimeAvatar(t,{...base,...forms[form],emotion:e,timestamp:ts,accessory,accessoryVitals:vitals,...extras});
    return t.getImageData(0,0,760,760).data;
   }
-  function delta(a,b,box=[0,0,760,760]){
+  function delta(a,b,box=[0,0,760,760],tolerance=0){
    let n=0;for(let y=box[1];y<box[3];y++)for(let x=box[0];x<box[2];x++){
-    const i=4*(y*760+x); if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2]||a[i+3]!==b[i+3])n++;
+    const i=4*(y*760+x); if(Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]),Math.abs(a[i+3]-b[i+3]))>tolerance)n++;
    }return n;
   }
   const combined={};
@@ -63,13 +63,24 @@ fs.mkdirSync(directory,{recursive:true});
     combined[form][id]=delta(p,baseline);
     if(id==='ledMask'||id==='buttonEyes')combined[form][id+'Mouth']=delta(p,baseline,[330,470,430,503]);
    }
-   for(const id of ['sigmaFace','emojiFace','animeFace','ledMask']){
+   for(const id of ['emojiFace','animeFace','ledMask']){
     let a=frame(id,form,'joy',13000);
     a=frame(id,form,'joy',13400);
     let b=frame(id,form,'hurt',13700);
     b=frame(id,form,'hurt',14100);
     combined[form][id+'Reaction']=delta(a,b,[260,356,500,504]);
    }
+   const sigma=frame('sigmaFace',form,'focused',14500);
+   const squint=frame('sigmaFace',form,'hurt',14500,null,{blink:true,eyeClosure:1});
+   const chew=frame('sigmaFace',form,'chewing',14500,null,{emotionTime:320});
+   const sigmaArea=(a,b)=>delta(a,b,[292,360,470,448])+delta(a,b,[348,468,413,539]);
+   combined[form].sigmaUnchanged=Math.max(sigmaArea(sigma,squint),sigmaArea(sigma,chew));
+   const ramen=frame('buldakCup',form);
+   combined[form].ramenHead=delta(ramen,baseline,[395,142,615,368]);
+   combined[form].ramenFace=delta(ramen,baseline,[280,374,480,505],5);
+   const ledLeft=frame('ledMask',form,'focused',15220,null,{gazeX:-.68});
+   const ledRight=frame('ledMask',form,'focused',15540,null,{gazeX:.68});
+   combined[form].ledGaze=delta(ledLeft,ledRight,[279,380,481,457]);
   }
   const health=(value,ts,event)=>frame('pixelHearts','classic','focused',ts,{value,max:100,event});
   const full=health(100,16000);health(33,16100,{delta:-67,kind:'hazard',at:16100});const hurt=health(33,16440);
@@ -80,7 +91,11 @@ fs.mkdirSync(directory,{recursive:true});
  // Emoji intentionally uses the original face during a neutral/focused beat.
  for(const form of ['classic','fire','frost','storm']){
   for(const id of expected.filter(x=>x!=='emojiFace'))assert(checks[form][id]>120,`${form} ${id} paints visible pixels`);
-  for(const id of ['sigmaFace','emojiFace','animeFace','ledMask'])assert(checks[form][id+'Reaction']>120,`${form} ${id} reacts`);
+  for(const id of ['emojiFace','animeFace','ledMask'])assert(checks[form][id+'Reaction']>120,`${form} ${id} reacts`);
+  assert.equal(checks[form].sigmaUnchanged,0,`${form} Sigma keeps one signature expression`);
+  assert(checks[form].ramenHead>500,`${form} cup is visible behind the top of the head`);
+  assert.equal(checks[form].ramenFace,0,`${form} cup no longer covers the original face`);
+  assert(checks[form].ledGaze>60,`${form} visor tracks live gaze`);
   assert.equal(checks[form].ledMaskMouth,0,`${form} LED leaves native mouth untouched`);
   assert.equal(checks[form].buttonEyesMouth,0,`${form} buttons leave native mouth untouched`);
  }

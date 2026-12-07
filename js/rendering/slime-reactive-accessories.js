@@ -24,7 +24,7 @@
   const files={
     catFace:['cat-ear','cat-nose','cat-whiskers'],
     emojiFace:emojiFiles,
-    sigmaFace:['sigma-left','sigma-right','sigma-mouth','e-chewM','bite'],
+    sigmaFace:['sigma-left','sigma-right','sigma-mouth','sigma-chin'],
     robloxFace:['roblox-idle'],
     animeFace:[...Object.values(animeStates).map(key=>'anime-'+key),'anime-chew-bite'],
     ledMask:['led-base','led-neutral','led-blink','led-happy','led-surprised','led-hurt','led-power'],
@@ -75,6 +75,13 @@
     electricUltra:[[296,317,91,5],[464,316,91,-5]]
   };
   function drawBehind(ctx,id,{radius,bodyVariant,tipX=0}) {
+    if(id==='buldakCup') {
+      whenReady(id);
+      const table=window.SlimeRamenFit;
+      const [x,y,w,angle]=(table?.[bodyVariant]||table?.classic||[492,263,112,.11]);
+      fitSprite(ctx,'buldak-cup',radius,x,y,w,{angle});
+      return;
+    }
     if(id!=='catFace')return;
     whenReady(id);
     // Head renders over the base of each mirrored ear. A gentle inset keeps the lower edge buried.
@@ -87,13 +94,12 @@
   function poseKey(id,o) {
     const e=o.emotion;
     if(id==='emojiFace')return emojiStates[e]?e:'native';
-    if(id==='sigmaFace')return e==='idle'?'focused':e;
+    if(id==='sigmaFace')return 'signature';
     if(id==='robloxFace')return 'idle';
     if(id==='animeFace')return Object.hasOwn(animeStates,e)?animeStates[e]:'idle';
     if(id==='ledMask') {
-      const chew=e==='chewing'&&!motion?.matches&&((o.emotionTime||o.timestamp||0)%440)<125;
-      return o.blink||o.eyeClosure>.78||chew?'blink':quick.has(e)?'hurt':
-        e==='power'?'power':e==='hungry'||e==='surprised'?'surprised':joy.has(e)||e==='chewing'?'happy':'neutral';
+      return quick.has(e)?'hurt':e==='power'?'power':
+        e==='hungry'||e==='surprised'?'surprised':joy.has(e)||e==='chewing'?'happy':'neutral';
     }
     return '';
   }
@@ -156,32 +162,12 @@
     faceSprite(ctx,`e-${mouth}M`,o,380,483+settle,w,{opacity:a*(1-chew)});
     if(chew)faceSprite(ctx,'bite',o,380,484+settle,58,{opacity:a*chew});
   }
-  function sigmaShape(key) {
-    const angry=quick.has(key)||key==='power', soft=joy.has(key), chew=key==='chewing';
-    const wide=key==='surprised'||key==='hungry', thinking=key==='anticipating';
-    return [
-      chew?.57:angry?.63:soft?.80:wide?1.13:thinking?.82:1,
-      angry?.13:thinking?.06:wide?-.06:0, wide?-3:0, thinking?-4:0,
-      soft?65:angry?49:60, angry?.61:wide?1.14:1, angry?-.13:wide?.055:0,
-      angry?3:0,soft?-2:0
-    ];
-  }
-  function drawSigma(ctx,o,p,settle) {
-    const previous=sigmaShape(p.previous), target=p.current===p.previous?previous:sigmaShape(p.current);
-    const [opening,tilt,leftY,rightY,w,mouthScale,angle,mx,my]=p.phase===1?target:target.map((v,i)=>mix(previous[i],v,p.phase));
-    const blink=Math.max(o.blink?.82:0,o.eyeClosure||0);
+  function drawSigma(ctx,o) {
+    // Sigma is one graphic pose: no face swaps on chewing, happiness, hits, or even the native blink.
     const hue=o.bodyVariant==='fireUltra'?-115:o.bodyVariant==='frostUltra'?57:o.bodyVariant==='electricUltra'?-65:0;
-    const eye={scaleY:mix(opening,.18,blink),hue};
-    faceSprite(ctx,'sigma-left',o,326,412+settle+leftY,95,{...eye,angle:-tilt});
-    faceSprite(ctx,'sigma-right',o,433,399+settle+rightY,95,{...eye,angle:tilt});
-    // Move the existing eyes together instead of dissolving two pairs of pupils.
-    const chewAmount=mix(p.previous==='chewing'?1:0,p.current==='chewing'?1:0,p.phase);
-    faceSprite(ctx,'sigma-mouth',o,382+mx,483+settle+my,w,{opacity:1-chewAmount,scaleY:mouthScale,angle});
-    if(chewAmount>.004){
-      const t=chewBlend(o);
-      faceSprite(ctx,'e-chewM',o,383,483+settle,51,{opacity:chewAmount*(1-t)});
-      faceSprite(ctx,'bite',o,383,483+settle,46,{opacity:chewAmount*t});
-    }
+    faceSprite(ctx,'sigma-left',o,326,411,97,{hue});
+    faceSprite(ctx,'sigma-right',o,434,399,98,{hue});
+    faceSprite(ctx,'sigma-mouth',o,385,478,54);
   }
   function drawCompiledFace(ctx,id,key,o,a,settle,swap=0) {
     const anime=id==='animeFace', name=(anime?'anime-':'roblox-')+key;
@@ -240,6 +226,13 @@
   const headHeight={fireUltra:1.39,frostUltra:1.10,electricUltra:1.10,infinity:1.10,
     technoUltra:1.18,psionicsUltra:1.18,sporesUltra:1.22,anomalyAbsolute:1.20};
   function drawBodyFront(ctx,id,o) {
+    if(id==='sigmaFace') {
+      whenReady(id);
+      ctx.save();ctx.globalCompositeOperation='soft-light';
+      fitSprite(ctx,'sigma-chin',o.radius,380,511,164,{opacity:.87});
+      ctx.restore();
+      return;
+    }
     if(id!=='pixelHearts')return;
     whenReady(id);
     if(!has('heart-full')||!has('heart-empty'))return;
@@ -278,18 +271,15 @@
       faceSprite(ctx,'cat-nose',o,380,461,26);
       faceSprite(ctx,'cat-whiskers',o,296,472,61);
       faceSprite(ctx,'cat-whiskers',o,464,472,61,{mirror:true});
-    } else if(id==='buldakCup') {
-      // Mouth and native chewing remain intact. The small cup leans in only on a bite.
-      const nibble=o.emotion==='chewing'&&!motion?.matches?(1+Math.sin(o.timestamp/67))*.5:0;
-      faceSprite(ctx,'buldak-cup',o,503-8*nibble,510-4*nibble,112,{angle:.035+.048*nibble});
     } else if(id==='buttonEyes'&&p) {
       for(const side of [-1,1])faceSprite(ctx,'button-eye',o,380+side*54,419,81,
         {angle:side*.08,scaleY:o.blink?.78:1});
     } else if(id==='ledMask'&&p) {
-      faceSprite(ctx,'led-base',o,380,417,265);
-      const draw=(name,a)=>faceSprite(ctx,'led-'+name,o,380,417,265,{opacity:a,scaleY:1});
-      if(p.phase<.999)draw(p.previous,1-p.phase);
-      draw(p.current,p.phase);
+      if(window.SlimeLedPerformance)window.SlimeLedPerformance.draw(ctx,o,p,{faceSprite,has,motion});
+      else {
+        faceSprite(ctx,'led-base',o,380,417,265);
+        faceSprite(ctx,'led-'+p.current,o,380,417,265);
+      }
     } else if(id==='animeFace'&&p) {
       // Swap through a short eyelid compression, never blend two visible pairs of pupils.
       const moving=!motion?.matches&&p.phase<.999;
@@ -298,7 +288,7 @@
       drawCompiledFace(ctx,id,next,o,1,-1.7*swap,swap);
     } else if(p&&fullFace.has(id)) {
       const settle=motion?.matches||p.phase>=.999?0:Math.sin(Math.PI*p.phase)*-2.6;
-      if(id==='sigmaFace'){drawSigma(ctx,o,p,settle);return;}
+      if(id==='sigmaFace'){drawSigma(ctx,o);return;}
       if(p.phase<.999)drawLayer(ctx,id,p.previous,o,1-p.phase,-settle*.33);
       drawLayer(ctx,id,p.current,o,p.phase,settle);
     }
