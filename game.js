@@ -4115,7 +4115,7 @@
       els.slime.classList.add('portal-surprised');
       els.slimeStage.classList.add('launch-opening');
       syncBackgroundMusic();
-      sound('portalOpen');
+      sound('portalOpen', { flavor: menuReducedMotion ? 'reduced' : 'regular' });
       feedback([8, 18, 10]);
 
       await mutationDelay(window.SlimePortalWindow.departureMs(menuReducedMotion));
@@ -5425,7 +5425,7 @@
         portal:()=>sound('epic'),pull:()=>feedback(7),
         complete:e=>{if(e.completed){if(!PURIFICATION.active(run))finishWorld();}else endRun(false,e.reason,{skipEvacuation:true});}
       });
-      PURIFICATION.update(run,dt,{burst:()=>{sound('hitHard');sound('epic');feedback([45,35,70]);coreEncounterStatus('Заражённая оболочка разрушена. Ядро очищено!');}});
+      PURIFICATION.update(run,dt,{burst:()=>{sound('hitHard');sound('coreClean');feedback([45,35,70]);coreEncounterStatus('Заражённая оболочка разрушена. Ядро очищено!');}});
       if(run.evacuation.finished&&PURIFICATION.finished(run))finishWorld();
       if(run.ended)return;
       updateMovingHazards(run.evacuation.worldTime);
@@ -5465,7 +5465,7 @@
         },
         evacuate:()=>beginAnomalyEvacuation(true,'Сила израсходована. Возвращаемся на базу.'),
       });
-      PURIFICATION.update(run,dt,{burst:()=>{sound('hitHard');sound('epic');feedback([45,35,70]);coreEncounterStatus('Заражённая оболочка разрушена. Ядро очищено!');}});
+      PURIFICATION.update(run,dt,{burst:()=>{sound('hitHard');sound('coreClean');feedback([45,35,70]);coreEncounterStatus('Заражённая оболочка разрушена. Ядро очищено!');}});
       if (run?.ended) return;
       window.SlimeAnomalyEnergyHud.render(run);
       const e=run.coreEncounter,old=run.corePaint,held=e.phase==='release'||e.hitStop>0;
@@ -13467,7 +13467,7 @@
     syncMenuCategoryVisuals({ instant: true });
     els.slime.classList.add(ultra ? 'form-discovering' : 'mutation-evolving');
     syncWorldStartButton();
-    if (window.SlimeAudio.isLabTrial) sound(reverting ? 'formHush' : 'formHatch');
+    if (window.SlimeAudio.isLabTrial || window.SlimeAudio.hasLayeredVfx) sound(reverting ? 'formHush' : 'formHatch');
     else if (ultra) sound('epic');
     if (ultra) feedback([7, 25, 12]);
     const finishReveal = () => {
@@ -17269,16 +17269,16 @@
       const incoming = tray.querySelector('.lab-tray-incoming .lab-tray-food-art');
       await Promise.allSettled([outgoing?.decode(), incoming?.decode()]);
       if (outgoing?.naturalWidth && incoming?.naturalWidth && tray.isConnected && !els.panelOverlay.classList.contains('hidden')) {
-        sound('evolutionCharge');
+        sound('evolutionCharge', { flavor: id });
         await window.SlimeLabFoodMorph?.play(tray, outgoing, incoming, {
           isActive: () => tray.isConnected && tray.classList.contains('is-evolving') && !els.panelOverlay.classList.contains('hidden'),
-          onReveal: () => { playedReveal = true; sound('evolutionReady'); feedback([9, 16, 10]); }
+          onReveal: () => { playedReveal = true; sound('evolutionReady', { flavor: id }); feedback([9, 16, 10]); }
         });
       }
       controls.forEach(control => { control.inert = false; });
     }
     mutationUpgrading = false;
-    if (!playedReveal && tray?.isConnected && !els.panelOverlay.classList.contains('hidden')) sound('evolutionReady');
+    if (!playedReveal && tray?.isConnected && !els.panelOverlay.classList.contains('hidden')) sound('evolutionReady', { flavor: id });
     feedback([7, 12, 7]);
     if (session && selectedSlimeMutationId() === id && !session.offerTransition && !stomachIsFull()) {
       generateOffer({ resetRerolls: false });

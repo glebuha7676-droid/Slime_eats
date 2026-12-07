@@ -15,6 +15,48 @@
   const profile = new URLSearchParams(window.location?.search || '').get('audio');
   const TRIAL = profile === 'previous';
   const SOFT_UI = !TRIAL && profile !== 'original';
+  const LAYERED_VFX = SOFT_UI && profile !== 'before-vfx';
+  const VFX_BANK = 'vfx-layered-1/';
+  const vfx = (name, volume, group, spacing = 140) =>
+    ({file: VFX_BANK + name + '.mp3', volume, group, spacing, size: 1});
+  const VFX_CUES = {
+    portalOpen: vfx('portal-open', .70, 'portal-opening', 240),
+    portalPass: vfx('portal-pass', .73, 'portal-pass', 220),
+    portalShort: vfx('portal-open-short', .69, 'portal-opening', 240),
+    mealBeam: vfx('meal-beam', .70, 'foodBeam', 160),
+    mealFlash: vfx('meal-ready', .77, 'foodReveal', 140),
+    evolutionCharge: vfx('evo-rise-gel', .73, 'evolutionBuild', 155),
+    evolutionReady: vfx('evo-ready-gel', .80, 'evolutionReveal', 155),
+    homeRewardBurst: vfx('reward', .77, 'reward', 200),
+    formHatch: vfx('form-grow', .67, 'form', 250),
+    formHush: vfx('form-rest', .66, 'form', 250),
+    win: vfx('victory', .78, 'result', 350), fail: vfx('try-again', .67, 'result', 350),
+    epic: vfx('impact', .65, 'vfx-accent', 275), coreClean: vfx('core-clean', .79, 'vfx-core', 360),
+    fireWindup: vfx('fire-gather', .67, 'ability-charge', 125),
+    fireRelease: vfx('fire-bloom', .73, 'ability-impact', 125),
+    frostThrow: vfx('snow-throw', .68, 'ability-charge', 125),
+    frostBurst: vfx('snow-split', .70, 'ability-impact', 125),
+    electricDash: vfx('arc-dash', .66, 'ability-charge', 125),
+    electricDischarge: vfx('arc-land', .71, 'ability-impact', 125)
+  };
+  const themedEvolution = Object.fromEntries(['fire', 'ice'].map(theme => [theme, {
+    evolutionCharge: vfx('evo-rise-' + theme, .73, 'evolutionBuild', 155),
+    evolutionReady: vfx('evo-ready-' + theme, .80, 'evolutionReveal', 155)
+  }]));
+  const ULTIMATE_VFX = Object.fromEntries(Object.entries({
+    infinityCharge: ['infinity-charge',.69], infinityFusion: ['infinity-fuse',.72],
+    infinityLaunch: ['infinity-out',.75], infinityTail: ['infinity-tail',.66],
+    phoenixSummon: ['phoenix-rise',.69], phoenixFlight: ['phoenix-flight',.73],
+    blizzardGather: ['blizzard-rise',.67], blizzardSurge: ['blizzard-surge',.72],
+    thunderCharge: ['thunder-build',.68], thunderWarning: ['thunder-warning',.56],
+    thunderStrike: ['thunder-land',.71], thunderFinale: ['thunder-finale',.73]
+  }).map(([name,[stem,volume]]) => [name, vfx(stem,volume,'ultimate',0)]));
+  const effectCue = (kind, flavor) => {
+    if (!LAYERED_VFX) return null;
+    if (kind === 'portalOpen' && flavor === 'reduced') return VFX_CUES.portalShort;
+    const theme = flavor === 'frost' ? 'ice' : flavor;
+    return themedEvolution[theme]?.[kind] || VFX_CUES[kind] || null;
+  };
   const UI_BANK = 'ui-soft-r1/';
   const soft = (name, volume, group = 'ui', spacing = 52) =>
     ({file: UI_BANK + name + '.wav', volume, group, spacing, size: 1});
@@ -216,7 +258,8 @@
   function assetPaths() {
     const files = Object.values(SOUND_ASSETS).map(cue => cue.file);
     for (const file of Object.values(ULTIMATE_ASSETS)) files.push(file);
-    for (const cue of [...Object.values(UI_CUES), ...Object.values(TRIAL_CUES)]) files.push(cue.file);
+    for (const cue of [...Object.values(UI_CUES), ...Object.values(TRIAL_CUES), ...Object.values(VFX_CUES),
+      ...Object.values(themedEvolution).flatMap(Object.values), ...Object.values(ULTIMATE_VFX)]) files.push(cue.file);
     for (const [collection, dir] of [[MUSIC, MUSIC_DIR], [TRIAL_MUSIC, BANK]]) {
       for (const { file } of Object.values(collection)) files.push(`${dir}${file}.ogg`, `${dir}${file}.mp3`);
     }
@@ -506,17 +549,17 @@
       }
     }
 
-    function getSoundPool(kind, directory, variant) {
+    function getSoundPool(kind, directory, variant, flavor) {
       const ultimate = ULTIMATE_ASSETS[kind];
       const mine = MINE_ASSETS[kind];
       const mineFile = mine ? (TRIAL && trialMineFile(kind,directory,variant)) || `${directory}/${variant || mine.file}.wav` : null;
-      const trialCue = softCue(kind) || (TRIAL ? TRIAL_CUES[kind] : null);
+      const trialCue = effectCue(kind, flavor) || softCue(kind) || (TRIAL ? TRIAL_CUES[kind] : null);
       const key = mineFile || (SOFT_UI && trialCue ? trialCue.file : kind);
       if (soundPools.has(key)) return soundPools.get(key);
-      const config = ultimate ? { file: ultimate, volume: ELEMENTAL_CUE_LEVELS[kind] ?? 1, size: 1 }
+      const config = ultimate ? (LAYERED_VFX && ULTIMATE_VFX[kind]) || { file: ultimate, volume: ELEMENTAL_CUE_LEVELS[kind] ?? 1, size: 1 }
         : mine ? { file: mineFile, volume: mine.volume, size: MINE_RATES.length } : trialCue || SOUND_ASSETS[kind];
       if (!config || typeof Audio === 'undefined') return null;
-      const version = config.file.startsWith(UI_BANK) ? 'soft-interface-1' : config.file.startsWith(BANK) ? 'slime-sound-trial-1' : ultimate ? ULTIMATE_ASSET_VERSION : ACTIVE_ABILITY_CUES.includes(kind) ? 'elemental-cartoon-4' : directory === 'materials' ? 'material-field-8' : SOUND_ASSET_VERSION;
+      const version = config.file.startsWith(VFX_BANK) ? 'layered-vfx-1' : config.file.startsWith(UI_BANK) ? 'soft-interface-1' : config.file.startsWith(BANK) ? 'slime-sound-trial-1' : ultimate ? ULTIMATE_ASSET_VERSION : ACTIVE_ABILITY_CUES.includes(kind) ? 'elemental-cartoon-4' : directory === 'materials' ? 'material-field-8' : SOUND_ASSET_VERSION;
       const pool = Array.from({ length: config.size }, () => {
         const source = resolveSound(config.file);
         const audio = new Audio();
@@ -531,10 +574,10 @@
       return pool;
     }
 
-    function playSoundAsset(kind, crystalValue = 0) {
+    function playSoundAsset(kind, crystalValue = 0, flavor) {
       if (kind === 'break') kind = 'breakStone';
       const mine = MINE_ASSETS[kind];
-      const trialCue = softCue(kind) || (TRIAL && TRIAL_CUES[kind]);
+      const trialCue = effectCue(kind, flavor) || softCue(kind) || (TRIAL && TRIAL_CUES[kind]);
       const now = performance.now();
       if ((TRIAL || SOFT_UI) && kind.startsWith('wardrobe')) {
         // Preserve the approved chest mix. Generic UI ticks yield to its reveal.
@@ -543,7 +586,7 @@
         }
       }
       if (trialCue) {
-        if (trialCue.group === 'ui' && now < capsuleProtectedUntil && kind !== 'uiConfirm') return;
+        if (now < capsuleProtectedUntil && ((trialCue.group === 'ui' && kind !== 'uiConfirm') || trialCue.group === 'vfx-accent')) return;
         if (now - (trialGroupTime.get(trialCue.group) ?? -Infinity) < trialCue.spacing) return;
         trialGroupTime.set(trialCue.group, now);
       }
@@ -561,7 +604,7 @@
         takeIndex.set(kind, (take + 1) % mine.takes);
       }
       const variant = worldOneCrystal && crystalValue >= 3 ? (crystalValue >= 5 ? 'ore-5' : 'ore-3') : materialFile;
-      const pool = getSoundPool(kind, directory, variant);
+      const pool = getSoundPool(kind, directory, variant, flavor);
       if (!pool) {
         if (!mine && !TEST_ONLY_CUES.has(kind)) fallbackSound(kind);
         return;
@@ -571,16 +614,16 @@
       if (trialCue) {
         for (const [voice, state] of trialVoices) {
           if (voice.paused || voice.ended) trialVoices.delete(voice);
-          else if (voice !== audio && state.group === trialCue.group && ['panel','form','ui'].includes(trialCue.group)) {
+          else if (voice !== audio && state.group === trialCue.group && ['panel','form','ui','vfx-accent','ability-charge','ability-impact'].includes(trialCue.group)) {
             voice.pause(); trialVoices.delete(voice); playingBackground.delete(voice);
           }
         }
         // Keep bounded overlap: texture tails can yield, portals/reveals and
         // existing elemental/wardrobe sounds are never stolen by buttons.
         if (trialVoices.size >= 5 && !trialVoices.has(audio)) {
-          const item = [...trialVoices].find(([,state]) => ['ui','chew','conveyor','reaction','petting','pickup'].includes(state.group));
+          const item = [...trialVoices].find(([,state]) => ['ui','chew','conveyor','reaction','petting','pickup','vfx-accent'].includes(state.group));
           if (item) { item[0].pause(); trialVoices.delete(item[0]); playingBackground.delete(item[0]); }
-          else if (['ui','chew','reaction','petting','pickup'].includes(trialCue.group)) return;
+          else if (['ui','chew','reaction','petting','pickup','vfx-accent'].includes(trialCue.group)) return;
         }
         trialVoices.set(audio, trialCue);
       }
@@ -611,7 +654,8 @@
     }
 
     function sound(kind = 'tap', timing = {}) {
-      if (!isEnabled() || document.hidden || !TRIAL && TEST_ONLY_CUES.has(kind) && !softCue(kind) && !SOUND_ASSETS[kind]) return;
+      if (kind === 'coreClean' && !LAYERED_VFX) kind = 'epic';
+      if (!isEnabled() || document.hidden || !TRIAL && TEST_ONLY_CUES.has(kind) && !effectCue(kind, timing.flavor) && !softCue(kind) && !SOUND_ASSETS[kind]) return;
       if (kind === 'uiStart' && !softCue(kind)) kind = 'uiPress';
       cueSerial++;
       if (kind === 'crystal') {
@@ -646,7 +690,7 @@
         schedule('eatSwallow',swallowDelay);
         return;
       }
-      playSoundAsset(kind);
+      playSoundAsset(kind, 0, timing.flavor);
     }
 
     function installControlAudio() {
@@ -719,5 +763,5 @@
     return Object.freeze({ sound, stopSynthMotor, materialRows, stopAllSounds, preloadInterfaceAudio, preloadWardrobeAudio, preloadGameAudio, preloadMineAudio, playUltimateCue, stopUltimateAudio, setMusic, installControlAudio });
   }
 
-  window.SlimeAudio = Object.freeze({ createAudioSystem, assetPaths, isLabTrial: TRIAL, hasSoftUI: SOFT_UI });
+  window.SlimeAudio = Object.freeze({ createAudioSystem, assetPaths, isLabTrial: TRIAL, hasSoftUI: SOFT_UI, hasLayeredVfx: LAYERED_VFX });
 })();
