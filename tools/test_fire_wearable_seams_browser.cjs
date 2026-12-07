@@ -9,7 +9,15 @@ const assert=require('node:assert/strict');const fs=require('node:fs');const {ch
   const t=c.getContext('2d',{willReadFrequently:true});
   const base={x:380,y:435,radius:172,appearance:'cute-v2',skin:'classic',bodyVariant:'fireUltra',fireEyes:true,irisTint:'#ff9a22',emotion:'focused',timestamp:14000};
   await A.preloadAppearance(base);
-  const frames={}, checks={};
+  const frames={}, checks={}, approvedRound={};
+  for(const bodyVariant of ['', 'fireUltra','frostUltra','electricUltra']){
+   const hats=[];
+   SlimeApprovedWearablesA.drawBehind(t,'mouseEars',{radius:172,bodyVariant,tipX:0},
+    {fitSprite(_ctx,name,_r,x,y,w,o){
+      if(name==='legacy-mouse-ear')hats.push([x,+(y-w*(463/480)*.5).toFixed(3),w,o.mirror,o.angle||0]);
+    }});
+   approvedRound[bodyVariant||'classic']=hats;
+  }
   for(const id of ['devilHorns','mouseEars']){
    await A.whenReady(id);
    for(const [pose,mul] of Object.entries({rest:{scaleX:1,scaleY:1,rotation:0,tipSway:0},squash:{scaleX:1.13,scaleY:.83,rotation:.045,tipSway:.08}})){
@@ -35,8 +43,14 @@ const assert=require('node:assert/strict');const fs=require('node:fs');const {ch
     }
    }
   }
-  return {frames,checks};
+  return {frames,checks,approvedRound};
  });
+ assert.deepEqual(r.approvedRound,{
+  classic:[[265,242,128,false,0],[495,242,128,true,0]],
+  fireUltra:[[263,227,126,false,0],[497,224,126,true,0]],
+  frostUltra:[[261,257,125,false,0],[499,255,125,true,0]],
+  electricUltra:[[262,275,123,false,0],[498,275,123,true,0]]
+ },'Round ears preserve the approved transparent sprite silhouette and top-Y registration');
  for(const [name,m] of Object.entries(r.checks)){
   assert(m.root>480&&m.rootFraction>=48,`${name}: each lower root must sit inside the head outline (${m.rootFraction}%)`);
   assert(m.footprintFraction>=22,`${name}: must visibly attach beyond a tip-touch`);

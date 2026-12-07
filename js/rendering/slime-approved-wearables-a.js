@@ -7,27 +7,39 @@
     makeup: Object.freeze(['legacy-makeup-lash','legacy-makeup-lip']),
     mouseEars: Object.freeze(['legacy-mouse-ear'])
   });
+  // Approved round-ear reference, stored in the original [center X, top Y, width]
+  // convention. Keeping top Y here avoids accidentally using it as a center Y.
+  const mouseArtAspect = 463 / 480;
+  const approvedMouseEars = Object.freeze({
+    classic: [[265,242,128],[495,242,128]],
+    fireUltra: [[263,227,126],[497,224,126]],
+    frostUltra: [[261,257,125],[499,255,125]],
+    electricUltra: [[262,275,123],[498,275,123]]
+  });
   const classicalEar = [265,277,128];
-  // Small shoulder clearance adjustments, measured from the unadorned game renders.
-  // Art from the newer larger-ear pack. There's no ribbon or headband layer.
+  // The other form anchors remain independent of the four approved profiles.
   const earFit = Object.freeze({
-    fireUltra:[263,286,126,497,282], frostUltra:[263,285,125,497,283],
-    electricUltra:[263,314,123], electricCharged:[265,291,125], frostFreezing:[265,294,125],
+    electricCharged:[265,291,125], frostFreezing:[265,294,125],
     psionicsBudding:[238,261,123], psionicsCrowned:[239,243,121], psionicsUltra:[222,223,120],
     sporesStage1:[250,253,125,505,260], sporesStage2:[243,251,125,511,260],
     sporesUltra:[250,275,125], technoUltra:[265,270,125], infinity:[235,259,126],
     anomalyBase:[265,289,125], anomalyEvolved:[265,288,125], anomalyAbsolute:[265,287,125],
     phantomShifting:[265,285,125], phantomUltra:[265,295,125], glitchUltra:[265,272,125]
   });
-  const standardHorns = [300,273,66];
+  // The approved original pins the horns to the outer shoulders, not the
+  // crest tips. Each larger crest keeps the same ring of empty space up top.
+  const standardHorns = [283,308,72];
   const hornFit = Object.freeze({
-    fireUltra:[292,280,68,468,270], frostUltra:[296,272,64], electricUltra:[294,303,64],
-    electricCharged:[304,283,66], frostFreezing:[304,291,64],
-    psionicsBudding:[280,231,63], psionicsCrowned:[280,224,62], psionicsUltra:[246,220,63],
-    sporesStage1:[282,250,64,469,272], sporesStage2:[279,247,64,470,269],
-    sporesUltra:[302,255,66], technoUltra:[302,261,65], infinity:[289,237,65,473,243],
-    anomalyBase:[298,280,65], anomalyEvolved:[298,280,65], anomalyAbsolute:[298,279,65],
-    phantomShifting:[299,284,64], phantomUltra:[299,287,64], glitchUltra:[294,263,63]
+    fireUltra:[282,306,72,478,307], frostUltra:[287,318,70,473,319],
+    electricUltra:[292,325,70,468,325], electricCharged:[283,317,71,477,320],
+    frostFreezing:[283,327,70,477,331], psionicsBudding:[284,317,70],
+    psionicsCrowned:[283,328,69], psionicsUltra:[284,313,69],
+    sporesStage1:[279,289,70,480,304], sporesStage2:[278,285,70,480,303],
+    sporesUltra:[283,300,71,477,308], technoUltra:[283,301,71],
+    infinity:[283,266,72,477,276], anomalyBase:[283,320,71,477,325],
+    anomalyEvolved:[283,319,71,477,324], anomalyAbsolute:[283,318,71,477,321],
+    phantomShifting:[283,317,70], phantomUltra:[283,326,70,477,329],
+    glitchUltra:[283,309,70,477,316]
   });
   const haloFit = Object.freeze({
     fireUltra:[376,185,173], frostUltra:[380,199,177], electricUltra:[380,197,174],
@@ -88,8 +100,14 @@
       }
     } else if (id==='devilHorns') drawTail(ctx,o,h);
     else if (id==='mouseEars') {
-      const [x,y,w,x2=760-x,y2=y] = earFit[o.bodyVariant] || classicalEar;
       const shift = sway(o)*.33;
+      const exact=approvedMouseEars[o.bodyVariant||'classic'];
+      if(exact){
+        exact.forEach(([x,top,w],side)=>h.fitSprite(ctx,'legacy-mouse-ear',o.radius,
+          x+shift,top+w*mouseArtAspect*.5,w,{mirror:side===1}));
+        return;
+      }
+      const [x,y,w,x2=760-x,y2=y] = earFit[o.bodyVariant] || classicalEar;
       h.fitSprite(ctx,'legacy-mouse-ear',o.radius,x+shift,y,w,{angle:-.13});
       h.fitSprite(ctx,'legacy-mouse-ear',o.radius,x2+shift,y2,w,{angle:.13,mirror:true});
     }
@@ -103,8 +121,8 @@
     if (id==='devilHorns') {
       const [x,y,w,x2=760-x,y2=y] = hornFit[o.bodyVariant] || standardHorns;
       const shift = sway(o)*.4;
-      h.fitSprite(ctx,'legacy-devil-horn-left',o.radius,x+shift,y,w,{angle:-.065});
-      h.fitSprite(ctx,'legacy-devil-horn-right',o.radius,x2+shift,y2,w,{angle:.065});
+      h.fitSprite(ctx,'legacy-devil-horn-left',o.radius,x+shift,y,w);
+      h.fitSprite(ctx,'legacy-devil-horn-right',o.radius,x2+shift,y2,w);
     }
   }
   function drawFace(ctx,id,o,h) {
