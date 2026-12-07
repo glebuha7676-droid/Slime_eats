@@ -16822,7 +16822,7 @@
         <div class="lab-synthesis-machine" data-refit>
           <div class="lab-synthesis-housing" aria-hidden="true"></div>
           <span class="lab-core-reactor" aria-hidden="true"><i></i><img src="${versionedAsset('assets/powers/anomaly/food/core.webp')}" alt=""></span>
-          ${exhausted ? '' : `<button class="lab-synth-socket" data-synthesis-chooser type="button" aria-label="Выбрать силу. Сейчас ${mutation.name}${result ? '' : ', закрыта'}" aria-haspopup="dialog" ${candidates.length ? '' : 'disabled'}><img class="lab-dock-emblem" src="${laboratoryEmblem(id)}" alt=""><img class="lab-synth-lock" src="${versionedAsset('assets/ui/lock.webp')}" alt=""></button>`}
+          ${exhausted ? '' : `<button class="lab-synth-socket" data-emblem="${id}" data-synthesis-chooser type="button" aria-label="Выбрать силу. Сейчас ${mutation.name}${result ? '' : ', закрыта'}" aria-haspopup="dialog" ${candidates.length ? '' : 'disabled'}><img class="lab-dock-emblem" src="${laboratoryEmblem(id)}" alt=""><img class="lab-synth-lock" src="${versionedAsset('assets/ui/lock.webp')}" alt=""></button>`}
           ${candidates.length ? '<button class="lab-synth-change" data-synthesis-chooser type="button" aria-label="Выбрать другую силу" aria-haspopup="dialog"></button>' : ''}
           <i class="lab-dock-lamp" aria-hidden="true"></i><i class="lab-dock-lamp is-lower" aria-hidden="true"></i>
           ${exhausted ? '' : `<div class="lab-tray" data-food-stage="1" aria-hidden="true">

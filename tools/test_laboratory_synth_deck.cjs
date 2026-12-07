@@ -46,21 +46,43 @@ try{for(const cfg of [{w:390,h:844},{w:320,h:568,reduced:true},{w:844,h:390,land
  assert.match(props.art,/synth-deck\/reactor/);assert.match(props.overlay,/0.18/);assert.equal(props.startLamp,'0');
  assert(props.machine[2]>=150&&Math.abs(props.machine[2]-props.machine[3])<=1,JSON.stringify(props));
  assert(props.swap[2]>=40);assert(props.action[2]>150);
- const fitted=await p.evaluate(()=>{
-   const m=document.querySelector('.lab-synthesis-machine'),em=m.querySelector('.lab-dock-emblem'),
-    socket=m.querySelector('.lab-synth-socket'),swap=m.querySelector('.lab-synth-change');
-   const r=x=>x.getBoundingClientRect();const r1=r(em),r2=r(socket),r3=r(swap);
-   const cx=z=>z.x+z.width*.5,cy=z=>z.y+z.height*.5;
-   const paintedRadius=r3.width*.5-parseFloat(getComputedStyle(swap,'::before').left);
-   return {fit:r1.width/r(m).width, offset:Math.hypot(cx(r1)-cx(r2),cy(r1)-cy(r2)),clearance:Math.hypot(cx(r1)-cx(r3),cy(r1)-cy(r3))-r1.width*.5-paintedRadius,sideNodes:m.querySelectorAll('.lab-chamber-node').length,nozzles:m.querySelectorAll('.lab-synthesis-nozzle').length};
+ const fitted=await p.evaluate(async()=>{
+  const machine=document.querySelector('.lab-synthesis-machine');
+  const emblem=machine.querySelector('.lab-dock-emblem');
+  const socket=machine.querySelector('.lab-synth-socket');
+  const swap=machine.querySelector('.lab-synth-change');
+  await emblem.decode();
+  const frame=machine.getBoundingClientRect(), art=emblem.getBoundingClientRect();
+  const hit=socket.getBoundingClientRect(), change=swap.getBoundingClientRect();
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=128;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(emblem,0,0,128,128);
+  const pixels=ctx.getImageData(0,0,128,128).data;
+  const cx=frame.left+frame.width*.5555,cy=frame.top+frame.height*.1819;
+  let radius=0;
+  for(let y=0;y<128;y++) for(let x=0;x<128;x++){
+   if(pixels[(y*128+x)*4+3]<49)continue;
+   radius=Math.max(radius,Math.hypot(art.left+(x+.5)*art.width/128-cx,art.top+(y+.5)*art.height/128-cy));
+  }
+  const changeRadius=Math.min(17.5,frame.width*.0625);
+  return {radius:radius/frame.width, hit:hit.width,
+   clearance:Math.hypot(cx-change.x-change.width/2,cy-change.y-change.height/2)-radius-changeRadius,
+   lock:getComputedStyle(machine.querySelector('.lab-synth-lock')).opacity,
+   sideNodes:machine.querySelectorAll('.lab-chamber-node').length,
+   nozzles:machine.querySelectorAll('.lab-synthesis-nozzle').length};
  });
- assert(fitted.fit>.19&&fitted.fit<.204&&fitted.offset<1.1&&fitted.clearance>=.2,JSON.stringify(fitted));
- assert.equal(fitted.sideNodes,0);assert.equal(fitted.nozzles,1);
+ assert(fitted.radius>.080&&fitted.radius<.091&&fitted.hit>=44&&fitted.clearance>=2,JSON.stringify(fitted));
+ assert.equal(fitted.lock,'1');assert.equal(fitted.sideNodes,0);assert.equal(fitted.nozzles,1);
  if(!cfg.landscape)await p.screenshot({path:output+'/idle-'+label+'.png'});
  const mutation=await p.locator('#labUnlockMutation').getAttribute('data-unlock-mutation');
+ const cost=Number(await p.locator('#labUnlockMutation .lab-price').textContent());
  if(cfg.landscape){await p.locator('#labUnlockMutation').scrollIntoViewIfNeeded();await p.screenshot({path:output+'/idle-'+label+'.png'});}
- await p.locator('#labUnlockMutation').tap();
+ const purchase=p.locator('#labUnlockMutation');
+ const target=await purchase.boundingBox();
+ await purchase.tap();
  if(!cfg.reduced){
+   await p.touchscreen.tap(target.x+target.width/2,target.y+target.height/2);
    await p.waitForFunction(()=>document.querySelector('#labSynthesisPane')?.dataset.synthesisFlow==='transfer');
    const phase=await p.locator('#labSynthesisPane').getAttribute('aria-busy');assert.equal(phase,'true');
    assert(await p.locator('#labUnlockMutation').isDisabled());
@@ -72,9 +94,13 @@ try{for(const cfg of [{w:390,h:844},{w:320,h:568,reduced:true},{w:844,h:390,land
    });
    assert(sampled.center>30&&sampled.left<10&&sampled.right<10,JSON.stringify(sampled));
    if(!cfg.landscape)await p.screenshot({path:output+'/flow-'+label+'.png'});
+ } else {
+   assert.equal(await pane.getAttribute('data-synthesis-flow'),null);
  }
  await p.locator('#labEquipSynthesized').waitFor();
- const after=await state();assert(after.mutations.includes(mutation));assert.equal(after.mutations.length,before.mutations.length+1);assert(after.r<before.r);
+ const after=await state();assert(after.mutations.includes(mutation));assert.equal(after.mutations.length,before.mutations.length+1);assert.equal(after.r,before.r-cost);
+ await p.waitForFunction(()=>getComputedStyle(document.querySelector('.lab-synth-lock')).visibility==='hidden');
+ assert.equal(await p.locator('.lab-dock-emblem').evaluate(e=>getComputedStyle(e).filter),'none');
  if(!cfg.landscape)await p.screenshot({path:output+'/ready-'+label+'.png'});
  const liveSounds=await p.evaluate(()=>qaSounds.filter(x=>x.actual).map(x=>x.url));
  assert(liveSounds.some(x=>x.includes('lab-ready.wav')));
