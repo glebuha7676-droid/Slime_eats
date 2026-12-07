@@ -160,16 +160,37 @@
   const ELECTRIC_STORM_BOLT_MS = 59;
   const ELECTRIC_STORM_EXIT_MS = 720;
   const phoenixUltimateSprite = new Image();
-  phoenixUltimateSprite.src = versionedAsset('assets/powers/fire/effects/fire-phoenix-ultimate.webp');
   const technoMechSprite = new Image();
-  technoMechSprite.src = versionedAsset('assets/vfx/techno-drill-mech-blue-v2.webp');
   const frostStormFlakeSprite = new Image();
-  frostStormFlakeSprite.src = versionedAsset('assets/powers/frost/effects/frost-storm-flake.webp');
+
+  // All ranks retain their original effects. Start loading heavy cast art
+  // with the chosen mutation rather than with every cold home-screen visit.
+  function warmRunEffectArt(type) {
+    const pair = type === 'fire' ? [phoenixUltimateSprite, 'assets/powers/fire/effects/fire-phoenix-ultimate.webp']
+      : type === 'nano' ? [technoMechSprite, 'assets/vfx/techno-drill-mech-blue-v2.webp']
+      : type === 'frost' ? [frostStormFlakeSprite, 'assets/powers/frost/effects/frost-storm-flake.webp']
+      : type === 'cloning' ? [miniMushroomSprite, 'assets/powers/spores/effects/spores-mini-mushroom.webp'] : null;
+    if(pair && !pair[0].getAttribute('src')) {
+      pair[0].decoding='async';
+      pair[0].src=versionedAsset(pair[1]);
+    }
+  }
 
   const WORLD_CONTENT = window.SlimeWorldCatalog?.load?.() || { worlds: [] };
   let GAME_BALANCE = window.SlimeBalance?.load?.() || window.SlimeBalance?.defaults?.() || null;
-  function contentWorld(worldId) { return WORLD_CONTENT.worlds?.find(item => +item.id === +worldId) || null; }
-  function contentBlock(worldId, id) { return contentWorld(worldId)?.blocks?.find(item => item.id === id) || null; }
+  // The catalog is loaded once per page. Index its first matching entries instead
+  // of walking every world and block definition for each visible tile.
+  const contentWorldIndex = new Map(), contentBlockIndex = new Map();
+  for (const world of WORLD_CONTENT.worlds || []) {
+    const key = Number(world.id);
+    if (!Number.isFinite(key) || contentWorldIndex.has(key)) continue;
+    contentWorldIndex.set(key, world);
+    const blocks = new Map();
+    for (const block of world.blocks || []) if (!blocks.has(block.id)) blocks.set(block.id, block);
+    contentBlockIndex.set(key, blocks);
+  }
+  function contentWorld(worldId) { return contentWorldIndex.get(Number(worldId)) || null; }
+  function contentBlock(worldId, id) { return contentBlockIndex.get(Number(worldId))?.get(id) || null; }
   function contentLevel(worldId, level) { return contentWorld(worldId)?.levels?.[clamp(Math.round(level) - 1, 0, LEVEL_COUNT - 1)] || null; }
   function gameplayZone(worldId, level, progress) { return window.SlimeBalance?.getZone?.(GAME_BALANCE, worldId, level, progress) || null; }
   WORLDS.forEach(world => {
@@ -414,7 +435,7 @@
   const ONBOARDING_QUESTS = new Set(['','unlock-frost','try-frost','play-frost','evolve-slime']);
   let save = loadSave();
   save.rewards=window.SlimeDailyRewards.normalize(save.rewards,save);
-  const { sound, stopSynthMotor, materialRows, stopAllSounds, preloadInterfaceAudio, preloadGameAudio, preloadMineAudio, playUltimateCue, stopUltimateAudio, setMusic } = window.SlimeAudio.createAudioSystem({
+  const { sound, stopSynthMotor, materialRows, stopAllSounds, preloadInterfaceAudio, preloadWardrobeAudio, preloadGameAudio, preloadMineAudio, playUltimateCue, stopUltimateAudio, setMusic } = window.SlimeAudio.createAudioSystem({
     isEnabled: () => save.sound && !platformSuspended && !windowSuspended && !adInFlight,
     mineSound: new URLSearchParams(location.search).get('mine-sound'),
     mineWorld: () => run?.worldId ?? save.world
@@ -654,6 +675,18 @@
     merged.unlockedSkins = Array.isArray(value.unlockedSkins) ? [...new Set(value.unlockedSkins.filter(id => SKINS.some(skin => skin.id === id)))] : ['classic'];
     if (!merged.unlockedSkins.includes('classic')) merged.unlockedSkins.unshift('classic');
     if (!SKINS.some(skin => skin.id === merged.selectedSkin)) merged.selectedSkin = 'classic';
+    // Retired test cosmetic: clear it on load and reimburse any paid, unclaimed capsule once.
+    if (value.wardrobe?.pendingAccessory === 'buldakCup'
+        && !value.wardrobe?.accessories?.includes?.('buldakCup')) {
+      merged.researchUnits += window.SlimeWardrobe.costs.accessories;
+    }
+    // The test aura item now belongs to the existing pixel glasses. Keep paid capsules
+    // pending for that item, or refund once if the account already owns the merged reward.
+    if (value.wardrobe?.pendingAccessory === 'aura100'
+        && Array.isArray(value.wardrobe?.accessories)
+        && value.wardrobe.accessories.some(id => id === 'pixel' || id === 'aura100')) {
+      merged.researchUnits += window.SlimeWardrobe.costs.accessories;
+    }
     merged.wardrobe = window.SlimeWardrobe.normalize(value.wardrobe);
     merged.unlockedTrails = Array.isArray(value.unlockedTrails)
       ? [...new Set(value.unlockedTrails.filter(id => TRAILS.some(trail => trail.id === id)))]
@@ -4115,6 +4148,7 @@
       'cosmosCometIgnitedAt', 'cosmosHeavyUntil', 'cosmosHeavyReadyAt', 'anomalyAttackReadyAt'
     ];
     for (const key of timestampKeys) if (run[key] > 0) run[key] += delta;
+    if (run.accessoryAuraEvent) run.accessoryAuraEvent.at += delta;
     if (run.tutorialDodge) { run.tutorialDodge.startedAt += delta; if (run.tutorialDodge.acceptedAt) run.tutorialDodge.acceptedAt += delta; }
     if (run.ultimateIntro) run.ultimateIntro.startedAt += delta;
     if (run.phoenixUltimate) run.phoenixUltimate.startedAt += delta;
@@ -4386,6 +4420,8 @@
     const mutationId = infinityStage ? 'infinity' : mutationIdForFamily(foodRecipeFamily(session.foods[0]));
     const elementalAbilityType = infinityStage ? 'infinity' : mutationId;
     const anomalyPool = elementalAbilityType === 'anomaly' ? unlockedAnomalyCasts() : null;
+    if(anomalyPool)anomalyPool.forEach(warmRunEffectArt);
+    else warmRunEffectArt(elementalAbilityType);
     if (infinityStage) window.SlimeAvatarRenderer.preloadAppearance({bodyVariant:'infinity'});
     if (elementalAbilityType === 'cloning' || elementalAbilityType === 'anomaly') {
       for (const bodyVariant of ['sporesStage2', 'sporesUltra']) window.SlimeAvatarRenderer.preloadAppearance({ bodyVariant });
@@ -4546,6 +4582,8 @@
       geyserBreaksLeft: 0,
       energy: 100,
       maxEnergy: 100,
+      pixelAuraEnabled: save.wardrobe?.accessory === 'pixel',
+      accessoryAuraEvent: null,
       lastHeartLossAt: 0,
       lastLostHeartIndex: -1,
       healthFlash: 0,
@@ -5404,6 +5442,7 @@
         },
         impact: damage => {
           const event = applyPlanetCoreStrike(damage);
+          if (run.pixelAuraEnabled) recordPixelAuraDamage(event?.damage, timestamp, 'core');
           ENERGY.discharge(run, timestamp);
           if(!run.coreEncounter.cinematic&&!run.coreEncounter.finisher)beginAnomalyEvacuation(true,'Сила израсходована. Возвращаемся на базу.');
           window.SlimeAnomalyEnergyHud.render(run);
@@ -5489,7 +5528,7 @@
       beep:fast=>sound(fast?'mineAlertBeep':'mineBeep'),
       detonate:block=>{
         destroyBlock(block,'techMine',timestamp);
-        explodeBomb(block,0,false);
+        explodeBomb(block,0,false,false);
         run.shake=Math.max(run.shake,7);
         if(block.y>run.cameraY-150&&block.y<run.cameraY+VIEW_H+150){sound('hitHard');feedback([12,18]);}
       }
@@ -6937,8 +6976,8 @@
       for (const block of run.blocksByRow?.get(row) || []) {
         if (block.dead || block.col < firstCol || block.col > lastCol) continue;
         if (block.y > Math.max(fromY, slime.y) + slime.radius || block.y + block.h < Math.min(fromY, slime.y) - slime.radius) continue;
-        if (block.hazard) { block.hp = 0; destroyBlock(block, 'cosmosUltimate', timestamp); }
-        else if (block.unbreakable) { block.hp = 0; destroyBlock(block, 'cosmos', timestamp); }
+        if (block.hazard) { const hp = block.hp; block.hp = 0; destroyBlock(block, 'cosmosUltimate', timestamp, hp); }
+        else if (block.unbreakable) { const hp = block.hp; block.hp = 0; destroyBlock(block, 'cosmos', timestamp, hp); }
         else damageBlockByElement(block, Math.max(1, block.hp), 'cosmos', timestamp);
         shattered += 1;
         if (run.ended) return;
@@ -7434,8 +7473,9 @@
     if (run.psionicBarrier && psionicBarrierActive(timestamp)) { explodePsionicHazard(block, timestamp); return false; }
     const mech = mechSuitActive() ? run.mechSuit : null;
     if (mech || (run.cosmosUltimate && !run.cosmosUltimate.finishedAt && timestamp < run.cosmosUltimate.fadeUntil)) {
+      const hpBefore = block.hp;
       block.hp = 0;
-      destroyBlock(block, mech ? 'mech' : 'cosmosUltimate', timestamp);
+      destroyBlock(block, mech ? 'mech' : 'cosmosUltimate', timestamp, hpBefore);
       sound('break');
       feedback(5);
       return false;
@@ -8982,10 +9022,21 @@
     }
   }
 
+  function recordPixelAuraDamage(amount, timestamp, kind = 'terrain') {
+    // Stamp only the wearer's positive outgoing damage. Never change balance,
+    // experience, damage, rewards or the HUD, and do not queue bursts during a chain.
+    if (!run?.pixelAuraEnabled || run.ended || run.evacuation || run.corePreview ||
+        save.wardrobe?.accessory !== 'pixel' || !(amount > .0001) || !Number.isFinite(amount) ||
+        !Number.isFinite(timestamp)) return;
+    if (timestamp - (run.accessoryAuraEvent?.at ?? -Infinity) < 1450) return;
+    run.accessoryAuraEvent = { at: timestamp, kind };
+  }
+
   function damageBlockByElement(block, amount, cause, timestamp = performance.now()) {
     if (block?.hazard && !block.dead && ((cause === 'mech' && !elementalDamageable(block)) || cause === 'cosmosUltimate' || cause === 'phantomExpress')) {
+      const hpBefore = block.hp;
       block.hp = 0;
-      return destroyBlock(block, cause, timestamp);
+      return destroyBlock(block, cause, timestamp, hpBefore);
     }
     if (!elementalDamageable(block)) return false;
     if (block.sporePod && cause !== 'sporeExplosion') detonateSporePod(block.sporePod, timestamp);
@@ -8994,7 +9045,9 @@
     const fireTick = cause === 'fire' || cause === 'fireUltimate';
     const damage = Math.max(0, block.phantomMarked && amount > 0 && !phantomBlast && !fireTick ? Math.max(2,amount) : amount);
     if (cause !== 'glitchEcho') shareGlitchHit(block, damage, timestamp);
+    const hpBefore = block.hp;
     block.hp = Math.max(0, block.hp - damage);
+    if (run.pixelAuraEnabled && block.hp > 0) recordPixelAuraDamage(hpBefore - block.hp, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
     if (cause === 'electric' || cause === 'electricStorm') {
       recordMutationAction('electric', block);
       block.electricFlashStartedAt = timestamp;
@@ -9011,7 +9064,7 @@
       return false;
     }
     block.hp = 0;
-    destroyBlock(block, cause, timestamp);
+    destroyBlock(block, cause, timestamp, hpBefore);
     return Boolean(block.dead);
   }
 
@@ -9438,7 +9491,7 @@
         && !block.elementalSnowflake;
       if (pressBreak) pressThroughRock(block, collision, timestamp, hpBefore, isFalling);
       block.hp = 0;
-      const destroyed = destroyBlock(block, 'impact', timestamp);
+      const destroyed = destroyBlock(block, 'impact', timestamp, hpBefore);
       if (geyserPiercing) run.geyserBreaksLeft = Math.max(0, run.geyserBreaksLeft - 1);
       const speedBurstBlocksLeft = speedBurstPiercing ? consumeSpeedBurstBlock(timestamp) : -1;
       if (cosmosImpact) triggerCosmosImpact(block, timestamp);
@@ -9470,7 +9523,10 @@
     }
 
     preserveCombo(timestamp);
-    if (!unbreakable) block.hp = Math.max(.05, block.hp - damage);
+    if (!unbreakable) {
+      block.hp = Math.max(.05, block.hp - damage);
+      if (run.pixelAuraEnabled) recordPixelAuraDamage(hpBefore - block.hp, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
+    }
     const sustainedHit = damage > 0;
     if (sustainedHit) {
       block.visualCrackAt = timestamp;
@@ -9617,7 +9673,7 @@
     // Kept as a harmless hook for collision and endless-lap resets.
   }
 
-  function destroyBlock(block, cause = 'impact', timestamp = performance.now()) {
+  function destroyBlock(block, cause = 'impact', timestamp = performance.now(), hpBeforeRemoval = block?.hp) {
     if (!block || block.dead) return;
     if (typeof cause !== 'string') cause = 'impact';
     const glitchRemoval = cause === 'glitchDelete' || (block.glitchNeutralized && (cause === 'glitchNeutralize' || cause === 'glitchHack'));
@@ -9641,6 +9697,9 @@
     const wasSnowflake = Boolean(block.elementalSnowflake);
     const glitchBreak = block.glitchInfected || block.glitchHitUntil > timestamp || cause === 'glitchEcho';
     block.dead = true;
+    if (run.pixelAuraEnabled && !['techMine','fungiContact','glitchHack','glitchNeutralize'].includes(cause)) {
+      recordPixelAuraDamage(hpBeforeRemoval, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
+    }
     run.phantomMarkedBlocks?.delete(block);
     run.glitchInfectedBlocks?.delete(block);
     block.glitchInfected = false;
@@ -9859,6 +9918,7 @@
     for (const block of run.blocks) {
       if (block.dead || block.unbreakable || block.hazard || Math.abs(block.row - row) > 1 || Math.abs(block.col - col) > 1) continue;
       block.dead = true;
+      if (run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
       run.blocksDestroyed += 1;
       registerBrokenBlock(block);
       run.coins += block.coins * .6 * run.coinMultiplier;
@@ -9918,7 +9978,7 @@
 
   function healRun(amount) { return restoreAnomalyEnergy(amount); }
 
-  function explodeAt(x, y, radius = 125, rewardScale = .6, damage = Infinity, collectChainBombs = false) {
+  function explodeAt(x, y, radius = 125, rewardScale = .6, damage = Infinity, collectChainBombs = false, bySlime = true) {
     let destroyed = 0;
     const chainBombs = [];
     const timestamp = performance.now();
@@ -9930,11 +9990,14 @@
       if (distance < radius) {
         const appliedDamage = damage === Infinity ? Infinity : damage * (1 - distance / radius * .45);
         if (block.hp > appliedDamage) {
+          const hpBefore = block.hp;
           block.hp = Math.max(.05, block.hp - appliedDamage);
+          if (bySlime && run.pixelAuraEnabled) recordPixelAuraDamage(hpBefore - block.hp, timestamp);
           createDebris(block, 3, false);
           continue;
         }
         block.dead = true;
+        if (bySlime && run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
         run.blocksDestroyed += 1;
         registerBrokenBlock(block);
         run.coins += block.coins * rewardScale * run.coinMultiplier;
@@ -9947,7 +10010,7 @@
     return { destroyed, chainBombs };
   }
 
-  function explodeGridArea(source, radiusCells = 1, rewardScale = .6, collectChainBombs = false) {
+  function explodeGridArea(source, radiusCells = 1, rewardScale = .6, collectChainBombs = false, bySlime = true) {
     let destroyed = 0;
     const chainBombs = [];
     const timestamp = performance.now();
@@ -9955,6 +10018,7 @@
       if (block.dead || block === source || block.unbreakable || block.hazard) continue;
       if (Math.abs(block.row - source.row) > radiusCells || Math.abs(block.col - source.col) > radiusCells) continue;
       block.dead = true;
+      if (bySlime && run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
       run.blocksDestroyed += 1;
       registerBrokenBlock(block);
       run.coins += block.coins * rewardScale * run.coinMultiplier;
@@ -9966,7 +10030,7 @@
     return { destroyed, chainBombs };
   }
 
-  function explodeBomb(source, chainDepth = 0, announce = true) {
+  function explodeBomb(source, chainDepth = 0, announce = true, bySlime = true) {
     const radius = GAME_BALANCE?.special?.bomb?.radius || 125;
     const damage = GAME_BALANCE?.special?.bomb?.damage || 45;
     const scale = chainDepth ? .9 : 1;
@@ -9974,12 +10038,12 @@
     const y = source.y + source.h / 2;
     spawnSpecialBurst('bomb', x, y);
     const result = run.sharedDescent
-      ? explodeGridArea(source, 1, .6, chainDepth < 3)
-      : explodeAt(x, y, radius * scale, .6, damage * scale, chainDepth < 3);
+      ? explodeGridArea(source, 1, .6, chainDepth < 3, bySlime)
+      : explodeAt(x, y, radius * scale, .6, damage * scale, chainDepth < 3, bySlime);
     let destroyed = result.destroyed;
     let blasts = 1;
     for (const chainedBomb of result.chainBombs) {
-      const chainResult = explodeBomb(chainedBomb, chainDepth + 1, false);
+      const chainResult = explodeBomb(chainedBomb, chainDepth + 1, false, bySlime);
       destroyed += chainResult.destroyed;
       blasts += chainResult.blasts;
     }
@@ -10357,6 +10421,7 @@
     if (!canCastActiveAttack(timestamp)) return false;
     const { x, y, radius } = run.slime;
     const type = activeAttackType(run);
+    warmRunEffectArt(type);
     const anomaly = run.anomaly;
     if (type === 'telekinesis') {
       if (!startPsionicShot(timestamp, Boolean(anomaly))) {
@@ -10435,8 +10500,9 @@
   const infinityAttackServices = {
     canBreak: (block, kind) => !block.dead && (kind === 'purple' || elementalDamageable(block)),
     destroy(block, cause, at) {
+      const hpBefore = block.hp;
       block.hp = 0;
-      destroyBlock(block, cause, at);
+      destroyBlock(block, cause, at, hpBefore);
     },
     cue: startRunUltimateCue,
     impact(kind, final, timestamp, latenessMs) {
@@ -10518,6 +10584,7 @@
   }
 
   function commitElementalAbility(type, timestamp, originX, originY) {
+    warmRunEffectArt(type);
     const profile = run.ultimateProfile || {};
     if (type !== 'glitch') playAnomalyCastEffect(timestamp);
     const duration = profile.durationMs || ELEMENTAL_ABILITY_DURATION_MS[type];
@@ -10678,17 +10745,24 @@
     updateRunUI();
   }
 
+  const runScoreFormat = new Intl.NumberFormat('ru-RU');
+  function setRunText(node, value) { if (node && node.textContent !== value) node.textContent = value; }
+  function setRunAttribute(node, name, value) {
+    if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+  }
+
   function updateRunUI() {
     if (!run) return;
     syncFallControls();
-    if (els.runResearchScore) els.runResearchScore.textContent = Math.max(0, Math.floor(run.researchData || 0)).toLocaleString('ru-RU');
-    if (els.runResearchHud) els.runResearchHud.setAttribute('aria-label', `Осколки за забег: ${Math.max(0, Math.floor(run.researchData || 0))}`);
-    const experienceText = Math.max(0, run.experienceEarned).toLocaleString('ru-RU');
-    if (els.runExperienceScore && els.runExperienceScore.textContent !== experienceText) els.runExperienceScore.textContent = experienceText;
+    const research = Math.max(0, Math.floor(run.researchData || 0));
+    setRunText(els.runResearchScore, runScoreFormat.format(research));
+    if (els.runResearchHud) setRunAttribute(els.runResearchHud, 'aria-label', `Осколки за забег: ${research}`);
+    setRunText(els.runExperienceScore, runScoreFormat.format(Math.max(0, run.experienceEarned)));
     const mechActive = Boolean(run.mechSuit);
     const goal = $('#tutorialRunGoal');
-    if (goal) {
-      goal.hidden = !(run.tutorialPhase&&run.tutorialGoalAvailable&&!run.ended);
+    const goalVisible = Boolean(run.tutorialPhase && run.tutorialGoalAvailable && !run.ended);
+    if (goal && goal.hidden === goalVisible) goal.hidden = !goalVisible;
+    if (goal && goalVisible) {
       const count = run.tutorialPhase === 1 ? Math.min(250,slimeTaskCount('fire') + (run.masteryGain || 0)) : Math.min(50,save.researchUnits + save.mutationProgress);
       const target = run.tutorialPhase === 1 ? 250 : 50, kind = run.tutorialPhase === 1 ? 'fire' : 'frost';
       if (goal.dataset.kind !== kind) {
@@ -10700,12 +10774,12 @@
         run.tutorialGoalCompleted=true;run.tutorialGoalExpandedUntil=(run.tutorialLessonTime||0)+3000;
         feedback([5,18,8]);sound('happy');
       }
-      goal.querySelector('strong').textContent = count>=target ? 'Задание выполнено!' : kind==='fire' ? 'Подожги 250 блоков' : 'Собери 50 осколков';
-      goal.querySelector('small').textContent = count>=target ? (kind==='fire' ? 'Огонь можно развить' : 'Хватит на новую мутацию') : kind==='fire' ? 'Поджигай блоки, чтобы развивать огонь' : 'Для синтеза новой мутации';
+      setRunText(goal.querySelector('strong'), count>=target ? 'Задание выполнено!' : kind==='fire' ? 'Подожги 250 блоков' : 'Собери 50 осколков');
+      setRunText(goal.querySelector('small'), count>=target ? (kind==='fire' ? 'Огонь можно развить' : 'Хватит на новую мутацию') : kind==='fire' ? 'Поджигай блоки, чтобы развивать огонь' : 'Для синтеза новой мутации');
       const counter = goal.querySelector('.tutorial-goal-count'), next = `${count} / ${target}`;
       if (counter.textContent !== next) counter.textContent=next;
       goal.querySelector('i').style.width = `${Math.min(100,count/target*100)}%`;
-      goal.setAttribute('aria-label',`${goal.querySelector('strong').textContent}: ${next}`);
+      setRunAttribute(goal, 'aria-label',`${goal.querySelector('strong').textContent}: ${next}`);
       positionTutorialRunGoal();
     }
 
@@ -10714,13 +10788,13 @@
     const elementalActive = run.infinity?.cast?.kind === 'purple' || (run.elementalAbilityActive && now < run.elementalAbilityUntil);
     els.abilityBtn.toggleAttribute('data-anomaly', Boolean(run.anomaly));
     if (run.anomaly) syncAnomalyAbilityPreview(els.abilityBtn, run.anomaly.ultimate, true);
-    els.abilityBtn.dataset.ultimateStage = String(run.ultimateStage || run.ultimateProfile?.stage || 3);
+    setRunAttribute(els.abilityBtn, 'data-ultimate-stage', String(run.ultimateStage || run.ultimateProfile?.stage || 3));
     const isFire = run.elementalAbilityType === 'fire';
     const showElemental = Boolean(run.elementalAbilityType)
       && run.elementalAbilityType !== 'cloning'
       && (!['fire', 'frost', 'electric', 'infinity', 'telekinesis', 'nano', 'cosmos', 'anomaly'].includes(run.elementalAbilityType) || run.ultimateStage === 3);
     els.abilityBtn.toggleAttribute('data-infinity', run.elementalAbilityType === 'infinity');
-    els.abilityBtn.parentElement.hidden = !showElemental;
+    if (els.abilityBtn.parentElement.hidden === showElemental) els.abilityBtn.parentElement.hidden = !showElemental;
     if (showElemental) {
       const type = run.anomaly ? run.anomaly.ultimate : run.elementalAbilityType;
       const labels = {
@@ -10745,9 +10819,9 @@
       const cooldownLabel = cooldownMs > 0 ? `${Math.ceil(cooldownMs / 1000)} с`
         : isFire && percent < 100 && !elementalActive && !run.ultimateIntro ? `${percent}%` : '';
       if (els.abilityPercent.textContent !== cooldownLabel) els.abilityPercent.textContent = cooldownLabel;
-      els.abilityPercent.hidden = !cooldownLabel;
+      if (els.abilityPercent.hidden === Boolean(cooldownLabel)) els.abilityPercent.hidden = !cooldownLabel;
       els.abilityBtn.style.setProperty('--ability', `${enoughStrength || cooldownMs ? percent : 0}%`);
-      els.abilityBtn.disabled = !ready;
+      if (els.abilityBtn.disabled === ready) els.abilityBtn.disabled = !ready;
       els.abilityBtn.classList.toggle('is-charged', ready);
       els.abilityBtn.classList.toggle('is-ready', ready);
       const active = Boolean(elementalActive || run.ultimateIntro) && !adminInfiniteUltimate;
@@ -10758,12 +10832,13 @@
         : cooldownLabel ? `перезарядка ${cooldownLabel}`
           : active ? 'действует' : enoughStrength ? 'ожидание' : 'нужно 20% Силы';
       const label = !type ? ANOMALY_EMPTY_LABEL : run.anomaly && type !== 'infinity' ? ULTIMATE_STAGES.get(type, 3).name : labels[type];
-      els.abilityBtn.setAttribute('aria-label', type ? `${label} · ${status}` : label);
-      els.abilityBtn.title = run.anomaly ? label : '';
+      setRunAttribute(els.abilityBtn, 'aria-label', type ? `${label} · ${status}` : label);
+      const title = run.anomaly ? label : '';
+      if (els.abilityBtn.title !== title) els.abilityBtn.title = title;
       return;
     }
 
-    els.abilityBtn.disabled = true;
+    if (!els.abilityBtn.disabled) els.abilityBtn.disabled = true;
     els.abilityBtn.classList.remove('is-charged', 'is-ready', 'is-active');
     window.SlimeRunAbilityHud.render(run,{visible:false});
   }
@@ -11061,7 +11136,8 @@
     drawFinishPortal(world, timestamp);
     drawTelekinesisPressBackdrop(timestamp);
 
-    const visibleBlocks = [];
+    const visibleBlocks = run.visibleSeamBlocks ||= [];
+    visibleBlocks.length = 0;
     const rowOrigin = run.blockRowOrigin || 285;
     const firstVisibleRow = Math.max(0, Math.floor((run.cameraY - 60 - rowOrigin) / run.cellSize));
     const lastVisibleRow = Math.ceil((run.cameraY + VIEW_H + 60 - rowOrigin) / run.cellSize);
@@ -12198,8 +12274,9 @@
 
   function drawBackground(world, timestamp) {
     const stagedLayers = ensureWorldBackgroundLayers(world.id, run.backgroundStage);
-    const layers = stagedLayers.every(({ image }) => image.complete && image.naturalWidth)
-      ? stagedLayers : ensureWorldBackgroundLayers(world.id, 0);
+    const baseLayers = ensureWorldBackgroundLayers(world.id, 0);
+    const layers = stagedLayers === baseLayers || stagedLayers.every(({ image }) => image.complete && image.naturalWidth)
+      ? stagedLayers : baseLayers;
     window.SlimeWorldBackground.draw(ctx, {
       layers, width: VIEW_W,
       height: VIEW_H, cameraY: run.cameraY,padding:run.coreEncounter?40:0
@@ -12221,13 +12298,7 @@
 
     const depth = (run.endlessDepthOffset || 0) + Math.max(0, Math.min(run.world.targetDepth,
       Math.floor((run.cameraY + 20 - 285) / (run.rowCount * run.cellSize) * run.world.targetDepth)));
-    ctx.fillStyle = 'rgba(11,10,18,.42)';
-    roundedRect(ctx, 10, 10, 72, 25, 12);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.font = '900 11px system-ui';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${depth} м`, 46, 27);
+    window.SlimeWorldBackground.drawDepth(ctx, depth, els.canvas.width / VIEW_W);
   }
 
   function drawHoneyZones(timestamp, foreground) {
@@ -12640,7 +12711,6 @@
   }
 
   function drawBlock(block, sy, timestamp, hpRatio = clamp(block.hp / block.maxHp, 0, 1)) {
-    const color = materialColor(block.material, run.world, hpRatio);
     const special = block.special;
     const tier = block.tier || 'dense';
     ctx.save();
@@ -12661,7 +12731,8 @@
       return;
     }
 
-    ctx.fillStyle = color;
+    // The usual path uses a world sprite. Only its load-time/fallback face needs a palette lookup.
+    ctx.fillStyle = materialColor(block.material, run.world);
     ctx.fillRect(block.x + .5, sy + .5, block.w - 1, block.h - 1);
 
     const tierStroke = {
@@ -12835,6 +12906,13 @@
   }
 
   function drawBlockElementalOverlay(block, sy, timestamp) {
+    const golden = blockIsGolden(block, timestamp);
+    const frozen = block.elementalFrozen;
+    const burning = timestamp < Math.max(block.fireDamageAt || 0, block.fireFlashUntil || 0);
+    const electric = timestamp >= (block.electricFlashStartedAt || 0) && timestamp < (block.electricFlashUntil || 0);
+    // Clean tiles never emit pixels on this layer. Don't create a clip stack
+    // for them on every frame; preserve the exact paths for all active hits.
+    if (!golden && !frozen && !burning && !electric) return;
     const x = block.x;
     const w = block.w;
     const h = block.h;
@@ -12843,7 +12921,7 @@
     ctx.rect(x + 1, sy + 1, w - 2, h - 2);
     ctx.clip();
 
-    if (blockIsGolden(block, timestamp)) {
+    if (golden) {
       const flash = timestamp < (block.goldFlashUntil || 0) ? .2 : 0;
       const shimmer = .5 + Math.sin(timestamp / 125 + block.id * .7) * .5;
       ctx.fillStyle = `rgba(255,197,35,${.3 + flash + shimmer * .08})`;
@@ -12864,7 +12942,7 @@
       }
     }
 
-    if (block.elementalFrozen) {
+    if (frozen) {
       const flash = timestamp < (block.frostFlashUntil || 0) ? .18 : 0;
       ctx.fillStyle = `rgba(151,229,255,${.24 + flash})`;
       ctx.fillRect(x + 1, sy + 1, w - 2, h - 2);
@@ -12878,7 +12956,7 @@
       ctx.stroke();
     }
 
-    if (timestamp < Math.max(block.fireDamageAt || 0, block.fireFlashUntil || 0)) {
+    if (burning) {
       const age = Math.max(0, timestamp - (block.fireIgnitedAt || timestamp - 180));
       const ignite = smoothFireVisual(age / 51);
       const release = smoothFireVisual(((block.fireFlashUntil || timestamp) - timestamp) / 190);
@@ -12890,7 +12968,7 @@
       ctx.globalAlpha = 1;
     }
 
-    if (timestamp >= (block.electricFlashStartedAt || 0) && timestamp < (block.electricFlashUntil || 0)) {
+    if (electric) {
       window.SlimeMutationImpacts.electricHit(ctx,block,sy,timestamp,menuReducedMotion);
     }
     ctx.restore();
@@ -13161,24 +13239,28 @@
   }
 
   function drawBlockTransitions(visibleBlocks) {
-    const liveBlocks = new Map();
+    const liveBlocks = run.seamCellIndex ||= new Map();
+    liveBlocks.clear();
+    // One sentinel column ensures the right edge never wraps into the next row.
+    const stride = run.columns + 1;
+    const subtle = run.worldId === 1 || run.worldId === 6;
     for (const block of visibleBlocks) {
       // Floating round enemies are not stone tiles and must not acquire square seams.
       if ((block.hazard && run.sharedDescent)) continue;
-      liveBlocks.set(`${block.row}:${block.col}`, block);
+      liveBlocks.set(block.row * stride + block.col, block);
     }
 
     ctx.save();
     // A single neutral grid line separates tiles. Unlike the old colour blends,
     // it never spills onto the artwork or makes the shaft look connected by bands.
     ctx.fillStyle = 'rgba(20, 26, 35, .72)';
-    for (const block of liveBlocks.values()) {
+    for (const [cell, block] of liveBlocks) {
       const sy = block.y - run.cameraY;
       if (sy < -run.cellSize || sy > VIEW_H + run.cellSize) continue;
 
-      const right = liveBlocks.get(`${block.row}:${block.col + 1}`);
-      const below = liveBlocks.get(`${block.row + 1}:${block.col}`);
-      if ([1,6].includes(run.worldId)) {
+      const right = liveBlocks.get(cell + 1);
+      const below = liveBlocks.get(cell + stride);
+      if (subtle) {
         // Keep cells readable without boxing each material into a dark frame.
         if (right) {
           ctx.fillStyle = block.tier === right.tier ? 'rgba(20,26,35,.10)' : 'rgba(20,26,35,.28)';
@@ -13248,8 +13330,7 @@
     }
   }
 
-  function materialColor(material, world) {
-    const colors = {
+  const MATERIAL_COLORS = Object.freeze({
       crumb: '#d6a45d', wood: '#9b6330', dirt: '#9a6130', packedDirt: '#a86e34', stone: '#737b88',
       candy: '#ed7cc4', cookie: '#c98a49',
       snow: '#d8f8ff', ice: '#67d8ef', crystal: '#7c9dff',
@@ -13257,9 +13338,8 @@
       ash: '#55515b', volcanicEarth: '#8f3f2b', basalt: '#35343d', lavaRock: '#ef592b', metal: '#677383', ore: '#9b7cff',
       coin: '#eab308', spring: '#22d3ee', bomb: '#ef4444', gel: '#34d399',
       hazard: '#403c49', cryo: '#54dff5', jelly: '#ff3f88', geyser: '#ff762b', meteor: '#ff7e27', boss: '#8a4fd2'
-    };
-    return colors[material] || world.accent;
-  }
+  });
+  function materialColor(material, world) { return MATERIAL_COLORS[material] || world.accent; }
 
   function shadeHex(hex, amount) {
     const value = parseInt(hex.replace('#', ''), 16);
@@ -13932,7 +14012,8 @@
     else if (frostDominant > .001) dominantTint = `rgba(73,183,238,${(.58 * frostDominant).toFixed(3)})`;
     else if (electricCharged > .001) dominantTint = `rgba(255,209,12,${(.7 * electricCharged).toFixed(3)})`;
     const alpha = Number.isFinite(options.alpha) ? options.alpha : 1;
-    const eyesVisible = !options.hideFace && !options.blink && !['hurt', 'impact', 'power', 'petting', 'pleased', 'chewing', 'anticipating', 'savoring'].includes(options.emotion);
+    const replacementEyes = window.SlimeReactiveAccessories?.coversEyes(options.accessory, options);
+    const eyesVisible = !options.hideFace && !options.blink && !replacementEyes && !['hurt', 'impact', 'power', 'petting', 'pleased', 'chewing', 'anticipating', 'savoring'].includes(options.emotion);
     const x = options.x;
     const y = options.y;
     const radius = options.radius;
@@ -13993,28 +14074,44 @@
 
   let menuEdgeFade;
   function prepareMenuSlimeCanvas() {
-    const dpr = Math.min(isLowPowerDevice() ? 1.5 : 2, window.devicePixelRatio || 1);
+    // Match sharper phone/desktop panels in the menu without changing the
+    // running mine's canvas, asset size, or the actor's on-screen size.
+    const lowPower = isLowPowerDevice(), ceiling = lowPower ? 560 : 800;
+    const screenDensity = window.devicePixelRatio || 1;
+    const dpr = Math.min(lowPower ? 1.75 : 2.5, screenDensity);
+    const originalDpr = Math.min(lowPower ? 1.5 : 2, screenDensity);
     const canvas = els.menuSlimeCanvas;
-    // Keep the 260-unit drawing space, but rasterize at the displayed size.
-    // Reading layout dimensions avoids reallocating for the breathing transform.
-    const width = Math.min(1024, Math.max(1, Math.round((canvas.clientWidth || 260) * dpr)));
-    const height = Math.min(1024, Math.max(1, Math.round((canvas.clientHeight || 260) * dpr)));
+    // Keep the 260-unit drawing space and ignore the breathing transform.
+    // The limit caps the upgrade, never lowers an existing large canvas.
+    const raster = size => Math.max(1, Math.min(1024, Math.round(size * originalDpr)),
+      Math.min(ceiling, Math.round(size * dpr)));
+    const width = raster(canvas.clientWidth || 260);
+    const height = raster(canvas.clientHeight || 260);
     if (canvas.width === width && canvas.height === height && menuEdgeFade) return false;
     canvas.width = width;
     canvas.height = height;
     menuSlimeCtx.setTransform(width / 260, 0, 0, height / 260, 0, 0);
     menuSlimeCtx.imageSmoothingEnabled = true;
     menuSlimeCtx.imageSmoothingQuality = 'high';
-    menuEdgeFade = menuSlimeCtx.createRadialGradient(130, 130, 102, 130, 130, 128);
-    menuEdgeFade.addColorStop(0, '#000');
-    menuEdgeFade.addColorStop(1, 'transparent');
+    if (!menuEdgeFade) {
+      // The soft alpha ramp needs no extra texture density. Keep a single
+      // small mask shared across resizes instead of matching the avatar buffer.
+      menuEdgeFade = document.createElement('canvas');
+      menuEdgeFade.width = menuEdgeFade.height = 260;
+      const mask = menuEdgeFade.getContext('2d');
+      const fade = mask.createRadialGradient(130, 130, 102, 130, 130, 128);
+      fade.addColorStop(0, '#000');
+      fade.addColorStop(1, 'transparent');
+      mask.fillStyle = fade;
+      mask.fillRect(0, 0, 260, 260);
+    }
     return true;
   }
 
   function drawMenuSlime(timestamp) {
     const paintStartedAt = performance.now();
     const petPose = window.MenuPetpet.sample(menuPetpet, timestamp);
-    if (!petPose.active) els.slime.classList.remove('petting');
+    if (!petPose.active && els.slime.classList.contains('petting')) els.slime.classList.remove('petting');
     menuSlimeCtx.clearRect(0, 0, 260, 260);
     const menuVisual = updateMenuCategoryVisuals(timestamp);
     const infinity = menuVisual.infinity > 0 && !tutorialActive();
@@ -14027,7 +14124,8 @@
     const blinkPhase = timestamp % 4700;
     const selected = skinById(save.selectedSkin);
     const baseRadius = 70;
-    const radius = baseRadius * (1 + categoryVisual.mass * .1);
+    const fullRadius = baseRadius * (1 + categoryVisual.mass * .1);
+    const radius = save.wardrobe?.accessory === 'pixelHearts' ? Math.min(fullRadius, 71) : fullRadius;
     const restingBottom = 197;
     const slimeY = restingBottom - radius * .98;
     const menuAvatarOptions = {
@@ -14068,8 +14166,7 @@
     // Fade particles at the expanded canvas edge so no effect ends on a hard square.
     menuSlimeCtx.save();
     menuSlimeCtx.globalCompositeOperation = 'destination-in';
-    menuSlimeCtx.fillStyle = menuEdgeFade;
-    menuSlimeCtx.fillRect(0, 0, 260, 260);
+    if(menuEdgeFade)menuSlimeCtx.drawImage(menuEdgeFade,0,0,260,260);
     menuSlimeCtx.restore();
     // The particle edge mask must not erase the planets or their nearby stars.
     if (showAvatar && categoryVisual.cosmos >= .5) {
@@ -14092,7 +14189,7 @@
       }
     }
     if (showAvatar && !menuSlimeIsBusy({ignoreModal:true})) {
-      window.SlimeTapEmotions.draw(menuSlimeCtx,menuTapEmotion,{x:130,y:slimeY,radius,now:timestamp,reducedMotion:menuReducedMotion});
+      if (menuAvatarOptions.accessory !== 'emojiFace') window.SlimeTapEmotions.draw(menuSlimeCtx,menuTapEmotion,{x:130,y:slimeY,radius,now:timestamp,reducedMotion:menuReducedMotion});
     }
     if (menuMutationReveal) window.MenuMutationReveal.draw(menuSlimeCtx, menuMutationReveal, timestamp);
     trackGraphicsCost(performance.now() - paintStartedAt);
@@ -15207,7 +15304,6 @@
   }
 
   const miniMushroomSprite = new Image();
-  miniMushroomSprite.src = versionedAsset('assets/powers/spores/effects/spores-mini-mushroom.webp');
   const sporeSeedSprite = new Image();
   const sporePodSprite = new Image();
   let sporeSpritesRequested = false;
@@ -15439,6 +15535,7 @@
       const options={x:s.x,y:s.y-run.cameraY,radius:lerp(e.startRadius,e.radius,e.neutral),emotion:'surprised',
         suppressElectricAccents:!!run.coreEncounter?.electric,
         accessory:save.wardrobe?.accessory||'none',skin:'classic',appearance:'cute-v2',bodyVariant:'',colors:SKINS[0].colors,
+        accessoryAuraEvent:run.accessoryAuraEvent,fallSpeed:s.vy,
         gazeX:e.side?e.side*.65:0,gazeY:0,
         scaleX:e.scale*e.scaleX,scaleY:e.scale*e.scaleY,rotation:e.rotation,alpha:e.alpha,timestamp};
       if (run.elementalAbilityType === 'infinity') { drawInfinityAvatar(ctx, options); return; }
@@ -15622,11 +15719,16 @@
       eyeClosure: Math.max(corePose.eyeClosure || 0, !frozen && !hurtActive ? sporeWeight * .68 : 0),
       mouthStyle:corePose.mouthStyle,
       accessory:save.wardrobe?.accessory || 'none',
+      accessoryAuraEvent:run.accessoryAuraEvent,
+      fallSpeed:s.vy,
+      accessoryVitals:save.wardrobe?.accessory==='pixelHearts'
+        ?{value:run.energy,max:run.maxEnergy,event:run.energyEvent}:null,
       skin: selected.id,
       poisoned,
       backLayer: anomalyPulse ? (target, state) => window.SlimeAnomalyCast.backLight(target, state.radius, anomalyPulse) : null,
       frontLayer: anomalyPulse ? (target, state) => window.SlimeAnomalyCast.reflection(target, state.radius, anomalyPulse) : null,
-      afterLayer: stormCharge > .01 ? (target, state) => drawElectricStormEyes(target, state, stormCharge, timestamp) : undefined,
+      afterLayer: stormCharge > .01 && !window.SlimeReactiveAccessories?.coversEyes(save.wardrobe?.accessory,{emotion})
+        ? (target, state) => drawElectricStormEyes(target, state, stormCharge, timestamp) : undefined,
       suppressElectricAccents: stormCharge > .01,
       bodyFilter: iceLocked ? 'grayscale(.85) sepia(.52) hue-rotate(156deg) saturate(1.95) brightness(1.23)' : '',
       colors: poisoned || iceLocked ? selected.colors : legacyFrozen
@@ -17526,7 +17628,7 @@
     save.wardrobe = window.SlimeWardrobe.normalize(save.wardrobe);
     wardrobePanel = window.SlimeWardrobePanel.mount({
       root:els.panelContent,title:els.panelTitle,getSave:()=>save,
-      commit:()=>persist({refreshUI:false}),onChange:()=>updatePersistentUI(),sound,formatBalance:formatCompactNumber,
+      commit:()=>persist({refreshUI:false}),onChange:()=>updatePersistentUI(),sound,primeSound:preloadWardrobeAudio,formatBalance:formatCompactNumber,
       drawAvatar:(target,options,timestamp)=>{
         if (menuCategoryLevels().infinity) {
           drawInfinityAvatar(target,{...options,accessory:options.accessory ?? save.wardrobe?.accessory,timestamp});
@@ -18068,7 +18170,7 @@
 
   function syncFallControls() {
     const available = fallControlsAvailable();
-    els.fallControls.hidden = !available;
+    if (els.fallControls.hidden === available) els.fallControls.hidden = !available;
     els.fallLeftBtn.toggleAttribute('data-pressed', available && fallDirectionHeld('left'));
     els.fallRightBtn.toggleAttribute('data-pressed', available && fallDirectionHeld('right'));
     const fire = run?.elementalAbilityType === 'fire';
@@ -18090,17 +18192,18 @@
     els.fallControls.toggleAttribute('data-spores', spores);
     els.fallControls.toggleAttribute('data-anomaly', Boolean(anomaly));
     if (anomaly) syncAnomalyAbilityPreview(els.fallAttackBtn, anomaly.attack);
-    if (infinity) els.fallControls.dataset.infinity = infinity.mode;
-    else delete els.fallControls.dataset.infinity;
-    els.infinitySwapBtn.hidden = !infinity || infinity.stage < 2;
+    if (infinity) setRunAttribute(els.fallControls, 'data-infinity', infinity.mode);
+    else if (els.fallControls.hasAttribute('data-infinity')) els.fallControls.removeAttribute('data-infinity');
+    const swapHidden = !infinity || infinity.stage < 2;
+    if (els.infinitySwapBtn.hidden !== swapHidden) els.infinitySwapBtn.hidden = swapHidden;
     if (infinity) {
-      els.infinitySwapBtn.disabled = !!infinity.cast;
-      els.infinitySwapBtn.setAttribute('aria-label', infinity.mode === 'blue' ? 'Выбрать красную сферу' : 'Выбрать синюю сферу');
+      if (els.infinitySwapBtn.disabled !== Boolean(infinity.cast)) els.infinitySwapBtn.disabled = !!infinity.cast;
+      setRunAttribute(els.infinitySwapBtn, 'aria-label', infinity.mode === 'blue' ? 'Выбрать красную сферу' : 'Выбрать синюю сферу');
     }
     const now = run?.pausedAt || performance.now();
     const remaining = Math.max(0, Math.ceil((activeAttackReadyAt(run) - now) / 1000));
     els.fallAttackBtn.toggleAttribute('data-recharging', remaining > 0);
-    els.fireballCooldown.hidden = !remaining;
+    if (els.fireballCooldown.hidden === Boolean(remaining)) els.fireballCooldown.hidden = !remaining;
     if (remaining && els.fireballCooldown.textContent !== String(remaining)) els.fireballCooldown.textContent = remaining;
     const attackLabel = anomaly ? ANOMALY_ATTACKS[anomaly.attack] || ANOMALY_EMPTY_LABEL
       : cosmos ? 'Гравитация' : nano ? 'Залп дрона' : psionic ? 'Усиленный бросок' : fire ? 'Огненная вспышка' : frost ? 'Снежинка' : electric ? 'Электрорывок'
@@ -18461,7 +18564,7 @@
     const startupSprites = Object.values(window.SlimeGameAssets.ensureWorldSprites(session?.worldId || save.world || 1) || {});
     startupSprites.push(...ensureWorldBackgroundLayers(session?.worldId || save.world || 1).map(layer => layer.image));
     preloadInterfaceAudio();
-    await window.SlimeBootLoader?.finish(yandexPlatform, startupSprites);
+    await window.SlimeBootLoader?.finish(yandexPlatform, startupSprites, {accessory:save.wardrobe?.accessory});
     drawMenuSlime(performance.now());
     restoreTutorial();
     checkOnboardingProgress();

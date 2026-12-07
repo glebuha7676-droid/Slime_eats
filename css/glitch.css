@@ -116,7 +116,7 @@
 .glitch-choice-option span{font:900 clamp(10px,2.7vw,12px)/1.1 system-ui,sans-serif;letter-spacing:.04em}
 .glitch-choice-option em{color:#d1eef5;font:700 clamp(10px,2.5vw,11px)/1.2 system-ui,sans-serif;font-style:normal;letter-spacing:0}
 .glitch-choice-option:hover,.glitch-choice-option:focus-visible{transform:translateY(-3px);border-color:var(--choice-color,#7af6ff);filter:brightness(1.13)}
-.glitch-choice-option:active{transform:translateY(2px);box-shadow:inset 0 2px rgba(255,255,255,.2),0 2px 0 #08162b}
+.glitch-choice-option:active{box-shadow:inset 0 2px rgba(255,255,255,.2),0 2px 0 #08162b}
 .glitch-choice-announcement{display:none;position:relative;z-index:2;max-width:96%;align-items:center;justify-content:center;gap:.14em;color:#fff;font:1000 clamp(21px,6vw,33px)/1.15 system-ui,sans-serif;text-align:center;text-shadow:-2px 0 #51f7ff,2px 0 #fa53dc,0 4px 10px #05091f}
 .glitch-choice-announcement[data-bug="delete"]{text-shadow:-2px 0 #ff546d,2px 0 #ffc062,0 4px 10px #05091f}
 .glitch-choice-announcement[data-bug="hack"]{text-shadow:-2px 0 #62ffa0,2px 0 #64ebff,0 4px 10px #05091f}

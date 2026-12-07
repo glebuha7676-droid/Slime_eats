@@ -1,39 +1,867 @@
-/* Wardrobe 690: saturated teal, pale metal cards, compact synthesis station. */
+/* The wardrobe shares its metal frame with the mutation laboratory, not
+   the opaque backing around it. Keep the nine-slice on the modal itself. */
+html body #panelOverlay:has(> .panel-modal.wardrobe-modal .wardrobe) {
+  background:rgb(18 49 67 / .18)!important;
+  backdrop-filter:none!important;
+}
 html body #panelOverlay .wardrobe-modal{box-sizing:border-box;width:100%!important;max-width:100%!important;height:100%!important;max-height:100%!important;margin:0!important;padding:7px!important;border:22px solid transparent!important;border-image:url('../assets/ui/lab-panel-metal.webp') 68 / 43px / 0 stretch!important;border-radius:25px!important;background:#125675!important;background-clip:padding-box!important;box-shadow:none!important;display:flex;flex-direction:column;overflow:hidden!important;color:#eafaff;font-family:'Slime Nunito',sans-serif;container:wardrobe-window / size}
 html body #panelOverlay .wardrobe-modal #panelTitle{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:1;min-width:0;font-family:inherit;font-size:25px;font-weight:1000;line-height:1.1;color:#f1fcff;text-shadow:0 2px #073c55}
 .wardrobe-balance{display:flex;align-items:center;gap:4px;padding:4px 7px;border:2px solid #6da5b9;border-radius:11px;background:#def5fb;box-shadow:inset 0 2px #fff;color:#124963;white-space:nowrap}.wardrobe-balance img{width:25px;height:27px;object-fit:contain}.wardrobe-balance b{font-size:17px}
 html body #panelOverlay .wardrobe-modal .panel-content{padding:0!important;flex:1;min-height:0;max-height:none;overflow:hidden}
-.wardrobe{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;gap:7px;min-height:0;background:#1b536e;border-radius:12px}.wardrobe *{box-sizing:border-box}.wardrobe button{font-family:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.wardrobe [hidden]{display:none!important}.wardrobe button:disabled{cursor:default}.wardrobe button:focus-visible{outline:3px solid #ffe394!important;outline-offset:2px}.wardrobe button:not(:disabled):active{transform:translateY(1px)}
-.wardrobe-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;flex:none;height:37px}.wardrobe-tabs button{border:2px solid #78acbf;border-radius:10px;background:#cdebf3;box-shadow:inset 0 2px #f5ffff,inset 0 -3px #91bdcf;color:#215873;font-size:13px;font-weight:1000;padding:2px}.wardrobe-tabs button[aria-selected=true]{border-color:#58d5ef;background:#08b9db;box-shadow:inset 0 2px #8aeafa,inset 0 -3px #0580a9;color:white;text-shadow:0 1px #07577e}
-.wardrobe-scene{position:relative;flex:1 1 230px;min-height:150px;max-height:360px;overflow:hidden;border:2px solid #76b6c8;border-radius:14px;background:#164c61}.wardrobe-room{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
-#wardrobePet{position:absolute;inset:0;padding:0;width:100%;height:100%;border:0;border-radius:inherit;background:none;box-shadow:none}#wardrobePet canvas{display:block;width:100%;height:100%;animation:slimeWait 3.4s ease-in-out infinite;transform-origin:50% var(--wardrobe-foot,76%)}
-.wardrobe-preview-note{position:absolute;top:6px;left:7px;padding:3px 6px;border:1px solid #8dbfce;border-radius:6px;background:#124a64d9;color:#c5e8f1;font-size:8px;font-weight:1000;pointer-events:none}.wardrobe-scene.is-new .wardrobe-preview-note{background:#ffe7a5;border-color:#c0a265;color:#5b492b}
-.wardrobe-item-info{position:absolute;bottom:5px;left:9%;width:82%;display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;padding:0 0 10px;pointer-events:none}.wardrobe-item-info>div{width:100%;min-width:0;padding:5px 8px;border:2px solid #488fad;border-radius:9px;background:#cfedf7;box-shadow:inset 0 2px #f4ffff,0 2px #155774;text-align:center}.wardrobe-item-info h3{margin:0;color:#164f69;font-size:14px;line-height:1.15;font-weight:1000}.wardrobe-item-info p{display:none}
-#wardrobeWornStatus{position:absolute;bottom:0;left:50%;transform:translateX(-50%);min-width:86px;padding:1px 12px;border:1px solid #69b960;border-radius:7px;background:#c4f68e;color:#285e36;font-size:9px;font-weight:1000;text-align:center}
-#wardrobeEquip{pointer-events:auto;position:absolute;right:-2px;bottom:-2px;min-height:27px;min-width:67px;padding:3px 8px;border:2px solid #197798;border-radius:8px;background:#0cb9de;box-shadow:inset 0 1px #b0f1fa,inset 0 -2px #0783aa;color:white;font-size:9px;font-weight:1000;text-shadow:0 1px #07577e}#wardrobeEquip.is-equipped{background:#c6e9f2;border-color:#538fa8;color:#285a70;box-shadow:inset 0 1px white;text-shadow:none}#wardrobeEquip:disabled{display:none}
-.wardrobe-collection{position:relative;flex:none;display:flex;flex-direction:column;height:clamp(176px,29cqh,235px);min-height:0;overflow:hidden;padding:7px;border:2px solid #6aabbf;border-radius:13px;background:#0d425d;box-shadow:inset 0 2px #196280}
-.wardrobe-collection header{flex:none;display:flex;justify-content:space-between;align-items:center;height:25px;line-height:1.2;margin-bottom:5px;gap:6px}.wardrobe-collection h3{margin:0;color:#effbff;font-size:18px;font-weight:1000}.wardrobe-collection header>span{color:#9ed2e2;font-size:15px;font-weight:1000;font-variant-numeric:tabular-nums}
-.wardrobe-grid-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#7eb6c9 #123f56;scroll-padding:4px;outline-offset:-2px;border-radius:9px}.wardrobe-grid-scroll:focus-visible{outline:2px solid #f3d485}.wardrobe-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:3px;align-content:start}
-.wardrobe-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:82px;padding:7px 3px 5px;gap:3px;border:2px solid #7fb4c8;border-radius:11px;background:#c4e8f5;box-shadow:inset 0 2px #efffff,inset 0 -3px #88bed4;color:#23566d}.wardrobe-card>span{font-size:9px;font-weight:1000;line-height:1.1;max-width:100%;min-height:12px;display:flex;align-items:center;justify-content:center;text-align:center}.wardrobe-item-art{display:block;width:94%;height:40px;object-fit:contain;flex:none;pointer-events:none}.wardrobe-card.is-viewed{outline:2px solid #ffdb78;outline-offset:0}.wardrobe-card.is-equipped{border-color:#95e86d;background:#d8f6bd;box-shadow:inset 0 2px #f4ffe7,inset 0 -3px #8bc988}.wardrobe-card.is-equipped .wardrobe-item-art{transform:translateY(4px)}.wardrobe-worn{position:absolute;top:3px;left:3px;right:3px;text-align:center;color:#296b39;font-size:8px;font-weight:1000;font-style:normal}.wardrobe-card.is-equipped>span{color:#2b663f}
-.wardrobe-card.is-locked{background:#8fb6c9;border-color:#638fa6;color:#335b70;box-shadow:inset 0 2px #bbd9e5,inset 0 -3px #668fa8}.wardrobe-lock-icon{display:block;width:30px;height:30px;object-fit:contain;flex:none;pointer-events:none}.wardrobe-locked-label{font-size:8px;line-height:1.1;font-weight:900;color:#365a70}.wardrobe-secret{display:block;height:40px;font-size:32px;line-height:1;color:#34758f}.wardrobe-scroll-cue{position:absolute;bottom:6px;right:10px;width:18px;height:18px;border:1px solid #7bb4c6;border-radius:50%;background:#c4eaf6;pointer-events:none;opacity:0;transition:opacity .15s}.wardrobe-scroll-cue:after{content:'';position:absolute;left:5px;top:3px;width:6px;height:6px;border-right:2px solid #275e77;border-bottom:2px solid #275e77;transform:rotate(45deg)}.wardrobe-collection.has-more .wardrobe-scroll-cue{opacity:1}
-.wardrobe-synthesis{flex:none;display:grid;grid-template-columns:31% minmax(0,1fr);align-items:center;gap:7px;height:clamp(119px,18cqh,145px);margin-top:auto;padding:4px 6px 2px 1px;border:2px solid #5b9eb8;border-radius:13px;background:#0d425d;box-shadow:inset 0 2px #246d87}
-.wardrobe-appliance{position:relative;width:100%;height:100%;min-height:0}.wardrobe-appliance>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}.wardrobe-synth-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.wardrobe-output{position:absolute;top:41%;left:36%;width:28%;height:24%;display:grid;place-items:center;color:#c2f8ff;font-size:29px;font-weight:1000;line-height:1;pointer-events:none;text-shadow:0 2px #0c536b;transition:opacity .2s}.wardrobe-synthesizing .wardrobe-output{opacity:0}.wardrobe-appliance.is-complete .wardrobe-output{color:#c0f2d3}
-.wardrobe-synth-controls{min-width:0}.wardrobe-synthesis header{min-height:40px;text-align:left}.wardrobe-synthesis h3{margin:0;color:#f1fcff;font-size:16px;font-weight:1000;line-height:1.15}.wardrobe-synthesis p{margin:4px 0 0;color:#aad2e0;font-size:10px;font-weight:850;line-height:1.2}.wardrobe-synthesis .wardrobe-message{color:#d5f7ae;font-size:10px;font-weight:1000}.wardrobe-synth-footnote{font-size:8px!important;text-align:center!important;color:#9ec5d7!important}
-html body #panelOverlay #wardrobeSynthesize{position:relative;width:100%;height:44px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:5px;margin-top:5px;padding:2px 5px!important;border:2px solid #52d5ed!important;border-radius:10px;background:#05b9df!important;box-shadow:inset 0 2px #8beeff,inset 0 -3px #047fa7,0 2px #07394f!important;color:white;font-size:11px;font-family:inherit;font-weight:1000;line-height:1;text-shadow:0 1px #07577e;white-space:nowrap}
-html body #panelOverlay #wardrobeSynthesize:disabled{border-color:#598ba1!important;background:#47798e!important;box-shadow:inset 0 1px #80a5b5!important;color:#c2dae3;text-shadow:none}.wardrobe-price{display:flex;align-items:center;justify-content:center;gap:1px;flex:none;padding:2px 3px;border-radius:5px;background:#d2f3ff;color:#165776;text-shadow:none}.wardrobe-price img{height:23px;width:18px;object-fit:contain}.wardrobe-price b{font-size:14px}
-@container wardrobe-window (max-height:720px){.wardrobe{gap:5px}.wardrobe-tabs{height:34px}.wardrobe-scene{min-height:135px}.wardrobe-card{min-height:72px;padding-top:5px}.wardrobe-item-art{height:33px}.wardrobe-collection{height:clamp(167px,29cqh,210px)}.wardrobe-collection header{height:21px;margin-bottom:3px}.wardrobe-collection h3{font-size:16px}.wardrobe-synthesis{height:119px}.wardrobe-synthesis h3{font-size:15px}}
-@container wardrobe-window (max-height:610px){.wardrobe{gap:4px}.wardrobe-tabs{height:31px}.wardrobe-scene{min-height:115px}.wardrobe-collection{height:156px;padding:5px}.wardrobe-card{min-height:62px;gap:1px}.wardrobe-item-art{height:28px}.wardrobe-lock-icon{width:24px;height:24px}.wardrobe-card>span{font-size:8px}.wardrobe-locked-label{font-size:7px}.wardrobe-synthesis{height:106px}.wardrobe-synthesis header{min-height:35px}.wardrobe-synthesis h3{font-size:13px}.wardrobe-synthesis p{font-size:9px}.wardrobe-item-info h3{font-size:12px}.wardrobe-item-info{bottom:3px}}
-@container wardrobe-window (max-width:300px){html body #panelOverlay .wardrobe-modal #panelTitle{font-size:21px}.wardrobe-balance{padding:3px 4px;gap:1px}.wardrobe-balance img{width:22px;height:24px}.wardrobe-balance b{font-size:15px}.wardrobe-tabs button{font-size:11px}.wardrobe-synthesis{grid-template-columns:28% minmax(0,1fr);gap:4px;padding-right:4px}.wardrobe-synthesis h3{font-size:13px}html body #panelOverlay #wardrobeSynthesize{font-size:9px;gap:3px}.wardrobe-price img{width:15px;height:19px}.wardrobe-price b{font-size:12px}.wardrobe-synth-footnote{font-size:7px!important}}
-@media(prefers-reduced-motion:reduce){.wardrobe *{animation:none!important;transition:none!important}}
-/* Keep action and equipped status below the name, including narrow phones. */
-.wardrobe-item-info{padding-bottom:22px}#wardrobeEquip{bottom:0}#wardrobeWornStatus{left:12px;transform:none}
-/* A light release and a single card pop, with no cabinet shake or large flash. */
-.wardrobe-appliance.is-celebrating .wardrobe-output{opacity:0}
-.wardrobe-card.is-prize{animation:wardrobePrizePop .44s ease-out both;border-color:#ffe49a}
-.wardrobe-scene.is-new .wardrobe-item-info>div{animation:wardrobeNameReveal .35s ease-out both}
-@keyframes wardrobePrizePop{0%{transform:scale(.91)}65%{transform:scale(1.025)}100%{transform:scale(1)}}
-@keyframes wardrobeNameReveal{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.wardrobe-card.is-prize,.wardrobe-scene.is-new .wardrobe-item-info>div{animation:none!important}}
-.wardrobe-card.is-coming-soon{opacity:.65}.wardrobe-card.is-coming-soon .wardrobe-locked-label{color:#24485b}
-.wardrobe-small-lock{position:absolute;right:4px;bottom:18px;width:18px;height:18px;object-fit:contain}
-.wardrobe-card.is-locked .wardrobe-item-art{opacity:.55;filter:saturate(.6)}
+html body #panelOverlay .wardrobe-modal .wardrobe { min-height:0 !important; }
+.wardrobe {
+  --ink:#153d51;
+  --steel:#d6f1f8;
+  --edge:#5e9bb1;
+  --gold:#ffe5a0;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  height:100%;
+  min-width:0;
+  color:#ecfaff;
+}
+.wardrobe * { box-sizing:border-box; }
+.wardrobe [hidden] { display:none !important; }
+.wardrobe button { font:inherit; font-weight:950; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+.wardrobe button:is(:disabled,[aria-disabled=true]) { cursor:default; }
+.wardrobe :is(button,[tabindex]):focus-visible { outline:2px solid #fff3bd; outline-offset:2px; }
+.wardrobe-tabs { display:grid; grid-template-columns:1fr 1fr; gap:7px; flex:none; padding:0 1px; }
+.wardrobe-tabs button {
+  position:relative; min-height:38px; padding:4px 8px 7px;
+  border:1px solid #90c5d6; border-radius:11px;
+  color:var(--ink); background:linear-gradient(#dbf4fa,#b1d5e4);
+  box-shadow:inset 0 2px #f4fdff,inset 0 -3px #8eafbe,0 2px #08374e;
+  font-size:clamp(13px,4.2cqw,18px);
+}
+.wardrobe-tabs button[aria-selected=true] {
+  border-color:#79ddea; background:linear-gradient(#42d7ed,#10b3d3);
+  box-shadow:inset 0 2px #aff6ff,inset 0 -3px #087fa7,0 2px #073a52;
+}
+.wardrobe-tabs button[aria-selected=true]::after {
+  content:""; position:absolute; bottom:5px; left:38%; right:38%; height:2px;
+  border-radius:8px; background:#0b698d;
+}
+.wardrobe-accessories { position:relative; isolation:isolate; display:flex; flex:1; min-height:0; flex-direction:column; gap:7px; }
+.wardrobe-scene {
+  position:relative; flex:1 1 232px; min-height:123px; overflow:hidden;
+  border:1px solid #7ebdce; border-radius:14px; background:#164c61; isolation:isolate;
+}
+.wardrobe-room { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+#wardrobePet { position:absolute; inset:0; padding:0; width:100%; height:100%; border:0; border-radius:inherit; background:none; box-shadow:none; }
+#wardrobePet:focus-visible { outline-offset:-4px; }
+#wardrobePet canvas { display:block; width:100%; height:100%; animation:slimeWait 3.4s ease-in-out infinite; transform-origin:50% var(--wardrobe-foot,76%); }
+.wardrobe-preview-note {
+  position:absolute; top:7px; left:8px; padding:3px 7px; border:1px solid #8bc6d4;
+  border-radius:6px; background:#10465eea; color:#e4faff; font-size:9px; font-weight:1000;
+  letter-spacing:.045em; pointer-events:none;
+}
+.wardrobe-preview-status {
+  position:absolute; bottom:8px; left:50%; translate:-50% 0;
+  min-width:61%; max-width:calc(100% - 24px); padding:3px 10px;
+  display:flex; justify-content:center; align-items:center; gap:5px;
+  border:1px solid #488ea9; border-radius:8px; background:#d8f6ff;
+  color:var(--ink); box-shadow:inset 0 2px #f5ffff,0 2px #24617b;
+  font-size:clamp(11px,3.8cqw,15px); line-height:1.15; font-weight:1000;
+  text-align:center; pointer-events:none;
+}
+.wardrobe-preview-status.is-equipped { background:#e1f7c7; border-color:#77a982; }
+.wardrobe-lock { display:block; width:18px; height:18px; object-fit:contain; pointer-events:none; }
+.wardrobe-preview-status .wardrobe-lock { display:none; width:15px; height:15px; }
+.wardrobe-preview-status.is-locked .wardrobe-lock { display:block; }
+.wardrobe-collection,.wardrobe-detail,.wardrobe-synthesis,.wardrobe-receipt {
+  border:1px solid #68a8bd; border-radius:13px;
+  background:linear-gradient(155deg,#185471,#0e3c56 80%);
+  box-shadow:inset 0 2px #4592aa66,0 2px #0e3a51;
+}
+.wardrobe-collection { position:relative;display:flex; flex:0 1 auto; flex-direction:column; min-height:0; max-block-size:clamp(170px,37cqh,314px); padding:5px 6px 6px; }
+@container wardrobe-window (min-height:685px) {
+  .wardrobe-collection { flex-shrink:0; max-block-size:clamp(170px,42cqh,319px); }
+}
+.wardrobe-collection header { flex:none; display:flex; justify-content:space-between; align-items:center; margin:0 3px 3px; gap:6px; }
+.wardrobe-collection h3 { margin:0; font-size:clamp(14px,4.5cqw,20px); font-weight:1000; line-height:1.12; }
+#wardrobeCount { padding:1px 5px; border-radius:6px; background:#0c3d56; color:#c6effa; font-size:13px; font-weight:1000; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.wardrobe-grid-scroll { min-height:0; overflow:auto; overscroll-behavior:contain; touch-action:pan-y; scrollbar-width:thin; scrollbar-color:#81becf #163f55; scroll-padding:3px; border-radius:7px; }
+.wardrobe-grid-scroll:focus-visible { outline-offset:-2px; }
+.wardrobe-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; padding:4px; }
+/* Keep tap targets usable in unusually narrow landscape windows. */
+@container wardrobe-window (max-width:245px) {
+  .wardrobe-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+.wardrobe .wardrobe-card {
+  position:relative; isolation:isolate; display:grid;
+  grid-template-rows:minmax(0,1fr) 2.2em; justify-items:center; align-items:center;
+  width:100%; min-width:0; min-height:57px; aspect-ratio:1.045;
+  padding:4px 3px 5px; gap:0;
+  border:2px solid color-mix(in srgb,var(--badge-edge) 66%,var(--badge-fill)); border-radius:12px;
+  background:linear-gradient(154deg,#f7fcff 0%,var(--badge-top) 39%,color-mix(in srgb,var(--card-tint) 62%,var(--badge-fill)) 100%);
+  box-shadow:inset 0 1px #ffffffed,inset 0 -3px color-mix(in srgb,var(--badge-edge) 26%,transparent),0 2px 3px #0e3c5366;
+  color:var(--ink); font-size:clamp(9px,2.78cqw,12px); line-height:1.1;
+}
+.wardrobe .wardrobe-card.is-viewed {
+  z-index:1; outline:2px solid #e8fbff; outline-offset:0;
+}
+.wardrobe .wardrobe-card:focus-visible { z-index:2; outline-color:#fff3bd; }
+.wardrobe-card-label { max-width:100%; text-align:center; overflow-wrap:anywhere; }
+.wardrobe-label-short { display:none; }
+@container wardrobe-window (max-width:430px) {
+  .wardrobe-card:is([data-item=infinityGlasses],[data-item=prankGlasses],[data-item=royalCirclet],[data-item=catHeadphones],[data-item=flowerCrown]) .wardrobe-label-full { display:none; }
+  .wardrobe-card:is([data-item=infinityGlasses],[data-item=prankGlasses],[data-item=royalCirclet],[data-item=catHeadphones],[data-item=flowerCrown]) .wardrobe-label-short { display:inline; }
+}
+@container wardrobe-window (max-width:295px) {
+  .wardrobe-card:is([data-item=pixel],[data-item=prismGlasses]) .wardrobe-label-full { display:none; }
+  .wardrobe-card:is([data-item=pixel],[data-item=prismGlasses]) .wardrobe-label-short { display:inline; }
+}
+.wardrobe-card:is(.is-prize,.is-equipped)::after {
+  content:""; position:absolute; top:5px; right:5px; width:7px; height:7px;
+  border:1px solid #fff9; border-radius:50%; background:#1b8563; pointer-events:none;
+}
+.wardrobe-card.is-prize::after { background:#fff199;box-shadow:0 0 0 1px #885220,0 0 6px #fff5b4; }
+.wardrobe-art-well { position:relative; display:grid; place-items:center; width:100%; height:100%; min-height:0; }
+.wardrobe-item-art { display:block; width:82%; max-width:87px; height:100%; min-height:0; object-fit:contain; pointer-events:none; }
+.wardrobe-art-well .wardrobe-item-art { width:81%; max-width:83px; height:82%; }
+.wardrobe-item-art[data-art=lashes] { object-view-box:inset(34% 10% 18%); }
+.wardrobe-art-well .wardrobe-lock,.wardrobe-detail-art .wardrobe-lock {
+  display:none; position:absolute; left:50%; top:50%; translate:-50% -50%;
+  width:clamp(17px,6cqw,24px); height:clamp(17px,6cqw,24px);
+  border:1px solid #f5fbff; border-radius:8px; padding:2px;
+  background:linear-gradient(#f7fafb,#c7d7de); box-shadow:0 1px 5px #20445777;
+}
+:is(.wardrobe-card,.wardrobe-detail).is-locked .wardrobe-item-art { filter:grayscale(1);opacity:.84; }
+.wardrobe-card.is-locked .wardrobe-lock,.wardrobe-detail.is-locked .wardrobe-detail-art .wardrobe-lock { display:block; }
+.wardrobe-detail { flex:none; display:grid; grid-template-columns:clamp(63px,25%,112px) minmax(0,1fr); align-items:stretch; gap:10px; padding:7px; }
+.wardrobe-detail-art {
+  position:relative; display:grid; place-items:center; align-self:center;
+  width:100%; aspect-ratio:1;
+  background:radial-gradient(ellipse at 50% 35%,#edfaff,var(--rarity-light) 67%,#9ec9da);
+  border:1px solid #b4dce6aa; border-radius:12px;
+  box-shadow:inset 0 2px #eefbff,inset 0 -2px #7cbbc6;
+}
+.wardrobe-detail-art .wardrobe-item-art { position:absolute; width:84%; height:80%; }
+.wardrobe-detail.is-locked .wardrobe-detail-art { background:radial-gradient(ellipse at 50% 37%,#edf3f6,#bdced6); }
+/* The fitting room cannot reflow just because another item's label wraps. */
+.wardrobe-item-info { min-width:0; display:grid; grid-template-rows:auto auto 36px; gap:3px; }
+.wardrobe-item-info h3 {
+  margin:0; color:#f2fcff; font-weight:1000; font-size:clamp(12px,4.1cqw,17px);
+  line-height:1.2; block-size:calc(1lh + 1px); overflow:hidden; overflow-wrap:anywhere;
+}
+.wardrobe-item-info p {
+  margin:0; color:#cdf0fa; font-weight:750; font-size:clamp(10px,3.35cqw,13px);
+  line-height:1.12; block-size:2lh; overflow:hidden;
+}
+@container wardrobe-window (max-width:300px) {
+  .wardrobe-item-info p { block-size:3lh; }
+}
+@container wardrobe-window (max-width:259px) {
+  .wardrobe-item-info h3 { block-size:calc(2lh + 1px); }
+}
+.wardrobe #wardrobeEquip,.wardrobe #wardrobeSynthesize {
+  min-height:36px; display:flex; align-items:center; justify-content:center; gap:6px;
+  padding:3px 7px; border:1px solid #82d158; border-radius:9px;
+  background:linear-gradient(#73d95c,#37a545); color:white;
+  box-shadow:inset 0 2px #c0f6a0,inset 0 -3px #268134,0 2px #0a3749;
+  font-size:clamp(13px,4.2cqw,17px); line-height:1.06; text-shadow:0 1px #266230; text-align:center;
+}
+.wardrobe #wardrobeEquip { margin-top:0; width:100%; height:36px; }
+.wardrobe #wardrobeEquip .wardrobe-lock { display:none; }
+.wardrobe #wardrobeEquip:disabled,.wardrobe #wardrobeSynthesize:is(:disabled,[aria-disabled=true]) {
+  border-color:#9bb8c4; color:#214557; background:linear-gradient(#c5dbe3,#99b4c1);
+  box-shadow:inset 0 2px #dfedf1,inset 0 -3px #829eae; text-shadow:none; opacity:1;
+}
+.wardrobe #wardrobeEquip:disabled .wardrobe-lock { display:block; }
+.wardrobe #wardrobeEquip.is-equipped {
+  border-color:#81cde0; background:linear-gradient(#a3e6f4,#71c6de);
+  color:#123e55; text-shadow:none; box-shadow:inset 0 2px #caeff9,inset 0 -3px #529ab7,0 2px #0b3950;
+}
+
+/* A finished synthesis stays in the chamber until the player collects it. */
+.wardrobe-synthesis-panel { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; touch-action:pan-y; padding:2px 2px 5px; scrollbar-width:thin; }
+.wardrobe-synthesis {
+  min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:8px; padding:6px; border:0; background:none; box-shadow:none;
+}
+.wardrobe-appliance { position:relative; width:min(100%,500px); aspect-ratio:1.04; isolation:isolate; }
+.wardrobe-machine { display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+.wardrobe-chamber { position:absolute; inset:24% 20% 15%; display:grid; place-items:center; pointer-events:none; }
+.wardrobe-synth-controls { width:min(100%,435px); padding:0 6px; }
+.wardrobe-result-actions { display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:7px; }
+.wardrobe-result-actions > button { min-width:0;white-space:nowrap; }
+.wardrobe #wardrobeAgain {
+  display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;
+  padding:4px 7px 6px;border:1px solid #5997b2;border-radius:12px;
+  background:linear-gradient(#d5faff,#82cee2);color:#14435b;
+  box-shadow:inset 0 2px #e9fcff,inset 0 -3px #61a6c1;
+  font-size:clamp(14px,4.4cqw,19px);
+}
+.wardrobe #wardrobeAgain .wardrobe-price { font-size:.86em;padding-inline:4px; }
+.wardrobe #wardrobeAgain .wardrobe-price img { width:16px;height:19px; }
+.wardrobe #wardrobeAgain:disabled .wardrobe-price { background:#e1eaf0; }
+.wardrobe-tabs .wardrobe-collection-dock {
+  position:absolute;top:3px;right:4px;width:16px;height:16px;pointer-events:none;
+}
+.wardrobe-collection-dock.has-prize::before {
+  content:"";position:absolute;inset:4px;border:1px solid #fff4bf;border-radius:50%;
+  background:#ffd36b;box-shadow:0 0 5px #ffe0aa99;
+}
+.wardrobe-synth-tip {
+  margin-bottom:9px; padding:7px 10px;
+  border:1px solid #70b3c9; border-radius:10px; text-align:center;
+  background:#134962; box-shadow:inset 0 2px #377993;
+}
+.wardrobe-synth-tip h3 { margin:0; font-size:clamp(15px,5cqw,20px); line-height:1.13; font-weight:1000; }
+.wardrobe-synth-tip p { margin:3px 0 0; color:#c9edf7; font-size:clamp(11px,3.8cqw,15px); line-height:1.12; font-weight:800; }
+.wardrobe #wardrobeSynthesize,.wardrobe #wardrobeClaim { width:100%; min-height:46px; }
+.wardrobe #wardrobeClaim {
+  display:block; padding:5px 16px 8px; border:1px solid #aad850; border-radius:14px; color:#fff;
+  background:linear-gradient(#a2ec39,#50bc26 48%,#35a11f);
+  box-shadow:inset 0 2px #dafa96,inset 0 -4px #258420,0 2px #143f51;
+  font-size:clamp(16px,5cqw,21px); text-shadow:0 1px #276417;
+}
+.wardrobe-price { display:flex; align-items:center; justify-content:center; flex:none; padding:0 6px; border-radius:6px; background:#e2f6ff; color:var(--ink); text-shadow:none; }
+.wardrobe-price img { width:20px; height:24px; object-fit:contain; }
+/* The exact raster button from the laboratory's «Выбрать». */
+.wardrobe #wardrobeSynthesize:enabled:not([aria-disabled=true]),.wardrobe #wardrobeEquip:enabled {
+  background:url('../assets/ui/lab/synthesis-action.webp') center / 100% 100% no-repeat;
+  color:#123e55; padding-bottom:6px; border:0; box-shadow:none; text-shadow:none;
+}
+@container wardrobe-window (max-width:290px) {
+  .wardrobe-tabs button { font-size:13px; }
+  .wardrobe-collection { padding-inline:4px; }
+  .wardrobe-grid { gap:4px; }
+  .wardrobe .wardrobe-card { font-size:9.5px; padding-inline:2px; }
+  .wardrobe-detail { gap:7px; }
+}
+@container wardrobe-window (max-width:225px) {
+  .wardrobe .wardrobe-card { font-size:8.5px; padding-inline:2px; }
+  .wardrobe-detail { grid-template-columns:53px minmax(0,1fr); }
+}
+@container wardrobe-window (max-height:620px) {
+  .wardrobe,.wardrobe-accessories { gap:5px; }
+  .wardrobe-tabs button { min-height:34px; }
+  .wardrobe-scene { min-height:112px; }
+  .wardrobe-preview-status { bottom:5px; }
+  .wardrobe-detail { padding:5px; }
+}
+@container wardrobe-window (max-height:455px) {
+  .wardrobe-accessories { overflow:auto; overscroll-behavior:contain; touch-action:pan-y; padding:2px 2px 4px; scrollbar-width:thin; }
+  .wardrobe-scene { flex:none; height:136px; }
+  .wardrobe-collection { flex:none; max-block-size:none; }
+  .wardrobe-appliance { width:min(80%,275px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .wardrobe * { animation:none !important; transition:none !important; }
+}
+.wardrobe-scroll-hint {
+  position:absolute; bottom:4px; right:6px; z-index:3; pointer-events:none; display:grid;
+  place-items:center; width:17px; height:17px; border:1px solid #78b9d1; border-radius:50%;
+  color:#153d51; background:#d3f0f8; box-shadow:0 1px 3px #0e3c56ad;
+  font-size:14px; font-weight:1000; line-height:1;
+}
+/* A framed workbay makes room for the tall cabinet without floating the controls. */
+.wardrobe-synthesis { padding:0 1px 5px; gap:9px; }
+.wardrobe-machine-deck {
+  position:relative; flex:1; width:100%; min-width:0; display:grid; place-items:center;
+  padding:34px 3px 5px;
+  border:1px solid #68a8bd; border-radius:14px;
+  background:radial-gradient(ellipse at 50% 62%,#225e80,#163f5b 74%,#123b54);
+  box-shadow:inset 0 2px #30718b,0 2px #0e3a51;
+}
+.wardrobe-machine-deck header {
+  position:absolute; inset:7px 8px auto; display:flex; justify-content:space-between; gap:5px;
+  color:#c7ecf6; font-size:clamp(9px,3cqw,12px); font-weight:950; white-space:nowrap;
+}
+.wardrobe-machine-deck header > span:first-child { letter-spacing:.06em; }
+.wardrobe-synth-controls { width:100%; max-width:none; padding:0; }
+.wardrobe #wardrobeClaim {
+  border:0; border-radius:13px;
+  background:url('../assets/ui/home/play-active.webp') center / 100% 100% no-repeat;
+  box-shadow:none; text-shadow:0 1px #276417;
+}
+@container wardrobe-window (max-width:225px) {
+  html body #panelOverlay .panel-modal.wardrobe-modal:has(.wardrobe .wardrobe-tabs) #panelTitle { grid-template-columns:minmax(0,1fr) 63px !important;gap:4px !important; }
+  html body #panelOverlay .panel-modal.wardrobe-modal:has(.wardrobe .wardrobe-tabs) #panelTitle .lab-title-plaque { font-size:13px !important; }
+  html body #panelOverlay .panel-modal.wardrobe-modal:has(.wardrobe .wardrobe-tabs) #panelTitle .wardrobe-balance { width:63px !important;min-width:0 !important;height:31px !important;padding-inline:1px !important; }
+  html body #panelOverlay .panel-modal.wardrobe-modal:has(.wardrobe .wardrobe-tabs) #panelTitle .wardrobe-balance img { width:20px !important;height:23px !important; }
+  html body #panelOverlay .panel-modal.wardrobe-modal:has(.wardrobe .wardrobe-tabs) #panelTitle .wardrobe-balance b { font-size:12px !important; }
+  html body #panelOverlay .panel-modal.wardrobe-modal:has(.wardrobe .wardrobe-tabs) #closePanelBtn { width:34px !important;height:34px !important;min-width:34px !important;min-height:34px !important; }
+  html body #panelOverlay .wardrobe-modal .wardrobe .wardrobe-tabs { grid-template-columns:repeat(2,minmax(0,1fr));height:37px !important; }
+  html body #panelOverlay .wardrobe-modal .wardrobe .wardrobe-tabs button { font-size:13px !important;height:37px !important; }
+  .wardrobe-preview-status { min-width:76%; }
+  .wardrobe-result-actions { gap:4px; }
+  .wardrobe .wardrobe-result-actions :is(#wardrobeClaim,#wardrobeAgain) { padding-inline:4px;font-size:13px; }
+  .wardrobe #wardrobeAgain { gap:3px; }
+  .wardrobe #wardrobeAgain .wardrobe-price { padding-inline:3px; }
+  .wardrobe #wardrobeAgain .wardrobe-price img { width:12px!important;height:15px!important; }
+}
+/* A little more vertical presence on tall phones; short layouts keep the native ratio. */
+@container wardrobe-window (min-height:685px) {
+  .wardrobe-appliance { aspect-ratio:.90; }
+  .wardrobe-machine { object-fit:fill; }
+  .wardrobe-chamber { inset:26% 20% 16%; }
+}
+html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 1px #e6ffc97d; }
+
+/* Gentle glass, soft borders and four saturated reward accents. Gray means unavailable. */
+.wardrobe,.wardrobe-transfer {
+  --rarity-ink:#16474d;
+  --rarity-light:#d9f9ee;
+  --rarity-mid:#9edfd9;
+  --rarity-edge:#71c5cb;
+  --rarity-depth:#1f6779;
+  --rarity-fog:#92eadc85;
+}
+[data-rarity=rare] {
+  --rarity-ink:#153d68;
+  --rarity-light:#d7f0ff;
+  --rarity-mid:#91c8ff;
+  --rarity-edge:#7cbafc;
+  --rarity-depth:#305d99;
+  --rarity-fog:#7bbfff99;
+}
+[data-rarity=epic] {
+  --rarity-ink:#46206d;
+  --rarity-light:#f3e5ff;
+  --rarity-mid:#d7aaff;
+  --rarity-edge:#c78ff5;
+  --rarity-depth:#6e43a0;
+  --rarity-fog:#bc8cf8a6;
+}
+[data-rarity=legendary] {
+  --rarity-ink:#583a14;
+  --rarity-light:#fff7c0;
+  --rarity-mid:#ffde61;
+  --rarity-edge:#f7ce5b;
+  --rarity-depth:#a07825;
+  --rarity-fog:#ffde6daa;
+}
+.wardrobe-collection,.wardrobe-detail,.wardrobe-machine-deck {
+  border-color:#81b7c788; border-radius:15px;
+  box-shadow:inset 0 1px #acd5df32,0 1px 3px #072d4355;
+}
+.wardrobe-detail-name { display:grid; justify-items:start; gap:2px; min-width:0; }
+.wardrobe-rarity {
+  display:inline-block; padding:2px 7px; white-space:nowrap; border-radius:100px;
+  color:var(--rarity-ink); background:linear-gradient(var(--rarity-light),var(--rarity-mid));
+  box-shadow:inset 0 1px #ffffffd0; font-size:clamp(9px,2.95cqw,12px); font-weight:1000;
+  line-height:1.04;
+}
+.wardrobe-preview-status.is-locked { background:#e4edf1;color:#294858;border-color:#7896a4; }
+.wardrobe-preview-status,.wardrobe-preview-note { box-shadow:inset 0 1px #fff6,0 1px 2px #204a6477; }
+
+.wardrobe-machine-deck { background:radial-gradient(ellipse at 50% 63%,#266287,#184763 62%,#143b55); }
+.wardrobe-chamber { isolation:isolate; }
+.wardrobe-prize {
+  position:absolute; inset:-2% -2% 2%;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:5px; place-items:center;
+  text-align:center;
+}
+.wardrobe-prize-banner,.wardrobe-prize-info {
+  border:1px solid #ffebb2; border-radius:12px;
+  background:linear-gradient(#355d8c,#253f6b); color:#fff9e9;
+  box-shadow:inset 0 1px #fff6,0 2px 8px #15243f85;
+  font-weight:1000; line-height:1.12; white-space:nowrap;
+}
+.wardrobe-prize-banner { padding:4px 10px 5px;font-size:clamp(11px,4cqw,17px); }
+.wardrobe-prize-info {
+  display:grid;justify-items:center;gap:3px;white-space:normal;
+  min-width:60%;max-width:96%;padding:4px 8px 5px;border-color:var(--rarity-edge);
+  font-size:clamp(11px,4cqw,17px);
+}
+.wardrobe-prize-tile {
+  display:grid;place-items:center; height:100%; min-height:0;
+  width:clamp(63px,25cqw,128px);max-width:73%;
+  border:1px solid var(--rarity-edge); border-radius:clamp(12px,4.7cqw,23px);
+  background:radial-gradient(ellipse at 47% 25%,var(--rarity-light),var(--rarity-mid) 53%,var(--rarity-depth));
+  box-shadow:inset 0 2px #ffffffbd,inset 0 -3px #163a6833,0 2px 8px #10264880,0 0 16px var(--rarity-fog);
+}
+.wardrobe-prize-tile .wardrobe-item-art { max-width:none;width:86%;height:88%;filter:drop-shadow(0 3px 2px #162b4845); }
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-tile { animation:wardrobeTileIn .91s cubic-bezier(.15,.80,.24,1) both; }
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-banner { animation:wardrobePlaqueIn .52s .17s ease-out both; }
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-info { animation:wardrobePlaqueIn .57s .30s ease-out both; }
+.wardrobe-appliance[data-phase=collect] .wardrobe-prize-tile { animation:wardrobeCompress .25s ease-in both; }
+.wardrobe-appliance[data-phase=collect][data-collection-flight] .wardrobe-prize { visibility:hidden; }
+.wardrobe-appliance[data-phase=collect] :is(.wardrobe-prize-banner,.wardrobe-prize-info) { animation:wardrobePlaqueOut .23s ease-in both; }
+.wardrobe-transfer { position:fixed; z-index:2147483640; display:grid; place-items:center; pointer-events:none; }
+.wardrobe-transfer .wardrobe-item-art { width:100%; height:100%;max-width:none;filter:drop-shadow(0 2px 2px #071a3385) drop-shadow(0 0 3px var(--rarity-fog)); }
+.wardrobe-transfer-spark { width:23%; position:absolute;top:50%;left:44%;opacity:0;pointer-events:none; }
+.wardrobe-card.is-arriving .wardrobe-item-art { opacity:0; }
+.wardrobe-card.has-landed .wardrobe-art-well { animation:wardrobeReceive .55s ease-out both; }
+.wardrobe-card.has-landed.is-viewed { box-shadow:0 0 0 2px var(--rarity-light),0 0 15px var(--rarity-fog),inset 0 1px #fff; }
+@keyframes wardrobeTileIn {
+  0% { opacity:0;transform:translateY(17px) scale(.43,.58) rotate(-8deg); }
+  46% { opacity:1;transform:translateY(-5px) scale(1.09,.98) rotate(3deg); }
+  71% { transform:translateY(1px) scale(.98,1.025); }
+  100% { opacity:1;transform:none; }
+}
+@keyframes wardrobePlaqueIn { from { opacity:0;transform:translateY(5px) scale(.94); } to { opacity:1;transform:none; } }
+@keyframes wardrobePlaqueOut { from { opacity:.88; } to { opacity:0;transform:translateY(-3px) scale(.91); } }
+@keyframes wardrobeCompress { from { transform:var(--wardrobe-collect-from,none); } to { transform:translateY(-5px) scale(.84,1.07); } }
+@keyframes wardrobeReceive { 0% { transform:scale(.97,.88); } 38% { transform:scale(1.1); } 100% { transform:none; } }
+
+@container wardrobe-window (max-width:285px) {
+  .wardrobe-prize { gap:3px; }
+  .wardrobe-prize-info { padding:3px 5px; }
+}
+@container wardrobe-window (max-height:460px) {
+  .wardrobe-prize { inset:-8% -4% -4%;gap:3px; }
+  .wardrobe-prize-banner { padding:2px 5px; }
+  .wardrobe-prize-info { padding:2px 5px;gap:2px; }
+}
+.wardrobe-prize-banner { padding:5px 13px 6px;font-size:clamp(12px,4.55cqw,19px); }
+.wardrobe-prize-tile { position:relative;width:min(30cqw,114px);height:auto;aspect-ratio:1;max-height:100%; }
+.wardrobe-prize-tile .wardrobe-item-art { position:absolute;inset:6% 7%; }
+@container wardrobe-window (max-width:230px) {
+  .wardrobe-keepsake { width:13px;height:13px; }
+  .wardrobe-prize-banner { font-size:11px;padding:3px 6px; }
+}
+
+/* Cabinet finish: softly inset display cards and a stable rarity row. */
+.wardrobe-collection {
+  background:linear-gradient(150deg,#1d5874,#123d57 82%);
+  border-color:#83b8c6a6;
+}
+.wardrobe-collection header { margin-inline:5px; }
+#wardrobeCount { background:#113e56d4; color:#d5f1fc;box-shadow:inset 0 1px #78c0d838; }
+/* Separate unmanaged paint layer so a crystal can leave the collection's
+   scrollport without covering hit targets or changing its scroll height. */
+.wardrobe-card-fx { position:absolute; inset:0; z-index:5; pointer-events:none; }
+.wardrobe-card-glint {
+  position:absolute;width:15px;height:15px;opacity:0;
+  object-fit:contain;pointer-events:none;
+}
+.wardrobe-detail-name .wardrobe-rarity { font-size:clamp(8px,2.8cqw,10.5px); }
+.wardrobe-detail { background:linear-gradient(155deg,#1e5874,#143d56); }
+/* Keep rarity beside the title on wider portraits; narrower ones get a
+   separate line without changing the height when a different item is selected. */
+@container wardrobe-window (min-width:345px) {
+  .wardrobe-detail-name { display:flex; align-items:center; gap:6px; }
+  .wardrobe-item-info h3 { font-size:clamp(13px,3.8cqw,16px); min-width:0; }
+  .wardrobe-detail-name .wardrobe-rarity { flex:none; }
+}
+
+/* The capsule scanner uses a transparent raster appliance and two real shell pieces. */
+.wardrobe-machine-deck {
+  background:radial-gradient(ellipse at 50% 62%,#275c81,#16455f 66%,#14384e);
+  border-color:#81bec8b0;
+  overflow:clip;
+}
+.wardrobe-appliance { width:min(98%,355px); aspect-ratio:.804; transform-origin:50% 48%; }
+.wardrobe-appliance .wardrobe-machine { object-fit:contain; }
+.wardrobe-appliance .wardrobe-chamber { inset:26% 20% 27%; }
+.wardrobe-capsule {
+  width:clamp(68px,31cqw,124px); aspect-ratio:1; position:relative;
+  transform:translateY(12px); z-index:1; pointer-events:none;
+}
+.wardrobe-capsule-shell,.wardrobe-capsule img,.wardrobe-case-imprint {
+  position:absolute; inset:0; width:100%;height:100%;
+}
+.wardrobe-capsule img { object-fit:contain; }
+.wardrobe-capsule-shell,.wardrobe-case-imprint { opacity:0; }
+.wardrobe-case-imprint {
+  background:#eaffff;
+  mask-size:100% 100%;
+  mask-repeat:no-repeat;
+  mask-composite:add;
+}
+.wardrobe-appliance:not([data-live-synthesis]) .wardrobe-capsule,
+.wardrobe-appliance[data-phase=collect] .wardrobe-capsule { visibility:hidden; }
+.wardrobe-prize { z-index:2;inset:1% -2% -2%; }
+.wardrobe-prize-tile { width:min(27cqw,108px); }
+.wardrobe-prize-banner { border-color:var(--rarity-edge); }
+.wardrobe-appliance[data-rarity=legendary] .wardrobe-prize-banner {
+  background:linear-gradient(#584a2b,#504225);color:#fff4bb;
+}
+.wardrobe-appliance[data-rarity=epic] .wardrobe-prize-banner { background:linear-gradient(#624583,#47396b); }
+.wardrobe-appliance[data-rarity=rare] .wardrobe-prize-banner { background:linear-gradient(#315d88,#26486f); }
+.wardrobe-appliance[data-rarity=common] .wardrobe-prize-banner { background:linear-gradient(#275d60,#20494f); }
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-tile { animation:wardrobeCapsulePrizeIn .96s cubic-bezier(.13,.76,.28,1) both; }
+@keyframes wardrobeCapsulePrizeIn {
+  0% { opacity:0;transform:translateY(19px) scale(.35,.52); }
+  39% { opacity:1;transform:translateY(-8px) scale(1.09,1.02); }
+  69% { transform:translateY(2px) scale(.995,1.035); }
+  100% { opacity:1;transform:none; }
+}
+.wardrobe-rarity { position:relative; isolation:isolate; overflow:hidden; }
+/* Opened accessories use one clean candy colour per rarity. */
+.wardrobe {
+  --badge-top:#b8ffe6; --badge-fill:#63e4b7; --badge-edge:#268f79; --badge-ink:#104837; --card-tint:#b4eddf;
+}
+.wardrobe [data-rarity=rare] {
+  --badge-top:#b4efff; --badge-fill:#69caff; --badge-edge:#327fbd; --badge-ink:#103e6a; --card-tint:#b7dfff;
+}
+.wardrobe [data-rarity=epic] {
+  --badge-top:#f1ceff; --badge-fill:#d193ff; --badge-edge:#8f56bd; --badge-ink:#48226d; --card-tint:#e4c7fc;
+}
+.wardrobe [data-rarity=legendary] {
+  --badge-top:#fff2a1; --badge-fill:#ffcf42; --badge-edge:#ba811b; --badge-ink:#533607; --card-tint:#ffe59c;
+}
+.wardrobe .wardrobe-rarity {
+  border:1px solid var(--badge-edge);
+  color:var(--badge-ink);
+  background:linear-gradient(180deg,var(--badge-top),var(--badge-fill) 83%);
+  box-shadow:inset 0 1px #ffffffac;
+}
+.wardrobe .wardrobe-card.is-reacting:not(.is-locked) {
+  box-shadow:inset 0 1px #fff,inset 0 -3px color-mix(in srgb,var(--badge-edge) 26%,transparent),
+    0 0 9px color-mix(in srgb,var(--badge-fill) 57%,transparent);
+}
+
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-banner { animation-delay:.38s; }
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-info { animation-delay:.46s; }
+.wardrobe:has(.wardrobe-appliance[data-phase=reveal]) .wardrobe-result-actions:has(#wardrobeClaim:not([aria-disabled=true])) {
+  animation:wardrobeClaimIn .29s ease-out both;
+}
+@keyframes wardrobeClaimIn {
+  from { transform:translateY(2px); }
+  to { transform:none; }
+}
+@container wardrobe-window (max-height:620px) {
+  .wardrobe-appliance { width:min(88%,304px); }
+}
+@container wardrobe-window (max-height:460px) {
+  .wardrobe-appliance { width:min(82%,245px); }
+  .wardrobe-prize { inset:-4% -4% -6%; }
+  .wardrobe-prize-tile { width:min(26cqw,83px); }
+}
+@media (prefers-reduced-motion:reduce) {
+}
+@container wardrobe-window (max-height:560px) {
+  /* Keep the main action visible above the metal frame on 320 × 568. */
+  .wardrobe-appliance { width:min(76%,250px); }
+  .wardrobe-machine-deck { padding-block:28px 4px; }
+  .wardrobe-synthesis { gap:6px; }
+  .wardrobe-synth-tip { padding-block:5px;margin-bottom:5px; }
+}
+@container wardrobe-window (max-height:440px) {
+  .wardrobe-appliance { width:min(77%,210px); }
+}
+
+/* Raster-light pass sits behind the case; only perspective and layout live here. */
+.wardrobe-appliance .wardrobe-chamber { perspective:360px; perspective-origin:50% 67%; }
+.wardrobe-energy { position:absolute; inset:-1% 0 -18%;width:100%;height:119%;pointer-events:none; }
+.wardrobe-capsule,.wardrobe-case-hit {
+  position:absolute; left:50%;top:79%;translate:-50% -53%;
+  width:clamp(72px,33cqw,136px);aspect-ratio:1;
+}
+.wardrobe-capsule { transform:translateY(0); transform-origin:50% 80%;transform-style:preserve-3d; }
+.wardrobe-capsule-shell { transform-style:preserve-3d; }
+.wardrobe-capsule-top { transform-origin:50% 52.3%;z-index:2; }
+.wardrobe-capsule-bottom { z-index:1; }
+.wardrobe-case-hit { z-index:4;border:0;border-radius:26%;padding:0;background:transparent;color:inherit;pointer-events:auto;cursor:pointer;touch-action:manipulation; }
+.wardrobe-case-hit:focus-visible { outline:2px solid #cafffb;outline-offset:3px; }
+.wardrobe-case-hit[hidden],.wardrobe-tap-count[hidden] { display:none !important; }
+.wardrobe-synth-tip { position:relative; }
+.wardrobe-tap-count { position:absolute;top:9px;right:8px;display:flex; gap:4px;flex-shrink:0;align-items:center;justify-content:center; }
+.wardrobe-tap-count i { width:7px;height:7px;border-radius:50%;background:#a5c9d6;border:1px solid #739db5; }
+.wardrobe-tap-count i.is-lit { background:#acfbd4;border-color:#228d75; }
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-tile {
+  animation:wardrobeCaseLaunch .94s cubic-bezier(.15,.64,.27,1) both;
+}
+@keyframes wardrobeCaseLaunch {
+  0% { opacity:0; transform:translateY(55%) scale(.29,.32); }
+  26% { opacity:1; transform:translateY(-28%) scale(.78,1.08); }
+  48% { transform:translateY(-18%) scale(1.06,1.02);animation-timing-function:ease-in-out; }
+  77% { transform:translateY(3%) scale(1.025,.97); }
+  100% { opacity:1;transform:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .wardrobe-appliance[data-phase=reveal] .wardrobe-prize-tile { animation:none !important; }
+}
+.wardrobe .wardrobe-case-hit:not(:disabled):not([aria-disabled=true]):active { translate:-50% -53%; }
+
+/* The room and materializer are separate raster layers. The stage fills the
+   available space, so the case and platform never float in a tiny window. */
+.wardrobe-machine-deck {
+  position:relative; isolation:isolate;padding:0;display:block;
+  min-height:144px; width:100%; overflow:clip;
+  background:#113d60;
+}
+.wardrobe-machine-deck header { z-index:6;left:8px;right:8px;top:7px; color:#e7fcff; }
+.wardrobe-machine-deck header > span {
+  border-radius:8px;padding:4px 7px;background:#113a53e8;box-shadow:inset 0 1px #85d0e24a;
+}
+.wardrobe-appliance,.wardrobe-appliance .wardrobe-chamber {
+  position:absolute; inset:0;width:auto;height:auto;aspect-ratio:auto;transform-origin:50% 67%;
+}
+.wardrobe-lab-room { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 66%; pointer-events:none; }
+.wardrobe-appliance .wardrobe-chamber { perspective:540px; perspective-origin:50% 70%; }
+.wardrobe-platform {
+  position:absolute;left:50%;top:75%;width:min(79%,388px);max-height:37%;object-fit:contain;aspect-ratio:2.075;
+  translate:-50% -38%;pointer-events:none;
+}
+.wardrobe-chest-shadow {
+  position:absolute;left:50%;top:73.2%;width:min(54%,238px);height:9%;translate:-50% -50%;
+  border-radius:50%;background:#092753a3;filter:blur(5px);opacity:0;pointer-events:none;
+}
+.wardrobe-appliance[data-live-synthesis] .wardrobe-chest-shadow { opacity:.62; }
+.wardrobe-energy { position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none; }
+.wardrobe-capsule,.wardrobe-case-hit {
+  width:min(61%,246px);max-height:53%;
+  top:auto;bottom:26%; aspect-ratio:1.35;translate:-50% 0;
+}
+.wardrobe-capsule { z-index:3;max-height:none;transform-origin:50% 86%; }
+.wardrobe .wardrobe-case-hit:not(:disabled):not([aria-disabled=true]):active { translate:-50% 0; }
+.wardrobe-capsule-top { transform-origin:50% 58%; }
+.wardrobe-case-imprint {
+  background:#e2ffff;
+  mask-image:url('../assets/ui/wardrobe/pad/chest-lid.webp'),url('../assets/ui/wardrobe/pad/chest-base.webp');
+}
+.wardrobe-prize { z-index:5;inset:14% 2% 14%; grid-template-rows:auto minmax(0,1fr) auto; gap:4px; }
+.wardrobe-prize-tile { width:min(42%,140px);max-height:none; }
+.wardrobe-prize-banner { font-size:clamp(10px,4.2cqw,17px); }
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-banner { animation-delay:.41s; }
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-info { animation-delay:.48s; }
+@container wardrobe-window (max-height:540px) {
+  .wardrobe-platform { width:min(78%,298px);top:77%; }
+  .wardrobe-prize { inset:14% 1% 10%; }
+  .wardrobe-prize-tile { width:min(41%,96px); }
+}
+@container wardrobe-window (max-height:430px) {
+  .wardrobe-capsule,.wardrobe-case-hit { width:min(59%,187px); }
+  .wardrobe-platform { width:min(79%,270px); }
+  .wardrobe-prize { inset:15% 1% 9%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .wardrobe-appliance[data-phase=reveal] .wardrobe-prize-tile { animation:none !important; }
+}
+
+/* The actual collectible rises first. Rarity and cheering stars read in the
+   second beat; the accessory is never covered by a reward card. */
+.wardrobe-lab-room { object-position:50% 77%; }
+.wardrobe-platform { width:min(84%,402px);aspect-ratio:2.115;top:75%;translate:-50% -41%; }
+.wardrobe-prize { inset:12% 2% 13%; }
+.wardrobe-prize-tile {
+  background:none;border:0;box-shadow:none;width:min(51%,159px);
+}
+.wardrobe-prize-tile .wardrobe-item-art {
+  width:100%;height:100%;inset:0;object-fit:contain;
+  filter:drop-shadow(0 2px 1px #0b2c4cbd) drop-shadow(0 0 3px var(--rarity-fog));
+}
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-banner { animation-delay:.59s; }
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-info { animation-delay:.68s; }
+@container wardrobe-window (max-height:540px) {
+  .wardrobe-platform { width:min(86%,308px);top:77%; }
+  .wardrobe-prize { inset:13% 1% 10%; }
+  .wardrobe-prize-tile { width:min(45%,111px); }
+}
+@container wardrobe-window (max-height:430px) {
+  .wardrobe-platform { width:min(87%,280px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .wardrobe-appliance[data-phase=reveal] .wardrobe-prize-tile { animation:none !important; }
+}
+
+/* Lid travels as one optical surface above the tray; don't swap its
+   stacking order in the middle of the opening. */
+.wardrobe-appliance:is([data-step=opening],[data-phase=reveal]) .wardrobe-capsule-top { clip-path:none; }
+
+/* The workbench art is portrait-first. The pad keeps its painted proportions
+   and the compact handset shows its front and all three emitter sockets. */
+.wardrobe-lab-room { object-position:50% 77%; }
+.wardrobe-platform { width:min(86%,422px);aspect-ratio:2.96;top:74%;translate:-50% -40%; }
+@container wardrobe-window (max-height:540px) {
+  .wardrobe-platform { width:min(89%,324px);top:74%; }
+}
+@container wardrobe-window (max-height:430px) {
+  .wardrobe-platform { width:min(88%,285px); }
+}
+
+/* Each tier has its own physical entrance. Keep the artwork itself unchanged. */
+.wardrobe-prize-tile { top:clamp(-24px,-3.3cqh,-12px); }
+.wardrobe-appliance[data-phase=reveal] .wardrobe-prize-tile,
+.wardrobe-appliance[data-phase=reveal] :is(.wardrobe-prize-banner,.wardrobe-prize-info) { animation:none; }
+.wardrobe-appliance[data-phase=reveal][data-live-reward] { --relic-label:wardrobePlaqueIn; }
+.wardrobe-appliance[data-phase=reveal][data-live-reward]:is([data-rarity=epic],[data-rarity=legendary],[data-rarity=prismatic]) {
+  --relic-label:wardrobePlaquePop;
+}
+.wardrobe-appliance[data-phase=reveal][data-live-reward] .wardrobe-prize-banner {
+  animation:var(--relic-label) 470ms calc(var(--relic-arrival)*.54) both;
+}
+.wardrobe-appliance[data-phase=reveal][data-live-reward] .wardrobe-prize-info {
+  animation:var(--relic-label) 450ms calc(var(--relic-arrival)*.63) both;
+}
+/* One optical axis. Keep the centre of the scaling artwork on the chest's
+   centreline, including the join to the idle motion. */
+@keyframes wardrobeAxialLift {
+  0% { opacity:0;transform:translate3d(0,var(--relic-source-y,65%),0) scale(.25); }
+  24% { opacity:1; }
+  100% { opacity:1;transform:translate3d(0,0,0) scale(1); }
+}
+@keyframes wardrobePlaquePop {
+  0% { opacity:0;transform:translateY(9px) scale(.83);animation-timing-function:cubic-bezier(.17,.68,.26,1); }
+  55% { opacity:1;transform:translateY(-2px) scale(1.055); }
+  100% { opacity:1;transform:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .wardrobe-appliance[data-phase=reveal][data-live-reward] :is(.wardrobe-prize-tile,.wardrobe-prize-banner,.wardrobe-prize-info) { animation:none !important; }
+}
+
+/* The stage yields its space to the controls instead of pushing them under
+   the metal frame in short browser windows. */
+.wardrobe-synthesis { height:100%;min-height:0;justify-content:normal; }
+.wardrobe-machine-deck { flex:1 1 0;min-height:0;container:wardrobe-deck / size; }
+.wardrobe-synth-controls { flex:none; }
+.wardrobe-capsule,.wardrobe-case-hit {
+  width:min(63cqw,82cqh,246px);max-height:none;bottom:26%;aspect-ratio:1.35;
+}
+.wardrobe-tap-mark {
+  position:absolute;z-index:1;left:62%;top:61%;width:clamp(29px,28%,58px);
+  pointer-events:none;transform-origin:12% 13%;
+  animation:wardrobeHandTap 1.24s ease-in-out 4;
+}
+.wardrobe-tap-mark img {
+  display:block;width:100%;height:auto;
+  filter:drop-shadow(0 2px 2px #0a274ca3);
+}
+@keyframes wardrobeHandTap {
+  0%,35%,100% { transform:translate(6px,6px) scale(1.02); }
+  55%,64% { transform:translate(0,0) scale(.91); }
+}
+@container wardrobe-window (max-height:430px) {
+  .wardrobe-synthesis { gap:4px;padding-block-end:3px; }
+  .wardrobe-synth-tip { padding-block:4px;margin-bottom:4px; }
+  .wardrobe-synth-tip h3 { font-size:clamp(11px,5cqw,15px);line-height:1.12; }
+  .wardrobe-synth-tip p { font-size:clamp(9px,4.2cqw,12px);line-height:1.12; }
+  .wardrobe #wardrobeSynthesize,.wardrobe #wardrobeClaim,.wardrobe #wardrobeAgain { min-height:40px;height:40px; }
+  .wardrobe-prize { inset:16% 2% 5%;gap:2px; }
+  .wardrobe-prize-tile { width:min(44cqw,51cqh,105px);top:clamp(-23px,-5.7cqh,-15px); }
+  .wardrobe-prize-banner { padding:2px 7px;font-size:clamp(9px,4cqw,13px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .wardrobe-tap-mark { animation:none; }
+}
+
+@container wardrobe-deck (max-width:224px) {
+  .wardrobe-machine-deck header { gap:3px;left:5px;right:5px; }
+  .wardrobe-machine-deck header > span { padding-inline:5px; }
+  .wardrobe-deck-heading-detail { display:none; }
+}
+/* A short desktop window keeps its portrait viewport, but the wardrobe
+   needs a practical minimum width for the two tabs and the balance. */
+@media (min-width:700px) and (max-height:510px) and (hover:hover) and (pointer:fine) {
+  html body #phoneViewport:has(> #panelOverlay:not(.hidden) .wardrobe-modal) {
+    width:min(100%,max(264px,calc((var(--safe-game-height) - 20px) * .5625))) !important;
+  }
+}
+@container wardrobe-deck (max-height:166px) {
+  /* The controls already say "Аксессуар найден". Avoid a duplicate
+     announcement covering the instrument labels in a very low stage. */
+  .wardrobe-prize-banner { display:none; }
+  .wardrobe-prize { grid-template-rows:minmax(0,1fr) auto;inset:23% 2% 5%; }
+  .wardrobe-prize-tile { top:-10px;width:min(45cqw,42cqh,98px); }
+}
+
+/* Quiet posing is a compositor transform, not a second effects loop. The
+   painted case remains shut, and its hit target stays fixed. */
+.wardrobe-appliance[data-phase=tapping] .wardrobe-capsule-shell {
+  transform-origin:50% 91%;
+  animation:wardrobeCaseWait 4.2s .62s ease-in-out infinite;
+}
+@keyframes wardrobeCaseWait {
+  0%,23%,100% { transform:none; }
+  46% { transform:translateY(-2px) rotate(-1.1deg) scale(1.012,1.024); }
+  64% { transform:translateY(-1px) rotate(.5deg) scale(1.016,1.012); }
+  77% { transform:translateY(0) scale(1.013,.992); }
+}
+
+.wardrobe-appliance[data-phase=reveal] { --relic-bob:-5px;--relic-cycle:3.3s; }
+.wardrobe-appliance[data-phase=reveal][data-rarity=rare] { --relic-bob:-7px;--relic-cycle:3.6s; }
+.wardrobe-appliance[data-phase=reveal][data-rarity=epic] { --relic-bob:-8px;--relic-cycle:4.15s; }
+.wardrobe-appliance[data-phase=reveal][data-rarity=legendary] { --relic-bob:-9px;--relic-cycle:4.65s; }
+.wardrobe-appliance[data-phase=reveal][data-idle-reward] .wardrobe-prize-tile {
+  animation:wardrobeRelicFloat var(--relic-cycle) ease-in-out infinite;
+}
+.wardrobe-appliance[data-phase=reveal][data-live-reward] .wardrobe-prize-tile {
+  animation:wardrobeAxialLift var(--relic-arrival) var(--relic-curve) both,
+    wardrobeRelicFloat var(--relic-cycle) var(--relic-arrival) ease-in-out infinite;
+}
+@keyframes wardrobeRelicFloat {
+  0%,100% { transform:translateY(0px); }
+  50% { transform:translateY(var(--relic-bob,-5px)); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .wardrobe-appliance[data-phase=tapping] .wardrobe-capsule-shell,
+  .wardrobe-appliance[data-phase=reveal][data-idle-reward] .wardrobe-prize-tile { animation:none !important; }
+}
+
+/* A projection marker on the painted cavity also follows camera perspective. */
+.wardrobe-cavity-point { position:absolute;left:50%;top:60%;width:1px;height:1px;pointer-events:none; }
+
+@media (prefers-reduced-motion:no-preference) {
+  .wardrobe-appliance[data-phase=collect][data-live-synthesis] .wardrobe-capsule {
+    visibility:visible; animation:wardrobeCasePack .25s ease-in both;
+  }
+  .wardrobe-appliance[data-phase=collect] .wardrobe-energy {
+    animation:wardrobeLightPack .23s ease-out both;
+  }
+  .wardrobe-appliance[data-phase=collect] .wardrobe-chest-shadow {
+    animation:wardrobeShadowPack .24s ease-out both;
+  }
+}
+@keyframes wardrobeCasePack {
+  0% { opacity:1;translate:-50% 0; }
+  100% { opacity:0;translate:-50% 8px; }
+}
+@keyframes wardrobeLightPack { to { opacity:0; } }
+@keyframes wardrobeShadowPack { to { filter:blur(5px) opacity(0); } }
+
+@media (prefers-reduced-motion:no-preference) {
+  .wardrobe-tap-count i.is-lit { animation:wardrobePipOn .32s cubic-bezier(.16,.71,.26,1) both; }
+}
+@keyframes wardrobePipOn {
+  0% { transform:scale(.88); }
+  42% { transform:scale(1.34);background:#edfff8;box-shadow:0 0 6px #9df9de; }
+  100% { transform:none; }
+}
+
+/* Opal rank: separate bezel and readable label without colour-cycling text. */
+[data-rarity=prismatic] {
+  --rarity-ink:#21365c;--rarity-light:#ebf9ff;--rarity-mid:#acf8f1;
+  --rarity-edge:#bfb5fc;--rarity-depth:#63549e;--rarity-fog:#b6a8ffab;
+}
+.wardrobe [data-rarity=prismatic] {
+  --badge-top:#e8fcff;--badge-fill:#b1e6f4;--badge-edge:#7267ae;
+  --badge-ink:#27365b;--card-tint:#d7d4ff;
+}
+.wardrobe [data-rarity=prismatic] .wardrobe-rarity {
+  background:linear-gradient(110deg,#6debf1 0%,#a7a4ff 29%,#cb98ff 52%,#f697d4 74%,#ffdfa3 100%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .wardrobe-detail[data-rarity=prismatic]:not(.is-locked) #wardrobeDetailRarity::before,
+  .wardrobe-appliance[data-rarity=prismatic][data-phase=reveal] #wardrobePrizeRarity::before {
+    content:"";position:absolute;z-index:-1;inset:0 auto 0 -48%;width:48%;
+    background:linear-gradient(105deg,transparent 4%,#adfff2a6 28%,#dbb1ffee 47%,#fff5b5c2 67%,transparent 92%);
+    transform:skewX(-18deg);pointer-events:none;
+    animation:wardrobePrismFoil 4.9s .35s ease-in-out infinite;
+  }
+}
+@keyframes wardrobePrismFoil {
+  0%,8% { transform:translateX(0) skewX(-18deg); }
+  41%,100% { transform:translateX(340%) skewX(-18deg); }
+}
+.wardrobe-appliance[data-rarity=prismatic] .wardrobe-prize-banner {
+  background:linear-gradient(109deg,#185c74,#4f468c 52%,#6e375f);border-color:#e6caff;
+}
+.wardrobe-appliance[data-phase=reveal][data-rarity=prismatic] {
+  --relic-bob:-8px;--relic-cycle:4.85s;
+}
+.wardrobe .wardrobe-card[data-rarity=prismatic] {
+  background:linear-gradient(138deg,#d9fff6 1%,#e0e0ff 49%,#ffceed 100%);
+}
+
+/* Locked items read as one visibly distinct state across all rarities.
+   The text still gives the exact tier while the color is reserved for ownership. */
+.wardrobe .wardrobe-card.is-locked {
+  border-color:#9da1a7;
+  background:linear-gradient(154deg,#f1f1f2 0%,#d9dadd 46%,#bcc0c6 100%);
+  box-shadow:inset 0 1px #ffffffd9,inset 0 -3px #8d929c4d,0 2px 3px #0e3c5366;
+  color:#344551;
+}
+.wardrobe .wardrobe-detail.is-locked .wardrobe-rarity {
+  border-color:#a1a7ae;
+  background:linear-gradient(#f0f0f1,#c8cbd0 83%);
+  color:#3e4851;
+}
+
+/* Rarity lighting belongs to the stage, not to an accessory texture.
+   The visible art keeps its authored colours and alpha in every catalog slot. */

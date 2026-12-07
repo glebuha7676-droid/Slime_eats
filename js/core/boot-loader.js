@@ -5,10 +5,8 @@
   const percent = document.getElementById('bootPercent');
   const status = document.getElementById('bootStatus');
   const retry = document.getElementById('bootRetry');
-  let done = false, failed = false, loaded = 0, previous = -1;
-  const manifest = window.SlimeBootManifest || {assets:[]};
-  const startupAssets = manifest.assets.filter(asset => !asset.lazy);
-  const total = startupAssets.reduce((sum, asset) => sum + asset.bytes, 0);
+  let done = false, failed = false, previous = -1, finishing;
+  const manifest = window.SlimeBootManifest;
   const startedAt = performance.now();
   function paint(value, message) {
     if (failed) return;
@@ -33,50 +31,13 @@
   window.addEventListener('error', event => {
     if (!done && (event.error || event.target?.tagName === 'SCRIPT')) fail(event.error || new Error('Script unavailable'));
   }, true);
-  async function download(asset) {
-    // Match the URL requested by the runtime, including immutable version tags.
-    const source = asset.url.startsWith('assets/') ? `${asset.url}?v=${manifest.revision}` : asset.url;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 20000);
-      let consumed = 0;
-      try {
-        const response = await fetch(source, {signal:controller.signal, cache:'default'});
-        if (!response.ok) throw new Error(`${response.status}: ${asset.url}`);
-        if (response.body?.getReader) {
-          const reader = response.body.getReader();
-          for (;;) {
-            const chunk = await reader.read();
-            if (chunk.done) break;
-            const increment = Math.min(chunk.value.byteLength, Math.max(0, asset.bytes - consumed));
-            consumed += increment; loaded += increment;
-            paint(loaded / total * 98, 'Загружаем миры и мутации…');
-          }
-        } else await response.arrayBuffer();
-        loaded += Math.max(0, asset.bytes - consumed);
-        paint(loaded / total * 98);
-        return;
-      } catch (error) {
-        loaded -= consumed;
-        if (attempt === 1) throw error;
-      } finally { clearTimeout(timeout); }
-    }
-  }
+  // The manifest describes the complete release, not the critical path.
+  // Warming every URL duplicated browser requests and gated Ready on assets
+  // from screens the player had not opened. Scene modules still request their
+  // full-quality artwork; only the first screen and selected mine are gated.
   async function prepare() {
-    if (!total) throw new Error('Resource manifest unavailable');
-    // Previews decode the first screen and its current mine in finish().
-    // GitHub Pages should let players enter before warming the whole campaign.
-    if (location.protocol === 'file:' || location.hostname.endsWith('.github.io')) {
-      paint(90, 'Готовим лабораторию…');
-      return;
-    }
-    let cursor = 0;
-    const workers = Array.from({length:4}, async () => {
-      while (cursor < startupAssets.length && !failed) await download(startupAssets[cursor++]);
-    });
-    await Promise.all(workers);
-    if (failed) throw new Error('Startup failed');
-    paint(98, 'Готовим лабораторию…');
+    if (!manifest?.assets?.length) throw new Error('Resource manifest unavailable');
+    paint(22, 'Готовим лабораторию…');
   }
   async function decodeImage(image) {
     if (!image || !image.getAttribute('src')) return;
@@ -95,22 +56,32 @@
   }
   const ready = prepare();
   ready.catch(fail);
-  async function finish(platform, sprites = []) {
-    if (done) return;
-    await ready;
-    await Promise.all([...document.images, ...sprites].filter(image => image?.getAttribute('src') && image.loading !== 'lazy').map(decodeImage));
-    await window.SlimeAvatarRenderer?.whenReady?.();
-    await window.MenuPetpet?.whenReady?.();
-    if (failed) throw new Error('Startup failed');
-    paint(100, 'Всё готово!');
-    // Two frames let the browser commit decoded artwork before Game Ready.
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    document.documentElement.classList.remove('app-booting');
-    document.documentElement.classList.add('app-ready');
-    screen.hidden = true;
-    done = true;
-    document.documentElement.dataset.bootMs = String(Math.round(performance.now() - startedAt));
-    platform?.ready?.();
+  const firstView = image => image?.getAttribute('src') && image.loading !== 'lazy' &&
+    !image.closest?.('[hidden], .hidden, .screen:not(.active)');
+  function finish(platform, sprites = [], {accessory = 'none'} = {}) {
+    return finishing ??= (async () => {
+      await ready;
+      const visible = new Set([...document.images].filter(firstView));
+      for (const sprite of sprites) if (sprite?.getAttribute('src')) visible.add(sprite);
+      let decoded = 0;
+      const jobs = [...visible].map(image => decodeImage(image));
+      jobs.push(window.SlimeAvatarRenderer?.whenReady?.(accessory), window.MenuPetpet?.whenReady?.());
+      await Promise.all(jobs.map(async job => {
+        await job;
+        paint(22 + (++decoded / jobs.length) * 76);
+      }));
+      if (failed) throw new Error('Startup failed');
+      paint(100, 'Всё готово!');
+      // Commit decoded artwork before announcing Ready, including on the SDK.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      if (failed) throw new Error('Startup failed');
+      document.documentElement.classList.remove('app-booting');
+      document.documentElement.classList.add('app-ready');
+      screen.hidden = true;
+      done = true;
+      document.documentElement.dataset.bootMs = String(Math.round(performance.now() - startedAt));
+      platform?.ready?.();
+    })().catch(error => { fail(error); throw error; });
   }
   window.SlimeBootLoader = Object.freeze({ready, finish, fail});
 })();

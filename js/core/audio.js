@@ -68,6 +68,21 @@
     homeRewardBurst: { file: 'lab-controls/home-reward-burst.wav', volume: .46, size: 1 },
     homeRewardCollect: { file: 'lab-controls/home-reward-collect.wav', volume: .36, size: 2 },
     eatSwallow: { file: 'eat-swallow.ogg', volume: .38, size: 2 },
+    wardrobeScanner: { file:'wardrobe/scanner.mp3',volume:.53,size:1 },
+    wardrobeSeat: { file:'wardrobe/seat.mp3',volume:.45,size:2 },
+    wardrobeTapLight: { file:'wardrobe/tap-light.mp3',volume:.45,size:2 },
+    wardrobeTapDeep: { file:'wardrobe/tap-deep.mp3',volume:.48,size:2 },
+    wardrobeTension: { file:'wardrobe/tension.mp3',volume:.43,size:1 },
+    wardrobeLatch: { file:'wardrobe/latch.mp3',volume:.44,size:1 },
+    wardrobeHinge: { file:'wardrobe/hinge.mp3',volume:.46,size:1 },
+    wardrobeMint: { file:'wardrobe/mint.mp3',volume:.51,size:1 },
+    wardrobePrism: { file:'wardrobe/prism.mp3',volume:.51,size:1 },
+    wardrobeViolet: { file:'wardrobe/violet.mp3',volume:.53,size:1 },
+    wardrobeGold: { file:'wardrobe/gold.mp3',volume:.54,size:1 },
+    wardrobeSpectrum: { file:'wardrobe/spectrum.mp3',volume:.55,size:1 },
+    wardrobeOpalCharge: { file:'wardrobe/opal-charge.mp3',volume:.48,size:1 },
+    wardrobeSend: { file:'wardrobe/send.mp3',volume:.48,size:1 },
+    wardrobePocket: { file:'wardrobe/pocket.mp3',volume:.49,size:1 },
     fireWindup: { file: 'assets/powers/fire/audio/fire-gather.wav', volume: .63, size: 1 },
     fireRelease: { file: 'assets/powers/fire/audio/fire-bloom.wav', volume: .66, size: 1 },
     frostThrow: { file: 'assets/powers/frost/audio/snowflake-breath.wav', volume: .63, size: 1 },
@@ -296,6 +311,13 @@
       for (const name of INTERFACE_CUES) getSoundPool(name);
     }
 
+    function preloadWardrobeAudio() {
+      if (!isEnabled() || document.hidden) return;
+      for (const name of Object.keys(SOUND_ASSETS)) {
+        if (name.startsWith('wardrobe')) getSoundPool(name);
+      }
+    }
+
     function preloadGameAudio() {
       if (!isEnabled() || document.hidden || typeof Audio === 'undefined') return false;
       preloadInterfaceAudio();
@@ -508,7 +530,7 @@
       if (audioContext?.state === 'running') audioContext.suspend().catch(() => {});
     }
 
-    return Object.freeze({ sound, stopSynthMotor, materialRows, stopAllSounds, preloadInterfaceAudio, preloadGameAudio, preloadMineAudio, playUltimateCue, stopUltimateAudio, setMusic });
+    return Object.freeze({ sound, stopSynthMotor, materialRows, stopAllSounds, preloadInterfaceAudio, preloadWardrobeAudio, preloadGameAudio, preloadMineAudio, playUltimateCue, stopUltimateAudio, setMusic });
   }
 
   window.SlimeAudio = Object.freeze({ createAudioSystem, assetPaths });

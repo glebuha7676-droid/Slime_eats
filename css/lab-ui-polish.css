@@ -110,7 +110,7 @@ html body #homeScreen .synthesizer .conveyor-pipe-socket>img{
 }
 #homeScreen .world-terminal-shell .terminal-launch.ready:not(:disabled){box-shadow:0 0 12px #ffdc5080!important}
 #homeScreen .terminal-launch.hungry>.terminal-play-icon{filter:grayscale(1);opacity:.7}
-#homeScreen .terminal-launch.ready:active{transform:scale(.985)!important}
+
 #homeScreen .world-terminal-screen{
   left:var(--terminal-screen-left)!important;top:var(--terminal-screen-top)!important;width:var(--terminal-screen-width)!important;height:var(--terminal-screen-height)!important;
   border-radius:0!important;clip-path:polygon(3% 0,97% 0,100% 6%,100% 94%,97% 100%,3% 100%,0 94%,0 6%);
@@ -298,6 +298,6 @@ html body #closePanelBtn{
   box-shadow:none!important;color:transparent!important;font-size:0!important;text-shadow:none!important;
   display:grid;place-items:center;cursor:pointer;transition:transform .15s ease,filter .15s ease;
 }
-html body #closePanelBtn:active{transform:scale(.94)!important}
+
 html body #tutorialControlsCloseBtn[hidden]{display:none!important}
 .food-dissolve-fragment{position:fixed;z-index:120;display:block;object-fit:fill;pointer-events:none;transform-origin:50% 50%;will-change:transform,opacity}

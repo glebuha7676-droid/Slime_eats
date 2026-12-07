@@ -43,7 +43,7 @@ html body #panelOverlay .lab-refit button.lab-synth-arrow {
   cursor: pointer;
   transition: transform .12s ease, filter .12s ease;
 }
-.lab-refit button.lab-synth-arrow:active:not(:disabled) { transform: translateY(2px) scale(.96); }
+
 .lab-refit button.lab-synth-arrow.is-prev { scale: -1 1; }
 .lab-refit button.lab-synth-arrow:disabled { opacity: .35; cursor: default; }
 
@@ -121,7 +121,7 @@ html body #panelOverlay .lab-refit button.lab-synth-arrow {
 }
 :is([data-synthesis-phase='ready'], [data-synthesis-revealed]) .lab-dock-emblem { opacity: 1; filter: none; }
 :is([data-synthesis-phase='ready'], [data-synthesis-revealed]) .lab-synth-lock { opacity: 0; scale: .65; }
-.lab-refit .lab-synth-socket:active:not(:disabled) { scale: .95; }
+
 
 .lab-refit .lab-synth-change {
   position: absolute;
@@ -136,7 +136,7 @@ html body #panelOverlay .lab-refit button.lab-synth-arrow {
   background: url('../assets/ui/lab/swap.webp') center / 36px 36px no-repeat;
   cursor: pointer;
 }
-.lab-refit .lab-synth-change:active:not(:disabled) { transform: translateY(2px) scale(.95); }
+
 .lab-refit .lab-synth-change:disabled { opacity: .38; }
 
 .lab-dock-lamp {
@@ -343,7 +343,7 @@ html body #panelOverlay .lab-refit .lab-synth-button {
   -webkit-text-stroke: 0;
 }
 .lab-synth-button .lab-price img { width: 25px; height: 25px; }
-.lab-refit .lab-synth-button:active:not(:disabled) { transform: translateY(2px) scale(.985); }
+
 html body #panelOverlay .lab-refit .lab-synth-button:disabled { color: #edf5f8; box-shadow: none !important; opacity: 1; filter: grayscale(.85) brightness(.75); }
 html body #panelOverlay .lab-refit [aria-busy='true'] .lab-synth-button { filter: none; padding-bottom: 18px; font-size: 18px; color: #12455c; }
 .lab-refit .lab-synth-hint { align-self: center; color: #c6e3ef; font-size: 12px; line-height: 1.15; text-align: center; }
@@ -432,7 +432,7 @@ html body #panelOverlay .lab-refit :is([data-synthesis-revealed], [data-synthesi
 .lab-synth-silhouette img { width: 78%; height: 76%; object-fit: contain; filter: brightness(0) invert(.86); }
 .lab-synth-option b { display: block; font-size: 15px; line-height: 1.1; font-weight: 1000; }
 .lab-synth-option small { display: block; margin-top: 3px; color: #d4eaf3; font-size: 12px; line-height: 1.15; }
-.lab-refit .lab-synth-option:active { transform: scale(.97); }
+
 
 @keyframes lab-core-select {
   0%, 100% { opacity: .26; }

@@ -94,7 +94,7 @@ html body #homeScreen>.play-setup-card::before{display:none!important;content:no
 }
 .world-terminal-arrow.previous{left:0}
 .world-terminal-arrow.next{right:0}
-.world-terminal-arrow:not(:disabled):active{transform:scale(.92)}
+
 .world-terminal-arrow:disabled{cursor:default}
 .world-terminal-arrow:disabled::after{content:"";position:absolute;inset:8%;border-radius:32%;background:rgba(7,23,38,.58)}
 .terminal-launch{
@@ -111,7 +111,7 @@ html body #homeScreen>.play-setup-card::before{display:none!important;content:no
   background:rgba(45,68,84,.61);box-shadow:inset 0 1px 6px rgba(11,27,38,.45)
 }
 .terminal-launch.ready{animation:world-start-pulse 2.5s ease-in-out infinite}
-.terminal-launch.ready:active{animation:none;transform:scale(.96)}
+.terminal-launch.ready:active{animation:none;}
 .world-terminal-corner-rock{
   position:absolute;z-index:7;bottom:-1%;left:-2%;width:18%;height:32%;
   background:url("../assets/ui/home/world-picker/corner-rock.webp?v=20261008-optimized-v1") left bottom/contain no-repeat;

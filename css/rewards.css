@@ -41,7 +41,7 @@ html body #panelOverlay .rewards-modal .panel-content{padding:0!important;flex:1
 .reward-action::before{content:'';position:absolute;left:12px;top:5px;width:16px;height:5px;border-radius:50%;background:#e4ffd4;transform:rotate(-20deg);opacity:.75}
 .rewards-hub .reward-action.is-secondary,.rewards-hub .reward-action.is-video{border-color:#377c97;background:#27b8d9;box-shadow:inset 0 2px #a2eefa,inset 0 -4px #1588b0,0 2px #133e49;text-shadow:0 1px #185e7c;-webkit-text-stroke-color:#185e7c}
 .rewards-hub .reward-action:disabled{opacity:1}
-.rewards-hub .reward-action.is-video{font-size:15px}.rewards-hub .reward-action:disabled{background:#466d80;border-color:#6c95a4;box-shadow:inset 0 2px #7398a5,inset 0 -3px #325368;color:#b8d2db;cursor:default;text-shadow:none;-webkit-text-stroke:0}.reward-action:disabled::before{display:none}.reward-action:active:not(:disabled){transform:translateY(2px)}
+.rewards-hub .reward-action.is-video{font-size:15px}.rewards-hub .reward-action:disabled{background:#466d80;border-color:#6c95a4;box-shadow:inset 0 2px #7398a5,inset 0 -3px #325368;color:#b8d2db;cursor:default;text-shadow:none;-webkit-text-stroke:0}.reward-action:disabled::before{display:none}
 .reward-timer{margin:0;text-align:center;min-height:19px;color:#d3e9ed;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.4}
 .reward-footnote{margin:0;color:#b0d3df;text-align:center;font-size:11px;font-weight:650;line-height:1.35}
 #rewardDailyPane .reward-action{margin-top:0}

@@ -258,7 +258,7 @@ html body #panelOverlay:has(.lab-refit, .wardrobe) #panelTitle .mutation-panel-b
   cursor: pointer;
 }
 
-.lab-refit .lab-swap:active { transform: translateY(1px); }
+
 
 .lab-skill-name { display: grid; min-width: 0; gap: clamp(3px,1.2cqh,8px); justify-items: start; }
 
@@ -340,7 +340,7 @@ html body #panelOverlay:has(.lab-refit, .wardrobe) #panelTitle .mutation-panel-b
 }
 
 .lab-refit .lab-action-green:not(:disabled) { background: #458f3c; border-color: #264c33; text-shadow: 0 1px #1e492e; box-shadow: inset 0 2px #a1d691,inset 0 -3px #317336 !important; }
-.lab-refit .lab-action:active:not(:disabled) { transform: translateY(1px); }
+
 .lab-refit .lab-action:disabled { background: #555f68; border-color: #3b4650; color: #e4e8ec; text-shadow: none; box-shadow: none !important; cursor: default; }
 .lab-refit .lab-action:disabled .lab-price { filter: grayscale(1); }
 .lab-price { display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 1px 4px; min-height: 17px; border-radius: 6px; background: #dff3f8; color: #143f56; text-shadow: none; vertical-align: middle; font-weight: 1000; }

@@ -495,12 +495,13 @@
   }
 
   function drawCuteFaceV2(targetCtx, {
-    radius, emotion, faceInk, alpha, gazeX, gazeY, blink, timestamp, emotionTime = 0,
+    radius, emotion, faceInk, alpha: faceAlpha, gazeX, gazeY, blink, timestamp, emotionTime = 0,
     useReferenceFace = false, irisTint = '', cheekFilter = '', mouthStyle = '', nanoEyeOpenness = null,
     nanoEyeCount = 0, psionicsEyes = false, phantomEyes = false, sporesEyes = false,
     fireEyes = false, electricEyes = false, frostEyes = false, cosmosEyes = false, glitchEyes = false,
-    glitchFaceLevel = 0, infinityEyes = false, anomalyEyes = false, hideEyes = false, hideMouth = false, eyeMagnification = 1, hiddenEyeSide = 0, eyeClosure = 0
+    glitchFaceLevel = 0, infinityEyes = false, anomalyEyes = false, hideEyes = false, hideMouth = false, eyeMagnification = 1, hiddenEyeSide = 0, eyeClosure = 0, eyesOpacity = 1, mouthOpacity = 1
   }) {
+    let alpha = faceAlpha * eyesOpacity;
     const referenceEyeScale = .74;
     const drawReferenceFaceLayer = (image, offsetX = 0, offsetY = 0, scale = referenceEyeScale) => {
       targetCtx.save();
@@ -609,6 +610,7 @@
     targetCtx.lineCap = 'round';
     targetCtx.lineJoin = 'round';
 
+    targetCtx.globalAlpha = alpha;
     const drawEyes = () => {
     if (hideEyes) {
       // An opaque wearable covers the eyes, including their wide-expression outlines.
@@ -876,6 +878,7 @@
       drawPreparedEyes();targetCtx.restore();
     } else drawPreparedEyes();
 
+    alpha = faceAlpha;
     targetCtx.globalAlpha = alpha * .82;
     if (useReferenceFace) {
       targetCtx.globalAlpha = alpha;
@@ -893,6 +896,7 @@
         targetCtx.beginPath(); targetCtx.ellipse(cheekX, cheekY, radius * .17, radius * .085, 0, 0, Math.PI * 2); targetCtx.fill();
       }
     }
+    alpha = faceAlpha * mouthOpacity;
     targetCtx.globalAlpha = alpha;
 
     targetCtx.strokeStyle = faceInk;
@@ -999,7 +1003,7 @@
     bodyVariant = '', bodyBlend = null, irisTint = '', cheekFilter = '', mouthStyle = '', hideFace = false,
     nanoEyeOpenness = null, psionicsEyes = false, phantomEyes = false, sporesEyes = false,
     fireEyes = false, electricEyes = false, frostEyes = false, cosmosEyes = false, glitchEyes = false,
-    glitchFaceLevel = 0
+    glitchFaceLevel = 0, accessoryVitals = null, accessoryAuraEvent = null, fallSpeed = 0
   }) {
     if (aura) {
       targetCtx.save();
@@ -1125,8 +1129,10 @@
     targetCtx.strokeStyle = outline;
     targetCtx.lineWidth = Math.max(2.7, radius * (cuteV2 ? .082 : .09));
     const tipX = tipSway * radius;
-    const layerState = { radius, tipX, skinId, timestamp, colors, cuteV2, bodyVariant };
+    const layerState = { radius, tipX, skinId, timestamp, colors, cuteV2, bodyVariant, accessoryAuraEvent, fallSpeed };
 
+    const reactive = window.SlimeReactiveAccessories;
+    if (!hideFace) reactive?.drawBehind(targetCtx, accessory, layerState);
     if (typeof backLayer === 'function') backLayer(targetCtx, layerState);
 
     if (ghostAura > 0) {
@@ -1358,6 +1364,12 @@
       return;
     }
 
+    const accessoryOptions = { ...layerState,blink,eyeClosure,emotion,emotionTime,accessoryVitals,gazeX,gazeY,mouthStyle };
+    reactive?.drawBodyFront(targetCtx,accessory,accessoryOptions);
+    const accessoryPose = reactive?.pose(targetCtx,accessory,accessoryOptions);
+    const nativeEyes = accessoryPose?.nativeEyes ?? 1, nativeMouth = accessoryPose?.nativeMouth ?? 1;
+    const hideAccessoryEyes = Boolean(window.SlimeAccessories?.coversEyes(accessory));
+    const hideAccessoryMouth = Boolean(window.SlimeAccessories?.coversMouth(accessory));
     targetCtx.translate(0, faceOffsetY);
     targetCtx.scale(faceScaleX, faceScaleY);
     if (cuteV2) {
@@ -1367,12 +1379,14 @@
         nanoEyeCount: bodyVariant === 'technoUltra' || nanoEyeOpenness != null ? 1 : 0,
         psionicsEyes, phantomEyes, sporesEyes, fireEyes, electricEyes, frostEyes, cosmosEyes, glitchEyes,
         glitchFaceLevel, infinityEyes: bodyVariant === 'infinity', anomalyEyes: bodyVariant === 'anomalyAbsolute',
-        hideEyes: window.SlimeAccessories?.coversEyes(accessory), hideMouth: window.SlimeAccessories?.coversMouth(accessory),
+        hideEyes: hideAccessoryEyes || nativeEyes<.004, hideMouth: hideAccessoryMouth || nativeMouth<.004,
+        eyesOpacity:nativeEyes,mouthOpacity:nativeMouth,
         eyeMagnification:window.SlimeAccessories?.info(accessory)?.magnification || 1,
         hiddenEyeSide:window.SlimeAccessories?.info(accessory)?.hiddenEyeSide || 0
       });
       if (typeof afterLayer === 'function') afterLayer(targetCtx, layerState);
-      window.SlimeAccessories?.draw(targetCtx,accessory,{radius,cuteV2,blink,eyeClosure,emotion});
+      window.SlimeAccessories?.draw(targetCtx,accessory,accessoryOptions);
+      reactive?.drawFace(targetCtx,accessory,accessoryOptions,accessoryPose,window.SlimeAccessories?.info(accessory));
       targetCtx.restore();
       return;
     }
@@ -1397,17 +1411,17 @@
       targetCtx.strokeStyle = faceInk;
       targetCtx.lineWidth = Math.max(2.5, radius * .085);
       for (const side of [-1, 1]) {
-        if (hiddenEyeSide === side || window.SlimeAccessories?.coversEyes(accessory)) continue;
+        if (hiddenEyeSide === side || (hideAccessoryEyes || nativeEyes<.5)) continue;
         const eyeCenter = eyeX * side;
         targetCtx.beginPath(); targetCtx.moveTo(eyeCenter - radius * .09, eyeY - radius * .08); targetCtx.lineTo(eyeCenter + radius * .09, eyeY + radius * .08); targetCtx.stroke();
         targetCtx.beginPath(); targetCtx.moveTo(eyeCenter + radius * .09, eyeY - radius * .08); targetCtx.lineTo(eyeCenter - radius * .09, eyeY + radius * .08); targetCtx.stroke();
       }
-      if(!window.SlimeAccessories?.coversMouth(accessory)){targetCtx.beginPath(); targetCtx.arc(0, radius * .29, radius * .17, Math.PI + .18, Math.PI * 2 - .18); targetCtx.stroke()}
+      if(!(hideAccessoryMouth || nativeMouth<.5)){targetCtx.beginPath(); targetCtx.arc(0, radius * .29, radius * .17, Math.PI + .18, Math.PI * 2 - .18); targetCtx.stroke()}
     } else {
       const squint = emotion === 'impact' || emotion === 'power';
       targetCtx.save();
       if(eyeClosure>0&&eyeClosure<.96){targetCtx.translate(0,eyeY);targetCtx.scale(1,1-eyeClosure*.94);targetCtx.translate(0,-eyeY);}
-      if (window.SlimeAccessories?.coversEyes(accessory)) {
+      if ((hideAccessoryEyes || nativeEyes<.5)) {
         // The opaque visor or blindfold replaces this face region.
       } else if (eyeClosure>=.96) {
         targetCtx.strokeStyle=faceInk;targetCtx.lineWidth=Math.max(1.3,radius*.044);for(const side of [-1,1]){if(hiddenEyeSide===side)continue;targetCtx.beginPath();targetCtx.moveTo(eyeX*side-radius*.14,eyeY);targetCtx.lineTo(eyeX*side+radius*.14,eyeY);targetCtx.stroke();}
@@ -1452,7 +1466,7 @@
       targetCtx.strokeStyle = faceInk;
       targetCtx.fillStyle = faceInk;
       targetCtx.lineWidth = Math.max(2.3, radius * .075);
-      if (window.SlimeAccessories?.coversMouth(accessory)) {
+      if ((hideAccessoryMouth || nativeMouth<.5)) {
         // Covered by the wearable, not an additional mouth sprite.
       } else if (mouthStyle==='concentrated') {
         targetCtx.lineWidth=Math.max(1.3,radius*.046);targetCtx.beginPath();targetCtx.moveTo(-radius*.12,radius*.27);targetCtx.quadraticCurveTo(0,radius*.255,radius*.12,radius*.27);targetCtx.stroke();
@@ -1504,16 +1518,19 @@
       targetCtx.globalAlpha = alpha;
     }
     if (typeof afterLayer === 'function') afterLayer(targetCtx, layerState);
-    window.SlimeAccessories?.draw(targetCtx,accessory,{radius,cuteV2,blink,eyeClosure,emotion});
+    window.SlimeAccessories?.draw(targetCtx,accessory,accessoryOptions);
+    reactive?.drawFace(targetCtx,accessory,accessoryOptions,accessoryPose,window.SlimeAccessories?.info(accessory));
     targetCtx.restore();
   }
 
-  async function whenReady() {
-    const base = await Promise.all([referenceBodyImage, referenceEyeSocketsImage, referencePupilsImage,
-      referenceCheeksImage, referenceEyeExpressionsImage, referenceMouthExpressionsImage]
-      .map(image => loadImage(image, image.src)));
-    const variants = await Promise.all(appearanceLoads.values());
-    await window.SlimeAccessories?.whenReady();
+  async function whenReady(accessory = 'none') {
+    const [base, variants] = await Promise.all([
+      Promise.all([referenceBodyImage, referenceEyeSocketsImage, referencePupilsImage,
+        referenceCheeksImage, referenceEyeExpressionsImage, referenceMouthExpressionsImage]
+        .map(image => loadImage(image, image.src))),
+      Promise.all(appearanceLoads.values()),
+      window.SlimeAccessories?.whenReady(accessory)
+    ]);
     if (base.includes(false) || variants.some(results => results.includes(false))) throw new Error('Slime artwork unavailable');
   }
   window.SlimeAvatarRenderer = Object.freeze({ drawSlimeAvatar, preloadAppearance, whenReady });
