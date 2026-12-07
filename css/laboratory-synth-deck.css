@@ -62,20 +62,46 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
 .lab-synthesis-machine[data-refit] .lab-core-reactor::after { content: none; }
 [data-synthesis-phase='exhausted'] .lab-synthesis-machine[data-refit] .lab-core-reactor img { filter: grayscale(.85) brightness(.77); animation: none; }
 @keyframes lab-anomaly-float { 0%,100% { transform: translateY(3%) rotate(-2deg); } 50% { transform: translateY(-12%) rotate(2deg); } }
+/* Anchor the touch target and the painted disc independently, so the disc
+   stays inside the recessed channel even at the minimum tap size. */
 .lab-synthesis-machine[data-refit] .lab-synth-socket {
-  left: 55.35%;
-  top: 17.72%;
+  left: 55.55%;
+  top: 17.76%;
   width: 21.7%;
   min-width: 44px;
   min-height: 44px;
   aspect-ratio: 1;
+  box-shadow: none !important;
 }
-.lab-synthesis-machine[data-refit] .lab-dock-emblem { inset: 1%; width: 98%; height: 98%; }
+.lab-synthesis-machine[data-refit] .lab-dock-emblem {
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: 19.8cqw;
+  height: 19.8cqw;
+  translate: -50% -50%;
+  object-fit: contain;
+  border-radius: 50%;
+  clip-path: circle(49.5%);
+  filter: grayscale(1) brightness(.78) sepia(.24) hue-rotate(155deg);
+  opacity: .90;
+}
+.lab-synthesis-machine[data-refit] .lab-synth-lock {
+  inset: auto; left: 50%; top: 50%; translate: -50% -50%;
+  width: clamp(13px,5.25cqw,20px); height: clamp(13px,5.25cqw,20px);
+}
+:is([data-synthesis-revealed],[data-synthesis-phase='ready']) .lab-synthesis-machine[data-refit] .lab-dock-emblem {
+  filter: none; opacity: 1;
+}
 .lab-refit .lab-synthesis-machine[data-refit] .lab-synth-change {
-  top: 23%;
-  left: 62.4%;
+  top: 28.5%;
+  left: 70.7%;
+  translate: -50% -50%;
   width: 44px;
   height: 44px;
+  border: 0;
+  background: none;
+  box-shadow: none !important;
 }
 .lab-synthesis-machine[data-refit] .lab-dock-lamp {
   left: 79.12%;
@@ -83,6 +109,7 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
   width: 11.35%;
   height: 3.43%;
   border-radius: 20px;
+  transition: filter .2s ease;
 }
 .lab-synthesis-machine[data-refit] .lab-dock-lamp.is-lower { top: 21.51%; }
 .lab-synthesis-machine[data-refit] .lab-dock-lamp::after { opacity: 0; border-radius: inherit; }
@@ -99,9 +126,7 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
   width: 48%;
   height: 27%;
 }
-.lab-synthesis-machine[data-refit] .lab-chamber-node { top: 32.65%; width: 7%; height: 3.1%; }
-.lab-synthesis-machine[data-refit] .lab-chamber-node.is-left { left: 32.65%; rotate: -48deg; }
-.lab-synthesis-machine[data-refit] .lab-chamber-node.is-right { left: 81.1%; rotate: 48deg; }
+.lab-synthesis-machine[data-refit] .lab-chamber-node { display: none; }
 .lab-synthesis-machine[data-refit] .lab-synthesis-nozzle { left: 55.4%; top: 36.7%; width: 9.5%; height: 2.05%; }
 .lab-refit .lab-synthesis-station > .lab-synthesis-status {
   position: relative;
@@ -135,27 +160,36 @@ html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button {
 /* Painted faces are image assets. Icons, cost and focus stay real UI. */
 html body #panelOverlay .lab-refit .lab-synthesis-station button.lab-synth-arrow {
   position: relative;
-  background: url('../assets/ui/lab/synth-deck/arrow.webp') center / 43px 43px no-repeat;
+  background: url('../assets/ui/lab/synth-deck/arrow.webp') center / 39px 39px no-repeat;
   scale: none;
   height: 46px;
 }
 .lab-synthesis-station .lab-synth-arrow::after {
   content: '';
   position: absolute;
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   left: 47%;
   top: 46%;
   translate: -50% -50%;
   rotate: -45deg;
-  border-right: 4px solid #124258;
-  border-bottom: 4px solid #124258;
+  border-right: 3px solid #124258;
+  border-bottom: 3px solid #124258;
   border-radius: 2px;
   pointer-events: none;
 }
 .lab-synthesis-station .lab-synth-arrow.is-prev::after { rotate: 135deg; left: 54%; }
-.lab-refit .lab-synthesis-machine[data-refit] .lab-synth-change {
-  background: url('../assets/ui/lab/synth-deck/swap.webp') center / 35px 35px no-repeat;
+/* Teal means change/select; coral is reserved for closing the window. */
+.lab-synthesis-machine[data-refit] .lab-synth-change::before {
+  content: '';
+  position: absolute;
+  inset: max(6px,calc((44px - 15.5cqw) / 2));
+  border-radius: 50%;
+  border: 2px solid #153f63;
+  background: linear-gradient(160deg,#befaff 0%,#6addf0 45%,#35accc 100%);
+  box-shadow: inset 0 1px #effeff, inset 0 -3px #187fa4, 0 2px #092d4d;
+  pointer-events: none;
+  transform: translateY(calc(var(--slime-press-depth, 0) * 1.5px));
 }
 .lab-synthesis-machine[data-refit] .lab-synth-change::after {
   content: '⇄';
@@ -163,38 +197,54 @@ html body #panelOverlay .lab-refit .lab-synthesis-station button.lab-synth-arrow
   inset: 0;
   display: grid;
   place-items: center;
-  font: 900 22px/1 'Slime Nunito',sans-serif;
-  color: #fff7ec;
-  text-shadow: 0 1px #962b4d;
+  font: 900 18px/1 'Slime Nunito',sans-serif;
+  color: #144061;
   pointer-events: none;
   translate: 0 -1px;
 }
+.lab-refit .lab-synthesis-machine[data-refit] .lab-synth-change:disabled { opacity: .50; }
 html body #panelOverlay .panel-modal:has(#labSynthesisPane:not([hidden])) #closePanelBtn.icon-btn {
   background: url('../assets/ui/lab/synth-deck/swap.webp') center / 40px 40px no-repeat !important;
   border: 0 !important;
   box-shadow: none !important;
 }
+/* One tactile assembly with a rectangular inset cost and a responsive face:
+   the rail stays visible in the very same shape during synthesis. */
 html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button {
-  background: url('../assets/ui/lab/synth-deck/action.webp') center / contain no-repeat !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  width: min(100%,294px);
-  color: #123b51;
-  padding-inline: 8px;
+  --mold-edge: #105570;
+  --mold-top: #b2f6ff;
+  --mold-shoulder: #71e1ed;
+  --mold-face: #53d2e6;
+  --mold-end: #2fb6d3;
+  --mold-lip: #247e9d;
+  --mold-case: #0b425c;
+  --mold-ink: #123d56;
+  --mold-gloss: rgb(243 255 255 / .52);
+  width: min(100%,324px);
+  border-radius: 15px;
+  padding-inline: clamp(7px,3cqw,14px);
   gap: clamp(5px,2.2cqw,14px);
+  letter-spacing: -.025em;
+}
+html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button b { white-space: nowrap; }
+html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button .lab-price {
+  background: #e6f4f8;
+  color: #143b55;
+  border-radius: 10px;
 }
 html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button:disabled:not([aria-busy=true] *) {
-  filter: saturate(.35) brightness(.77);
-  opacity: .8;
+  --mold-top: #c4d2dc; --mold-shoulder: #a4b7c8; --mold-face: #94a9bb;
+  --mold-end: #718b9f; --mold-lip: #58748b; --mold-gloss: transparent;
 }
 html body #panelOverlay .lab-refit .lab-synthesis-station[aria-busy=true] .lab-synth-button {
-  filter: saturate(.72);
+  --mold-top: #b6e4ee; --mold-shoulder: #9bd5e1; --mold-face: #82c8da; --mold-end: #69b0c5;
 }
-html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button:not(:disabled):active {
-  filter: brightness(.91);
+html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button:is(#labEquipSynthesized,:not([data-unlock-mutation]):not(:disabled)) {
+  --mold-top: #d3ffd9; --mold-shoulder: #9ce8af; --mold-face: #80d5a5;
+  --mold-end: #57b882; --mold-lip: #369363; --mold-ink: #194733;
 }
 @container lab-window (max-height: 560px) {
-  html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button { width: min(100%,238px); }
+  html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button { width: min(100%,270px); }
 }
 /* A little room remains visible around the frame on tall phones. Matching
    max-height on both tabs keeps their frame from jumping while switching. */

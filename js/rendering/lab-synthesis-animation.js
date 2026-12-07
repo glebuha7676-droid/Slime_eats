@@ -4,6 +4,7 @@
   const DURATION = 2.95;
   const REVEAL = 2.16;
   const { smooth, lightTexture, beamTexture, beam, rewardSparks } = window.SlimeLabLight;
+  const SPARK_COLORS = ['#d4f7ff', '#eafcff', '#b5c3ff'];
 
   // Coordinates use the full, untrimmed machine sprite. Sample the glass elbow
   // once so a packet crosses the straight runs and the bend at the same speed.
@@ -54,13 +55,13 @@
   const CONDUIT_TAIL_OPACITY = [.95, .60, .46, .32, .20];
 
   function drawConduit(context, geometry, light, time) {
-    const release = 1 - smooth(2.03, REVEAL + .16, time);
+    const release = 1 - smooth(REVEAL - .16, REVEAL + .08, time);
     if (time < .08 || release <= 0) return;
     const { points, lengths, clip, unit } = geometry;
     const total = lengths[lengths.length - 1];
-    const size = unit * .040;
+    const size = unit * .035;
     const cycle = .28;
-    const travelTime = .65;
+    const travelTime = .57;
     const first = Math.max(0, Math.ceil((time - .08 - travelTime) / cycle));
     const last = Math.min(7, Math.floor((time - .08) / cycle));
     context.save();
@@ -68,7 +69,7 @@
     context.globalCompositeOperation = 'screen';
     for (let index = first; index <= last; index++) {
       const progress = (time - .08 - index * cycle) / travelTime;
-      const intensity = smooth(0, .13, progress) * (1 - smooth(.81, 1, progress)) * release;
+      const intensity = smooth(0, .12, progress) * (1 - smooth(.87, 1, progress)) * release;
       for (let tail = CONDUIT_TAIL_OPACITY.length - 1; tail >= 0; tail--) {
         const sample = progress - tail * .037;
         if (sample < 0 || sample > 1) continue;
@@ -86,6 +87,58 @@
     context.restore();
   }
 
+  function drawPlatePulse(context, glow, center, plate, width, time, charge) {
+    // The energy couples to the painted plate first. The impact spreads along
+    // that plane, not through the chamber: a very short soft wash and one rim.
+    const settle = 1 - smooth(REVEAL - .13, REVEAL + .06, time);
+    if (charge > .01 && settle > 0) {
+      glow(center, plate, width * .086, width * .029, charge * settle * .72);
+    }
+    const ripple = (time - REVEAL) / .49;
+    if (ripple < 0 || ripple >= 1) return;
+    const travel = 1 - (1 - ripple) ** 2.7;
+    const spread = width * (.056 + travel * .20);
+    const opacity = (1 - ripple) ** 2;
+    glow(center, plate, width * (.13 + travel * .16), width * (.036 + travel * .04), opacity * .92);
+    context.globalAlpha = opacity * .85;
+    context.strokeStyle = '#c4f4ff';
+    context.lineWidth = Math.max(.60, width * (.006 - travel * .0035));
+    context.beginPath();
+    context.ellipse(center, plate, spread, spread * .237, 0, 0, 2 * Math.PI);
+    context.stroke();
+  }
+
+  function drawRefitReveal(context, glow, center, plate, flashY, width, time) {
+    const fromHit = time - REVEAL;
+    const bloom = smooth(-.10, .016, fromHit) * (1 - smooth(.025, .27, fromHit));
+    const flash = smooth(-.032, .014, fromHit) * (1 - smooth(.021, .13, fromHit));
+    const expansion = smooth(0, .24, fromHit);
+    if (bloom > 0) {
+      glow(center, flashY, width * (.17 + expansion * .052), width * (.18 + expansion * .035), bloom * .76);
+    }
+    if (flash > 0) glow(center, flashY, width * .091, width * .110, flash * .95);
+    if (fromHit <= 0 || fromHit >= .65) return;
+    // Each spark has a ballistic path, a short leading glow and a cool
+    // palette distinct from the warm reward reveal on the legacy machine.
+    for (let index = 0; index < 12; index++) {
+      const p = (fromHit - (index % 4) * .014) / (.44 + (index % 5) * .036);
+      if (p <= 0 || p >= 1) continue;
+      const direction = index % 2 ? 1 : -1;
+      const drift = (.075 + (index % 5) * .034) * (1 - (1 - p) ** 2);
+      const lift = (.13 + (index % 4) * .073) * p - .17 * p ** 2;
+      const x = center + direction * width * (.026 + drift);
+      const y = plate - width * (.018 + lift);
+      const size = width * (.0047 + (index % 3) * .002) * (1 - .45 * p);
+      const alpha = smooth(0, .12, p) * (1 - p) ** 1.4;
+      glow(x, y, size * 2.55, size * 2.55, alpha * .7);
+      context.globalAlpha = alpha;
+      context.fillStyle = SPARK_COLORS[index % SPARK_COLORS.length];
+      context.beginPath();
+      context.ellipse(x, y, size * .72, size * 1.42, direction * .61, 0, 2 * Math.PI);
+      context.fill();
+    }
+  }
+
   function play(tray, { isActive, onProgress, onReveal }) {
     const canvas = tray.querySelector('.lab-synthesis-visual');
     const dish = tray.querySelector('.lab-tray-food-art');
@@ -96,9 +149,12 @@
     const refit = machine?.hasAttribute('data-refit');
     const halo = lightTexture();
     const violet = refit ? conduitLight(halo) : null;
-    const mainBeam = beamTexture(.20, .96);
-    const sideBeam = beamTexture(.39, .93, .07);
-    const lenses = [...tray.querySelectorAll('.lab-chamber-node'), tray.querySelector('.lab-synthesis-nozzle')];
+    const mainBeam = refit ? beamTexture(.53, .68, .06) : beamTexture(.20, .96);
+    const beamCore = refit ? beamTexture(.82, .88, .53) : null;
+    const sideBeam = refit ? null : beamTexture(.39, .93, .07);
+    const sideLenses = [...tray.querySelectorAll('.lab-chamber-node')];
+    const nozzleLens = tray.querySelector('.lab-synthesis-nozzle');
+    const lenses = [...(refit ? [] : sideLenses), nozzleLens].filter(Boolean);
     const reactor = machine?.querySelector('.lab-core-reactor');
     const effects = tray.querySelector('.lab-food-effects');
     const sprite = document.createElement('canvas');
@@ -167,12 +223,14 @@
       if (!geometry) return;
       const { width, height, density, center, plate, dishWidth, dishHeight, dishX, dishY, visibleTop, visibleBottom, emitters, core, conduit } = geometry;
       const meeting = refit ? plate - height * .175 : Math.max(width * .56, plate - width * .17);
-      const charge = refit ? smooth(.47, .92, time) : smooth(.03, .88, time);
+      const charge = refit ? smooth(.57, .84, time) : smooth(.03, .88, time);
       const release = smooth(REVEAL - .06, REVEAL + .30, time);
       const drawCycle = time * (8 + 4 * time);
-      const power = charge * (1 - release) * (.86 + .14 * Math.sin(drawCycle - .8));
-      const coreCharge = smooth(0, .57, time) * (1 - release) * (.65 + .35 * Math.sin(drawCycle));
-      const sidePower = smooth(refit ? .53 : .18, .91, time) * (1 - release);
+      const power = refit
+        ? charge * (1 - smooth(REVEAL - .025, REVEAL + .115, time)) * (.82 + .14 * smooth(1.05, 2.08, time) + .04 * Math.sin(drawCycle))
+        : charge * (1 - release) * (.86 + .14 * Math.sin(drawCycle - .8));
+      const coreCharge = smooth(0, .57, time) * (1 - release) * (refit ? .75 + .15 * Math.sin(drawCycle) : .65 + .35 * Math.sin(drawCycle));
+      const sidePower = smooth(.18, .91, time) * (1 - release);
       const burst = smooth(2.00, REVEAL, time) * (1 - smooth(REVEAL + .08, 2.58, time));
       const orbit = smooth(.38, .92, time) * (1 - smooth(1.82, REVEAL, time));
       const material = smooth(.65, REVEAL, time);
@@ -207,14 +265,25 @@
           context.restore();
         }
       }
-      const [leftLens, rightLens, nozzle] = emitters;
-      lenses[0].style.opacity = sidePower * (.85 + .15 * Math.sin(time * 10));
-      lenses[1].style.opacity = sidePower * (.85 + .15 * Math.sin(time * 10 + Math.PI));
-      lenses[2].style.opacity = power;
+      const nozzle = nozzleLens ? emitters[emitters.length - 1] : null;
+      if (nozzleLens) nozzleLens.style.opacity = power;
       if (effects) effects.style.opacity = smooth(2.63, DURATION, time);
-      beam(context, mainBeam, nozzle.x, nozzle.y, center, plate + width * .01, width * .54, power);
-      beam(context, sideBeam, leftLens.x, leftLens.y, center + width * .065, meeting + width * .13, width * .21, sidePower * .6);
-      beam(context, sideBeam, rightLens.x, rightLens.y, center - width * .065, meeting + width * .13, width * .21, sidePower * .6);
+      if (refit) {
+        if (nozzle && power > .01) {
+          // Both passes share the same exact axis: halo and core of one beam.
+          const endY = plate + width * .033;
+          beam(context, mainBeam, nozzle.x, nozzle.y, center, endY, width * .105, power * .90);
+          beam(context, beamCore, nozzle.x, nozzle.y, center, endY, width * .020, power);
+        }
+        drawPlatePulse(context, glow, center, plate, width, time, power);
+      } else {
+        if (nozzle) beam(context, mainBeam, nozzle.x, nozzle.y, center, plate + width * .01, width * .54, power);
+        for (let index = 0; index < Math.min(2, sideLenses.length); index++) {
+          const lens = emitters[index];
+          sideLenses[index].style.opacity = sidePower * (.85 + .15 * Math.sin(time * 10 + index * Math.PI));
+          beam(context, sideBeam, lens.x, lens.y, center + width * .065 * (index ? -1 : 1), meeting + width * .13, width * .21, sidePower * .6);
+        }
+      }
 
       if (material > 0) {
         const edge = visibleBottom + .13 - (visibleBottom - visibleTop + .27) * material;
@@ -222,7 +291,7 @@
         food.clearRect(0, 0, buffer.width, buffer.height);
         food.drawImage(sprite, 0, 0);
         food.globalCompositeOperation = 'source-atop';
-        food.fillStyle = `rgba(193,245,255,${.86 * (1 - smooth(1.87, 2.39, time))})`;
+        food.fillStyle = `rgba(193,245,255,${(refit ? .94 : .86) * (1 - smooth(1.87, 2.39, time))})`;
         food.fillRect(0, 0, buffer.width, buffer.height);
         if (material < 1) {
           const reveal = food.createLinearGradient(0, (edge - .11) * buffer.height, 0, (edge + .11) * buffer.height);
@@ -240,6 +309,13 @@
           dishWidth * scale, dishHeight * scale);
       }
 
+      const flashY = (meeting + dishY + dishHeight * (visibleTop + visibleBottom) * .5) * .5;
+      if (refit) {
+        drawRefitReveal(context, glow, center, plate, flashY, width, time);
+        context.globalAlpha = 1;
+        return;
+      }
+
       const ripple = smooth(REVEAL, 2.74, time);
       if (time >= REVEAL && time < 2.74) {
         const spread = .08 + .29 * ripple;
@@ -255,7 +331,6 @@
         context.ellipse(center, plate, width * spread * .74, width * spread * .16, 0, 0, 2 * Math.PI);
         context.stroke();
       }
-      const flashY = (meeting + dishY + dishHeight * (visibleTop + visibleBottom) * .5) * .5;
       glow(center, flashY, width * (.23 + ripple * .18), width * (.24 + ripple * .14), burst * .94);
       glow(center, flashY, width * .105, width * .12, burst * .85);
       const pullTime = Math.min(time, REVEAL);

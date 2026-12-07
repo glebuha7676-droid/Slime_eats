@@ -46,6 +46,16 @@ try{for(const cfg of [{w:390,h:844},{w:320,h:568,reduced:true},{w:844,h:390,land
  assert.match(props.art,/synth-deck\/reactor/);assert.match(props.overlay,/0.18/);assert.equal(props.startLamp,'0');
  assert(props.machine[2]>=150&&Math.abs(props.machine[2]-props.machine[3])<=1,JSON.stringify(props));
  assert(props.swap[2]>=40);assert(props.action[2]>150);
+ const fitted=await p.evaluate(()=>{
+   const m=document.querySelector('.lab-synthesis-machine'),em=m.querySelector('.lab-dock-emblem'),
+    socket=m.querySelector('.lab-synth-socket'),swap=m.querySelector('.lab-synth-change');
+   const r=x=>x.getBoundingClientRect();const r1=r(em),r2=r(socket),r3=r(swap);
+   const cx=z=>z.x+z.width*.5,cy=z=>z.y+z.height*.5;
+   const paintedRadius=r3.width*.5-parseFloat(getComputedStyle(swap,'::before').left);
+   return {fit:r1.width/r(m).width, offset:Math.hypot(cx(r1)-cx(r2),cy(r1)-cy(r2)),clearance:Math.hypot(cx(r1)-cx(r3),cy(r1)-cy(r3))-r1.width*.5-paintedRadius,sideNodes:m.querySelectorAll('.lab-chamber-node').length,nozzles:m.querySelectorAll('.lab-synthesis-nozzle').length};
+ });
+ assert(fitted.fit>.19&&fitted.fit<.204&&fitted.offset<1.1&&fitted.clearance>=.2,JSON.stringify(fitted));
+ assert.equal(fitted.sideNodes,0);assert.equal(fitted.nozzles,1);
  if(!cfg.landscape)await p.screenshot({path:output+'/idle-'+label+'.png'});
  const mutation=await p.locator('#labUnlockMutation').getAttribute('data-unlock-mutation');
  if(cfg.landscape){await p.locator('#labUnlockMutation').scrollIntoViewIfNeeded();await p.screenshot({path:output+'/idle-'+label+'.png'});}
@@ -55,6 +65,12 @@ try{for(const cfg of [{w:390,h:844},{w:320,h:568,reduced:true},{w:844,h:390,land
    const phase=await p.locator('#labSynthesisPane').getAttribute('aria-busy');assert.equal(phase,'true');
    assert(await p.locator('#labUnlockMutation').isDisabled());
    await p.locator('#labUnlockMutation').dispatchEvent('click');
+   await p.waitForTimeout(295);
+   const sampled=await p.evaluate(()=>{
+    const c=document.querySelector('.lab-synthesis-visual'),x=c.getContext('2d'),a=(u,y)=>x.getImageData(Math.round(c.width*u),Math.round(c.height*y),1,1).data[3];
+    return {center:Math.max(a(.549,.445),a(.556,.445),a(.563,.445)),left:a(.33,.445),right:a(.81,.445)};
+   });
+   assert(sampled.center>30&&sampled.left<10&&sampled.right<10,JSON.stringify(sampled));
    if(!cfg.landscape)await p.screenshot({path:output+'/flow-'+label+'.png'});
  }
  await p.locator('#labEquipSynthesized').waitFor();
@@ -69,7 +85,7 @@ try{for(const cfg of [{w:390,h:844},{w:320,h:568,reduced:true},{w:844,h:390,land
  await p.reload({waitUntil:'domcontentloaded'});
  await p.waitForFunction(()=>document.documentElement.classList.contains('app-ready'));
  const final=await state();assert.deepEqual(after.mutations,final.mutations);assert.equal(after.r,final.r);
- report[label]={props,mutation,before,after,final,errors,bad};
+ report[label]={props,fitted,mutation,before,after,final,errors,bad};
  fs.writeFileSync(output+'/report.json',JSON.stringify(report,null,2));await c.close();
 }
 fs.writeFileSync(output+'/report.json',JSON.stringify(report,null,2));

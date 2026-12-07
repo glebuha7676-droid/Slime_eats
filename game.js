@@ -16827,7 +16827,6 @@
           <i class="lab-dock-lamp" aria-hidden="true"></i><i class="lab-dock-lamp is-lower" aria-hidden="true"></i>
           ${exhausted ? '' : `<div class="lab-tray" data-food-stage="1" aria-hidden="true">
             <canvas class="lab-synthesis-visual"></canvas>
-            <i class="lab-chamber-node is-left"></i><i class="lab-chamber-node is-right"></i>
             <i class="lab-synthesis-nozzle"></i>
             ${laboratoryFoodMarkup(id,1)}
           </div>`}
@@ -16890,7 +16889,7 @@
       if (!isActive()) return;
       pane.dataset.synthesisPhase = 'working';
       pane.dataset.synthesisFlow = 'charge';
-      status.textContent = 'Реактор запущен';
+      status.textContent = 'Заряжаем контур';
       sound('machineFill');
       const bar = progress.firstElementChild;
       let forming = false;
@@ -16904,7 +16903,7 @@
             forming = true;
             pane.dataset.synthesisFlow = 'transfer';
             sound('machineProcess');
-            status.textContent = 'Формируем блюдо';
+            status.textContent = 'Материализуем блюдо';
           }
         },
         onReveal: reveal
