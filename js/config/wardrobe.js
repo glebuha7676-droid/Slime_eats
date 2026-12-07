@@ -14,13 +14,15 @@
     {id:'prismGlasses',rarity:'prismatic',name:'Очки «Призма»',description:'Цветные грани преломляют свет, как маленькая радуга.',image:'assets/ui/wardrobe/accessories/prism-glasses.webp'},
     {id:'catFace',rarity:'rare',name:'Кошачья мордочка',description:'Бархатные ушки, носик и усики.',image:'assets/ui/wardrobe/reactive/catFace.webp'},
     {id:'sigmaFace',rarity:'epic',name:'Сигма',description:'Одна невозмутимая ухмылка и точёный подбородок.',image:'assets/ui/wardrobe/reactive/sigmaFace.webp'},
-    {id:'robloxFace',rarity:'rare',name:'Модное лицо',description:'Длинные стрелки, дымчатый взгляд и приглушённый розовый блеск.',image:'assets/ui/wardrobe/reactive/robloxFace.webp'},
+    {id:'robloxFace',rarity:'rare',name:'Модное лицо',description:'Смешной косой взгляд и маленькая улыбка.',image:'assets/ui/wardrobe/reactive/robloxFace.webp'},
     {id:'animeFace',rarity:'legendary',name:'Аниме-лицо',description:'Большие глаза и собственные выражения.',image:'assets/ui/wardrobe/reactive/animeFace.webp'},
     {id:'emojiFace',rarity:'prismatic',name:'Эмодзи-лицо',description:'Эмодзи под настроение, обычное лицо в покое.',image:'assets/ui/wardrobe/reactive/emojiFace.webp'},
-    {id:'buldakCup',rarity:'rare',name:'Стаканчик Buldak',description:'Розовый стаканчик с лапшой за правым краем макушки.',image:'assets/ui/wardrobe/reactive/buldak-cup.webp'},
     {id:'ledMask',rarity:'epic',name:'LED-маска',description:'Глаза на визоре следят за взглядом и реагируют. Рот остаётся обычным.',image:'assets/ui/wardrobe/reactive/led-icon.webp'},
     {id:'buttonEyes',rarity:'rare',name:'Глаза-пуговицы',description:'Две тёмные пуговки с лиловыми стежками.',image:'assets/ui/wardrobe/reactive/button-eye.webp'},
-    {id:'pixelHearts',rarity:'legendary',name:'Пиксельные сердца',description:'Три сердца показывают запас Силы в забеге.',image:'assets/ui/wardrobe/reactive/heart-full.webp'}
+    {id:'pixelHearts',rarity:'legendary',name:'Пиксельные сердца',description:'Три сердца показывают запас Силы в забеге.',image:'assets/ui/wardrobe/reactive/heart-full.webp'},
+    {id:'catHeadphones',rarity:'epic',name:'Кото-наушники',description:'Сиреневые ушки, мягкие амбушюры и микрофон.',image:'assets/ui/wardrobe/reactive/headphones-icon.webp'},
+    {id:'flowerCrown',rarity:'rare',name:'Цветочный венок',description:'Живые листья и цветы вокруг макушки.',image:'assets/ui/wardrobe/reactive/flower-crown-icon.webp'},
+    {id:'aura100',rarity:'legendary',name:'+100 ауры',description:'Корона, пиксельные очки и золотой эффект. На Силу не влияет.',image:'assets/ui/wardrobe/reactive/aura-wearable-icon.webp'}
   ]);
   const emotions = Object.freeze([
     {id:'laugh',name:'Тык-тык',description:'Палец тыкает с разных сторон. Слайм удивляется!',image:'assets/ui/tutorial-pointer.webp'},

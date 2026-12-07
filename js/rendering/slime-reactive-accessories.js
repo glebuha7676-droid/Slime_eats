@@ -2,8 +2,9 @@
 (() => {
   'use strict';
   const base='assets/ui/wardrobe/reactive/', refs=new Map(), readyById=new Map(), poses=new WeakMap();
-  const ids=new Set(['catFace','emojiFace','sigmaFace','robloxFace','animeFace','ledMask','buldakCup','buttonEyes','pixelHearts']);
+  const ids=new Set(['catFace','emojiFace','sigmaFace','robloxFace','animeFace','ledMask','buttonEyes','pixelHearts','catHeadphones','flowerCrown','aura100']);
   const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const auraContexts=new WeakSet();
   const clamp=x=>Math.max(0,Math.min(1,x));
   const ease=x=>{x=clamp(x);return x*x*(3-2*x);};
   const mix=(a,b,t)=>a+(b-a)*t;
@@ -26,9 +27,10 @@
     emojiFace:emojiFiles,
     sigmaFace:['sigma-left','sigma-right','sigma-mouth','sigma-chin'],
     robloxFace:['roblox-idle'],
-    animeFace:[...Object.values(animeStates).map(key=>'anime-'+key),'anime-chew-bite'],
+    animeFace:[...Object.values(animeStates).map(key=>'anime-'+key),'anime-chew-bite','anime-chew-crunch','anime-chew-settle'],
     ledMask:['led-base','led-neutral','led-blink','led-happy','led-surprised','led-hurt','led-power'],
-    buldakCup:['buldak-cup'],
+    catHeadphones:window.SlimeHeadphonesFit?.files??['headphones-band','headphones-ear','headphones-cup','headphones-mic'],
+    flowerCrown:['flower-crown-front','flower-crown-back'],
     buttonEyes:['button-eye'],
     pixelHearts:['heart-full','heart-empty'],
     prismGlasses:['spectrum']
@@ -45,6 +47,7 @@
     return ref;
   }
   function whenReady(id) {
+    if(id==='aura100')return window.SlimeAuraWearable?.whenReady();
     if(!files[id])return;
     if(!readyById.has(id))readyById.set(id,Promise.all(files[id].map(name=>load(name).decode)));
     return readyById.get(id);
@@ -74,12 +77,22 @@
     frostUltra:[[286,305,92,6],[474,304,92,-6]],
     electricUltra:[[296,317,91,5],[464,316,91,-5]]
   };
-  function drawBehind(ctx,id,{radius,bodyVariant,tipX=0}) {
-    if(id==='buldakCup') {
+  function drawBehind(ctx,id,o) {
+    const {radius,bodyVariant,tipX=0}=o;
+    if(id!=='aura100'&&auraContexts.has(ctx))auraContexts.delete(ctx);
+    if(id==='catHeadphones') {
       whenReady(id);
-      const table=window.SlimeRamenFit;
-      const [x,y,w,angle]=(table?.[bodyVariant]||table?.classic||[492,263,112,.11]);
-      fitSprite(ctx,'buldak-cup',radius,x,y,w,{angle});
+      window.SlimeHeadphonesFit?.drawRear(ctx,o,{fitSprite,has,motion});
+      return;
+    }
+    if(id==='flowerCrown'){
+      whenReady(id);
+      window.SlimeFlowerCrownFit?.drawBehind(ctx,o,{fitSprite,has,motion});
+      return;
+    }
+    if(id==='aura100'){
+      if(!auraContexts.has(ctx)){window.SlimeAuraWearable?.reset(ctx);auraContexts.add(ctx);}
+      window.SlimeAuraWearable?.drawBehind(ctx,o);
       return;
     }
     if(id!=='catFace')return;
@@ -113,7 +126,7 @@
       if(id==='sigmaFace')return ['sigma-left','sigma-right','sigma-mouth'].every(has);
       return has((id==='robloxFace'?'roblox-':'anime-')+key);
     }
-    return id==='ledMask'?has('led-base')&&has('led-'+key):id==='buttonEyes'?has('button-eye'):true;
+    return id==='ledMask'?has('led-base')&&has('led-'+key):id==='buttonEyes'?has('button-eye'):id==='aura100'?window.SlimeAuraWearable?.isReady?.()===true:true;
   }
 
   function pose(ctx,id,o) {
@@ -124,7 +137,7 @@
       if((id==='robloxFace'||id==='animeFace')&&available(id,'idle'))next='idle';
       else return null;
     }
-    if(!fullFace.has(id)&&id!=='ledMask')return {nativeEyes:id==='buttonEyes'?0:1,nativeMouth:1};
+    if(!fullFace.has(id)&&id!=='ledMask')return {nativeEyes:id==='buttonEyes'||id==='aura100'?0:1,nativeMouth:1};
     const t=o.timestamp;
     let timeline=poses.get(ctx);
     if(!timeline||timeline.id!==id||t<timeline.last||t-timeline.last>420) {
@@ -172,7 +185,7 @@
   function drawCompiledFace(ctx,id,key,o,a,settle,swap=0) {
     const anime=id==='animeFace', name=(anime?'anime-':'roblox-')+key;
     const reduce=motion?.matches;
-    const blink=o.blink&&!reduce, chew=anime&&key==='chew'&&!reduce&&has('anime-chew-bite');
+    const blink=o.blink&&!reduce, chew=anime&&key==='chew'&&has('anime-chew-bite')&&has('anime-chew-crunch')&&has('anime-chew-settle');
     if(!blink&&!chew&&!swap) {faceSprite(ctx,name,o,380,432+settle,252,{opacity:a});return;}
     // Work on separate bands so blinking does not squash the mouth and chewing does not move the eyes.
     const s=o.radius/172, f=o.cuteV2?1:.82;
@@ -186,9 +199,17 @@
     faceSprite(ctx,name,o,380,432+settle,252,{opacity:a});ctx.restore();
     ctx.save();ctx.beginPath();ctx.rect(-s*135,seam,s*270,s*125);ctx.clip();
     if(swap){ctx.translate(0,mouthLine);ctx.scale(1,1-swap*.19);ctx.translate(0,-mouthLine);}
-    const beat=chew?chewBlend(o):0;
-    faceSprite(ctx,name,o,380,432+settle,252,{opacity:a*(1-beat)});
-    if(beat)faceSprite(ctx,'anime-chew-bite',o,380,432+settle,252,{opacity:a*beat});
+    if(chew) {
+      // Open bite, teeth meet, soft release. One mouth at a time: no heart/pucker crossfade.
+      const clock=o.emotionTime>0?o.emotionTime:o.timestamp;
+      const t=((clock%460)+460)%460;
+      const mouth=reduce?'crunch':t<92?'bite':t<243?'crunch':'settle';
+      const press=reduce?0:t<92?0:t<243?Math.sin(Math.PI*clamp((t-92)/151))*.17:0;
+      if(press){
+        ctx.translate(0,mouthLine);ctx.scale(1+press*.42,1-press);ctx.translate(0,-mouthLine);
+      }
+      faceSprite(ctx,'anime-chew-'+mouth,o,380,432+settle,252,{opacity:a});
+    } else faceSprite(ctx,name,o,380,432+settle,252,{opacity:a});
     ctx.restore();
   }
   function drawLayer(ctx,id,key,o,a,settle) {
@@ -226,6 +247,18 @@
   const headHeight={fireUltra:1.39,frostUltra:1.10,electricUltra:1.10,infinity:1.10,
     technoUltra:1.18,psionicsUltra:1.18,sporesUltra:1.22,anomalyAbsolute:1.20};
   function drawBodyFront(ctx,id,o) {
+    if(id==='catHeadphones'){
+      window.SlimeHeadphonesFit?.drawFront(ctx,o,{fitSprite,has,motion});
+      return;
+    }
+    if(id==='flowerCrown'){
+      window.SlimeFlowerCrownFit?.drawFront(ctx,o,{fitSprite,has,motion});
+      return;
+    }
+    if(id==='aura100'){
+      window.SlimeAuraWearable?.drawBodyFront(ctx,o);
+      return;
+    }
     if(id==='sigmaFace') {
       whenReady(id);
       ctx.save();ctx.globalCompositeOperation='soft-light';
@@ -267,6 +300,7 @@
     if(id==='prismGlasses'){whenReady(id);drawPrism(ctx,o,fit);return;}
     if(!ids.has(id))return;
     whenReady(id);
+    if(id==='aura100'){window.SlimeAuraWearable?.drawFace(ctx,o);return;}
     if(id==='catFace') {
       faceSprite(ctx,'cat-nose',o,380,461,26);
       faceSprite(ctx,'cat-whiskers',o,296,472,61);
@@ -294,6 +328,6 @@
     }
   }
   window.SlimeReactiveAccessories=Object.freeze({whenReady,pose,drawBehind,drawBodyFront,drawFace,
-    coversEyes:(id,o)=>(fullFace.has(id)||id==='ledMask'||id==='buttonEyes')
+    coversEyes:(id,o)=>(fullFace.has(id)||id==='ledMask'||id==='buttonEyes'||id==='aura100')
       &&(id!=='emojiFace'||poseKey(id,o)!=='native')&&available(id,poseKey(id,o)),has:id=>ids.has(id)});
 })();

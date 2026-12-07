@@ -45,6 +45,7 @@ const key='slime_feed_and_fall_save';
     });
     paint(v,'chewing',20000,120);
     const eyeA=hash([270,365,220,91]),mouthA=hash([340,458,80,40]);
+    paint(v,'chewing',20013,37);const mouthOpen=hash([340,458,80,40]);
     paint(v,'chewing',20026,350);
     const eyeB=hash([270,365,220,91]),mouthB=hash([340,458,80,40]);
     if(exportPng)arts[k+'-bite']=c.toDataURL();
@@ -57,16 +58,16 @@ const key='slime_feed_and_fall_save';
     sprites.length=0;paint(v,'hurt',23105);
     const hit=[...new Set(sprites)];
     ctx.drawImage=save;
-    out[k]={poses,eyeA,eyeB,mouthA,mouthB,changed,hit};
+    out[k]={poses,eyeA,eyeB,mouthA,mouthB,mouthOpen,changed,hit};
    }
    return {decoded,out,arts};
   },{emotions,exportPng:!!out});
-  assert.equal(results.decoded.length,14);
+  assert.equal(results.decoded.length,16);
   assert(results.decoded.every(Boolean),'All 14 plates decode from the actual release');
   for(const [k,r] of Object.entries(results.out)){
    assert.equal(new Set(r.poses).size,13,`${k}: every emotion differs visually`);
    assert.equal(r.eyeA,r.eyeB,`${k}: chewing keeps eyes fixed`);
-   assert.notEqual(r.mouthA,r.mouthB,`${k}: two different chewing mouths`);
+   assert.equal(new Set([r.mouthA,r.mouthB,r.mouthOpen]).size,3,`${k}: three different chewing mouths`);
    assert.deepEqual(r.hit,['anime-hurt.webp'],`${k}: hurt reacts immediately instead of double-pupils`);
   }
   await p.emulateMedia({reducedMotion:'reduce'});
@@ -83,6 +84,6 @@ const key='slime_feed_and_fall_save';
    for(const [name,img] of Object.entries(results.arts))fs.writeFileSync(out+'/'+name+'.png',Buffer.from(img.split(',')[1],'base64'));
    await p.screenshot({path:out+'/wardrobe-390.png'});
   }
-  console.log('Anime: 13 distinct poses on all four forms, separate bite mouth, immediate hurt, reduced motion and mobile equip verified.');
+  console.log('Anime: 13 distinct poses on all four forms, bite, crunch and release mouths, immediate hurt, reduced motion and mobile equip verified.');
  }finally{await b.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

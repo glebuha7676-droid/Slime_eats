@@ -675,6 +675,11 @@
     merged.unlockedSkins = Array.isArray(value.unlockedSkins) ? [...new Set(value.unlockedSkins.filter(id => SKINS.some(skin => skin.id === id)))] : ['classic'];
     if (!merged.unlockedSkins.includes('classic')) merged.unlockedSkins.unshift('classic');
     if (!SKINS.some(skin => skin.id === merged.selectedSkin)) merged.selectedSkin = 'classic';
+    // Retired test cosmetic: clear it on load and reimburse any paid, unclaimed capsule once.
+    if (value.wardrobe?.pendingAccessory === 'buldakCup'
+        && !value.wardrobe?.accessories?.includes?.('buldakCup')) {
+      merged.researchUnits += window.SlimeWardrobe.costs.accessories;
+    }
     merged.wardrobe = window.SlimeWardrobe.normalize(value.wardrobe);
     merged.unlockedTrails = Array.isArray(value.unlockedTrails)
       ? [...new Set(value.unlockedTrails.filter(id => TRAILS.some(trail => trail.id === id)))]
