@@ -10,9 +10,35 @@
   // The query string prevents phones and GitHub Pages from keeping stale audio.
   const SOUND_ASSET_VERSION = window.SlimeGameConfig.ASSET_REVISION;
   const ULTIMATE_ASSET_VERSION = 'elemental-cartoon-4';
-  // Keep the original mix available for comparison. An original mix
-  // is selected with ?audio=original without touching progression.
-  const TRIAL = new URLSearchParams(window.location?.search || '').get('audio') !== 'original';
+  // The earlier full mix is retained for comparison, but default playback
+  // changes only interface actions. All three profiles share progression.
+  const profile = new URLSearchParams(window.location?.search || '').get('audio');
+  const TRIAL = profile === 'previous';
+  const SOFT_UI = !TRIAL && profile !== 'original';
+  const UI_BANK = 'ui-soft-r1/';
+  const soft = (name, volume, group = 'ui', spacing = 52) =>
+    ({file: UI_BANK + name + '.wav', volume, group, spacing, size: 1});
+  const UI_CUES = {
+    tap: soft('tap', .70), uiPress: soft('press', .74), uiTab: soft('tab', .70), uiSelect: soft('select', .74),
+    uiConfirm: soft('confirm', .78, 'confirm', 84), uiBack: soft('back', .72),
+    uiToggle: soft('toggle', .71), uiOpen: soft('open', .75, 'panel', 52),
+    uiClose: soft('close', .74, 'panel', 46), uiError: soft('locked', .74, 'locked', 160),
+    uiWorld: soft('world', .78, 'world', 100),
+    mealSwitch: soft('swap', .73), uiFood: soft('reroll', .76),
+    uiStart: soft('start', .78, 'confirm', 98),
+    mealBeam: soft('food-beam', .70, 'foodBeam', 140),
+    mealFlash: soft('food-made', .78, 'foodReveal', 120),
+    machineFill: soft('lab-start', .78, 'machine', 100),
+    machineProcess: soft('lab-bed', .45, 'motor', 150),
+    machineReady: soft('lab-ready', .82, 'machineReveal', 150),
+    evolutionCharge: soft('upgrade-rise', .76, 'evolutionBuild', 150),
+    evolutionReady: soft('upgrade-done', .85, 'evolutionReveal', 150),
+    homeRewardBurst: soft('reward', .80, 'reward', 140),
+    homeRewardCollect: soft('pickup', .73, 'pickup', 84)
+  };
+  const PAUSE_INTERFACE = new Set(['uiOpen','uiClose','uiBack','uiToggle','uiPress','uiConfirm']);
+  const softCue = kind => SOFT_UI && (document.body?.dataset.screen === 'home' || PAUSE_INTERFACE.has(kind))
+    ? UI_CUES[kind] : null;
   const BANK = 'lab-sound-trial/';
   const trial = (name, volume, group = 'ui', spacing = 42, size = 1) =>
     ({file: BANK + name + '.wav', volume, group, spacing, size});
@@ -190,7 +216,7 @@
   function assetPaths() {
     const files = Object.values(SOUND_ASSETS).map(cue => cue.file);
     for (const file of Object.values(ULTIMATE_ASSETS)) files.push(file);
-    for (const cue of Object.values(TRIAL_CUES)) files.push(cue.file);
+    for (const cue of [...Object.values(UI_CUES), ...Object.values(TRIAL_CUES)]) files.push(cue.file);
     for (const [collection, dir] of [[MUSIC, MUSIC_DIR], [TRIAL_MUSIC, BANK]]) {
       for (const { file } of Object.values(collection)) files.push(`${dir}${file}.ogg`, `${dir}${file}.mp3`);
     }
@@ -354,7 +380,7 @@
       musicName = name;
       if (!name || !isEnabled()) return;
       // Do not start the new music or prime audio on a mere page load.
-      if (TRIAL && !audioContext && !gesture) return;
+      if ((TRIAL || SOFT_UI) && !audioContext && !gesture) return;
       if (location.protocol !== 'file:') {
         const context = getAudioContext();
         if (context?.state === 'suspended' && (gesture || !musicPlayback)) context.resume().catch(() => {});
@@ -386,10 +412,10 @@
 
     function preloadInterfaceAudio() {
       if (!isEnabled() || document.hidden || typeof Audio === 'undefined') return;
-      if (!TRIAL) { for (const name of INTERFACE_CUES) getSoundPool(name); return; }
+      if (!TRIAL && !SOFT_UI) { for (const name of INTERFACE_CUES) getSoundPool(name); return; }
       // Only tiny, near-certain cues preload at home. No music, mining, long
       // synthesis stems, or ability banks compete with the critical boot art.
-      for (const name of ['uiPress','uiOpen','uiClose','uiTab','uiSelect','tap','uiToggle']) getSoundPool(name);
+      for (const name of ['uiPress','uiOpen','uiClose','uiTab','uiSelect','tap','uiToggle','uiStart']) getSoundPool(name);
     }
 
     function preloadWardrobeAudio() {
@@ -484,13 +510,13 @@
       const ultimate = ULTIMATE_ASSETS[kind];
       const mine = MINE_ASSETS[kind];
       const mineFile = mine ? (TRIAL && trialMineFile(kind,directory,variant)) || `${directory}/${variant || mine.file}.wav` : null;
-      const key = mineFile || kind;
-      const trialCue = TRIAL ? TRIAL_CUES[kind] : null;
+      const trialCue = softCue(kind) || (TRIAL ? TRIAL_CUES[kind] : null);
+      const key = mineFile || (SOFT_UI && trialCue ? trialCue.file : kind);
       if (soundPools.has(key)) return soundPools.get(key);
       const config = ultimate ? { file: ultimate, volume: ELEMENTAL_CUE_LEVELS[kind] ?? 1, size: 1 }
         : mine ? { file: mineFile, volume: mine.volume, size: MINE_RATES.length } : trialCue || SOUND_ASSETS[kind];
       if (!config || typeof Audio === 'undefined') return null;
-      const version = config.file.startsWith(BANK) ? 'slime-sound-trial-1' : ultimate ? ULTIMATE_ASSET_VERSION : ACTIVE_ABILITY_CUES.includes(kind) ? 'elemental-cartoon-4' : directory === 'materials' ? 'material-field-8' : SOUND_ASSET_VERSION;
+      const version = config.file.startsWith(UI_BANK) ? 'soft-interface-1' : config.file.startsWith(BANK) ? 'slime-sound-trial-1' : ultimate ? ULTIMATE_ASSET_VERSION : ACTIVE_ABILITY_CUES.includes(kind) ? 'elemental-cartoon-4' : directory === 'materials' ? 'material-field-8' : SOUND_ASSET_VERSION;
       const pool = Array.from({ length: config.size }, () => {
         const source = resolveSound(config.file);
         const audio = new Audio();
@@ -508,9 +534,9 @@
     function playSoundAsset(kind, crystalValue = 0) {
       if (kind === 'break') kind = 'breakStone';
       const mine = MINE_ASSETS[kind];
-      const trialCue = TRIAL && TRIAL_CUES[kind];
+      const trialCue = softCue(kind) || (TRIAL && TRIAL_CUES[kind]);
       const now = performance.now();
-      if (TRIAL && kind.startsWith('wardrobe')) {
+      if ((TRIAL || SOFT_UI) && kind.startsWith('wardrobe')) {
         // Preserve the approved chest mix. Generic UI ticks yield to its reveal.
         if (/^(wardrobeMint|wardrobePrism|wardrobeViolet|wardrobeGold|wardrobeSpectrum|wardrobeOpalCharge)$/.test(kind)) {
           capsuleProtectedUntil = now + CAPSULE_PROTECTED_MS;
@@ -558,6 +584,11 @@
         }
         trialVoices.set(audio, trialCue);
       }
+      if (SOFT_UI && kind === 'machineProcess') {
+        cancelAnimationFrame(audio.fadeFrame);
+        fadingMedia.delete(audio);
+        delete audio.fadeVolume;
+      }
       if (!audio.paused) audio.pause();
       audio.currentTime = 0;
       if (mine) {
@@ -575,12 +606,13 @@
       const attempt = audio.play();
       if (attempt?.catch) attempt.catch(error => {
         if (trialVoices.has(audio) && audio.paused) trialVoices.delete(audio);
-        if (!mine && error?.name !== 'AbortError' && !(TRIAL && trialCue)) fallbackSound(kind);
+        if (!mine && error?.name !== 'AbortError' && !trialCue) fallbackSound(kind);
       });
     }
 
     function sound(kind = 'tap', timing = {}) {
-      if (!isEnabled() || document.hidden || !TRIAL && TEST_ONLY_CUES.has(kind) && !SOUND_ASSETS[kind]) return;
+      if (!isEnabled() || document.hidden || !TRIAL && TEST_ONLY_CUES.has(kind) && !softCue(kind) && !SOUND_ASSETS[kind]) return;
+      if (kind === 'uiStart' && !softCue(kind)) kind = 'uiPress';
       cueSerial++;
       if (kind === 'crystal') {
         if (pendingCrystal) {
@@ -618,14 +650,15 @@
     }
 
     function installControlAudio() {
-      if (!TRIAL) return;
+      if (!TRIAL && !SOFT_UI) return;
       // Let the action handlers speak first, then fill unscored UI paths. No
       // physical input noise for held shaft steering or for a disabled option.
       document.addEventListener('click', event => {
         if (!event.isTrusted || !isEnabled()) return;
         const el = event.target.closest?.('button,[role="button"],input[type="checkbox"],input[type="radio"]');
-        if (!el || el.matches(':disabled,[aria-disabled="true"],[data-offer-index],#fallLeftBtn,#fallRightBtn,#wardrobeTapCase')
+        if (!el || el.matches(':disabled,[aria-disabled="true"],[data-offer-index],#fallLeftBtn,#fallRightBtn,#fallAttackBtn,#abilityBtn,#infinitySwapBtn,#wardrobeTapCase,#worldStartBtn')
           || el.closest('[inert]') || el.getAttribute('aria-busy') === 'true') return;
+        if (SOFT_UI && document.body.dataset.screen !== 'home' && !el.closest('#runMenuOverlay,#resultOverlay')) return;
         const serial = cueSerial, epoch = muteEpoch;
         const kind = el.matches('input,[role="switch"],[aria-pressed]:not([role="tab"])') ? 'uiToggle'
           : el.matches('[role="tab"]') ? 'uiTab'
@@ -638,8 +671,16 @@
     }
 
     function stopSynthMotor() {
-      const motor = soundPools.get('machineProcess')?.[0];
-      if (motor) { motor.pause(); trialVoices.delete(motor); playingBackground.delete(motor); }
+      for (const key of ['machineProcess', UI_CUES.machineProcess.file]) {
+        const motor = soundPools.get(key)?.[0];
+        if (!motor) continue;
+        trialVoices.delete(motor);
+        playingBackground.delete(motor);
+        if (key === UI_CUES.machineProcess.file && !motor.paused && !document.hidden) {
+          fadingMedia.add(motor);
+          fadeMedia(motor, 0, .085, () => { motor.pause(); fadingMedia.delete(motor); });
+        } else motor.pause();
+      }
     }
 
     function stopUltimateAudio() {
@@ -678,5 +719,5 @@
     return Object.freeze({ sound, stopSynthMotor, materialRows, stopAllSounds, preloadInterfaceAudio, preloadWardrobeAudio, preloadGameAudio, preloadMineAudio, playUltimateCue, stopUltimateAudio, setMusic, installControlAudio });
   }
 
-  window.SlimeAudio = Object.freeze({ createAudioSystem, assetPaths, isLabTrial: TRIAL });
+  window.SlimeAudio = Object.freeze({ createAudioSystem, assetPaths, isLabTrial: TRIAL, hasSoftUI: SOFT_UI });
 })();

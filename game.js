@@ -4083,7 +4083,7 @@
       window.SlimePortalWindow.preload('lab');
       ensureWorldSprites(currentWorld().id);
       ensureWorldBackgroundLayers(currentWorld().id);
-      sound('uiPress');
+      sound('uiStart');
       feedback(7);
       if (!stomachCanLaunch()) {
         let index = draft.offer.findIndex(food => canAddToStomach(food));
@@ -16552,7 +16552,7 @@
     if (save.researchUnits < cost) return showToast('Не хватает осколков Аномалии');
     save.researchUnits -= cost;
     save[key] += 1;
-    sound(window.SlimeAudio.isLabTrial ? 'uiConfirm' : 'coin');
+    sound(window.SlimeAudio.hasSoftUI || window.SlimeAudio.isLabTrial ? 'uiConfirm' : 'coin');
     renderDraft();
     persist();
     renderPanel('upgrades');
