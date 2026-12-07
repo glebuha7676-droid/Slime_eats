@@ -9818,18 +9818,17 @@
     if (run !== currentRun || currentRun.ended) return;
     if (els.runResearchScore) els.runResearchScore.textContent = currentRun.researchData.toLocaleString('ru-RU');
     if (els.runResearchHud) els.runResearchHud.setAttribute('aria-label', `Осколки за забег: ${currentRun.researchData}`);
+    if (els.runResearchHud) {
+      // Alternating identical animation names restarts the pulse on every
+      // batch without two synchronous style/layout flushes during a frame.
+      els.runResearchHud.classList.toggle('is-collecting-alt');
+      els.runResearchHud.classList.add('is-collecting');
+    }
     if (els.runResearchGain) {
       els.runResearchGain.textContent = `+${amount}`;
-      els.runResearchGain.classList.remove('is-visible');
-      void els.runResearchGain.offsetWidth;
       els.runResearchGain.classList.add('is-visible');
       clearTimeout(runResearchPulseTimer);
       runResearchPulseTimer = setTimeout(() => els.runResearchGain?.classList.remove('is-visible'), 460);
-    }
-    if (els.runResearchHud) {
-      els.runResearchHud.classList.remove('is-collecting');
-      void els.runResearchHud.offsetWidth;
-      els.runResearchHud.classList.add('is-collecting');
     }
     return amount;
   }

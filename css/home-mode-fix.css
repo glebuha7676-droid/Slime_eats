@@ -219,6 +219,11 @@ body[data-screen="drop"] .research-wallet{display:none}
 .run-research-hud.is-collecting>img{animation:runResearchFlaskPop .28s cubic-bezier(.2,.8,.2,1.2)}
 @keyframes runResearchGain{0%{opacity:0;transform:translateY(7px) scale(.7)}25%{opacity:1;transform:translateY(0) scale(1.08)}100%{opacity:0;transform:translateY(-13px) scale(.92)}}
 @keyframes runResearchFlaskPop{45%{transform:rotate(-7deg) scale(1.12);filter:brightness(1.12) drop-shadow(0 0 5px #7cff8f)}100%{transform:none}}
+/* Alternate symbol, same frames: each award restarts without a layout read. */
+.run-research-hud.is-collecting-alt>i.is-visible{animation-name:runResearchGainAlt}
+.run-research-hud.is-collecting-alt.is-collecting>img{animation-name:runResearchFlaskPopAlt}
+@keyframes runResearchGainAlt{0%{opacity:0;transform:translateY(7px) scale(.7)}25%{opacity:1;transform:translateY(0) scale(1.08)}100%{opacity:0;transform:translateY(-13px) scale(.92)}}
+@keyframes runResearchFlaskPopAlt{45%{transform:rotate(-7deg) scale(1.12);filter:brightness(1.12) drop-shadow(0 0 5px #7cff8f)}100%{transform:none}}
 
 .result-research-stat{position:relative;overflow:visible;padding-left:5px;background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(216,250,228,.88))}
 .result-research-flask{position:relative;z-index:4;width:43px;height:43px;display:grid;place-items:center;flex:0 0 43px;transform-origin:50% 75%}
