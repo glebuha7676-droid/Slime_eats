@@ -13970,7 +13970,8 @@
     else if (frostDominant > .001) dominantTint = `rgba(73,183,238,${(.58 * frostDominant).toFixed(3)})`;
     else if (electricCharged > .001) dominantTint = `rgba(255,209,12,${(.7 * electricCharged).toFixed(3)})`;
     const alpha = Number.isFinite(options.alpha) ? options.alpha : 1;
-    const eyesVisible = !options.hideFace && !options.blink && !['hurt', 'impact', 'power', 'petting', 'pleased', 'chewing', 'anticipating', 'savoring'].includes(options.emotion);
+    const replacementEyes = window.SlimeReactiveAccessories?.coversEyes(options.accessory, options);
+    const eyesVisible = !options.hideFace && !options.blink && !replacementEyes && !['hurt', 'impact', 'power', 'petting', 'pleased', 'chewing', 'anticipating', 'savoring'].includes(options.emotion);
     const x = options.x;
     const y = options.y;
     const radius = options.radius;
@@ -14081,7 +14082,8 @@
     const blinkPhase = timestamp % 4700;
     const selected = skinById(save.selectedSkin);
     const baseRadius = 70;
-    const radius = baseRadius * (1 + categoryVisual.mass * .1);
+    const fullRadius = baseRadius * (1 + categoryVisual.mass * .1);
+    const radius = save.wardrobe?.accessory === 'pixelHearts' ? Math.min(fullRadius, 71) : fullRadius;
     const restingBottom = 197;
     const slimeY = restingBottom - radius * .98;
     const menuAvatarOptions = {
@@ -14145,7 +14147,7 @@
       }
     }
     if (showAvatar && !menuSlimeIsBusy({ignoreModal:true})) {
-      window.SlimeTapEmotions.draw(menuSlimeCtx,menuTapEmotion,{x:130,y:slimeY,radius,now:timestamp,reducedMotion:menuReducedMotion});
+      if (menuAvatarOptions.accessory !== 'emojiFace') window.SlimeTapEmotions.draw(menuSlimeCtx,menuTapEmotion,{x:130,y:slimeY,radius,now:timestamp,reducedMotion:menuReducedMotion});
     }
     if (menuMutationReveal) window.MenuMutationReveal.draw(menuSlimeCtx, menuMutationReveal, timestamp);
     trackGraphicsCost(performance.now() - paintStartedAt);
@@ -15674,11 +15676,14 @@
       eyeClosure: Math.max(corePose.eyeClosure || 0, !frozen && !hurtActive ? sporeWeight * .68 : 0),
       mouthStyle:corePose.mouthStyle,
       accessory:save.wardrobe?.accessory || 'none',
+      accessoryVitals:save.wardrobe?.accessory==='pixelHearts'
+        ?{value:run.energy,max:run.maxEnergy,event:run.energyEvent}:null,
       skin: selected.id,
       poisoned,
       backLayer: anomalyPulse ? (target, state) => window.SlimeAnomalyCast.backLight(target, state.radius, anomalyPulse) : null,
       frontLayer: anomalyPulse ? (target, state) => window.SlimeAnomalyCast.reflection(target, state.radius, anomalyPulse) : null,
-      afterLayer: stormCharge > .01 ? (target, state) => drawElectricStormEyes(target, state, stormCharge, timestamp) : undefined,
+      afterLayer: stormCharge > .01 && !window.SlimeReactiveAccessories?.coversEyes(save.wardrobe?.accessory,{emotion})
+        ? (target, state) => drawElectricStormEyes(target, state, stormCharge, timestamp) : undefined,
       suppressElectricAccents: stormCharge > .01,
       bodyFilter: iceLocked ? 'grayscale(.85) sepia(.52) hue-rotate(156deg) saturate(1.95) brightness(1.23)' : '',
       colors: poisoned || iceLocked ? selected.colors : legacyFrozen

@@ -11,7 +11,16 @@
     {id:'pirate',rarity:'rare',name:'Повязка пирата',description:'Повязка на один глаз.',image:'assets/ui/wardrobe/accessories/pirate.webp'},
     {id:'lashes',rarity:'common',name:'Ресницы',description:'Две дуги с аккуратными ресничками.',image:'assets/ui/wardrobe/accessories/lashes-code.png'},
     {id:'infinityGlasses',rarity:'legendary',name:'Очки Бесконечности',description:'Сине-фиолетовые линзы с космическим бликом.',image:'assets/ui/wardrobe/accessories/infinity-glasses.webp'},
-    {id:'prismGlasses',rarity:'prismatic',name:'Очки «Призма»',description:'Цветные грани преломляют свет, как маленькая радуга.',image:'assets/ui/wardrobe/accessories/prism-glasses.webp'}
+    {id:'prismGlasses',rarity:'prismatic',name:'Очки «Призма»',description:'Цветные грани преломляют свет, как маленькая радуга.',image:'assets/ui/wardrobe/accessories/prism-glasses.webp'},
+    {id:'catFace',rarity:'rare',name:'Кошачья мордочка',description:'Бархатные ушки, носик и усики.',image:'assets/ui/wardrobe/reactive/catFace.webp'},
+    {id:'sigmaFace',rarity:'epic',name:'Сигма',description:'Ухмылка набок и невозмутимый взгляд.',image:'assets/ui/wardrobe/reactive/sigmaFace.webp'},
+    {id:'robloxFace',rarity:'rare',name:'Модное лицо',description:'Игривый взгляд и аккуратный розовый блеск.',image:'assets/ui/wardrobe/reactive/robloxFace.webp'},
+    {id:'animeFace',rarity:'legendary',name:'Аниме-лицо',description:'Большие глаза и собственные выражения.',image:'assets/ui/wardrobe/reactive/animeFace.webp'},
+    {id:'emojiFace',rarity:'prismatic',name:'Эмодзи-лицо',description:'Эмодзи под настроение, обычное лицо в покое.',image:'assets/ui/wardrobe/reactive/emojiFace.webp'},
+    {id:'buldakCup',rarity:'rare',name:'Стаканчик Buldak',description:'Розовый стаканчик с лапшой и палочками.',image:'assets/ui/wardrobe/reactive/buldak-cup.webp'},
+    {id:'ledMask',rarity:'epic',name:'LED-маска',description:'Глаза на экране реагируют, рот остаётся живым.',image:'assets/ui/wardrobe/reactive/led-icon.webp'},
+    {id:'buttonEyes',rarity:'rare',name:'Глаза-пуговицы',description:'Две тёмные пуговки с лиловыми стежками.',image:'assets/ui/wardrobe/reactive/button-eye.webp'},
+    {id:'pixelHearts',rarity:'legendary',name:'Пиксельные сердца',description:'Три сердца показывают запас Силы в забеге.',image:'assets/ui/wardrobe/reactive/heart-full.webp'}
   ]);
   const emotions = Object.freeze([
     {id:'laugh',name:'Тык-тык',description:'Палец тыкает с разных сторон. Слайм удивляется!',image:'assets/ui/tutorial-pointer.webp'},

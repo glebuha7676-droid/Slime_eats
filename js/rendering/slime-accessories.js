@@ -58,7 +58,7 @@
     ctx.save();ctx.translate(radius*(fit.targetX||0)*faceScale,radius*anchorY);if(fit.rotation)ctx.rotate(fit.rotation);
     ctx.drawImage(sprite.image,-fit.anchorX*scale,-fit.anchorY*scale,fit.pixelWidth*scale,fit.pixelHeight*scale);ctx.restore();
   }
-  window.SlimeAccessories=Object.freeze({draw,whenReady:id=>load(id)?.loaded,
+  window.SlimeAccessories=Object.freeze({draw,whenReady:id=>Promise.all([load(id)?.loaded,window.SlimeReactiveAccessories?.whenReady(id)]),
     coversMouth:id=>Boolean(fits[id]?.coversMouth),coversEyes:id=>Boolean(fits[id]?.coversEyes),
     info:id=>fits[id]||null});
 })();

@@ -2,6 +2,11 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
+const {runInNewContext}=require('node:vm');
+const {join}=require('node:path');
+const runtime={window:{}};
+runInNewContext(fs.readFileSync(join(__dirname,'../js/config/wardrobe.js'),'utf8'),runtime);
+const catalogIds=runtime.window.SlimeWardrobe.catalogs.accessories.map(item=>item.id);
 const url=process.env.WARDROBE_URL||'http://127.0.0.1:8766/';
 const out=process.env.WARDROBE_QA_OUT||'outputs/wardrobe-showcase';
 const key='slime_feed_and_fall_save';
@@ -72,7 +77,7 @@ fs.mkdirSync(out,{recursive:true});
         assert(await p.locator(selector).evaluate(node=>node.scrollWidth<=node.clientWidth+2),
           `Label fits ${width}×${height}: ${selector}`);
       }
-      await assets(p,'.wardrobe-card .wardrobe-item-art',10);
+      await assets(p,'.wardrobe-card .wardrobe-item-art',catalogIds.length);
       const data=await p.locator('.wardrobe').evaluate(el=>{
         const box=q=>{const r=el.querySelector(q).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]};
         const gallery=el.querySelector('.wardrobe-grid-scroll');
@@ -208,7 +213,7 @@ fs.mkdirSync(out,{recursive:true});
       assert.equal(await p.locator('.wardrobe-preview-status').innerText(),'Аксессуар закрыт');
       assert(await p.locator('#wardrobeEquip').isDisabled());
     }
-    assert.equal(await p.locator('.wardrobe-card[data-rarity]').count(),10,'Each card advertises its rarity without a visual label');
+    assert.equal(await p.locator('.wardrobe-card[data-rarity]').count(),catalogIds.length,'Each card advertises its rarity without a visual label');
     assert(await p.locator('#wardrobeEquip').isDisabled());
     await p.locator('#wardrobeEquip').evaluate(btn=>btn.click());
     const legacyAccessor=(await state(p)).wardrobe.accessory;
@@ -248,7 +253,7 @@ fs.mkdirSync(out,{recursive:true});
     assert(await p.locator('#wardrobeDetailRarity').isVisible());
     assert.equal(await tab(p,'Аксессуары').getAttribute('aria-selected'),'true');
     assert.match(await p.locator(`[data-item=${prize}]`).getAttribute('aria-label'), /новое$/);
-    assert.equal(await p.locator('#wardrobeCount').innerText(),'2 / 10');
+    assert.equal(await p.locator('#wardrobeCount').innerText(),`2 / ${catalogIds.length}`);
     const taken=await state(p);assert.equal(taken.researchUnits,270);
     assert(!taken.wardrobe.pendingAccessory);assert(taken.wardrobe.accessories.includes(prize));
     assert.equal(taken.wardrobe.emotion,'love');assert(taken.wardrobe.accessories.includes('mask'));
@@ -262,7 +267,7 @@ fs.mkdirSync(out,{recursive:true});
 
     for(const [name,researchUnits,wardrobe,caption] of [
       ['no-funds',29,{},'Не хватает осколков: 1'],
-      ['complete',300,{accessories:['round','moustache','visor','blindfold','aviator','pixel','pirate','lashes','infinityGlasses','prismGlasses']},'Все аксессуары открыты'],
+      ['complete',300,{accessories:catalogIds},'Все аксессуары открыты'],
     ]){
       const p=await setup({researchUnits,wardrobe});await open(p);await tab(p,'Капсулы').click();
       assert(await p.locator('#wardrobeSynthesize').isDisabled());
@@ -273,7 +278,7 @@ fs.mkdirSync(out,{recursive:true});
     await open(demo);await demo.locator('[data-item=moustache]').click();await saveImage(demo,'locked-390');
     await tab(demo,'Капсулы').click();
     await demo.emulateMedia({reducedMotion:'no-preference'});
-    await demo.evaluate(()=>{Math.random=()=>.12;}); // Roll the existing moustache art for a reproducible capture.
+    await demo.evaluate(roll=>{Math.random=()=>roll;},(catalogIds.indexOf('moustache')+.2)/catalogIds.length); // Roll the existing moustache art for a reproducible capture.
     await demo.locator('#wardrobeSynthesize').focus();await demo.keyboard.press('Enter');await phase(demo,'mixing');
     await openCase(demo,true);assert.equal(await demo.evaluate(()=>document.activeElement.id),'wardrobeClaim');
     await demo.locator('#wardrobeClaim[aria-disabled=false]').waitFor();await saveImage(demo,'reward-390');
@@ -306,7 +311,7 @@ fs.mkdirSync(out,{recursive:true});
     await particles.first().waitFor({state:'detached'});
     await demo.waitForTimeout(150);await saveImage(demo,'new-390');await demo.context().close();
 
-    const ids=['round','moustache','visor','blindfold','aviator','pixel','pirate','lashes','infinityGlasses','prismGlasses'];
+    const ids=catalogIds;
     const examples=[['round','common','Обычная'],['aviator','rare','Редкая'],
       ['moustache','epic','Эпическая'],['infinityGlasses','legendary','Легендарная'],['prismGlasses','prismatic','Призматическая']];
     const tiers=[],entrances=new Set(),hinges=new Set(),openedRarityPaint=new Set();

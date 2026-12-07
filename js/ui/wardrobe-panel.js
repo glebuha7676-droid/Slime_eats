@@ -447,11 +447,13 @@
       const wardrobe=getSave().wardrobe;
       const fitted=wardrobe.accessories.includes(previewId)?previewId:wardrobe.accessory;
       // The gray tile can be selected to learn how to unlock it, never for fitting.
-      drawAvatar(ctx,{x:w/2,y,radius,accessory:fitted,scaleX:reaction.scaleX,scaleY:reaction.scaleY,
+      // Fire's tall crest plus the heart row need more headroom, without moving the footing.
+      const fitRadius=fitted==='pixelHearts'?Math.min(radius,(y+radius*.98-7)/2.69):radius;
+      drawAvatar(ctx,{x:w/2,y:y+(radius-fitRadius)*.98,radius:fitRadius,accessory:fitted,scaleX:reaction.scaleX,scaleY:reaction.scaleY,
         emotion:reaction.active?reaction.emotion:now<happyUntil?'pleased':'focused',
         blink:!reaction.active&&now>=happyUntil&&blinkPhase>4420&&blinkPhase<4530,timestamp:now},now);
       ctx.restore();
-      window.SlimeTapEmotions.draw(ctx,tapEmotion,{x:w/2,y,radius,now,reducedMotion:reduce.matches});
+      if(fitted!=='emojiFace')window.SlimeTapEmotions.draw(ctx,tapEmotion,{x:w/2,y,radius,now,reducedMotion:reduce.matches});
     }
     const wake=()=>{if(tab==='accessories'&&!destroyed&&!frame&&window.SlimeUIActivity.isActive(root))frame=requestAnimationFrame(draw)};
     document.addEventListener('slime:ui-visibility',wake);
