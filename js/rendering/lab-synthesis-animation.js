@@ -5,17 +5,101 @@
   const REVEAL = 2.16;
   const { smooth, lightTexture, beamTexture, beam, rewardSparks } = window.SlimeLabLight;
 
+  // Coordinates use the full, untrimmed machine sprite. Sample the glass elbow
+  // once so a packet crosses the straight runs and the bend at the same speed.
+  function conduitGeometry(x, y, width, height) {
+    const point = (u, v) => [x + width * u, y + height * v];
+    const points = [point(.140, .343), point(.140, .245)];
+    for (let step = 1; step <= 20; step++) {
+      const t = step / 20;
+      const a = 1 - t;
+      points.push(point(
+        a ** 3 * .140 + 3 * a ** 2 * t * .140 + 3 * a * t ** 2 * .187 + t ** 3 * .234,
+        a ** 3 * .245 + 3 * a ** 2 * t * .197 + 3 * a * t ** 2 * .165 + t ** 3 * .165
+      ));
+    }
+    points.push(point(.347, .165));
+    const lengths = [0];
+    for (let i = 1; i < points.length; i++) {
+      lengths.push(lengths[i - 1] + Math.hypot(
+        points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]
+      ));
+    }
+    const clip = new Path2D();
+    clip.moveTo(...point(.116, .344));
+    clip.lineTo(...point(.116, .244));
+    clip.bezierCurveTo(...point(.116, .179), ...point(.171, .143), ...point(.235, .143));
+    clip.lineTo(...point(.348, .143));
+    clip.lineTo(...point(.348, .190));
+    clip.lineTo(...point(.235, .190));
+    clip.bezierCurveTo(...point(.193, .190), ...point(.164, .215), ...point(.164, .246));
+    clip.lineTo(...point(.164, .344));
+    clip.closePath();
+    return { points, lengths, clip, unit: Math.min(width, height) };
+  }
+
+  function conduitLight(halo) {
+    const light = document.createElement('canvas');
+    light.width = halo.width;
+    light.height = halo.height;
+    const context = light.getContext('2d');
+    context.drawImage(halo, 0, 0);
+    context.globalCompositeOperation = 'source-atop';
+    context.fillStyle = '#b06cff';
+    context.globalAlpha = .67;
+    context.fillRect(0, 0, light.width, light.height);
+    return light;
+  }
+
+  const CONDUIT_TAIL_OPACITY = [.95, .60, .46, .32, .20];
+
+  function drawConduit(context, geometry, light, time) {
+    const release = 1 - smooth(2.03, REVEAL + .16, time);
+    if (time < .08 || release <= 0) return;
+    const { points, lengths, clip, unit } = geometry;
+    const total = lengths[lengths.length - 1];
+    const size = unit * .040;
+    const cycle = .28;
+    const travelTime = .65;
+    const first = Math.max(0, Math.ceil((time - .08 - travelTime) / cycle));
+    const last = Math.min(7, Math.floor((time - .08) / cycle));
+    context.save();
+    context.clip(clip);
+    context.globalCompositeOperation = 'screen';
+    for (let index = first; index <= last; index++) {
+      const progress = (time - .08 - index * cycle) / travelTime;
+      const intensity = smooth(0, .13, progress) * (1 - smooth(.81, 1, progress)) * release;
+      for (let tail = CONDUIT_TAIL_OPACITY.length - 1; tail >= 0; tail--) {
+        const sample = progress - tail * .037;
+        if (sample < 0 || sample > 1) continue;
+        const along = sample * total;
+        let next = 1;
+        while (next < lengths.length - 1 && lengths[next] < along) next++;
+        const fraction = (along - lengths[next - 1]) / (lengths[next] - lengths[next - 1]);
+        const x = points[next - 1][0] + (points[next][0] - points[next - 1][0]) * fraction;
+        const y = points[next - 1][1] + (points[next][1] - points[next - 1][1]) * fraction;
+        const radius = size * (1 - tail * .10);
+        context.globalAlpha = intensity * CONDUIT_TAIL_OPACITY[tail];
+        context.drawImage(light, x - radius, y - radius, radius * 2, radius * 2);
+      }
+    }
+    context.restore();
+  }
+
   function play(tray, { isActive, onProgress, onReveal }) {
     const canvas = tray.querySelector('.lab-synthesis-visual');
     const dish = tray.querySelector('.lab-tray-food-art');
     const context = canvas?.getContext('2d');
     if (!context || !dish?.naturalWidth) return Promise.resolve();
 
+    const machine = tray.closest('.lab-synthesis-machine');
+    const refit = machine?.hasAttribute('data-refit');
     const halo = lightTexture();
+    const violet = refit ? conduitLight(halo) : null;
     const mainBeam = beamTexture(.20, .96);
     const sideBeam = beamTexture(.39, .93, .07);
     const lenses = [...tray.querySelectorAll('.lab-chamber-node'), tray.querySelector('.lab-synthesis-nozzle')];
-    const reactor = tray.closest('.lab-synthesis-machine')?.querySelector('.lab-core-reactor');
+    const reactor = machine?.querySelector('.lab-core-reactor');
     const effects = tray.querySelector('.lab-food-effects');
     const sprite = document.createElement('canvas');
     const buffer = document.createElement('canvas');
@@ -26,6 +110,7 @@
     let revealed = false;
     const observer = new ResizeObserver(() => { needsLayout = true; });
     observer.observe(tray);
+    if (refit && machine !== tray) observer.observe(machine);
 
     function layout() {
       const frame = tray.getBoundingClientRect();
@@ -60,10 +145,19 @@
         y: (reactorRect.top + reactorRect.height / 2 - frame.top) * sy,
         radius: reactorRect.width * sx * .47
       };
+      const spriteRect = refit && machine.getBoundingClientRect();
+      const art = spriteRect && {
+        x: (spriteRect.left - frame.left) * sx,
+        y: (spriteRect.top - frame.top) * sy,
+        width: spriteRect.width * sx,
+        height: spriteRect.height * sy,
+      };
       geometry = {
         width, height, density, dishWidth, dishHeight, visibleTop, visibleBottom, emitters, core,
         dishX: (rect.left - frame.left) * sx, dishY: (rect.top - frame.top) * sy,
-        plate: height - .265 * width
+        center: art ? art.x + .565 * art.width : width / 2,
+        plate: art ? art.y + .726 * art.height : height - .265 * width,
+        conduit: art && conduitGeometry(art.x, art.y, art.width, art.height),
       };
       needsLayout = false;
     }
@@ -71,41 +165,44 @@
     function draw(time) {
       if (needsLayout) layout();
       if (!geometry) return;
-      const { width, height, density, plate, dishWidth, dishHeight, dishX, dishY, visibleTop, visibleBottom, emitters, core } = geometry;
-      const center = width / 2;
-      const meeting = Math.max(width * .56, plate - width * .17);
-      const charge = smooth(.03, .88, time);
+      const { width, height, density, center, plate, dishWidth, dishHeight, dishX, dishY, visibleTop, visibleBottom, emitters, core, conduit } = geometry;
+      const meeting = refit ? plate - height * .175 : Math.max(width * .56, plate - width * .17);
+      const charge = refit ? smooth(.47, .92, time) : smooth(.03, .88, time);
       const release = smooth(REVEAL - .06, REVEAL + .30, time);
       const drawCycle = time * (8 + 4 * time);
       const power = charge * (1 - release) * (.86 + .14 * Math.sin(drawCycle - .8));
       const coreCharge = smooth(0, .57, time) * (1 - release) * (.65 + .35 * Math.sin(drawCycle));
-      const sidePower = smooth(.18, .91, time) * (1 - release);
+      const sidePower = smooth(refit ? .53 : .18, .91, time) * (1 - release);
       const burst = smooth(2.00, REVEAL, time) * (1 - smooth(REVEAL + .08, 2.58, time));
       const orbit = smooth(.38, .92, time) * (1 - smooth(1.82, REVEAL, time));
       const material = smooth(.65, REVEAL, time);
 
       context.setTransform(density, 0, 0, density, 0, 0);
       context.clearRect(0, 0, width, height);
-      const glow = (x, y, radiusX, radiusY, opacity) => {
+      if (conduit) drawConduit(context, conduit, violet, time);
+      const glow = (x, y, radiusX, radiusY, opacity, texture = halo) => {
         context.globalAlpha = opacity;
-        context.drawImage(halo, x - radiusX, y - radiusY, radiusX * 2, radiusY * 2);
+        context.drawImage(texture, x - radiusX, y - radiusY, radiusX * 2, radiusY * 2);
       };
       if (core) {
         reactor.style.setProperty('--core-charge', coreCharge.toFixed(3));
         if (coreCharge > .015) {
-          // The reactor's light converges at the intake side of the glass.
+          // The separated reactor draws energy upwards into the glass pipe.
           context.save();
           context.beginPath();
           context.arc(core.x, core.y, core.radius, 0, 2 * Math.PI);
           context.clip();
-          const intakeX = core.x + core.radius * .62;
-          glow(intakeX, core.y, core.radius * .58, core.radius * .46, coreCharge * .8);
+          const intakeX = core.x + core.radius * (refit ? 0 : .62);
+          const intakeY = core.y - core.radius * (refit ? .59 : 0);
+          glow(intakeX, intakeY, core.radius * .58, core.radius * .46, coreCharge * .8, violet || halo);
           for (let index = 0; index < 5; index += 1) {
             const progress = (time * 1.85 + index * .21) % 1;
-            const x = core.x + core.radius * (-.64 + 1.26 * progress);
-            const y = core.y + core.radius * ((index - 2) * .27 * (1 - progress) + .09 * Math.sin(progress * 6.3));
+            const axial = -.64 + 1.26 * progress;
+            const inward = (index - 2) * .27 * (1 - progress) + .09 * Math.sin(progress * 6.3);
+            const x = core.x + core.radius * (refit ? inward : axial);
+            const y = core.y + core.radius * (refit ? -axial : inward);
             const size = core.radius * (.14 + .06 * (index % 2));
-            glow(x, y, size * 1.6, size, coreCharge * Math.sin(Math.PI * progress));
+            glow(x, y, size * 1.6, size, coreCharge * Math.sin(Math.PI * progress), violet || halo);
           }
           context.restore();
         }

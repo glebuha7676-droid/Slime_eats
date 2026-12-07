@@ -16819,7 +16819,7 @@
         <button class="lab-synth-arrow" data-synthesis-step="1" type="button" aria-label="Следующая сила" ${canBrowse ? '' : 'disabled'}></button>
       </div>`}
       <div class="lab-synthesis-devices">
-        <div class="lab-synthesis-machine">
+        <div class="lab-synthesis-machine" data-refit>
           <div class="lab-synthesis-housing" aria-hidden="true"></div>
           <span class="lab-core-reactor" aria-hidden="true"><i></i><img src="${versionedAsset('assets/powers/anomaly/food/core.webp')}" alt=""></span>
           ${exhausted ? '' : `<button class="lab-synth-socket" data-synthesis-chooser type="button" aria-label="Выбрать силу. Сейчас ${mutation.name}${result ? '' : ', закрыта'}" aria-haspopup="dialog" ${candidates.length ? '' : 'disabled'}><img class="lab-dock-emblem" src="${laboratoryEmblem(id)}" alt=""><img class="lab-synth-lock" src="${versionedAsset('assets/ui/lock.webp')}" alt=""></button>`}
@@ -16831,9 +16831,9 @@
             <i class="lab-synthesis-nozzle"></i>
             ${laboratoryFoodMarkup(id,1)}
           </div>`}
-          <p class="lab-synthesis-status" role="status" aria-live="polite">${exhausted ? 'Сила исчерпана' : result ? 'Сила синтезирована!' : 'Сила ещё закрыта'}</p>
         </div>
       </div>
+      <p class="lab-synthesis-status" role="status" aria-live="polite">${exhausted ? 'Сила исчерпана' : result ? 'Сила синтезирована!' : 'Сила ещё закрыта'}</p>
       ${exhausted ? '<div class="lab-synth-shutdown">Аппарат закрыт</div>' : `<div class="lab-synth-action">${result
         ? `<button class="lab-action lab-synth-button" id="labEquipSynthesized" type="button" data-synthesized="${id}"><b>Выбрать мутацию</b></button>`
         : `<button class="lab-action lab-synth-button" id="labUnlockMutation" type="button" data-unlock-mutation="${id}" ${canBuy ? '' : 'disabled'}><b>Синтезировать</b>${laboratoryCurrency(cost)}</button>`}
@@ -16889,6 +16889,7 @@
       await dish?.decode().catch(() => {});
       if (!isActive()) return;
       pane.dataset.synthesisPhase = 'working';
+      pane.dataset.synthesisFlow = 'charge';
       status.textContent = 'Реактор запущен';
       sound('machineFill');
       const bar = progress.firstElementChild;
@@ -16901,6 +16902,7 @@
           if (progress.getAttribute('aria-valuenow') !== percent) progress.setAttribute('aria-valuenow', percent);
           if (!forming && fraction >= .30) {
             forming = true;
+            pane.dataset.synthesisFlow = 'transfer';
             sound('machineProcess');
             status.textContent = 'Формируем блюдо';
           }
@@ -16917,6 +16919,7 @@
     const socket = pane.querySelector('.lab-synth-socket');
     socket.setAttribute('aria-label', `Выбрать силу. Сейчас ${mutationById(id).name}`);
     pane.dataset.synthesisPhase = 'ready';
+    delete pane.dataset.synthesisFlow;
     pane.removeAttribute('aria-busy');
     progress.remove();
     synthButton.id = 'labEquipSynthesized';

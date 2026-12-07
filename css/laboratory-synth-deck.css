@@ -1,0 +1,237 @@
+/* The interior is opaque. The layer outside the metal border is the same
+   light scrim as the wardrobe, without painting over the corners. */
+html body #panelOverlay:has(> .panel-modal .mutation-lab-v2.lab-redesign.lab-refit) {
+  background: rgb(18 49 67 / .18) !important;
+  backdrop-filter: none !important;
+}
+html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-refit) {
+  box-shadow: none !important;
+  background: #125675 !important;
+  background-clip: padding-box !important;
+  border-image: url('../assets/ui/lab-panel-metal.webp') 68 / 43px / 0 stretch !important;
+}
+@media (max-width: 360px) {
+  html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-refit) {
+    border-image-width: 36px !important;
+  }
+}
+.lab-refit .lab-synthesis-station {
+  grid-template-rows: minmax(72px, auto) minmax(0, 1fr) 44px minmax(63px, auto);
+  gap: clamp(5px, 1.2cqh, 10px);
+  padding: 2px 2px 5px;
+  min-width: 0;
+}
+.lab-synth-selection {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  min-height: 60px;
+  gap: 5px;
+}
+.lab-synth-summary h3 { font-size: clamp(20px,7cqw,29px); }
+.lab-synth-summary p { max-width: 32ch; margin-inline: auto; }
+.lab-synthesis-devices { padding: 0; align-items: center; margin-inline: -3px; }
+.lab-synthesis-machine[data-refit] {
+  width: min(100%,100cqh);
+  height: auto;
+  aspect-ratio: 1;
+  align-self: center;
+}
+.lab-synthesis-machine[data-refit] .lab-synthesis-housing {
+  border: 0;
+  border-image: none;
+  background: url('../assets/ui/lab/synth-deck/reactor.webp') center / contain no-repeat;
+}
+.lab-synthesis-machine[data-refit] .lab-core-reactor {
+  left: 13.9%;
+  top: 55.65%;
+  width: 15.4%;
+}
+.lab-synthesis-machine[data-refit] .lab-core-reactor img {
+  inset: 4%;
+  width: 92%;
+  height: 92%;
+  filter: brightness(calc(.96 + var(--core-charge) * .27)) saturate(1.09) drop-shadow(0 1px 5px #7552fb78);
+  animation: lab-anomaly-float 2.85s ease-in-out infinite;
+}
+.lab-synthesis-machine[data-refit] .lab-core-reactor i {
+  inset: auto -1% -12%;
+  height: 9%;
+  opacity: .67;
+  background: radial-gradient(ellipse,#ad86ffba 8%,#548fff5f 50%,transparent 77%);
+  box-shadow: none;
+}
+.lab-synthesis-machine[data-refit] .lab-core-reactor::after { content: none; }
+[data-synthesis-phase='exhausted'] .lab-synthesis-machine[data-refit] .lab-core-reactor img { filter: grayscale(.85) brightness(.77); animation: none; }
+@keyframes lab-anomaly-float { 0%,100% { transform: translateY(3%) rotate(-2deg); } 50% { transform: translateY(-12%) rotate(2deg); } }
+.lab-synthesis-machine[data-refit] .lab-synth-socket {
+  left: 55.35%;
+  top: 17.72%;
+  width: 21.7%;
+  min-width: 44px;
+  min-height: 44px;
+  aspect-ratio: 1;
+}
+.lab-synthesis-machine[data-refit] .lab-dock-emblem { inset: 1%; width: 98%; height: 98%; }
+.lab-refit .lab-synthesis-machine[data-refit] .lab-synth-change {
+  top: 23%;
+  left: 62.4%;
+  width: 44px;
+  height: 44px;
+}
+.lab-synthesis-machine[data-refit] .lab-dock-lamp {
+  left: 79.12%;
+  top: 14.56%;
+  width: 11.35%;
+  height: 3.43%;
+  border-radius: 20px;
+}
+.lab-synthesis-machine[data-refit] .lab-dock-lamp.is-lower { top: 21.51%; }
+.lab-synthesis-machine[data-refit] .lab-dock-lamp::after { opacity: 0; border-radius: inherit; }
+[data-synthesis-phase='working'] .lab-synthesis-machine[data-refit] .lab-dock-lamp:not(.is-lower)::after,
+[data-synthesis-flow='transfer'] .lab-synthesis-machine[data-refit] .lab-dock-lamp.is-lower::after,
+:is([data-synthesis-revealed], [data-synthesis-phase='ready']) .lab-synthesis-machine[data-refit] .lab-dock-lamp::after { opacity: 1; }
+[data-synthesis-flow='charge'] .lab-synthesis-machine[data-refit] .lab-dock-lamp.is-lower::before { opacity: 0; animation: none; }
+[data-synthesis-flow='transfer'] .lab-synthesis-machine[data-refit] .lab-dock-lamp.is-lower { --lamp-face: #52d8f3; --lamp-highlight: #bdffff; }
+[data-synthesis-revealed] .lab-synthesis-machine[data-refit] .lab-dock-lamp { --lamp-face: #62e27e; --lamp-highlight: #c9ffd5; }
+[data-synthesis-phase='ready'] .lab-synthesis-machine[data-refit] .lab-dock-lamp::before { opacity: .42; animation: none; }
+.lab-synthesis-machine[data-refit] .lab-tray-food {
+  left: 56.5%;
+  bottom: 28%;
+  width: 48%;
+  height: 27%;
+}
+.lab-synthesis-machine[data-refit] .lab-chamber-node { top: 32.65%; width: 7%; height: 3.1%; }
+.lab-synthesis-machine[data-refit] .lab-chamber-node.is-left { left: 32.65%; rotate: -48deg; }
+.lab-synthesis-machine[data-refit] .lab-chamber-node.is-right { left: 81.1%; rotate: 48deg; }
+.lab-synthesis-machine[data-refit] .lab-synthesis-nozzle { left: 55.4%; top: 36.7%; width: 9.5%; height: 2.05%; }
+.lab-refit .lab-synthesis-station > .lab-synthesis-status {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  width: auto;
+  height: 44px;
+  margin-inline: 5px;
+  padding-inline: 5px;
+  border: 2px solid #559db8;
+  border-radius: 14px;
+  background: #0c3453;
+  box-shadow: inset 0 0 0 1px #0f4663, 0 2px #092f4f75;
+  color: #e9fbff;
+  font-size: clamp(13px, 4.65cqw, 18px);
+}
+.lab-synthesis-station .lab-synth-action { grid-template-rows: 57px auto; padding: 0 4px; gap: 3px; }
+html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button {
+  min-height: 57px;
+  font-size: clamp(14px,5.3cqw,20px);
+}
+@container lab-window (max-height: 560px) {
+  .lab-refit .lab-synthesis-station { grid-template-rows: minmax(56px,auto) minmax(0,1fr) 38px minmax(62px,auto); gap: 5px; }
+  .lab-refit .lab-synthesis-station > .lab-synthesis-status { height: 38px; }
+  .lab-synthesis-station .lab-synth-action { grid-template-rows: 46px auto; }
+  html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button { min-height: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-synthesis-machine[data-refit] .lab-core-reactor img { animation: none; }
+}
+/* Painted faces are image assets. Icons, cost and focus stay real UI. */
+html body #panelOverlay .lab-refit .lab-synthesis-station button.lab-synth-arrow {
+  position: relative;
+  background: url('../assets/ui/lab/synth-deck/arrow.webp') center / 43px 43px no-repeat;
+  scale: none;
+  height: 46px;
+}
+.lab-synthesis-station .lab-synth-arrow::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  left: 47%;
+  top: 46%;
+  translate: -50% -50%;
+  rotate: -45deg;
+  border-right: 4px solid #124258;
+  border-bottom: 4px solid #124258;
+  border-radius: 2px;
+  pointer-events: none;
+}
+.lab-synthesis-station .lab-synth-arrow.is-prev::after { rotate: 135deg; left: 54%; }
+.lab-refit .lab-synthesis-machine[data-refit] .lab-synth-change {
+  background: url('../assets/ui/lab/synth-deck/swap.webp') center / 35px 35px no-repeat;
+}
+.lab-synthesis-machine[data-refit] .lab-synth-change::after {
+  content: '⇄';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 900 22px/1 'Slime Nunito',sans-serif;
+  color: #fff7ec;
+  text-shadow: 0 1px #962b4d;
+  pointer-events: none;
+  translate: 0 -1px;
+}
+html body #panelOverlay .panel-modal:has(#labSynthesisPane:not([hidden])) #closePanelBtn.icon-btn {
+  background: url('../assets/ui/lab/synth-deck/swap.webp') center / 40px 40px no-repeat !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button {
+  background: url('../assets/ui/lab/synth-deck/action.webp') center / contain no-repeat !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  width: min(100%,294px);
+  color: #123b51;
+  padding-inline: 8px;
+  gap: clamp(5px,2.2cqw,14px);
+}
+html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button:disabled:not([aria-busy=true] *) {
+  filter: saturate(.35) brightness(.77);
+  opacity: .8;
+}
+html body #panelOverlay .lab-refit .lab-synthesis-station[aria-busy=true] .lab-synth-button {
+  filter: saturate(.72);
+}
+html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button:not(:disabled):active {
+  filter: brightness(.91);
+}
+@container lab-window (max-height: 560px) {
+  html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button { width: min(100%,238px); }
+}
+/* A little room remains visible around the frame on tall phones. Matching
+   max-height on both tabs keeps their frame from jumping while switching. */
+html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-refit) {
+  max-height: 770px !important;
+}
+.lab-synthesis-station {
+  background: radial-gradient(ellipse at 58% 47%, #29698338 0%, transparent 66%);
+}
+@media (min-width: 700px) and (max-height: 510px) {
+  html body #phoneViewport:has(> #panelOverlay:not(.hidden) .lab-refit) {
+    width: min(100%,max(276px,calc((var(--safe-game-height) - 20px) * .5625))) !important;
+  }
+}
+@media (max-height: 480px) {
+  html body #panelOverlay .mutation-lab-v2.lab-refit:has(#labSynthesisPane:not([hidden])) {
+    min-height: 414px !important;
+    height: max(100%,414px) !important;
+  }
+  html body #panelOverlay .panel-modal:has(.lab-refit) #panelTitle {
+    grid-template-columns: minmax(0,1fr) 60px !important;
+    gap: 4px !important;
+  }
+  html body #panelOverlay .panel-modal:has(.lab-refit) #panelTitle .lab-title-plaque {
+    font-size: 13px !important;
+  }
+  html body #panelOverlay:has(.lab-refit) #panelTitle .mutation-panel-balance {
+    width: 60px;
+    min-width: 60px;
+    height: 32px !important;
+  }
+  html body #panelOverlay:has(.lab-refit) #panelTitle .mutation-panel-balance img {
+    width: 19px !important;
+    height: 20px !important;
+  }
+  html body #panelOverlay:has(.lab-refit) #panelTitle .mutation-panel-balance b { font-size: 12px !important; }
+  html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button { gap: 5px; font-size: 14px; }
+  .lab-synthesis-station .lab-synth-button .lab-price { padding-inline: 3px; font-size: 13px; }
+  .lab-synthesis-station .lab-synth-button .lab-price img { width: 18px; height: 18px; }
+}
