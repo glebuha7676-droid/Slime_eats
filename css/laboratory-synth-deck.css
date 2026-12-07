@@ -62,7 +62,7 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
 .lab-synthesis-machine[data-refit] .lab-core-reactor::after { content: none; }
 [data-synthesis-phase='exhausted'] .lab-synthesis-machine[data-refit] .lab-core-reactor img { filter: grayscale(.85) brightness(.77); animation: none; }
 @keyframes lab-anomaly-float { 0%,100% { transform: translateY(3%) rotate(-2deg); } 50% { transform: translateY(-12%) rotate(2deg); } }
-/* The centre and 17.2% visible diameter are measured inside the
+/* The centre and larger visible diameter are measured inside the
    painted inner rim of reactor.webp. Keep the hit area independent. */
 .lab-synthesis-machine[data-refit] .lab-synth-socket {
   left: 55.55%;
@@ -77,8 +77,8 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
   inset: auto;
   left: 50%;
   top: 50%;
-  width: var(--dock-art-size,17.2cqw);
-  height: var(--dock-art-size,17.2cqw);
+  width: var(--dock-art-size,18.65cqw);
+  height: var(--dock-art-size,18.65cqw);
   translate: -50% var(--dock-art-y,-50%);
   object-fit: contain;
   filter: grayscale(1) brightness(.78) sepia(.24) hue-rotate(155deg);
@@ -87,11 +87,11 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
 }
 /* These sprites use different amounts of transparent canvas around the medallion. */
 .lab-synth-socket:is([data-emblem='fire'],[data-emblem='frost'],[data-emblem='electric']) {
-  --dock-art-size: 19cqw;
+  --dock-art-size: 20.6cqw;
   --dock-art-y: -48.65%;
 }
-.lab-synth-socket:is([data-emblem='nano'],[data-emblem='anomaly']) { --dock-art-size: 17.5cqw; }
-.lab-synth-socket[data-emblem='cloning'] { --dock-art-size: 17.35cqw; --dock-art-y: -49.3%; }
+.lab-synth-socket:is([data-emblem='nano'],[data-emblem='anomaly']) { --dock-art-size: 19cqw; }
+.lab-synth-socket[data-emblem='cloning'] { --dock-art-size: 18.8cqw; --dock-art-y: -49.3%; }
 .lab-synthesis-machine[data-refit] .lab-synth-lock {
   inset: auto; left: 50%; top: 50%; translate: -50% -50%;
   width: clamp(13px,5.25cqw,20px); height: clamp(13px,5.25cqw,20px);

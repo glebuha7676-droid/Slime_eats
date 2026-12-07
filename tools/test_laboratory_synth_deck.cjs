@@ -72,7 +72,7 @@ try{for(const cfg of [{w:390,h:844},{w:320,h:568,reduced:true},{w:844,h:390,land
    sideNodes:machine.querySelectorAll('.lab-chamber-node').length,
    nozzles:machine.querySelectorAll('.lab-synthesis-nozzle').length};
  });
- assert(fitted.radius>.080&&fitted.radius<.091&&fitted.hit>=44&&fitted.clearance>=2,JSON.stringify(fitted));
+ assert(fitted.radius>.089&&fitted.radius<.097&&fitted.hit>=44&&fitted.clearance>=2,JSON.stringify(fitted));
  assert.equal(fitted.lock,'1');assert.equal(fitted.sideNodes,0);assert.equal(fitted.nozzles,1);
  if(!cfg.landscape)await p.screenshot({path:output+'/idle-'+label+'.png'});
  const mutation=await p.locator('#labUnlockMutation').getAttribute('data-unlock-mutation');
