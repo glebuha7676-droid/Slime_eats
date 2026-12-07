@@ -11155,6 +11155,12 @@
     const pressMoving=Boolean(activePress&&!activePress.collided);
     const pressSqueeze=pressMoving?telekinesisPressProgress(activePress,timestamp):0;
     const pressScale=Math.max(.035,1-pressSqueeze*.965);
+    const plainTerrainSprites = ctx.globalAlpha === 1 && timestamp >= (run.goldRushUntil || 0)
+      ? WORLD_SPRITES[run.worldId] : null;
+    const terrainGutter = run.worldId === 1 || run.worldId === 6 ? 0 : .5;
+    // The full-size asteroid cells use a pixel-aligned backing. Their matrix is
+    // the same for every tile that isn't squeezed, shaken or hit in this pass.
+    const asteroidTerrainTransform = plainTerrainSprites && run.worldId === 6 ? ctx.getTransform() : null;
     for (let row = firstVisibleRow; row <= lastVisibleRow; row += 1) {
       for (const block of run.blocksByRow?.get(row) || []) {
         const sy = block.y - run.cameraY;
@@ -11196,7 +11202,10 @@
             1 + compression * (Math.abs(nx) * .018 - Math.abs(ny) * .045));
           ctx.translate(-x, -y);
         }
-        drawBlock(block, sy, timestamp);
+        if (!plainTerrainSprites || movingWithPress || spectralShake || absorbsHit ||
+            !drawPlainTerrain(block, sy, timestamp, plainTerrainSprites, terrainGutter, asteroidTerrainTransform)) {
+          drawBlock(block, sy, timestamp);
+        }
         if (absorbsHit) ctx.restore();
         if(run.tutorialHint?.focus===block&&!block.dead&&!run.paused){
           ctx.save();ctx.globalAlpha=1;ctx.shadowBlur=0;
@@ -13147,6 +13156,53 @@
     const offsetY = customSprite ? block.h * (artwork.y || 0) / 100 : 0;
     return {gutter, width, height, offsetX, offsetY, x: block.x + (block.w - width) / 2 + offsetX,
       y: sy + (block.h - height) / 2 + offsetY};
+  }
+
+  function drawPlainTerrain(block, sy, timestamp, sprites, gutter, asteroidTransform) {
+    // Animate and decorate special, hit, discharged and transformed stones in
+    // the same scoped renderer as before. This pass only paints stable faces.
+    if (block.special || block.hazard || block.visualId || block.frozen || block.frozenOre ||
+        block.tech || block.ice || block.fungi || block.elementalSnow || block.elementalSnowflake ||
+        block.elementalFrozen || block.elementalGolden || block.hp !== block.maxHp || block.visualCrackStage > 0 ||
+        timestamp < (block.fireDamageAt || 0) || timestamp < (block.fireFlashUntil || 0) ||
+        timestamp < (block.electricFlashUntil || 0) || timestamp < (block.electricFlashStartedAt ?? -Infinity) + 255 ||
+        (block.tier !== 'soft' && block.tier !== 'dense' && block.tier !== 'hard' && block.tier !== 'reinforced')) return false;
+
+    const cache = run.plainTerrainPaint ||= Object.create(null);
+    const tier = block.tier;
+    let face = cache[tier];
+    if (face === undefined) {
+      // The content catalog and world sprite entries are immutable after
+      // loading. Keep the actual Image, not a resampled copy of its pixels.
+      const visual = worldBlockArtwork(block, timestamp);
+      if (!visual?.sprite) return false;
+      face = cache[tier] = visual.customSprite ? null : {
+        sprite:visual.sprite,
+        backing:visual.spriteName === 'stone-reinforced' ? '#35264d' : visual.spriteName === 'stone' ? '#634181' : '#9c7abe'
+      };
+    }
+    const sprite = face?.sprite;
+    if (!sprite?.complete || !sprite.naturalWidth) return false;
+
+    const width = Math.max(1, block.w - gutter * 2), height = Math.max(1, block.h - gutter * 2);
+    const x = block.x + (block.w - width) / 2, y = sy + (block.h - height) / 2;
+    if (asteroidTransform) {
+      const t = asteroidTransform, sx = Math.abs(t.a) || 1, dy = Math.abs(t.d) || 1;
+      const left = (Math.floor(x * sx + t.e) - t.e) / sx, top = (Math.floor(y * dy + t.f) - t.f) / dy;
+      const right = (Math.ceil((x + width) * sx + t.e) - t.e) / sx, bottom = (Math.ceil((y + height) * dy + t.f) - t.f) / dy;
+      const previousFill = ctx.fillStyle;
+      ctx.fillStyle = face.backing;
+      ctx.fillRect(left, top, right - left, bottom - top);
+      ctx.fillStyle = previousFill;
+    }
+    ctx.drawImage(sprite, x, y, width, height);
+    if (block.flaskTier && (run.embeddedVeins || run.worldId === 2 || block.glitchReward)) {
+      const id = block.flaskTier >= 3 ? 'stone-reinforced-liquid' : block.flaskTier === 2 ? 'stone-liquid' : 'ground-weak-liquid';
+      const vein = sprites[id] || WORLD_SPRITES[1]?.[id];
+      if (vein?.complete && vein.naturalWidth) ctx.drawImage(vein, x, y, width, height);
+    }
+    if (block.visualCrackStage !== 0) drawCrackStage(block, sy, 1, timestamp);
+    return true;
   }
 
   function drawWorldSprite(block, sy, hpRatio, timestamp = performance.now()) {
