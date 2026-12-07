@@ -435,7 +435,7 @@
   const ONBOARDING_QUESTS = new Set(['','unlock-frost','try-frost','play-frost','evolve-slime']);
   let save = loadSave();
   save.rewards=window.SlimeDailyRewards.normalize(save.rewards,save);
-  const { sound, stopSynthMotor, materialRows, stopAllSounds, preloadInterfaceAudio, preloadWardrobeAudio, preloadGameAudio, preloadMineAudio, playUltimateCue, stopUltimateAudio, setMusic } = window.SlimeAudio.createAudioSystem({
+  const { sound, stopSynthMotor, materialRows, stopAllSounds, preloadInterfaceAudio, preloadWardrobeAudio, preloadGameAudio, preloadMineAudio, playUltimateCue, stopUltimateAudio, setMusic, installControlAudio } = window.SlimeAudio.createAudioSystem({
     isEnabled: () => save.sound && !platformSuspended && !windowSuspended && !adInFlight,
     mineSound: new URLSearchParams(location.search).get('mine-sound'),
     mineWorld: () => run?.worldId ?? save.world
@@ -447,6 +447,8 @@
   let activeEncyclopediaWorld = save.world;
   const ctx = els.canvas.getContext('2d');
   const menuSlimeCtx = els.menuSlimeCanvas.getContext('2d');
+
+  installControlAudio();
 
   function browserStorage() {
     try {
@@ -2681,7 +2683,7 @@
     menuGaze.x = menuGaze.y = 0;
     if (now - menuPetSoundAt > 230) {
       menuPetSoundAt = now;
-      sound('happy');
+      sound(window.SlimeAudio.isLabTrial ? 'pet' : 'happy');
       feedback(5);
     }
     startMenuSlimeLoop();
@@ -3466,6 +3468,13 @@
     window.SlimeFoodGrounding.fit();
     const dispensers = [...(els.conveyorDispensers?.querySelectorAll('.conveyor-dispenser') || [])];
     els.conveyor.classList.add('is-dispensing');
+    if (!reducedMotion) sound('dispenseBuild');
+    const first = cards[0];
+    const materialize = () => {
+      if (first.isConnected && document.body.dataset.screen === 'home' && !els.homeScreen.inert) sound('dispenseReady');
+    };
+    if (reducedMotion) materialize();
+    else setTimeout(materialize, 690);
     cards.forEach((card, index) => {
       const delayMs = reducedMotion ? 0 : index * 70;
       card.style.setProperty('--dispense-delay', `${delayMs}ms`);
@@ -3881,6 +3890,7 @@
     session.offer[offerIndex] = null;
     const appearance = preloadMenuAppearance(menuCategoryLevels()).catch(() => {});
     sound('eat', {
+      catchMs: mealReaction.catchMs, chews: mealReaction.chews,
       swallowDelay: mealReaction.catchMs + mealReaction.chewMs
     });
     els.slime.style.setProperty('--catch-time', `${mealReaction.catchMs}ms`);
@@ -3902,7 +3912,7 @@
         const revealDuration = revealMenuMutation({ quick: forLaunch, appearance });
         if (!forLaunch && !revealDuration) els.slime.classList.add('pleased');
         discoverCurrentForm({ animate: false });
-        if (!forLaunch) sound('happy');
+        if (!forLaunch && (!window.SlimeAudio.isLabTrial || !revealDuration)) sound('happy');
         if (save.tutorialStep === 'feed') {
           setTutorialStep('play');
         } else if (save.tutorialStep === 'second-feed' && stomachFoodCount() >= 1) {
@@ -13402,7 +13412,9 @@
     syncMenuCategoryVisuals({ instant: true });
     els.slime.classList.add(ultra ? 'form-discovering' : 'mutation-evolving');
     syncWorldStartButton();
-    if (ultra) { sound('epic'); feedback([7, 25, 12]); }
+    if (window.SlimeAudio.isLabTrial) sound(reverting ? 'formHush' : 'formHatch');
+    else if (ultra) sound('epic');
+    if (ultra) feedback([7, 25, 12]);
     const finishReveal = () => {
       if (menuMutationReveal !== reveal) return;
       // Background tabs do not run requestAnimationFrame; complete on resuming.
@@ -16485,7 +16497,7 @@
     if (save.researchUnits < cost) return showToast('Не хватает осколков Аномалии');
     save.researchUnits -= cost;
     save[key] += 1;
-    sound('coin');
+    sound(window.SlimeAudio.isLabTrial ? 'uiConfirm' : 'coin');
     renderDraft();
     persist();
     renderPanel('upgrades');
@@ -17120,7 +17132,10 @@
     if (!prompt) return;
     prompt.remove();
     els.panelOverlay.querySelector('.panel-modal').inert = false;
-    if (restoreFocus) $('#mutationUpgradeBtn')?.focus({ preventScroll: true });
+    if (restoreFocus) {
+      sound('uiBack');
+      $('#mutationUpgradeBtn')?.focus({ preventScroll: true });
+    }
     queueTutorialRender();
   }
 
