@@ -3,10 +3,10 @@
   'use strict';
   const base='assets/worlds/magma/hazards/';
   const paths={
-    crust:base+'aqua-outgrowth.webp', splinter:base+'aqua-needle.webp', eruption:base+'aqua-caldera-ring.webp', lens:base+'aqua-caldera-lens.webp',
-    crystalHeart:base+'aqua-heart.webp', crystalWall:base+'aqua-monolith.webp',
-    marker:base+'aqua-vein.webp',
-    wedge:base+'aqua-eruption.webp',chip:base+'aqua-chip.webp'
+    crust:base+'aquamarine-outgrowth.webp', splinter:base+'aquamarine-needle.webp', eruption:base+'aquamarine-caldera-ring.webp', lens:base+'aquamarine-caldera-lens.webp',
+    crystalHeart:base+'aquamarine-heart.webp', crystalWall:base+'aquamarine-monolith.webp',
+    marker:base+'aquamarine-vein.webp',
+    wedge:base+'aquamarine-eruption.webp',chip:base+'aquamarine-chip.webp'
   };
   const sprites={},aquamarine='#66e9e9';
   const clamp=x=>Math.max(0,Math.min(1,x));
