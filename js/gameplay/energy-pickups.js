@@ -20,7 +20,7 @@
         for(const b of candidates){
           const pocket=run.blocks.filter(c=>c.col===b.col&&Math.abs(c.row-row)<=1);
           const unsafe=run.blocks.some(c=>noPocket(c)&&Math.abs(c.row-row)<=2&&Math.abs(c.col-b.col)<=1);
-          if(pocket.length!==3||unsafe||pocket.some(c=>noPocket(c)||c.crustGrowthHost||c.planetHazard?.kind==='crust'||c.special||c.flaskTier||c.motion))continue;
+          if(pocket.length!==3||unsafe||pocket.some(c=>noPocket(c)||c.planetHazard?.kind==='crust'||c.special||c.flaskTier||c.motion))continue;
           choice={b,pocket};break;
         }
         if(choice)break;

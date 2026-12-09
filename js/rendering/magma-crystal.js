@@ -213,18 +213,56 @@
   function effect(c,run,e,reduced){
     const x=e.x,y=e.y-run.cameraY,t=clamp(e.age/e.duration);
     if(e.kind==='crustGrowth'){
-      if(!api().crustHost(e.target))return true;
-      const age=e.age-e.delay,w=e.radius,q=clamp(age/e.span);
-      if(age<0)return true;
-      const spark=smooth(age/.055)*(1-smooth((age-.08)/.19));
-      // One soft seam lights up on the host rock before the points unfold.
+      const w=e.radius,startY=e.fromY-run.cameraY,dx=x-e.fromX,dy=y-startY;
+      if(e.age<e.flight){
+        const raw=e.age/e.flight;
+        // A seed flicks free, then accelerates down a curved trajectory.
+        // The small tail uses the same path, never a stretched beam sprite.
+        const side=dx===0?(e.target.col%2?1:-1):-Math.sign(dx);
+        const point=u=>{
+          const p=clamp(u),fall=p*p*(2-p);
+          return [e.fromX+dx*fall+Math.sin(Math.PI*p)*w*side*.42,
+            startY+dy*fall-Math.sin(Math.PI*p)*w*.54];
+        };
+        if(reduced){
+          light(c,e.fromX,startY,w*.75,w*.64,(1-smooth(raw))* .54);
+          light(c,x,y,w*.77,w*.68,smooth(raw)*.64);
+          return true;
+        }
+        for(let i=5;i>=1;i--){
+          const delay=i*.052,available=smooth((raw-delay)*10);
+          const [sx,sy]=point(raw-delay);
+          light(c,sx,sy,w*(.47-i*.029),w*(.52-i*.046),available*(.67-i*.077));
+          if(i<=3&&available>.01){
+            c.save();c.globalAlpha=available*(.59-i*.12);
+            sprite(c,'chip',sx,sy,w*(.13-i*.021),w*(.15-i*.029));c.restore();
+          }
+        }
+        const [px,py]=point(raw),[nx,ny]=point(raw+.022);
+        const size=w*(.255+.07*Math.sin(raw*Math.PI));
+        light(c,px,py,w*.62,w*.59,.87);
+        c.save();c.translate(px,py);c.rotate(Math.atan2(ny-py,nx-px)+Math.PI*.50);
+        sprite(c,'crust',0,0,size*1.03,size);
+        c.restore();
+        light(c,px-w*.025,py-w*.025,w*.25,w*.22,.70);
+        return true;
+      }
+      const age=e.age-e.flight,q=clamp(age/e.span);
+      if(!api().crustHost(e.target)){
+        light(c,x,y,w*.72,w*.64,(1-smooth(q))*.52);
+        return true;
+      }
+      const spark=(1-smooth(age/.22))*.82;
+      // The seam lights exactly inside the receiving tile. The points are
+      // still harmless while they unfold and settle.
       c.save();c.beginPath();c.rect(x-w/2,y-e.target.h/2,w,e.target.h);c.clip();
       const ww=w*.84,hh=e.target.h*.64,hot=getVeinLight();
-      c.globalAlpha=spark*.82;
-      sprite(c,'marker',x,y+e.target.h*.20,ww,hh);
-      if(hot)c.drawImage(hot,x-ww/2,y+e.target.h*.20-hh/2,ww,hh);
+      light(c,x,y,w*.93,w*.84,spark);
+      c.globalAlpha=spark;
+      sprite(c,'marker',x,y+e.target.h*.18,ww,hh);
+      if(hot)c.drawImage(hot,x-ww/2,y+e.target.h*.18-hh/2,ww,hh);
       c.restore();
-      crustArt(c,x,y,w,e.target.h,clamp((q-.11)/.89),run.planetHazardState.time,
+      crustArt(c,x,y,w,e.target.h,clamp((q-.06)/.94),run.planetHazardState.time,
         (e.target.row+e.target.col)%3,reduced);
       return true;
     }
