@@ -387,8 +387,8 @@
     const s=run.planetHazardState;
     if(reduced||!s||s.disorientation<.015||run.evacuation||run.coreEncounter)return;
     const slimeGas=run.worldId===1,q=s.disorientation;
-    const angle=Math.sin(s.time*3.1)*q*(slimeGas?.017:.011);
-    c.translate(width/2+Math.sin(s.time*3.4)*q*(slimeGas?2.55:1.6),height/2);
+    const angle=Math.sin(s.time*3.1)*q*(slimeGas?.024:.011);
+    c.translate(width/2+Math.sin(s.time*3.4)*q*(slimeGas?4.1:1.6),height/2);
     c.rotate(angle);c.translate(-width/2,-height/2);
   }
   function drawGasVignette(c,width,height,strength) {
@@ -396,12 +396,14 @@
     if(!gasVignette){
       gasVignette=document.createElement('canvas');
       gasVignette.width=gasVignette.height=180;
-      const g=gasVignette.getContext('2d'),edge=g.createRadialGradient(90,90,42,90,90,119);
-      edge.addColorStop(0,'#ec489800');
-      edge.addColorStop(.32,'#ed4b9c19');
-      edge.addColorStop(.64,'#f34ea673');
-      edge.addColorStop(1,'#d12a91dc');
+      const g=gasVignette.getContext('2d'),edge=g.createLinearGradient(0,0,180,0);
+      for(const [at,color]of [[0,'#dc2f92a8'],[.067,'#f255a875'],[.163,'#fa70b030'],
+        [.29,'#fa70b000'],[.71,'#fa70b000'],[.837,'#fa70b030'],[.933,'#f255a875'],[1,'#dc2f92a8']])
+        edge.addColorStop(at,color);
       g.fillStyle=edge;g.fillRect(0,0,180,180);
+      const corners=g.createRadialGradient(90,90,74,90,90,126);
+      corners.addColorStop(0,'#d72f9400');corners.addColorStop(.60,'#d72f9425');corners.addColorStop(1,'#d72f947c');
+      g.fillStyle=corners;g.fillRect(0,0,180,180);
     }
     c.save();
     c.globalAlpha*=clamp(strength);

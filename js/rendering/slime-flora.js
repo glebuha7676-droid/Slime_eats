@@ -2,9 +2,9 @@
 (() => {
   'use strict';
   const paths={
-    bramble:'assets/worlds/slime/hazards/overgrowth-thorn-thicket.webp',
-    acid:'assets/worlds/slime/hazards/overgrowth-spit-bud.webp',
-    vent:'assets/worlds/slime/hazards/overgrowth-fog-bladder.webp',
+    bramble:'assets/worlds/slime/hazards/overgrowth-thorn-canopy.webp',
+    acid:'assets/worlds/slime/hazards/overgrowth-spit-trumpet.webp',
+    vent:'assets/worlds/slime/hazards/overgrowth-fog-vents.webp',
     vapor:'assets/worlds/slime/hazards/overgrowth-fog-puffs.webp',
     billow:'assets/worlds/slime/hazards/overgrowth-fog-billow.webp',
     roots:'assets/worlds/slime/hazards/overgrowth-root-rosette.webp',
@@ -20,19 +20,37 @@
   };
   const sprites={},silhouettes={};
   let haze,fogLayer,spitStamp,chargeGlow;
-  // Overlapping cloud banks cover the field in both directions from the sac.
+  // The field's perimeter reads before the player enters it. Its middle is
+  // a clear rose veil, not an opaque cloud over the route and enemies.
   const fogBanks=[
-    [.10,.062,2.92,2.95,.57],[.46,.074,3.23,2.92,.55],[.84,.085,3.19,2.90,.56],
-    [.12,.225,3.00,3.03,.47],[.62,.231,3.36,3.19,.51],[.88,.311,2.51,3.01,.43],
-    [.21,.412,3.48,3.15,.48],[.67,.430,3.57,3.43,.44],[.85,.539,2.84,3.29,.47],
-    [.16,.635,3.30,3.44,.49],[.48,.674,3.61,3.35,.50],[.85,.753,2.87,3.10,.49],
-    [.12,.920,3.20,2.75,.52],[.48,.933,3.45,3.10,.57],[.86,.923,3.29,3.03,.55],
-    [.34,.174,2.98,3.03,.31],[.38,.345,3.35,3.18,.36],[.67,.589,3.43,2.99,.34],
-    [.32,.815,3.03,2.92,.36],[.72,.853,2.63,2.89,.30],[.89,.161,2.34,2.60,.23],
-    [.31,.542,2.49,2.62,.28],[.57,.805,2.96,2.83,.24],[.09,.473,2.29,2.57,.23]
+    [.13,.034,1.96,1.25,.62],[.41,.039,2.25,1.43,.57],[.71,.034,2.21,1.33,.60],[.93,.041,1.64,1.21,.48],
+    [.09,.185,1.80,1.43,.36],[.36,.270,2.19,1.13,.23],[.88,.222,1.92,1.40,.38],
+    [.17,.405,2.09,1.41,.28],[.63,.405,2.27,1.21,.25],[.87,.519,1.89,1.43,.35],
+    [.10,.622,1.84,1.54,.37],[.41,.645,2.20,1.26,.24],[.85,.735,1.93,1.36,.36],
+    [.21,.811,2.05,1.24,.26],[.60,.839,2.00,1.21,.23],
+    [.10,.962,1.68,1.38,.49],[.36,.968,2.35,1.31,.61],[.67,.961,2.22,1.26,.58],[.90,.965,1.90,1.23,.56]
   ];
-  const sacInflation=(t,b,reduced)=>reduced?.5:.5+.5*Math.sin(t*2.28+(b.id||0)*.41);
-  const sacHeight=pulse=>.644+.115*pulse;
+  // Sprite landmarks are in the same model space for the sac and the puffs.
+  const vents=[
+    {u:.115,v:.277,a:-2.48,offset:.06,period:1.75,reach:.93},
+    {u:.875,v:.249,a:-.59,offset:.51,period:2.22,reach:1.13},
+    {u:.590,v:.764,a:1.04,offset:.88,period:2.63,reach:1.06}
+  ];
+  function sacRig(t,b,reduced){
+    const bias=(b.id||0)*.087;
+    let exhale=0,local=0;
+    for(const v of vents){
+      const f=fract((t+bias+v.offset)/v.period);
+      if(f<.20)exhale=Math.max(exhale,Math.sin(f/.20*Math.PI));
+      else if(f>.87)local=Math.max(local,Math.sin((f-.87)/.26*Math.PI));
+    }
+    const breath=reduced?0:Math.sin(t*2.7+bias);
+    return {
+      w:.86+(reduced?0:.018*breath+.055*local-.038*exhale),
+      h:.76+(reduced?0:.019*breath+.072*local-.052*exhale),
+      y:.512+(reduced?0:.017*exhale)
+    };
+  }
   const pi=Math.PI;
   const clamp=(n,lo=0,hi=1)=>Math.max(lo,Math.min(hi,n));
   const fract=n=>n-Math.floor(n);
@@ -81,29 +99,32 @@
   function makeFogLayer() {
     const canvas=document.createElement('canvas');
     const mask=document.createElement('canvas');
-    const veil=document.createElement('canvas');
-    canvas.width=mask.width=veil.width=168;
-    canvas.height=mask.height=veil.height=420;
+    const veil=document.createElement('canvas'),readability=document.createElement('canvas');
+    canvas.width=mask.width=veil.width=150;
+    canvas.height=mask.height=veil.height=375;
+    readability.width=readability.height=48;
     const c=mask.getContext('2d');
     for(const axis of ['y','x']){
       const g=axis==='y'?c.createLinearGradient(0,0,0,mask.height):c.createLinearGradient(0,0,mask.width,0);
-      for(const [stop,alpha] of [[0,0],[.012,.46],[.033,1],[.967,1],[.988,.46],[1,0]])
+      for(const [stop,alpha] of [[0,0],[.008,.55],[.028,1],[.972,1],[.992,.55],[1,0]])
         g.addColorStop(stop,`rgba(255,255,255,${alpha})`);
       c.fillStyle=g;c.fillRect(0,0,mask.width,mask.height);
       c.globalCompositeOperation='destination-in';
     }
-    // Keep distant parts of the volume connected as individual clouds drift.
     const layer=veil.getContext('2d'),image=layer.createImageData(veil.width,veil.height);
     for(let y=0;y<veil.height;y++)for(let x=0;x<veil.width;x++){
       const i=(y*veil.width+x)*4;
-      const eddy=Math.sin(x*.064+y*.041)+Math.sin(y*.094-x*.039);
-      image.data[i]=237;
-      image.data[i+1]=114;
-      image.data[i+2]=173;
-      image.data[i+3]=34+9*eddy;
+      const eddy=Math.sin(x*.063+y*.040)+Math.sin(y*.092-x*.037);
+      const side=Math.min(x,veil.width-1-x),end=Math.min(y,veil.height-1-y);
+      const bank=Math.max(0,1-side/16)*18+Math.max(0,1-end/23)*31;
+      image.data[i]=250;image.data[i+1]=133;image.data[i+2]=185;
+      image.data[i+3]=32+7*eddy+bank;
     }
     layer.putImageData(image,0,0);
-    return {canvas,mask,veil,ctx:canvas.getContext('2d')};
+    const r=readability.getContext('2d'),hole=r.createRadialGradient(24,24,7,24,24,24);
+    hole.addColorStop(0,'#000b');hole.addColorStop(.59,'#0007');hole.addColorStop(1,'#0000');
+    r.fillStyle=hole;r.fillRect(0,0,48,48);
+    return {canvas,mask,veil,readability,ctx:canvas.getContext('2d')};
   }
   function fogPuff(c,image,index,x,y,w,h,angle,alpha){
     const side=image.naturalHeight;
@@ -115,59 +136,62 @@
   }
   function gas(c,run,b,reduced,opacity=1){
     const vapor=sprites.vapor;
-    if(!vapor?.complete||!vapor.naturalHeight)return;
     const zone=b.planetHazard.zone,t=reduced?0:tOf(run);
     fogLayer??=makeFogLayer();
-    const {canvas,mask,veil,ctx}=fogLayer,w=canvas.width,h=canvas.height,cell=w/6;
+    const {canvas,mask,veil,readability,ctx}=fogLayer,w=canvas.width,h=canvas.height,cell=w/6;
     ctx.clearRect(0,0,w,h);
     ctx.drawImage(veil,0,0);
-    for(let i=0;i<(reduced?18:fogBanks.length);i++){
-      const [u,v,pw,ph,density]=fogBanks[i];
-      const phase=t*(.49+.06*(i%4))+i*1.84+(b.id||0)*.61;
-      const x=w*u+Math.sin(phase)*cell*.36;
-      const y=h*v+Math.cos(phase*.83+i)*cell*.31;
-      const size=1+.12*Math.sin(phase*.72);
-      const angle=.29*Math.sin(phase*.55+i);
-      const alpha=density*(.93+.07*Math.cos(phase));
-      // Mix crisp painted folds with softer haze rather than making
-      // the entire area the same blur or a grid of identical clouds.
-      if(i%3!==1&&stamp(ctx,'billow',x,y,pw*cell*size,ph*cell*size*1.10,
-        angle+i*1.57,alpha*.88))continue;
-      fogPuff(ctx,vapor,i,x,y,pw*cell*size,ph*cell*size*1.16,angle,alpha);
+    for(let i=0;i<fogBanks.length;i++){
+      const [u,v,pw,ph,density]=fogBanks[i],edge=i<4||i>=15;
+      if(reduced&&!edge&&i%2===0)continue;
+      const phase=t*(.61+.065*(i%4))+i*1.84+(b.id||0)*.61;
+      const x=w*u+Math.sin(phase)*cell*(edge?.21:.51);
+      const y=h*v+Math.cos(phase*.83+i)*cell*(edge?.13:.34);
+      const size=1+.09*Math.sin(phase*.72),alpha=density*(edge?1.14:1.04)*(.93+.07*Math.cos(phase));
+      const angle=.26*Math.sin(phase*.55+i)+(i%3-1)*.52;
+      if(stamp(ctx,'billow',x,y,pw*cell*size,ph*cell*size,angle,alpha))continue;
+      if(vapor?.complete&&vapor.naturalHeight)fogPuff(ctx,vapor,i,x,y,pw*cell*size,ph*cell*size,angle,alpha);
     }
     ctx.save();ctx.globalCompositeOperation='destination-in';
     ctx.drawImage(mask,0,0);
+    ctx.globalCompositeOperation='destination-out';
+    // Soften the veil locally over threats instead of cutting rectangular
+    // holes around tiles or drawing sprites detached from their host.
+    for(const other of run.planetHazardState?.visibleBlocks||run.planetHazards||[]){
+      const model=other.planetHazard;
+      if(!model?.cellPlant||!window.SlimePlanetHazards.awake(other))continue;
+      const u=(other.x+other.w*.5-zone.x)/zone.w,v=(other.y+other.h*.5-zone.y)/zone.h;
+      if(u<-.10||u>1.10||v<-.05||v>1.05)continue;
+      const cx=u*w,cy=v*h;
+      ctx.drawImage(readability,cx-cell*.64,cy-cell*.61,cell*1.28,cell*1.22);
+    }
     ctx.restore();
     c.save();c.globalAlpha*=opacity;
     c.drawImage(canvas,zone.x,zone.y-run.cameraY,zone.w,zone.h);
     c.restore();
   }
   function ventPlume(c,run,b,reduced,ended,opacity){
-    const vapor=sprites.vapor;
-    if(!vapor?.complete||!vapor.naturalHeight)return;
-    const time=tOf(run),t=reduced?0:time,emitterTime=ended??time;
-    const pulse=sacInflation(emitterTime,b,reduced);
-    const side=b.planetHazard.direction===-1?-1:1,cell=b.w;
-    const middle=b.x+cell*.5,centerY=b.y+b.h*.532-run.cameraY;
-    // Packets already emitted finish their arc, but a dead sac cannot
-    // reseed a packet when the animation clock loops around.
-    for(const direction of [-1,1]){
-      const ox=middle+side*direction*cell*.12;
-      const oy=centerY+direction*b.h*sacHeight(pulse)*.47;
-      const count=reduced?2:5,rate=.53;
-      for(let j=0;j<count;j++){
-        const offset=j/count+direction*.13+(b.id||0)*.08;
-        const f=reduced?(j+.69)/count:fract(emitterTime*rate+offset)+(time-emitterTime)*rate;
-        if(f>=1)continue;
-        const spread=f*f*cell;
-        const x=ox+side*direction*spread*.63+Math.sin(t*.63+j*2)*spread*.77;
-        const y=oy+direction*cell*f*(2.40+.24*(j%2));
-        const size=cell*(.49+f*1.63);
-        const alpha=opacity*(.52+.22*(1-pulse))*Math.sin(f*pi)**.55;
-        const turn=direction*.22+j*.61+f*.4;
-        const pretty=stamp(c,'billow',x,y,size,size*(.87+.10*(j%3)),turn,alpha);
-        if(!pretty)fogPuff(c,vapor,j+(direction+1),x,y,size,size*(.94+.10*(j%3)),turn,alpha);
-      }
+    const time=tOf(run),emitterTime=ended??time,bias=(b.id||0)*.087;
+    const cell=b.w,side=b.planetHazard.direction===-1?-1:1;
+    const w=cell,h=b.h,vapor=sprites.vapor;
+    for(let i=0;i<vents.length;i++){
+      const vent=vents[i],ttl=.77+.075*i;
+      // Anchor every packet to the actual animated port at emission time.
+      // A dead emitter can only finish the puffs it already released.
+      const last=emitterTime-fract((emitterTime+bias+vent.offset)/vent.period)*vent.period;
+      const age=time-last;
+      if(age>=ttl)continue;
+      const f=age/ttl,rig=sacRig(last,b,reduced);
+      const x0=b.x+w*(.5+(vent.u-.5)*side*rig.w);
+      const y0=b.y+h*(rig.y+(vent.v-.5)*rig.h)-run.cameraY;
+      const dx=Math.cos(vent.a)*side,dy=Math.sin(vent.a);
+      const ease=1-(1-f)**2.1,d=w*vent.reach*ease;
+      const curl=(reduced?0:Math.sin(f*Math.PI)*w*.15)*(i===1?-1:1);
+      const fx=x0+dx*d-dy*curl,fy=y0+dy*d+dx*curl;
+      const size=w*(.16+.58*f);
+      const alpha=opacity*Math.min(1,f*12)*(1-f)**1.16*(reduced?.65:.93);
+      if(!stamp(c,'billow',fx,fy,size,size*.94,vent.a*side+f*.79,alpha)&&vapor?.complete&&vapor.naturalHeight)
+        fogPuff(c,vapor,i,fx,fy,size,size*.94,vent.a*side+f*.79,alpha);
     }
   }
   function glare(c,x,y,diameter,alpha){
@@ -205,23 +229,33 @@
     if(h.kind==='vine'){
       c.translate(x,y);
       if(h.variant%2)c.scale(-1,1);
-      const flex=reduced?0:Math.sin(t*2.9+(b.id||0)*.62);
-      const recoil=reduced?0:Math.min(1,r);
-      // A central root stays fixed in the rock face. The short spines
-      // tense around it, but are never a timing signal for contact damage.
-      const ax=-w*.031,ay=height*.096;
-      c.translate(ax,ay);
-      c.rotate(.036*flex-.041*recoil);
-      c.scale(1+.021*flex,1+.049*flex-.037*recoil);
-      c.translate(-ax,-ay);
-      stamp(c,'bramble',0,0,w*1.015,height*1.015);
+      const breath=t*3.1+(b.id||0)*.57, recoil=reduced?0:r;
+      const flex=reduced?0:Math.sin(breath);
+      // The centre is rooted; the far tips travel farther and spring back
+      // on contact. All tips remain within their original damage cell.
+      c.rotate(.034*flex-.059*recoil);
+      c.scale(1+.025*flex+.035*recoil,1-.022*flex-.065*recoil);
+      const im=sprites.bramble,bw=w*.985,bh=height*.985;
+      if(reduced||!im?.complete||!im.naturalWidth)stamp(c,'bramble',0,0,bw,bh);
+      else {
+        const strips=12, iw=im.naturalWidth,ih=im.naturalHeight;
+        for(let i=0;i<strips;i++){
+          const v=(i+.5)/strips,k=v*2-1;
+          const sway=(.053*Math.sin(breath-k*1.78)*k*k+.028*recoil*k)*w;
+          const spread=1+.045*Math.sin(breath+k*1.55)*Math.abs(k);
+          const y=(i/strips-.5)*bh;
+          c.drawImage(im,0,i*ih/strips,iw,ih/strips,
+            sway-bw*spread*.5,y,bw*spread,bh/strips+.22);
+        }
+      }
       c.restore();return;
     }
     const breath=reduced?0:Math.sin(t*2.7+(b.id||0)*.36);
     c.translate(x,y);
     if(h.kind==='perfume'){
-      const pulse=sacInflation(t,b,reduced);
-      stamp(c,'vent',0,height*.032,w*(.805+.093*pulse),height*sacHeight(pulse));
+      const rig=sacRig(t,b,reduced);
+      c.scale(h.direction===-1?-1:1,1);
+      stamp(c,'vent',0,height*(rig.y-.5),w*rig.w,height*rig.h);
     }else{
       // The same surface roots stay under the moving head at every angle.
       stamp(c,'roots',0,-height*.036,w*.94,height*.94);
@@ -234,18 +268,17 @@
       const mouth=window.SlimePlanetHazards.plantMouth(b,angle);
       const mx=mouth.x-x,my=mouth.y-(b.y+height/2);
       const expand=phase==='aim'?q*q*(3-2*q):0;
-      const squeeze=phase==='aim'?clamp((q-.79)/.21)**2:0;
-      const setback=reduced?0:w*(.098*r+.048*squeeze);
+      const purse=phase==='aim'?clamp((q-.84)/.16)**1.4:0;
+      const spring=reduced?0:Math.sin((1-r)*pi*2)*r;
+      const setback=reduced?0:w*(.079*r+.026*purse-.037*spring);
       c.save();c.translate(mx-Math.cos(angle)*setback,my-Math.sin(angle)*setback);c.rotate(angle);
-      const bodyW=w*(.73+.065*expand+.033*r-.073*squeeze);
-      const bodyH=w*(.60+.123*expand-.097*r-.124*squeeze+.015*breath);
-      // Align the side-facing petal funnel with the simulation's mouth anchor.
-      stamp(c,'acid',-bodyW*.360,-bodyH*.073,bodyW,bodyH);
+      const bodyW=w*(.78+.086*expand-.071*purse+.062*r),bodyH=w*(.69+.190*expand-.118*purse-.18*r+.025*spring+.012*breath);
+      // Track, plant the aim, fill the cheeks, purse, then snap back on
+      // release. The art lip and projectile share the simulation anchor.
+      stamp(c,'acid',-bodyW*.31,0,bodyW,bodyH);
       if(phase==='aim'){
-        // Track by silhouette, then lock and visibly inflate. All the
-        // anticipation stays in the throat, not a generic targeting beam.
-        glare(c,-w*.025,0,w*(.195+.27*expand),.26+.54*expand);
-        if(expand>.21)gel(c,-w*.017,0,w*(.100+.12*expand),w*(.077+.11*expand),0,.87);
+        glare(c,-w*.028,0,w*(.154+.23*expand),.12+.59*expand);
+        if(expand>.21)gel(c,-w*.016,0,w*(.083+.103*expand),w*(.062+.088*expand),0,.87);
       }
       c.restore();
     }
@@ -276,9 +309,14 @@
   }
   function spitMuzzle(c,e,cy,reduced){
     const q=clamp(e.age/e.duration),r=e.radius||16,a=e.angle||0;
-    const x=e.x+Math.cos(a)*r*(.16+.48*q),y=e.y-cy+Math.sin(a)*r*(.16+.48*q);
-    glare(c,x,y,r*(1.24+.66*q),(1-q)**1.2*.56);
-    gel(c,x,y,r*(1.10+.66*q),r*(.47+.12*q),a,(1-q)**1.3*(reduced?.53:.80));
+    const x=e.x+Math.cos(a)*r*(.14+.66*q),y=e.y-cy+Math.sin(a)*r*(.14+.66*q);
+    glare(c,x,y,r*(1.12+.69*q),(1-q)**1.2*.54);
+    const n=reduced?2:4;
+    for(let i=0;i<n;i++){
+      const angle=a+(i/(n-1)-.5)*1.62,dist=r*(.16+1.01*q)*(1-i*.09);
+      gel(c,e.x+Math.cos(angle)*dist,e.y-cy+Math.sin(angle)*dist,
+        r*(.39-.11*q),r*(.24-.08*q),angle,(1-q)**1.28*.78);
+    }
   }
   function spitImpact(c,e,cy,reduced){
     const q=clamp(e.age/e.duration),f=1-(1-q)**2,r=e.radius||16;

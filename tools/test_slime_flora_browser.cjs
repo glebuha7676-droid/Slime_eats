@@ -49,12 +49,13 @@ const hook=prep+`window.__floraQA={
     charge:h.charge,shot:z.projectiles.filter(p=>p.source===b).map(p=>[p.x,p.y,p.kind,Math.atan2(p.vy,p.vx)]),recoil:h.recoil,
     hits:this.hits.slice(),shield:this.shield&&{hp:this.shield.hp,dead:this.shield.dead},
     solidNear:run.blocksByRow.get(b.row).filter(k=>k!==b&&!k.dead).length,
-    confused:z.confused,steer:PLANET_HAZARDS.steer(run,{x:1,y:0}).x,zone:h.zone,sx:s.x,sy:s.y,
+    confused:z.confused,disorientation:z.disorientation,steer:PLANET_HAZARDS.steer(run,{x:1,y:0}).x,zone:h.zone,sx:s.x,sy:s.y,
     gasDraws:window.__gasDraws.filter(draw=>draw.id===b.id) };
  },
  edge(){
    const z=this.block.planetHazard.zone,s=run.slime;
    s.x=z.x+z.w*.39;s.y=z.y+z.h+.02;
+   run.cameraY=Math.max(0,s.y-350);
    PLANET_HAZARDS.refreshFields(run);return this.paint();
  },
  move(dy){run.slime.y+=dy;return this.paint();},
@@ -137,6 +138,10 @@ const hook=prep+`window.__floraQA={
      assert(s.zone.gas&&s.confused&&s.solidNear>=4);
      assert(Math.abs(s.zone.w/s.cell-6)<1e-8&&Math.abs(s.zone.h/s.cell-15)<1e-8);
      assert.equal(s.steer,-1);
+     s=await p.evaluate(()=>__floraQA.advance(22));
+     assert(s.disorientation>.85,'Gas builds an in-zone screen effect after entry');
+     await shot('perfume-in-field');
+
      if(viewport.width===390){
        const left=await p.evaluate(()=>__floraQA.focus('perfume',1));
        await shot('perfume-opposite');assert.notEqual(left.direction,s.direction);
@@ -144,6 +149,11 @@ const hook=prep+`window.__floraQA={
      }
      s=await p.evaluate(()=>__floraQA.edge());
      assert.equal(s.steer,1);assert(!s.confused);
+     await shot('perfume-boundary');
+     s=await p.evaluate(()=>__floraQA.advance(30));
+     assert(s.disorientation<.06,'Screen cue clears after exit, independently of the visible gas field');
+     assert(s.gasDraws.some(draw=>draw.layer==='field'&&draw.opacity===1));
+
      s=await p.evaluate(()=>__floraQA.focus('perfume'));
      const gone=await p.evaluate(()=>__floraQA.clearGas());assert(gone.dead&&!gone.confused&&gone.steer===1);
      assert(gone.gasDraws.some(draw=>draw.layer==='field'&&draw.opacity===1));
@@ -160,11 +170,12 @@ const hook=prep+`window.__floraQA={
        const src=document.getElementById('physicsCanvas'),stage=document.createElement('canvas');
        stage.width=420;stage.height=504;
        const ctx=stage.getContext('2d'),frames=[];
-       for(const kind of ['spitter','perfume']){
+       for(const kind of ['vine','spitter','perfume']){
          __floraQA.focus(kind);
-         for(let i=0;i<69;i++){
+         for(let i=0;i<(kind==='perfume'?110:kind==='vine'?69:75);i++){
            if(kind==='spitter'&&i<7)__floraQA.move(.9);
            if(kind==='spitter'&&i===16)__floraQA.move(-12);
+           if(kind==='perfume'&&i===74)__floraQA.clearGas();
            __floraQA.advance(2);
            ctx.drawImage(src,0,src.height*.18,src.width,src.height*.60,0,0,stage.width,stage.height);
            frames.push(stage.toDataURL('image/jpeg',.91).split(',')[1]);
