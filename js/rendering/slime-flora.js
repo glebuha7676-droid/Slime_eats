@@ -2,8 +2,8 @@
 (() => {
   'use strict';
   const paths={
-    runners:'assets/worlds/slime/hazards/overgrowth-thorn-vines.webp',
-    thorn:'assets/worlds/slime/hazards/overgrowth-thorn-lance.webp',
+    runners:'assets/worlds/slime/hazards/overgrowth-thorn-creepers.webp',
+    thorn:'assets/worlds/slime/hazards/overgrowth-thorn-needle.webp',
     acid:'assets/worlds/slime/hazards/overgrowth-lime-pod.webp',
     vent:'assets/worlds/slime/hazards/overgrowth-fog-rosette.webp',
     vapor:'assets/worlds/slime/hazards/overgrowth-fog-puffs.webp',
@@ -21,20 +21,19 @@
   const sprites={},silhouettes={};
   let haze,fogLayer,spitStamp,chargeGlow;
   const thornSites=[
-    [-.120,-.130,-2.27,.351,.275],
-    [ .155,-.160,-1.11,.346,.274],
-    [-.225, .175, 2.84,.281,.219],
-    [ .187, .120,  .45,.324,.253],
-    [-.114, .236, 1.34,.230,.185]
+    [-.178,-.140,-2.35,.429,.400],
+    [ .150,-.160,-.88,.444,.417],
+    [-.223, .170, 2.82,.364,.367],
+    [ .177, .140,  .69,.395,.397]
   ];
   const fogBanks=[
     [.13,.06,2.95,2.42,.48],[.44,.077,3.12,2.84,.46],[.82,.095,3.20,2.62,.49],
     [.13,.24,3.04,2.89,.38],[.64,.24,3.45,3.13,.38],[.88,.32,2.38,2.95,.37],
     [.24,.44,3.39,3.21,.35],[.63,.46,3.62,3.43,.34],[.83,.56,2.81,3.03,.34],
-    [.17,.65,3.09,3.27,.41],[.49,.72,3.55,3.20,.32],[.80,.76,2.69,2.83,.37],
-    [.11,.91,3.08,2.72,.43],[.46,.94,3.25,2.64,.44],[.81,.92,3.26,2.65,.46],
+    [.17,.65,3.09,3.27,.41],[.47,.72,3.49,3.32,.43],[.84,.77,2.76,2.88,.44],
+    [.11,.91,3.08,2.72,.47],[.47,.95,3.25,2.79,.50],[.81,.92,3.26,2.65,.49],
     [.34,.18,2.37,2.85,.19],[.30,.52,2.95,2.55,.19],[.68,.61,3.21,2.56,.23],
-    [.31,.81,3.08,2.60,.19]
+    [.30,.81,2.83,2.87,.30]
   ];
   // Sprite coordinates: main aperture, both smaller cups and the upper pinhole.
   const fogPores=[
@@ -203,11 +202,11 @@
       for(let i=0;i<thornSites.length;i++){
         const [px,py,angle,length,depth]=thornSites[i];
         const wave=.5+.5*Math.sin(t*3.15+(b.id||0)*.62+i*1.32);
-        const reach=reduced?.84:.45+.55*wave*wave*(3-2*wave);
+        const reach=reduced?.87:.60+.40*wave*wave*(3-2*wave);
         c.save();c.translate(px*w,py*height);c.rotate(angle);
         // The blade slides through the fixed socket with its profile intact.
         c.beginPath();c.rect(-w*.045,-depth*height/2,length*w+w*.045,depth*height);c.clip();
-        stamp(c,'thorn',length*w*(.34-.52*(1-reach)),0,length*w,depth*height);
+        stamp(c,'thorn',length*w*(.34-.49*(1-reach)),0,length*w,depth*height);
         c.restore();
       }
       c.restore();return;
