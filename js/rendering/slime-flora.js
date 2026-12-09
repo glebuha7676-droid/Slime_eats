@@ -2,9 +2,8 @@
 (() => {
   'use strict';
   const paths={
-    runners:'assets/worlds/slime/hazards/overgrowth-thorn-creepers.webp',
-    thorn:'assets/worlds/slime/hazards/overgrowth-thorn-needle.webp',
-    acid:'assets/worlds/slime/hazards/overgrowth-mire-maw.webp',
+    bramble:'assets/worlds/slime/hazards/overgrowth-hook-bramble.webp',
+    acid:'assets/worlds/slime/hazards/overgrowth-pitcher-bloom.webp',
     vent:'assets/worlds/slime/hazards/overgrowth-fog-bladder.webp',
     vapor:'assets/worlds/slime/hazards/overgrowth-fog-puffs.webp',
     roots:'assets/worlds/slime/hazards/overgrowth-root-rosette.webp',
@@ -20,12 +19,6 @@
   };
   const sprites={},silhouettes={};
   let haze,fogLayer,spitStamp,chargeGlow;
-  const thornSites=[
-    [-.178,-.140,-2.35,.429,.400],
-    [ .150,-.160,-.88,.444,.417],
-    [-.223, .170, 2.82,.364,.367],
-    [ .177, .140,  .69,.395,.397]
-  ];
   // Overlapping cloud banks cover the field in both directions from the sac.
   const fogBanks=[
     [.10,.062,2.92,2.95,.57],[.46,.074,3.23,2.92,.55],[.84,.085,3.19,2.90,.56],
@@ -45,7 +38,7 @@
   const tOf=run=>run.planetHazardState?.time||0;
   function preload(grid=false){
     if(typeof Image==='undefined')return;
-    const keys=grid?['runners','thorn','acid','vent','vapor','roots','curl']:Object.keys(paths);
+    const keys=grid?['bramble','acid','vent','vapor','roots','curl']:Object.keys(paths);
     for(const key of keys){
       const path=paths[key];
       if(sprites[key])continue;
@@ -208,18 +201,16 @@
     if(h.kind==='vine'){
       c.translate(x,y);
       if(h.variant%2)c.scale(-1,1);
-      if(h.variant===2)c.rotate(.092);
-      stamp(c,'runners',0,0,w,height);
-      for(let i=0;i<thornSites.length;i++){
-        const [px,py,angle,length,depth]=thornSites[i];
-        const wave=.5+.5*Math.sin(t*3.15+(b.id||0)*.62+i*1.32);
-        const reach=reduced?.87:.60+.40*wave*wave*(3-2*wave);
-        c.save();c.translate(px*w,py*height);c.rotate(angle);
-        // The blade slides through the fixed socket with its profile intact.
-        c.beginPath();c.rect(-w*.045,-depth*height/2,length*w+w*.045,depth*height);c.clip();
-        stamp(c,'thorn',length*w*(.34-.49*(1-reach)),0,length*w,depth*height);
-        c.restore();
-      }
+      const flex=reduced?0:Math.sin(t*2.9+(b.id||0)*.62);
+      const recoil=reduced?0:Math.min(1,r);
+      // The attachment at the foot of the stem holds still as the hooked
+      // branch leans up and back. The damage geometry remains the whole tile.
+      const ax=-w*.24,ay=height*.29;
+      c.translate(ax,ay);
+      c.rotate(.053*flex+.064*recoil);
+      c.scale(1+.040*flex,1+.030*flex-.032*recoil);
+      c.translate(-ax,-ay);
+      stamp(c,'bramble',0,0,w*.99,height*.99);
       c.restore();return;
     }
     const breath=reduced?0:Math.sin(t*2.7+(b.id||0)*.36);
@@ -242,10 +233,10 @@
       const squeeze=phase==='aim'?clamp((q-.79)/.21)**2:0;
       const setback=reduced?0:w*(.098*r+.048*squeeze);
       c.save();c.translate(mx-Math.cos(angle)*setback,my-Math.sin(angle)*setback);c.rotate(angle);
-      const bodyW=w*(.735+.086*expand+.055*r-.084*squeeze);
-      const bodyH=w*(.582+.098*expand-.139*r-.142*squeeze+.013*breath);
-      // The image's throat is low in the face and stays on the shot origin.
-      stamp(c,'acid',-bodyW*.343,-bodyH*.122,bodyW,bodyH);
+      const bodyW=w*(.75+.077*expand+.042*r-.063*squeeze);
+      const bodyH=w*(.62+.115*expand-.094*r-.135*squeeze+.014*breath);
+      // Align the side-facing petal funnel with the simulation's mouth anchor.
+      stamp(c,'acid',-bodyW*.385,0,bodyW,bodyH);
       if(phase==='aim'){
         // Track by silhouette, then lock and visibly inflate. All the
         // anticipation stays in the throat, not a generic targeting beam.
