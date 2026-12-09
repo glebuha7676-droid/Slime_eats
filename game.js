@@ -4885,8 +4885,9 @@
     const cue={seed:'fireRelease',saliva:'feedThrow',beam:'electricDischarge',eruption:'hit-caramel',gravPulse:'bounce',vortexBurst:'bounce',mineBlast:'hitHard'}[kind];
     if(cue)sound(cue);
     if(['beam','eruption','gravPulse','mineBlast'].includes(kind)) {
-      run.shake=Math.max(run.shake,menuReducedMotion?.75:kind==='mineBlast'?6:2.6);
+      run.shake=Math.max(run.shake,menuReducedMotion?.75:kind==='mineBlast'?6:kind==='eruption'?4:2.6);
       if(kind==='mineBlast')feedback([9,17,9]);
+      if(kind==='eruption')feedback([7,13,9]);
     }
   }
 
@@ -4904,6 +4905,7 @@
       hurt:(x,y,amount,kind,contact)=>hurtFromPlanetHazard(x,y,amount,kind,timestamp,contact),
       consumeMine:block=>destroyBlock(block,'planetMineContact',timestamp),
       breakRock:block=>elementalDamageable(block)&&destroyBlock(block,'planetMineBlast',timestamp),
+      crumbleCrystal:block=>destroyBlock(block,'crystalCollapse',timestamp),
       eject:()=>{resetFallMomentum(run);run.flightDistance=0;run.bounceGraceUntil=timestamp+110;planetaryHazardCue('vortexBurst',run.slime.x,run.slime.y);}
     };
   }
@@ -9775,6 +9777,7 @@
     const glitchBreak = block.glitchInfected || block.glitchHitUntil > timestamp || cause === 'glitchEcho';
     const dissolvesInFog = block.planetHazard?.cellPlant && block.planetHazard.kind === 'perfume';
     block.dead = true;
+    if(run.worldId===4&&block.planetHazard)PLANET_HAZARDS.crystalWallBroken(run,block);
     if (dissolvesInFog && run.planetHazardState) {
       block.planetHazard.fogDissolveAt = run.planetHazardState.time;
     }
@@ -9785,7 +9788,7 @@
     if (block.planetHazard?.kind==='mine' && !glitchRemoval) {
       PLANET_HAZARDS.detonateMine(run,block,planetaryHazardServices(timestamp));
     }
-    if (run.pixelAuraEnabled && !['techMine','planetMineContact','planetMineBlast','fungiContact','glitchHack','glitchNeutralize'].includes(cause)) {
+    if (run.pixelAuraEnabled && !['techMine','planetMineContact','planetMineBlast','fungiContact','glitchHack','glitchNeutralize','crystalCollapse'].includes(cause)) {
       recordPixelAuraDamage(hpBeforeRemoval, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
     }
     run.phantomMarkedBlocks?.delete(block);
@@ -9805,7 +9808,9 @@
     }
     // The plant breaks into mist, never the material of its host cell.
     const customPressurePad = run.worldId === 3 && block.planetHazard?.kind === 'mine' && !glitchRemoval && window.SlimeCandyTech;
-    if (!dissolvesInFog && !customPressurePad) {
+    const customMagmaGlass = run.worldId===4 && !wasSnowflake && !block.frozen && !glitchRemoval && !glitchBreak
+      && window.SlimeMagmaCrystal && ['crystalHeart','crystalWall'].includes(block.planetHazard?.kind);
+    if (!dissolvesInFog && !customPressurePad && !customMagmaGlass) {
       if (cause === 'infinityRed') {
         const center = run.infinity.cast?.x ?? run.slime.x;
         createDebris(block, 5, true, block.x + block.w / 2 < center ? -190 : 190);

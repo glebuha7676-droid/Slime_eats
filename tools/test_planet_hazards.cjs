@@ -226,6 +226,39 @@ const t=b.planetHazard;run.slime.x=t.targetX;run.slime.y=t.targetY+24;hits=[];
 step(run,.50,{hurt:(x,y,a,k)=>hits.push(k)});assert.deepEqual(hits,['eruption']);
 assert(run.planetHazardState.effects.some(e=>e.kind==='eruption'&&e.w>140));
 
+// Magma: no terrain HP change on thorn contact. Warning remains fixed after
+// steering away; decorative afterglow has no hitbox. The heart only drops its own wall.
+{
+  const covered=block('crust',70,210), vent=block('eruption',140,350);
+  const r=fixture([covered,vent],4), hits=[];
+  H.contact(r,covered,{nx:0,ny:-1},{hurt:(x,y,amount)=>hits.push(amount)});
+  assert.deepEqual(hits,[8]);assert.equal(covered.hp,3);
+  assert(r.planetHazardState.effects.some(e=>e.kind==='crystalGraze'));
+  r.slime.x=206;r.slime.y=300;
+  step(r,.32);assert.equal(vent.planetHazard.phase,'aim');
+  const h=vent.planetHazard,locked=[h.targetX,h.targetY];
+  r.slime.x=419;r.slime.y=264;
+  step(r,.56,{hurt:()=>assert.fail('Escaping the marked footprint received damage')});
+  assert.deepEqual([h.targetX,h.targetY],locked);
+  const shot=r.planetHazardState.effects.find(e=>e.kind==='eruption');
+  assert(shot&&!shot.hit);
+  step(r,.36);assert(shot.age>H.CRYSTAL_SAFE_FADE&&shot.age<shot.duration);
+  r.slime.x=shot.x;r.slime.y=shot.y;
+  step(r,.11,{hurt:()=>assert.fail('Fading decoration still hurt')});
+
+  const row=2, tiles=Array.from({length:6},(_,col)=>block(col===3?'crystalHeart':'crystalWall',70*col,210,{
+    row,col,hp:5,maxHp:5,planetHazard:{kind:col===3?'crystalHeart':'crystalWall',link:row}}));
+  const other=block('crystalWall',70,490,{row:6,col:1,planetHazard:{kind:'crystalWall',link:6}});
+  const r2=fixture([...tiles,other],4);
+  r2.blocksByRow=new Map([[row,tiles],[6,[other]]]);
+  tiles[3].dead=true;H.crystalWallBroken(r2,tiles[3]);const fallen=[];
+  const hooks={crumbleCrystal:tile=>{tile.dead=true;fallen.push(tile.col);}};
+  assert(tiles.filter(t=>!t.dead).every(t=>t.hp===5));
+  step(r2,.23,hooks);assert.deepEqual(fallen,[]);
+  step(r2,.04,hooks);assert.deepEqual(fallen,[2,4]);
+  step(r2,.40,hooks);assert.deepEqual(fallen,[2,4,1,5,0]);assert.equal(other.dead,false);
+}
+
 b=block('vortex',140,210,{dead:true});run=fixture([b]);run.slime.x=90;run.slime.y=235;hits=[];
 H.pressGravity(run,.10,{hurt:(x,y,a)=>hits.push(a)});
 assert(run.slime.vx>0);assert.deepEqual(hits,[]);

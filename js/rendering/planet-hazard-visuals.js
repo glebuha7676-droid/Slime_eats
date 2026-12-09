@@ -44,6 +44,7 @@
   const inView=(run,y,h=60)=>y+h>=run.cameraY-24&&y<=run.cameraY+930;
   function preload(run) {
     if(run?.worldId===3&&window.SlimeCandyTech){window.SlimeCandyTech.preload();return;}
+    if(run?.worldId===4&&window.SlimeMagmaCrystal){window.SlimeMagmaCrystal.preload();return;}
     if(run?.worldId===1)window.SlimeFloraArt?.preload(run.planetHazards?.some(b=>b.planetHazard?.cellPlant));
     for(const key of perWorld[run?.worldId]||[]) {
       if(art[key]||typeof Image==='undefined') continue;
@@ -93,6 +94,7 @@
     const kind=b.planetHazard?.kind;
     if(b.planetHazard?.cellPlant&&live(b)){window.SlimeFloraArt?.cellPlant(c,run,b,sy,reduced);return;}
     if((kind!=='vine'&&kind!=='crust')||!live(b))return;
+    if(kind==='crust'&&run.worldId===4&&window.SlimeMagmaCrystal){window.SlimeMagmaCrystal.crust(c,run,b,sy,reduced);return;}
     if(kind==='vine'){window.SlimeFloraArt?.vine(c,run,b,sy,reduced);return;}
     c.save();
     const x=b.x+b.w/2,y=sy+b.h/2,t=time(run),w=b.w*1.12,h=b.h*1.11;
@@ -109,6 +111,7 @@
     const h=b.planetHazard,kind=h?.kind;
     if(!kind||kind==='vine'||kind==='crust'||h.wallPlant||h.cellPlant||!live(b))return false;
     if(run.worldId===3&&window.SlimeCandyTech?.block(c,run,b,sy,reduced))return true;
+    if(run.worldId===4&&window.SlimeMagmaCrystal?.block(c,run,b,sy,reduced))return true;
     const x=b.x+b.w/2,y=sy+b.h/2,w=b.w,t=time(run),charge=h.phase==='aim'?(h.charge||0):0;
     c.save();c.translate(x,y);
     if(kind==='turret'){
@@ -286,6 +289,11 @@
         if((b.dead||live(b))&&h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeCandyTech.field(c,run,b,reduced,true);
         continue;
       }
+      if(run.worldId===4&&h.kind==='eruption'&&window.SlimeMagmaCrystal&&live(b)){
+        if(h.phase==='aim'&&inView(run,h.targetY-h.targetH/2,h.targetH))
+          window.SlimeMagmaCrystal.warning(c,run,h,reduced);
+        continue;
+      }
       if(!live(b)||!inView(run,b.y,w*5))continue;
       if(h.wallPlant) {
         if(h.kind==='perfume')window.SlimeFloraArt?.field(c,run,b,reduced,true);
@@ -369,6 +377,7 @@
     for(const e of s.effects||[]){
       const x=e.x,y=e.y-cy,t=clamp(e.age/e.duration);
       if(!Number.isFinite(t)||!inView(run,e.y-(e.h||e.radius||w),((e.h||e.radius||w)*2)))continue;
+      if(run.worldId===4&&window.SlimeMagmaCrystal?.effect(c,run,e,reduced))continue;
       if(e.kind==='salivaMuzzle'){window.SlimeFloraArt?.spitMuzzle(c,e,cy,reduced);continue;}
       if(e.kind==='salivaImpact'){window.SlimeFloraArt?.spitImpact(c,e,cy,reduced);continue;}
       if(e.kind==='seedImpact'&&run.worldId===1&&window.SlimeFloraArt){

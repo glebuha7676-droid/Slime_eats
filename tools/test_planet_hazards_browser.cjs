@@ -94,6 +94,15 @@ const hook=prep+`window.__hazardQA={
    for(const k of run.blocksByRow.get(b.row))if(k!==b&&(far?d*(k.col-b.col)>0&&k.col!==(d<0?0:run.columns-1):Math.abs(k.x+b.w/2-x)<c*2.7))k.dead=true;
    return this.draw();
  },
+ collapseHeart(){
+   const b=this.target, neighbors=run.blocksByRow.get(b.row).filter(k=>k!==b&&k.planetHazard?.link===b.row);
+   const sound=terrainContactSound(b);
+   for(let i=0;i<4;i++)damageBlockByElement(b,1,'qa');
+   const aliveAfterFour=!b.dead&&b.hp===1;
+   damageBlockByElement(b,1,'qa');
+   return {aliveAfterFour, dead:b.dead, sound, charged:neighbors.filter(k=>Number.isFinite(k.planetHazard.crystalCollapseAt)).length};
+ },
+ wallAlive(){return run.blocksByRow.get(this.target.row).filter(k=>!k.dead&&k.planetHazard?.link===this.target.row).length;},
  wall(){
    const b=this.target;return run.blocksByRow.get(b.row).filter(k=>k.planetHazard?.link===b.row).map(k=>k.hp);
  },
@@ -240,6 +249,12 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
 
   s=await go('magma');assert.equal(s.world,4);report.magma=s.enemies;
   await near('crystalHeart');assert.deepEqual(await page.evaluate(()=>__hazardQA.wall()),[5,5,5,5,5,5]);await snap('magma-wall');
+  const heart=await page.evaluate(()=>__hazardQA.collapseHeart());
+  assert.deepEqual(heart,{aliveAfterFour:true,dead:true,sound:'hit-caramel',charged:5});
+  await page.evaluate(()=>__hazardQA.advance(.29));assert.equal(await page.evaluate(()=>__hazardQA.wallAlive()),3);await snap('magma-wall-collapse');
+  await page.evaluate(()=>__hazardQA.advance(.26));assert.equal(await page.evaluate(()=>__hazardQA.wallAlive()),0);
+  await snap('magma-wall-clear');
+  await go('magma');
   await near('crust');await snap('magma-crust');
   await near('eruption',{dx:56,dy:-88});s=await page.evaluate(()=>__hazardQA.advance(.60));assert.equal(s.aim,'eruption');await snap('magma-eruption-aim');
   s=await page.evaluate(()=>__hazardQA.advance(.29));assert(s.effects.includes('eruption'));await snap('magma-eruption');
