@@ -166,6 +166,7 @@ const hook=prep+`window.__floraQA={
     record.push({width:viewport.width,state:s});
    }
    if(viewport.width===390&&process.env.FLORA_CLIP==='1'){
+     await launch(); // Fresh plants: the mechanics test has already destroyed its source.
      const frames=await p.evaluate(()=>{
        const src=document.getElementById('physicsCanvas'),stage=document.createElement('canvas');
        stage.width=420;stage.height=504;
