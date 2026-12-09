@@ -18,28 +18,45 @@
     eruption:{aim:CONFIG.eruptionAim,period:CONFIG.eruptionPeriod,range:5.4},
     gravPulse:{aim:CONFIG.gravityPulseAim,period:CONFIG.gravityPulsePeriod,range:5.1}
   });
-  // One geometry contract for floor markers, emerging art and collision.
-  const CRYSTAL_PILLARS=Object.freeze([
-    Object.freeze({offset:0,width:.37,height:1,delay:0,art:0}),
-    Object.freeze({offset:-.31,width:.30,height:.75,delay:.035,art:1}),
-    Object.freeze({offset:.31,width:.29,height:.84,delay:.062,art:2})
-  ]);
-  const CRYSTAL_SWELL=.145,CRYSTAL_SAFE_FADE=.44;
-  function crystalGrowth(age,pillar){
-    const t=clamp((age-pillar.delay)/CRYSTAL_SWELL,0,1);
+  // The same timing and outline drive the warning, quartz rise and contact.
+  const CRYSTAL_SAFE_FADE=.43;
+  function crystalGrowth(age){
+    const t=clamp(age/.18,0,1);
     return 1-(1-t)**3;
+  }
+  // Horizontal slices of the asymmetric, right-leaning quartz raster.
+  const CRYSTAL_SECTION=Object.freeze([[0,.44,.49],[.22,.04,.42],[.43,-.23,.35],[.72,-.43,.44],[1,-.48,.46]]);
+  function crystalWedgeHit(s,e){
+    const ratio=crystalGrowth(e.age),top=e.y+e.h*.5-e.h*ratio,r=s.radius*.52;
+    const sy=s.y-top,low=Math.max(0,sy-r),high=Math.min(e.h*ratio,sy+r);
+    if(low>high)return false;
+    // Test the center's nearest height and the silhouette's slope breaks.
+    const probes=[low,clamp(sy,low,high),high];
+    for(const [at] of CRYSTAL_SECTION)if(at*e.h>low&&at*e.h<high)probes.push(at*e.h);
+    for(const y of probes){
+      const shape=y/e.h;
+      let right=1;
+      while(right<CRYSTAL_SECTION.length-1&&CRYSTAL_SECTION[right][0]<shape)right++;
+      const [a,l1,r1]=CRYSTAL_SECTION[right-1],[b,l2,r2]=CRYSTAL_SECTION[right];
+      const q=clamp((shape-a)/(b-a),0,1);
+      const left=e.x+e.w*(l1+(l2-l1)*q),edge=e.x+e.w*(r1+(r2-r1)*q);
+      const dx=Math.max(left-s.x,0,s.x-edge);
+      if(dx*dx+(sy-y)**2<=r*r)return true;
+    }
+    return false;
   }
   function crystalWallBroken(run,b) {
     const h=b.planetHazard,state=run.planetHazardState;
     if(run.worldId!==4||!state||!['crystalHeart','crystalWall'].includes(h?.kind))return;
-    if(b.frozen||b.elementalSnow||b.elementalSnowflake||b.glitchNeutralized)return;
     const heart=h.kind==='crystalHeart';
-    emit(run,heart?'crystalHeartBreak':'crystalWallBreak',cx(b),cy(b),heart?.62:.33,{radius:b.w*(heart?.91:.50)});
+    if(!b.frozen&&!b.elementalSnow&&!b.elementalSnowflake&&!b.glitchNeutralized)
+      emit(run,heart?'crystalHeartBreak':'crystalWallBreak',cx(b),cy(b),heart?.62:.33,{radius:b.w*(heart?.91:.50)});
     if(!heart||!Number.isFinite(h.link))return;
-    for(const tile of run.blocksByRow?.get(h.link)||run.planetHazards){
+    for(const tile of run.planetHazards){
       const linked=tile.planetHazard;
-      if(linked?.kind==='crystalWall'&&linked.link===h.link&&awake(tile)){
-        linked.crystalCollapseAt=state.time+.14+Math.abs(tile.col-b.col)*.105;
+      if(linked?.kind==='crystalWall'&&linked.link===h.link&&!tile.dead){
+        const distance=Math.abs(tile.col-b.col)+Math.abs(tile.row-b.row)*.72;
+        linked.crystalCollapseAt=state.time+.10+distance*.115;
       }
     }
   }
@@ -247,17 +264,27 @@
       const left=run.gridOffsetX,right=left+run.columns*c;
       h.targetW=c*(h.kind==='eruption'?2.50:1.32);
       h.targetH=c*(h.kind==='eruption'?1.68:3.3);
-      h.targetX=clamp(s.x+clamp(s.vx*.19,-c*.55,c*.55),left+h.targetW/2,right-h.targetW/2);
-      h.targetY=s.y+clamp(s.vy*.24,-c*.8,c*1.35);
-      // Prefer a real bed of rock; the marker and all spires share this baseline.
       if(h.kind==='eruption'){
-        const estimatedFloor=h.targetY+h.targetH*.44;
-        const rock=nearby(run,estimatedFloor,c*1.25)
-          .filter(tile=>!tile.dead&&tile!==b&&h.targetX>=tile.x&&h.targetX<tile.x+tile.w&&tile.y>s.y+c*.17)
+        // Lock below a quickly falling player instead of sending the attack
+        // behind their camera. The marked footprint never tracks after lock.
+        h.targetX=clamp(s.x+clamp(s.vx*.26,-c*.75,c*.75),left+h.targetW/2,right-h.targetW/2);
+        const lead=clamp(s.vy*.47,-c*.25,c*2.7);
+        const center=s.y+lead;
+        // Don't hammer a player pinned on the solid barrier: the vent can
+        // split ordinary rock, but cannot open an eruption through its wall.
+        const pinned=nearby(run,s.y+c*.75,c*1.25).some(tile=>!tile.dead&&
+          ['crystalWall','crystalHeart'].includes(tile.planetHazard?.kind)&&
+          s.x>=tile.x&&s.x<tile.x+tile.w&&tile.y>=s.y-c*.10&&tile.y<s.y+c*1.35);
+        if(pinned)return false;
+        const estimatedFloor=center+h.targetH*.5;
+        const rock=nearby(run,estimatedFloor,c*1.10)
+          .filter(tile=>!tile.dead&&tile!==b&&h.targetX>=tile.x&&h.targetX<tile.x+tile.w&&tile.y>center+c*.36)
           .sort((a,b)=>Math.abs(a.y-estimatedFloor)-Math.abs(b.y-estimatedFloor))[0];
         const fallback=run.blockRowOrigin+Math.ceil((estimatedFloor-run.blockRowOrigin)/c)*c;
-        const floor=rock?.y??fallback;
-        if(Number.isFinite(floor))h.targetY=floor-h.targetH/2;
+        h.targetY=Number.isFinite(rock?.y??fallback)?(rock?.y??fallback)-h.targetH/2:center;
+      }else{
+        h.targetX=clamp(s.x+clamp(s.vx*.19,-c*.55,c*.55),left+h.targetW/2,right-h.targetW/2);
+        h.targetY=s.y+clamp(s.vy*.24,-c*.8,c*1.35);
       }
     }
     h.phase='aim';h.charge=0;h.aimAt=h.readyAt>0&&state.time-h.readyAt<.04?h.readyAt:state.time;
@@ -283,7 +310,8 @@
         && rayEnd(run,x,y,s.x-x,s.y-y,b).t>=.99)hooks.hurt?.(x,y,CONFIG.beamDamage,'beam');
     }else{
       const w=h.targetW,hh=h.targetH,tx=h.targetX,ty=h.targetY;
-      emit(run,h.kind,tx,ty,h.kind==='eruption'?.76:.52,{w,h:hh});
+      if(h.kind==='eruption')emit(run,'eruptionDischarge',x,y,.36,{radius:c*.93});
+      emit(run,h.kind,tx,ty,h.kind==='eruption'?.77:.52,{w,h:hh});
       hooks.cue?.(h.kind,tx,ty);
     }
   }
@@ -294,17 +322,8 @@
       const before=e.age;e.age+=dt;
       if(e.age>=e.duration)continue;
       if(e.kind==='eruption'){
-        const bottom=e.y+e.h/2;
-        if(!e.hit&&e.age>=.085&&before<CRYSTAL_SAFE_FADE&&e.age<CRYSTAL_SAFE_FADE){
-          for(const pillar of CRYSTAL_PILLARS){
-            const growth=crystalGrowth(e.age,pillar);
-            if(growth<.29)continue;
-            const x=e.x+e.w*pillar.offset, height=e.h*pillar.height*growth;
-            // Each pillar has its own bounds and a narrower shoulder near the tip.
-            const width=e.w*pillar.width*(s.y<bottom-height*.63?.43:.76);
-            if(!inRect(s.x,s.y,{x:x-width/2,y:bottom-height,w:width,h:height},s.radius*.65))continue;
-            e.hit=true;hooks.hurt?.(x,bottom,CONFIG.eruptionDamage,'eruption');break;
-          }
+        if(!e.hit&&e.age>=.085&&e.age<CRYSTAL_SAFE_FADE&&crystalWedgeHit(s,e)){
+          e.hit=true;hooks.hurt?.(e.x,e.y+e.h/2,CONFIG.eruptionDamage,'eruption');
         }
       }else if(e.kind==='gravPulse'&&before<.12&&e.age>=.12
         &&inRect(s.x,s.y,{x:e.x-e.w/2,y:e.y-e.h/2,w:e.w,h:e.h},s.radius*.55)){
@@ -395,14 +414,14 @@
     if(off(run))return;
     for(const b of run.planetHazards){
       const h=b.planetHazard;
+      if(!b.dead&&h?.kind==='crystalWall'&&h.crystalCollapseAt!=null&&state.time>=h.crystalCollapseAt){
+        h.crystalCollapseAt=null;
+        if(hooks.crumbleCrystal){hooks.crumbleCrystal(b);continue;}
+      }
       if(!awake(b)){
         if(b.dead&&h?.cellPlant&&h.kind==='perfume')h.fogDissolveAt??=state.time;
         if(b.dead&&h?.kind==='weaken'&&run.worldId===3)h.weakenDissolveAt??=state.time;
         continue;
-      }
-      if(h.kind==='crystalWall'&&h.crystalCollapseAt!=null&&state.time>=h.crystalCollapseAt){
-        h.crystalCollapseAt=null;
-        if(hooks.crumbleCrystal){hooks.crumbleCrystal(b);continue;}
       }
       const def=TARGET_DEFS[h.kind];
       h.recoil=Math.max(0,h.recoil-dt*4.8);
@@ -420,7 +439,7 @@
       if(off(run))break;
     }
   }
-  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,steer,weakenedDamage,isWeakened,inLowGravity,contact,detonateMine,pressGravity,CRYSTAL_PILLARS,CRYSTAL_SAFE_FADE,crystalGrowth,crystalWallBroken});
+  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,steer,weakenedDamage,isWeakened,inLowGravity,contact,detonateMine,pressGravity,CRYSTAL_SAFE_FADE,crystalGrowth,crystalWallBroken});
   if(typeof window!=='undefined')window.SlimePlanetHazards=api;
   if(typeof module!=='undefined')module.exports=api;
 })();

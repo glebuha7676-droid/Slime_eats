@@ -291,7 +291,7 @@
       }
       if(run.worldId===4&&h.kind==='eruption'&&window.SlimeMagmaCrystal&&live(b)){
         if(h.phase==='aim'&&inView(run,h.targetY-h.targetH/2,h.targetH))
-          window.SlimeMagmaCrystal.warning(c,run,h,reduced);
+          window.SlimeMagmaCrystal.warning(c,run,h,reduced,b);
         continue;
       }
       if(!live(b)||!inView(run,b.y,w*5))continue;

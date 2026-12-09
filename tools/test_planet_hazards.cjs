@@ -17,10 +17,28 @@ for(const [id,expected] of Object.entries(kinds))for(let seed=1;seed<=75;seed++)
       assert(plan.hazards.every(e=>{const b=plan.cells[e.row][e.col];return b.planetHazard.cellPlant&&b.hazard&&!b.dead;}));
     }
     for(const entry of plan.hazards)if(entry.kind==='crystalHeart'){
-      const wall=plan.cells[entry.row].filter(x=>x.planetHazard?.link===entry.row);
-      assert.equal(wall.length,6);assert.equal(wall.filter(b=>b.planetHazard.kind==='crystalHeart').length,1);
+      const wall=plan.cells.slice(entry.row-1,entry.row+2).flat().filter(x=>x.planetHazard?.link===entry.row);
+      assert.equal(wall.length,18);
+      assert.equal(wall.filter(b=>b.planetHazard.aboveHeart).length,1);
+      assert.equal(plan.cells[entry.row][entry.col].planetHazard.kind,'crystalHeart');
+      assert(wall.every(b=>!b.hazard),'Monoliths use full terrain collision');assert.equal(wall.filter(b=>b.planetHazard.kind==='crystalHeart').length,1);
       assert(wall.every(b=>H.BLOCK_HP[b.planetHazard.kind]===5&&!b.flaskTier&&!b.dead));
     }
+  }
+}
+// Pickup pockets are carved after terrain planning: never let one hollow out
+// ordinary-collision crystal masonry or replace the buried heart.
+{
+  const fs=require('node:fs'),vm=require('node:vm');
+  const box={window:{},Image:class {}};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../js/gameplay/energy-pickups.js'),'utf8'),box);
+  for(let seed=1;seed<=75;seed++){
+    const plan=Terrain.build({worldId:4,planetInfluence:100,random:rng(seed)});
+    const blocks=plan.cells.flat();
+    const charge=box.window.SlimeEnergyPickups.build({world:{targetDepth:500},blocks,rowCount:plan.rows,
+      tutorialRoute:plan.guideCols,worldId:4});
+    assert.equal(charge.length,3);
+    assert(blocks.filter(b=>['crystalHeart','crystalWall'].includes(b.planetHazard?.kind)).every(b=>!b.dead&&!b.energyPocket));
   }
 }
 const block=(kind,x,y,extra={})=>({x,y,w:70,h:70,hp:3,maxHp:3,dead:false,planetHazard:kind?{kind}:undefined,...extra});
@@ -246,17 +264,22 @@ assert(run.planetHazardState.effects.some(e=>e.kind==='eruption'&&e.w>140));
   r.slime.x=shot.x;r.slime.y=shot.y;
   step(r,.11,{hurt:()=>assert.fail('Fading decoration still hurt')});
 
-  const row=2, tiles=Array.from({length:6},(_,col)=>block(col===3?'crystalHeart':'crystalWall',70*col,210,{
-    row,col,hp:5,maxHp:5,planetHazard:{kind:col===3?'crystalHeart':'crystalWall',link:row}}));
-  const other=block('crystalWall',70,490,{row:6,col:1,planetHazard:{kind:'crystalWall',link:6}});
+  const row=2, tiles=Array.from({length:18},(_,i)=>{
+    const col=i%6,layer=Math.floor(i/6)-1;
+    const kind=layer===0&&col===3?'crystalHeart':'crystalWall';
+    return block(kind,70*col,210+70*layer,{row:row+layer,col,hp:5,maxHp:5,planetHazard:{kind,link:row,layer}});
+  });
+  const heart=tiles[9],other=block('crystalWall',70,490,{row:6,col:1,planetHazard:{kind:'crystalWall',link:6}});
   const r2=fixture([...tiles,other],4);
-  r2.blocksByRow=new Map([[row,tiles],[6,[other]]]);
-  tiles[3].dead=true;H.crystalWallBroken(r2,tiles[3]);const fallen=[];
-  const hooks={crumbleCrystal:tile=>{tile.dead=true;fallen.push(tile.col);}};
+  r2.blocksByRow=new Map([[row,tiles.slice(6,12)],[6,[other]]]);
+  heart.dead=true;H.crystalWallBroken(r2,heart);const fallen=[];
+  const hooks={crumbleCrystal:tile=>{tile.dead=true;fallen.push([tile.row,tile.col]);}};
   assert(tiles.filter(t=>!t.dead).every(t=>t.hp===5));
-  step(r2,.23,hooks);assert.deepEqual(fallen,[]);
-  step(r2,.04,hooks);assert.deepEqual(fallen,[2,4]);
-  step(r2,.40,hooks);assert.deepEqual(fallen,[2,4,1,5,0]);assert.equal(other.dead,false);
+  step(r2,.17,hooks);assert.deepEqual(fallen,[]);
+  step(r2,.03,hooks);assert.deepEqual(fallen,[[1,3],[3,3]]);
+  step(r2,.03,hooks);assert.deepEqual(fallen.slice(-2),[[2,2],[2,4]]);
+  step(r2,.44,hooks);assert.equal(fallen.length,17);assert(tiles.every(t=>t.dead));assert.equal(other.dead,false);
+
 }
 
 b=block('vortex',140,210,{dead:true});run=fixture([b]);run.slime.x=90;run.slime.y=235;hits=[];

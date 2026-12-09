@@ -66,8 +66,8 @@
     const slots=influence>75?[0,1,2,3,4,5,6,7,8,9]:influence>50?[0,1,2,3,4,5,7,9]:influence>25?[0,1,2,5,7,9]:[0,1,2,9];
     const isVirtual=kind=>kind==='vortex'||kind==='lowGravity';
     const apply=(row,col,kind,extra={})=>{
-      const cell=cells[row][col],plating=(kind==='vine'&&!extra.cellPlant)||kind==='crust';
-      Object.assign(cell,{dead:isVirtual(kind),hazard:!plating&&!isVirtual(kind),hazardKind:kind,
+      const cell=cells[row][col],structure=kind==='crystalHeart'||kind==='crystalWall',plating=(kind==='vine'&&!extra.cellPlant)||kind==='crust';
+      Object.assign(cell,{dead:isVirtual(kind),hazard:!plating&&!structure&&!isVirtual(kind),hazardKind:kind,
         planetHazard:{kind,variant:(row+col)%3,...extra},encounterId:extra.link??null});
       if(!plating)Object.assign(cell,{flaskTier:0,special:null,motion:null,chase:false});
     };
@@ -104,7 +104,11 @@
       } else if(kind==='crystalHeart'){
         const count=Math.min(columns,6),first=Math.max(0,Math.min(columns-count,guide-Math.floor(count/2)));
         col=first+Math.floor(count/2);
-        for(let x=first;x<first+count;x++)apply(row,x,x===col?kind:'crystalWall',{link:row});
+        firstRow=row-1;lastRow=row+1;
+        for(let y=firstRow;y<=lastRow;y++)for(let x=first;x<first+count;x++){
+          const layer=y-row;
+          apply(y,x,y===row&&x===col?kind:'crystalWall',{link:row,layer,aboveHeart:layer===-1&&x===col});
+        }
       } else if(kind==='vortex'){
         col=Math.max(1,Math.min(columns-2,guide+(slot%2?-1:1)));
         // A three-cell pocket makes room to ride out the push or steer into the other lane.
@@ -139,7 +143,7 @@
       const candidates=[];
       for(let row=first+2;row<end-1;row++)for(let col=0;col<cells[row].length;col++){
         const b=cells[row][col];
-        if(!b.dead&&!b.hazard&&!b.ice&&!b.fungi)candidates.push({row,col,rank:random()+Math.abs(col-guideCols[row])*.08});
+        if(!b.dead&&!b.hazard&&!b.ice&&!b.fungi&&!['crystalWall','crystalHeart'].includes(b.planetHazard?.kind))candidates.push({row,col,rank:random()+Math.abs(col-guideCols[row])*.08});
       }
       candidates.sort((a,b)=>a.rank-b.rank);
       while(total<target){

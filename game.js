@@ -9505,7 +9505,9 @@
       }
     }
     prepareMassPierce(impactSpeed, isFalling);
-    const frostContact = elementalLevel('frost') >= 1 && ['hard', 'ore', 'reinforced'].includes(block.tier)
+    const crystalMasonry = block.planetHazard?.kind === 'crystalWall' || block.planetHazard?.kind === 'crystalHeart';
+    // Quartz remains solid masonry during ordinary impacts, including in Frost form.
+    const frostContact = !crystalMasonry && elementalLevel('frost') >= 1 && ['hard', 'ore', 'reinforced'].includes(block.tier)
       && !block.elementalSnowflake && frostFreezable(block);
     const goldLevel = elementalLevel('gold');
     const goldenBeforeHit = blockIsGolden(block, timestamp);
@@ -9623,6 +9625,10 @@
     s.x += collision.nx * (collision.penetration + (unbreakable ? 6 : 4));
     s.y += collision.ny * (collision.penetration + (unbreakable ? 6 : 4));
     applyBlockBounce(s, collision, { hazard: unbreakable, timestamp, rock: rockContact && !unbreakable });
+    if(crystalMasonry&&collision.ny<-.55){
+      // A dense slab gives a short, weighty rebound, not a long hazard launch.
+      s.vy=Math.max(s.vy,-run.cellSize*1.10);
+    }
     if(activePlanetKind==='crust'&&collision.ny<-.55){
       s.vy=Math.min(s.vy,-run.cellSize*2.7);
       run.bounceControlRestoreUntil=Math.min(run.bounceControlRestoreUntil||timestamp+120,timestamp+120);
@@ -9788,7 +9794,7 @@
     if (block.planetHazard?.kind==='mine' && !glitchRemoval) {
       PLANET_HAZARDS.detonateMine(run,block,planetaryHazardServices(timestamp));
     }
-    if (run.pixelAuraEnabled && !['techMine','planetMineContact','planetMineBlast','fungiContact','glitchHack','glitchNeutralize','crystalCollapse'].includes(cause)) {
+    if (run.pixelAuraEnabled && !['techMine','planetMineContact','planetMineBlast','fungiContact','glitchHack','glitchNeutralize','crystalCollapse','crystalEnvironmentalBlast'].includes(cause)) {
       recordPixelAuraDamage(hpBeforeRemoval, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
     }
     run.phantomMarkedBlocks?.delete(block);
@@ -10018,6 +10024,10 @@
     const timestamp = performance.now();
     for (const block of run.blocks) {
       if (block.dead || block.unbreakable || block.hazard || Math.abs(block.row - row) > 1 || Math.abs(block.col - col) > 1) continue;
+      if (block.planetHazard?.kind === 'crystalHeart' || block.planetHazard?.kind === 'crystalWall') {
+        if (destroyBlock(block, 'meteor', timestamp)) destroyed += 1;
+        continue;
+      }
       block.dead = true;
       if (run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
       run.blocksDestroyed += 1;
@@ -10097,6 +10107,10 @@
           createDebris(block, 3, false);
           continue;
         }
+        if (block.planetHazard?.kind === 'crystalHeart' || block.planetHazard?.kind === 'crystalWall') {
+          if (destroyBlock(block, bySlime ? 'blast' : 'crystalEnvironmentalBlast', timestamp)) destroyed += 1;
+          continue;
+        }
         block.dead = true;
         if (bySlime && run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
         run.blocksDestroyed += 1;
@@ -10118,6 +10132,10 @@
     for (const block of run.blocks) {
       if (block.dead || block === source || block.unbreakable || block.hazard) continue;
       if (Math.abs(block.row - source.row) > radiusCells || Math.abs(block.col - source.col) > radiusCells) continue;
+      if (block.planetHazard?.kind === 'crystalHeart' || block.planetHazard?.kind === 'crystalWall') {
+        if (destroyBlock(block, bySlime ? 'blast' : 'crystalEnvironmentalBlast', timestamp)) destroyed += 1;
+        continue;
+      }
       block.dead = true;
       if (bySlime && run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
       run.blocksDestroyed += 1;

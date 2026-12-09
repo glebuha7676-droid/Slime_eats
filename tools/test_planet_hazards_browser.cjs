@@ -94,17 +94,25 @@ const hook=prep+`window.__hazardQA={
    for(const k of run.blocksByRow.get(b.row))if(k!==b&&(far?d*(k.col-b.col)>0&&k.col!==(d<0?0:run.columns-1):Math.abs(k.x+b.w/2-x)<c*2.7))k.dead=true;
    return this.draw();
  },
- collapseHeart(){
-   const b=this.target, neighbors=run.blocksByRow.get(b.row).filter(k=>k!==b&&k.planetHazard?.link===b.row);
-   const sound=terrainContactSound(b);
-   for(let i=0;i<4;i++)damageBlockByElement(b,1,'qa');
-   const aliveAfterFour=!b.dead&&b.hp===1;
-   damageBlockByElement(b,1,'qa');
-   return {aliveAfterFour, dead:b.dead, sound, charged:neighbors.filter(k=>Number.isFinite(k.planetHazard.crystalCollapseAt)).length};
+ setupWall(){
+   const heart=this.target,c=run.cellSize,s=run.slime;
+   this.wallTiles=run.planetHazards.filter(b=>b.planetHazard.link===heart.row);
+   this.wallCap=this.wallTiles.find(b=>b.col===heart.col&&b.row===heart.row-1);
+   this.frameTime=performance.now()+800;
+   run.elementalAbilityType=null;run.passiveLevels={};run.bounceGraceUntil=0;run.geyserLaunchGraceUntil=0;
+   run.slime.x=heart.x+c/2;run.slime.y=this.wallCap.y-s.radius-c*.64;
+   run.slime.vx=0;run.slime.vy=160;
+   // Clear only the approach of this focused fixture, never a wall cell.
+   for(const row of [heart.row-2,heart.row-3]){
+     const b=run.blocksByRow.get(row).find(b=>b.col===heart.col);
+     if(!b.planetHazard)b.dead=true;
+   }
+   this.draw();return this.wallState();
  },
- wallAlive(){return run.blocksByRow.get(this.target.row).filter(k=>!k.dead&&k.planetHazard?.link===this.target.row).length;},
- wall(){
-   const b=this.target;return run.blocksByRow.get(b.row).filter(k=>k.planetHazard?.link===b.row).map(k=>k.hp);
+ wallState(){
+   return {cap:this.wallCap.hp,heart:this.target.hp,capBroken:this.wallCap.dead,heartBroken:this.target.dead,
+     live:this.wallTiles.filter(b=>!b.dead).length,energy:run.energy,y:run.slime.y,
+     flags:this.wallTiles.map(b=>[b.hazard,b.unbreakable])};
  },
  vortex(){
    const b=this.target;
@@ -248,16 +256,29 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
   }
 
   s=await go('magma');assert.equal(s.world,4);report.magma=s.enemies;
-  await near('crystalHeart');assert.deepEqual(await page.evaluate(()=>__hazardQA.wall()),[5,5,5,5,5,5]);await snap('magma-wall');
-  const heart=await page.evaluate(()=>__hazardQA.collapseHeart());
-  assert.deepEqual(heart,{aliveAfterFour:true,dead:true,sound:'hit-caramel',charged:5});
-  await page.evaluate(()=>__hazardQA.advance(.29));assert.equal(await page.evaluate(()=>__hazardQA.wallAlive()),3);await snap('magma-wall-collapse');
-  await page.evaluate(()=>__hazardQA.advance(.26));assert.equal(await page.evaluate(()=>__hazardQA.wallAlive()),0);
+  await near('crystalHeart');
+  const wallStart=await page.evaluate(()=>__hazardQA.setupWall());
+  assert.equal(wallStart.live,18);assert.equal(wallStart.cap,5);assert.equal(wallStart.heart,5);
+  assert(wallStart.flags.every(([hazard,unbreakable])=>!hazard&&!unbreakable));
+  await snap('magma-wall');
+  const wallProof=[];
+  let wallState;
+  for(let i=0;i<40;i++){
+    wallState=await page.evaluate(()=>{__hazardQA.advance(.25,true);return __hazardQA.wallState();});
+    wallProof.push([wallState.cap,wallState.heart,wallState.live]);
+    if(wallState.cap<5&&!wallState.capBroken&&i<5)await snap('magma-wall-cracked');
+    if(wallState.heartBroken&&wallState.live>0)await snap('magma-wall-collapse');
+    if(wallState.live===0)break;
+  }
+  assert(wallProof.some(([cap,h])=>cap>0&&cap<5&&h===5),JSON.stringify(wallProof));
+  assert(wallProof.some(([cap,h])=>cap===0&&h>0&&h<5),JSON.stringify(wallProof));
+  assert(wallState.capBroken&&wallState.heartBroken&&wallState.live===0,JSON.stringify(wallProof));
   await snap('magma-wall-clear');
+  report.magmaWallPhysics=wallProof;
   await go('magma');
   await near('crust');await snap('magma-crust');
   await near('eruption',{dx:56,dy:-88});s=await page.evaluate(()=>__hazardQA.advance(.60));assert.equal(s.aim,'eruption');await snap('magma-eruption-aim');
-  s=await page.evaluate(()=>__hazardQA.advance(.29));assert(s.effects.includes('eruption'));await snap('magma-eruption');
+  s=await page.evaluate(()=>__hazardQA.advance(.29));assert(s.effects.includes('eruption')&&s.effects.includes('eruptionDischarge'));await snap('magma-eruption');
 
   s=await go('desert');assert.equal(s.world,5);report.sky=s.enemies;
   await near('vortex',{dx:45,dy:-84});await snap('sky-vortex');

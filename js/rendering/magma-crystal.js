@@ -3,10 +3,9 @@
   'use strict';
   const base='assets/worlds/magma/hazards/';
   const paths={
-    crust:base+'geode-thorns.webp', eruption:base+'geode-vent.webp',
-    crystalHeart:base+'geode-heart.webp', crystalWall:base+'geode-wall.webp',
-    pillar0:base+'geode-spire-tall.webp',pillar1:base+'geode-spire-wide.webp',
-    pillar2:base+'geode-spire-hook.webp',chip:base+'geode-chip.webp'
+    crust:base+'geode-thorns.webp', eruption:base+'caldera-ring.webp', lens:base+'caldera-lens.webp',
+    crystalHeart:base+'geode-heart.webp', crystalWall:base+'monolith-tile.webp',
+    wedge:base+'monolith-eruption.webp',chip:base+'geode-chip.webp'
   };
   const sprites={},magenta='#f754c4',peach='#ffd18b',deep='#53234e';
   const clamp=x=>Math.max(0,Math.min(1,x));
@@ -62,15 +61,6 @@
     light(c,w*.14,-b.h*.19,w*.55,b.h*.43,live+twitch*.52);
     c.restore();
   }
-  function seams(c,w,active){
-    c.lineCap='butt';
-    for(const sign of [-1,1]){
-      c.beginPath();c.moveTo(sign*w*.496,0);c.lineTo(sign*w*.368,0);c.lineTo(sign*w*.286,-w*.052);
-      c.strokeStyle=deep;c.lineWidth=w*.10;c.stroke();
-      c.strokeStyle=active?magenta:'#6f395c';c.lineWidth=w*.044;c.stroke();
-      if(active){c.strokeStyle='#ffc09e';c.lineWidth=w*.016;c.stroke();}
-    }
-  }
   function cracks(c,w,hp){
     if(hp>=5)return;
     c.lineCap='round';c.lineJoin='round';
@@ -87,46 +77,68 @@
     const charge=h.phase==='aim'?clamp(h.charge||0):0;
     c.save();c.translate(x,y);
     if(k==='eruption'){
-      const nod=reduced?0:Math.sin(t*3)*.035+charge*.17-(h.recoil||0)*.17;
-      c.translate(0,w*nod*.26);c.scale(1+nod,1+nod*.77);
-      if(!sprite(c,k,0,w*.04,w*.92,height*.86))fallback(c,k,0,0,w,height);
-      light(c,0,-w*.07,w*(.45+charge*.60),w*(.44+charge*.59),.11+charge*.67+(h.recoil||0)*.16);
+      const recoil=h.recoil||0, wind=smooth(charge);
+      const pulse=reduced?0:.05*Math.sin(t*5);
+      const turn=reduced?0:wind*.62-recoil*.15;
+      if(!sprite(c,k,0,0,w*.99,height*.97))fallback(c,k,0,0,w,height);
+      c.save();c.translate(0,-w*(.025+wind*.105-recoil*.08));c.rotate(turn);
+      sprite(c,'lens',0,0,w*(.41+wind*.20),w*(.39+wind*.15));
+      light(c,0,0,w*(.46+wind*.62),w*(.47+wind*.48),.17+pulse+wind*.80+recoil*.35);
+      c.restore();
     }else{
       const heart=k==='crystalHeart',active=h.crystalCollapseAt==null,
-        fuse=active?0:smooth(1-(h.crystalCollapseAt-t)/.47);
-      if(!sprite(c,k,0,0,w*.998,height*.998))fallback(c,k,0,0,w,height);
-      seams(c,w,active);
-      if(heart){
-        const beat=reduced?.30:.20+.17*Math.pow(.5+.5*Math.sin(t*4.4+b.row),4);
-        light(c,0,-w*.065,w*.71,height*.66,beat);
+        fuse=active?0:smooth(1-(h.crystalCollapseAt-t)/.52);
+      if(!sprite(c,k,0,0,w*.999,height*.999))fallback(c,k,0,0,w,height);
+      if(heart||h.aboveHeart){
+        const beat=reduced?.30:.20+.17*Math.pow(.5+.5*Math.sin(t*4.4+b.planetHazard.link),4);
+        light(c,0,heart?-w*.065:height*.26,w*(heart?.74:.53),height*(heart?.68:.34),beat*(heart?1:.74));
+        if(!heart){
+          // A warm crystal inclusion points down toward the buried heart.
+          c.save();c.globalAlpha=.67+beat*.55;sprite(c,'chip',0,height*.265,w*.17,w*.19);c.restore();
+        }
       }
       if(!active)light(c,0,.03*w,w*.98,w*.96,fuse*.84);
       cracks(c,w,b.hp??5);
     }
     c.restore();return true;
   }
-  function warning(c,run,h,reduced){
+  function footprint(c,x,bottom,w,h){
+    const l=x-w/2,r=x+w/2,top=bottom-h,bevel=Math.min(w*.13,h*.23);
+    c.beginPath();c.moveTo(l,bottom-5);c.lineTo(l,top+bevel);
+    c.lineTo(l+bevel,top);c.lineTo(r-bevel,top);
+    c.lineTo(r,top+bevel);c.lineTo(r,bottom-5);c.closePath();
+  }
+  function warning(c,run,h,reduced,b){
     if(!Number.isFinite(h.targetY))return;
-    const q=smooth(h.charge||0),w=h.targetW,height=h.targetH,bottom=h.targetY-run.cameraY+height/2;
+    const t=run.planetHazardState.time,q=smooth(h.charge||0),w=h.targetW,height=h.targetH;
+    const x=h.targetX,y=h.targetY-run.cameraY,bottom=y+height/2;
+    const a=clamp(.24+q*.72);
     c.save();
-    // Luminous seams are painted on the floor, not a floating UI rectangle.
-    light(c,h.targetX,bottom-1,w*1.10,height*.52,.24+q*.55);
-    for(const p of api().CRYSTAL_PILLARS){
-      const x=h.targetX+w*p.offset,th=w*p.width;
-      const ghost=.16+q*.38;
-      c.globalAlpha=ghost;
-      shard(c,'pillar'+p.art,x,bottom,th,height*p.height,q*.13+.11);
-      c.globalAlpha=.77+q*.20;
-      c.lineCap='round';c.beginPath();c.moveTo(x-th*.43,bottom);c.lineTo(x+th*.43,bottom);
-      c.strokeStyle=deep;c.lineWidth=4.4;c.stroke();
-      c.strokeStyle=peach;c.lineWidth=1.8+q;c.stroke();
-      if(!reduced){
-        const t=run.planetHazardState.time*2.2+p.art*.31,phase=t-Math.floor(t);
-        const y=bottom-7-phase*height*.25;
-        c.globalAlpha=Math.sin(phase*Math.PI)*(.25+.55*q);
-        sprite(c,'chip',x,y,4+q*4,7+q*6);
+    // Little conductive pulse points from the source towards the marked spot.
+    // It stops at the border, leaving the inside readable over terrain and ore.
+    if(!reduced&&b){
+      const sx=b.x+b.w/2,sy=b.y+b.h*.43-run.cameraY,dy=bottom-sy,dx=x-sx;
+      const len=Math.hypot(dx,dy),finish=Math.min(1,len/(w*.22+len));
+      if(len>b.w*.72){
+        const ix=sx+dx*finish,iy=sy+dy*finish;
+        c.globalAlpha=.36*a;c.strokeStyle='#ffae73';c.setLineDash([3,8]);c.lineWidth=1.6;
+        c.beginPath();c.moveTo(sx,sy);c.quadraticCurveTo(sx+dx*.74,sy+dy*.16,ix,iy);c.stroke();c.setLineDash([]);
+        for(let i=0;i<3;i++){
+          const p=((t*(1.9+q*.8)+i/3)%1)*finish,j=1-p;
+          c.globalAlpha=Math.sin(p/finish*Math.PI)*a;
+          sprite(c,'chip',j*j*sx+2*j*p*(sx+dx*.74)+p*p*x,j*j*sy+2*j*p*(sy+dy*.16)+p*p*bottom,5+q*3);
+        }
       }
     }
+    c.globalAlpha=1;
+    footprint(c,x,bottom,w,height);
+    c.fillStyle=`rgba(156,30,102,${.16+q*.24})`;c.fill();
+    c.strokeStyle='rgba(77,25,60,.75)';c.lineJoin='round';c.lineWidth=4.4;c.stroke();
+    c.globalAlpha=.50+q*.50;c.strokeStyle=peach;c.lineWidth=1.8+q*.95;c.stroke();
+    light(c,x,bottom-7,w*1.08,height*.70,.31+q*.46);
+    c.globalAlpha=a;c.lineCap='round';c.strokeStyle='#ffe2a1';c.lineWidth=2+q*1.65;
+    c.beginPath();c.moveTo(x-w*.46,bottom-5);c.lineTo(x-w*.22,bottom-10);c.lineTo(x-w*.10,bottom-24*q-7);
+    c.lineTo(x+w*.07,bottom-16);c.lineTo(x+w*.28,bottom-12);c.lineTo(x+w*.46,bottom-5);c.stroke();
     c.restore();
   }
   function sparks(c,x,y,r,t,count,upwards){
@@ -145,25 +157,33 @@
     if(e.kind==='eruption'){
       const w=e.w,h=e.h,bottom=y+h*.5;
       const fade=1-smooth((e.age-api().CRYSTAL_SAFE_FADE)/(e.duration-api().CRYSTAL_SAFE_FADE));
-      const hit=smooth(e.age/.032)*(1-smooth((e.age-.075)/.36));
+      const hit=smooth(e.age/.026)*(1-smooth((e.age-.060)/.31));
+      const outward=1-(1-clamp(e.age/.32))**3;
       c.save();
-      light(c,x,bottom-3,w*1.32,h*.60,hit*.82);
-      // Back-to-front layers keep the three different silhouettes readable.
-      const pillars=api().CRYSTAL_PILLARS;
-      for(const p of [pillars[1],pillars[2],pillars[0]]){
-        const growth=api().crystalGrowth(e.age,p),width=w*p.width,height=h*p.height;
-        c.globalAlpha=fade;
-        shard(c,'pillar'+p.art,x+w*p.offset,bottom,width,height,growth);
-        if(!reduced&&growth>.45)light(c,x+w*p.offset,bottom-height*growth*.72,width*.80,height*.63,hit*.19);
+      light(c,x,bottom-4,w*1.42,h*.68,hit*.87);
+      c.globalAlpha=(1-outward)*.86;
+      c.strokeStyle='#ffda91';c.lineWidth=3.0;c.lineCap='round';c.lineJoin='round';
+      c.beginPath();c.moveTo(x-w*.47*outward,bottom-4);c.lineTo(x-w*.19*outward,bottom-h*.16*outward);
+      c.lineTo(x+w*.04*outward,bottom-h*.07*outward);c.lineTo(x+w*.43*outward,bottom-h*.21*outward);c.stroke();
+      c.globalAlpha=fade;
+      const growth=api().crystalGrowth(e.age);
+      if(e.age<api().CRYSTAL_SAFE_FADE||reduced){
+        shard(c,'wedge',x,bottom,w*.98,h,growth);
+      }else{
+        const sink=smooth((e.age-api().CRYSTAL_SAFE_FADE)/.38);
+        shard(c,'wedge',x,bottom,w*.98,h,1-sink*.96);
       }
+      if(!reduced)light(c,x+w*.07,bottom-h*growth*.46,w*.77,h*.95,hit*.58);
       c.globalAlpha=1;
-      sparks(c,x,bottom-5,w*.81,clamp((e.age-.035)/.52),reduced?4:11,true);
+      sparks(c,x,bottom-6,w*.70,clamp((e.age-.026)/.56),reduced?4:10,true);
+      if(e.age>api().CRYSTAL_SAFE_FADE)
+        sparks(c,x,bottom-h*.32,w*.47,clamp((e.age-api().CRYSTAL_SAFE_FADE)/.34),reduced?3:6,false);
       c.restore();return true;
     }
-    if(!['crystalGraze','crystalHeartBreak','crystalWallBreak'].includes(e.kind))return false;
-    const big=e.kind==='crystalHeartBreak',r=e.radius;
+    if(!['crystalGraze','crystalHeartBreak','crystalWallBreak','eruptionDischarge'].includes(e.kind))return false;
+    const big=e.kind==='crystalHeartBreak'||e.kind==='eruptionDischarge',r=e.radius;
     light(c,x,y,r*(.77+t*1.65),r*(.70+t*1.50),(1-t)**2*(big?.83:.51));
-    sparks(c,x,y,r*(big?1.12:1.55),t,reduced?4:big?14:7,e.kind==='crystalGraze');
+    sparks(c,x,y,r*(big?1.12:1.55),t,reduced?4:big?14:7,e.kind==='crystalGraze'||e.kind==='eruptionDischarge');
     return true;
   }
   window.SlimeMagmaCrystal=Object.freeze({preload,crust,block,warning,effect});
