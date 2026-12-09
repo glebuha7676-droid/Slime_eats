@@ -23,6 +23,40 @@ for(const [id,expected] of Object.entries(kinds))for(let seed=1;seed<=75;seed++)
     }
   }
 }
+// Compare the full descent with lower influence across reproducible seeds.
+const gasHalf=Math.floor(C.gasHeight/2);let riskBeats=0,riskMaps=0;
+for(let seed=1;seed<=200;seed++){
+  const build=planetInfluence=>Terrain.build({worldId:1,planetInfluence,random:rng(seed)});
+  const full=build(100),hazards=full.hazards;
+  assert.deepEqual(hazards.slice(0,3).map(e=>e.kind),['vine','spitter','perfume']);
+  const [vine,flower,vent]=hazards;
+  assert(vent.row-gasHalf-flower.row>=6,'First flower can be read on clear terrain');
+  assert(flower.row-vine.row>=8,'The first thorn arrives on its own');
+  assert.equal(Math.abs(vent.col-full.guideCols[vent.row]),1,'First vent is reachable from the second half of the usual route');
+  const vents=hazards.filter(e=>e.kind==='perfume');
+  assert(vents.every((v,i)=>!i||v.row-vents[i-1].row>C.gasHeight));
+  for(const later of vents.slice(1))assert(hazards.some(e=>e.kind==='spitter'&&Math.abs(e.row-later.row)<=gasHalf),'Later gas reinforces an active flower');
+  for(const h of hazards){
+    const from=full.pathStarts[h.row];
+    assert.notEqual(h.col,full.guideCols[h.row],'Primary weak seam is never obstructed');
+    if(h!==vent)assert(h.col<from||h.col>from+1,'Later growth leaves both approach cells open');
+  }
+  const lootValue=[0,1,3,5];
+  if(full.cells.some(row=>row.some(b=>b.riskVein)))riskMaps++;
+  for(let z=0;z<3;z++){
+    const area=full.cells.slice(z*full.zoneRows,(z+1)*full.zoneRows).flat();
+    assert.equal(area.reduce((sum,b)=>sum+lootValue[b.flaskTier],0),full.rewardBudgets[z]);
+    for(const b of area.filter(b=>b.riskVein)){
+      riskBeats++;
+      assert(!b.path&&!b.hazard&&b.flaskTier>0&&b.flaskTier<3);
+      assert(vents.slice(1).some(v=>b.row>=v.row-3&&b.row<=v.row&&Math.abs(b.col-v.col)<=1));
+    }
+  }
+  for(const influence of [25,50,75])for(const h of build(influence).hazards)
+    assert(hazards.some(f=>f.row===h.row&&f.col===h.col&&f.kind===h.kind),'Purification removes beats without moving retained hazards');
+}
+
+assert(riskMaps>=195&&riskBeats>=350,'Optional loot should be visible in nearly every high-influence plan');
 const block=(kind,x,y,extra={})=>({x,y,w:70,h:70,hp:3,maxHp:3,dead:false,planetHazard:kind?{kind}:undefined,...extra});
 function fixture(blocks,worldId=1){
   const run={worldId,blocks,columns:6,gridOffsetX:0,blockRowOrigin:0,cameraY:0,cellSize:70,slime:{x:150,y:250,radius:20,vx:0,vy:0}};

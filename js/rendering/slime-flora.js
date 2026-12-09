@@ -200,7 +200,7 @@
       const phase=t*(.61+.065*(i%4))+i*1.84+(b.id||0)*.61;
       const x=w*u+Math.sin(phase)*cell*(edge?.21:.51);
       const y=h*v+Math.cos(phase*.83+i)*cell*(edge?.13:.34);
-      const size=1+.09*Math.sin(phase*.72),alpha=density*(edge?1.14:1.04)*(.93+.07*Math.cos(phase));
+      const size=1+.09*Math.sin(phase*.72),alpha=density*(i<4?1.33:edge?1.14:1.04)*(.93+.07*Math.cos(phase));
       const angle=.26*Math.sin(phase*.55+i)+(i%3-1)*.52;
       if(stamp(ctx,'billow',x,y,pw*cell*size,ph*cell*size,angle,alpha))continue;
       if(vapor?.complete&&vapor.naturalHeight)fogPuff(ctx,vapor,i,x,y,pw*cell*size,ph*cell*size,angle,alpha);
@@ -342,6 +342,29 @@
       c.restore();
     }
     c.restore();
+  }
+  function spitWarning(c,run,b,reduced){
+    const h=b.planetHazard,q=clamp(h.charge||0);
+    if(h.phase!=='aim'||q<=0)return;
+    const a=h.angle,o=window.SlimePlanetHazards.plantMouth(b,a),w=b.w;
+    const dx=Math.cos(a),dy=Math.sin(a),s=tOf(run);
+    // These are tapered pollen glints, not a second projectile and not
+    // a laser. Their ray is the exact current shot, including through rock.
+    const spacing=reduced?1.02:.68;
+    for(let i=0;i<(reduced?4:6);i++){
+      const d=(.54+i*spacing)*w;
+      const xx=o.x+dx*d,yy=o.y+dy*d;
+      if(xx<run.gridOffsetX||xx>run.gridOffsetX+run.columns*w)break;
+      const fade=clamp((q-.065-i*.041)/.19);
+      const pulse=reduced?1:.94+.06*Math.sin(s*9-i*.7);
+      const size=w*(.178-i*.011),life=fade*pulse*(.93-i*.049);
+      c.save();c.translate(xx,yy-run.cameraY);c.rotate(a);
+      c.globalAlpha*=life*.74;
+      c.fillStyle='#2c3241'; c.beginPath();c.ellipse(0,0,size*.51,size*.30,0,0,pi*2);c.fill();
+      c.restore();
+      gel(c,xx,yy-run.cameraY,size*1.14,size*.80,a,life);
+    }
+
   }
   function spit(c,p,cy,reduced){
     const r=p.r,angle=Math.atan2(p.vy,p.vx),x=p.x,y=p.y-cy;
@@ -494,5 +517,5 @@
     }
     c.restore();
   }
-  window.SlimeFloraArt=Object.freeze({preload,vine,plant,field,projectile,impact,cellPlant,gas,ventPlume,ventDissolve,spit,spitMuzzle,spitImpact});
+  window.SlimeFloraArt=Object.freeze({preload,vine,plant,field,projectile,impact,cellPlant,gas,ventPlume,ventDissolve,spitWarning,spit,spitMuzzle,spitImpact});
 })();

@@ -56,7 +56,32 @@
     1:['vine','spitter','perfume'],3:['mine','turret','weaken'],
     4:['crust','eruption','crystalHeart'],5:['vortex','gravPulse','lowGravity']
   });
-  function overlayPlanetAnomalies(cells,guideCols,columns,random,worldId,influence){
+  // Introduce each threat alone, then reuse the same authored beats in
+  // combinations. A lower influence removes beats, never reshuffles them.
+  const slimeBeats=Object.freeze([8,17,31,40,49,53,64,76,80,92]);
+  function floraColumn(cells,row,kind,slot,guide,pathStart){
+    const from=pathStart[row],lane=guide[row],columns=cells[row].length;
+    const side=slot%2?1:-1;
+    const valid=c=>!c.dead&&!c.special&&!c.flaskTier&&!c.planetHazard;
+    const ordinary=cells[row].filter(valid);
+    const offLane=ordinary.filter(c=>c.col<from||c.col>from+1);
+    // The first source is on the other half of the two-cell approach.
+    // Continuing straight and leaning over to turn it off are both valid.
+    if(kind==='perfume'&&slot===2){
+      const approach=ordinary.find(c=>c.col===from+1-(lane-from));
+      if(approach)return approach.col;
+    }
+    const choices=offLane.length?offLane:ordinary.filter(c=>c.col!==lane);
+    const target=kind==='spitter'?lane+side*2:lane+side;
+    const preference=c=>{
+      const distance=Math.abs(c.col-target);
+      // A hard outcrop on the opposite flank should not force a big
+      // sidestep just to reach a vent and release its field.
+      return distance+(kind==='perfume'&&Math.abs(c.col-lane)>2?4:0);
+    };
+    return choices.sort((a,b)=>preference(a)-preference(b))[0]?.col??ordinary[0]?.col??lane;
+  }
+  function overlayPlanetAnomalies(cells,guideCols,pathStarts,columns,random,worldId,influence){
     const hazards=[],encounters=[],kit=planetKits[worldId];
     if(!kit||influence<=0)return {hazards,encounters};
     // Keep an introduction to all three mechanics even on a nearly cleared
@@ -64,6 +89,7 @@
     const encountersAtInfluence=influence>75?10:influence>50?8:influence>25?6:4;
     const mix=[0,1,2,0,1,2,0,1,2,0];
     const slots=influence>75?[0,1,2,3,4,5,6,7,8,9]:influence>50?[0,1,2,3,4,5,7,9]:influence>25?[0,1,2,5,7,9]:[0,1,2,9];
+    const slimeRows=worldId===1?slimeBeats.map(row=>row+Math.floor(random()*2)):null;
     const isVirtual=kind=>kind==='vortex'||kind==='lowGravity';
     const apply=(row,col,kind,extra={})=>{
       const cell=cells[row][col],plating=(kind==='vine'&&!extra.cellPlant)||kind==='crust';
@@ -77,22 +103,16 @@
       // Support belongs to the previous encounter. Put it three rows below
       // the active obstacle (five for crystal walls, for room to change lanes).
       const pairShift=mix[slot]===2?(worldId===4?4:6):0;
-      const row=8+slot*9-pairShift+Math.floor(random()*2);
+      const row=slimeRows?.[slot]??(8+slot*9-pairShift+Math.floor(random()*2));
       const side=slot%2?columns-1:0,guide=guideCols[row];
       let col=side;
       let firstRow=row,lastRow=row;
       if(worldId===1){
-        // Each hazard replaces a single solid tile. Preserve every surrounding
-        // tile: no artificial air pockets for roots, projectiles, or the haze.
-        const inward=Math.floor(slot/3)%2?-1:1;
-        const preferred=Math.max(0,Math.min(columns-1,guide-inward));
-        const suitable=index=>{const b=cells[row][index];return !b.dead&&!b.special&&!b.flaskTier&&!b.planetHazard;};
-        if(suitable(preferred))col=preferred;
-        else {
-          const candidates=cells[row].map((_,index)=>index).filter(suitable);
-          col=candidates.sort((a,b)=>Math.abs(a-preferred)-Math.abs(b-preferred))[0]??preferred;
-        }
-        apply(row,col,kind,{direction:inward,cellPlant:true});
+        // A rooted plant occupies one ordinary tile; no flasks, exits
+        // or terrain tiers are consumed by the new encounter placement.
+        col=floraColumn(cells,row,kind,slot,guideCols,pathStarts);
+        const inward=guide!==col?Math.sign(guide-col):(slot%2?-1:1);
+        apply(row,col,kind,{direction:inward,cellPlant:true,beat:slot});
       } else if(kind==='vine'||kind==='crust'){
         col=Math.max(0,Math.min(columns-1,guide+(slot%2?-1:1)));
         for(let k=0;k<1+(slot>0&&influence>50?2:0);k++){
@@ -155,6 +175,34 @@
     }
     return budgets;
   }
+  function placeRiskVeins(cells,hazards){
+    const paired=[];
+    for(const entry of hazards)if(entry.kind==='perfume'&&
+      hazards.some(h=>h.kind==='spitter'&&h.row<entry.row&&entry.row-h.row<=7))paired.push(entry);
+    for(const vent of paired){
+      const first=Math.floor(vent.row/ZONE_ROWS)*ZONE_ROWS,last=first+ZONE_ROWS;
+      const pocket=cells.slice(vent.row-3,vent.row+1).flat().filter(b=>
+        b.row>=first&&!b.dead&&!b.path&&!b.hazard&&!b.special&&Math.abs(b.col-vent.col)<=1);
+      const viable=b=>!b.dead&&!b.hazard&&!b.special&&!b.path&&b.flaskTier&&!b.riskVein;
+      const donors=cells.slice(first,last).flat().filter(b=>viable(b)&&!pocket.includes(b));
+      const neighbor=b=>[[b.row-1,b.col],[b.row+1,b.col],[b.row,b.col-1],[b.row,b.col+1]]
+        .some(([row,col])=>cells[row]?.[col]?.flaskTier);
+      // One visible optional prize off the main route, not a new faucet.
+      // Keep tier, total value and main-route loot completely unchanged.
+      const reward=pocket.filter(b=>b.tier!=='reinforced'&&b.flaskTier).sort((a,b)=>b.flaskTier-a.flaskTier)[0]
+        ||pocket.filter(b=>b.tier!=='reinforced'&&!b.flaskTier)
+          .sort((a,b)=>values[b.tier]-values[a.tier]||Math.abs(a.col-vent.col)-Math.abs(b.col-vent.col))
+          .find(b=>donors.some(from=>from.tier===b.tier));
+      if(!reward)continue;
+      if(!reward.flaskTier){
+        const from=donors.filter(b=>b.tier===reward.tier)
+          .sort((a,b)=>Number(neighbor(a))-Number(neighbor(b))||Math.abs(a.row-reward.row)-Math.abs(b.row-reward.row))[0];
+        reward.flaskTier=from.flaskTier;
+        from.flaskTier=0;
+      }
+      reward.riskVein=true;
+    }
+  }
   function build({columns=6,random=Math.random,stage=1,worldId=1,planetInfluence=null}={}){
     if(!Number.isInteger(columns)||columns<6)throw new Error('Descent needs at least six columns');
     const cells=Array.from({length:ROWS},(_,row)=>Array.from({length:columns},(_,col)=>({
@@ -163,8 +211,9 @@
     const terrain=typeof module!=='undefined'&&module.exports?require('./biome-terrain.js'):window.SlimeBiomeTerrain;
     const plan=terrain.apply(cells.flat(),{columns,rows:ROWS,random});
     const {hazards,encounters}=planetInfluence===null ? overlayHazards(cells,plan.guideCols,stage,columns,random,worldId)
-      : overlayPlanetAnomalies(cells,plan.guideCols,columns,random,worldId,planetInfluence);
+      : overlayPlanetAnomalies(cells,plan.guideCols,plan.pathStarts,columns,random,worldId,planetInfluence);
     const rewardBudgets=placeVeins(cells,plan.guideCols,random);
+    if(worldId===1&&planetInfluence>50)placeRiskVeins(cells,hazards);
     return {rows:ROWS,zoneRows:ZONE_ROWS,cells,...plan,hazards,encounters,deposits:[],rewardBudgets,stage};
   }
   const api=Object.freeze({ROWS,ZONE_ROWS,SECTION_ENDS,ROCK_WEIGHTS,hazardTypes,build});
