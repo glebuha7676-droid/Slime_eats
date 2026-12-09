@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const CONFIG = Object.freeze({
-    vineDamage:10, seedDamage:12, mineDamage:20, beamDamage:15, crustDamage:8,
+    vineDamage:10, seedDamage:12, mineDamage:20, beamDamage:15, crustDamage:15, crystalSplinterDamage:8,
     eruptionDamage:14, vortexDamage:12, gravityPulseDamage:10,
     mineBlast:1.55, seedAim:.54, seedPeriod:2.55, seedSpeed:2.9,
     spitTrack:.44, spitInflate:.56, spitPeriod:2, spitSpeed:4.65, gasWidth:6, gasHeight:15, gasDissolve:1.02,
@@ -162,16 +162,8 @@
       !b.flaskTier&&b.tier!=='ore'&&!b.frozenOre&&!b.sporePod&&!b.energyPocket&&!b.tech&&!b.ice&&!b.fungi&&!b.motion&&
       !b.frozen&&!b.elementalSnow&&!b.elementalSnowflake&&!b.glitchNeutralized);
   }
-  function breakCrust(run,b){
-    const h=b?.planetHazard;
-    if(run?.worldId!==4||!run.planetHazardState||h?.kind!=='crust'||!awake(b))return;
-    h.spent=true;
-    emit(run,'crustFracture',cx(b),cy(b),.48,{radius:b.w*.74});
-  }
-  function jumpCrust(run,b,hooks){
-    const state=run.planetHazardState;
-    if(off(run)||!state||!awake(b))return false;
-    const hosts=[];
+  function crustCandidates(run,b){
+    const hosts=[],state=run.planetHazardState;
     for(let depth=3;depth<=5;depth++){
       for(const tile of run.blocksByRow?.get(b.row+depth)||[]){
         const dx=tile.col-b.col;
@@ -179,14 +171,55 @@
         hosts.push(tile);
       }
     }
+    return hosts;
+  }
+  function queueCrust(run,b,target,{delay=0,kick=0,flight,offsetX=0,offsetY=0}={}){
+    const state=run.planetHazardState;
+    const span=target?.h ? .245 : .20;
+    const duration=delay+flight+span;
+    if(target)state.crustGrowth.set(target,{ready:state.time+duration});
+    emit(run,'crustGrowth',target?cx(target):cx(b)+offsetX,target?cy(target):cy(b)+offsetY,duration,
+      {fromX:cx(b),fromY:cy(b),delay,kick,flight,span,radius:b.w,variant:target?(target.row+target.col)%3:0,target});
+  }
+  function shatterCrust(run,b,hooks=run?.planetHazardServices||{}){
+    const h=b?.planetHazard;
+    if(run?.worldId!==4||!run.planetHazardState||off(run)||h?.kind!=='crust'||!awake(b))return;
+    h.spent=true;
+    emit(run,'crustFracture',cx(b),cy(b),.52,{radius:b.w*(h.offshoot?.57:1.04),large:!h.offshoot});
+    if(h.offshoot)return;
+    const rng=hooks.random??Math.random,count=3+Number(rng()<.5),c=run.cellSize;
+    const hosts=crustCandidates(run,b).map(tile=>({tile,jitter:rng()*.95}));
+    const targets=[];
+    // Prefer a broad fan with real gaps, without pushing a shard onto ore
+    // or stacking two on the same host just to reach the visual count.
+    while(hosts.length&&targets.length<count){
+      const score=({tile,jitter})=>jitter+(targets.length
+        ? Math.min(...targets.map(p=>Math.hypot(tile.col-p.col,(tile.row-p.row)*.72)))*.90
+        : Math.abs(tile.col-b.col)*.23);
+      hosts.sort((a,b)=>score(b)-score(a));
+      targets.push(hosts.shift().tile);
+    }
+    targets.sort((a,b)=>a.col-b.col||a.row-b.row);
+    for(let i=0;i<count;i++){
+      const target=targets[i],fan=(i/(count-1)-.5)*2;
+      const delay=.013+Math.abs(fan)*.055+i*.012;
+      const flight=target?.h
+        ? .35+Math.hypot(target.col-b.col,target.row-b.row)*.037+(i%2)*.027
+        : .43+i*.048;
+      const bound=clamp(cx(b)+fan*c*(2.25+i*.12),run.gridOffsetX+c*.22,run.gridOffsetX+(run.columns-.22)*c);
+      queueCrust(run,b,target,{delay,kick:fan*.76,flight,offsetX:bound-cx(b),
+        offsetY:c*(3.25+(i%2)*.65)});
+    }
+    hooks.cue?.('crustFracture',cx(b),cy(b));
+  }
+  function jumpCrust(run,b,hooks){
+    if(off(run)||!awake(b))return false;
+    const hosts=crustCandidates(run,b);
     if(!hosts.length)return false;
     const target=hosts[Math.floor((hooks.random??Math.random)()*hosts.length)];
     const flight=.31+Math.hypot(target.col-b.col,target.row-b.row)*.035;
-    const bloom=.245,duration=flight+bloom;
-    breakCrust(run,b);
-    state.crustGrowth.set(target,{ready:state.time+duration});
-    emit(run,'crustGrowth',cx(target),cy(target),duration,
-      {fromX:cx(b),fromY:cy(b),flight,span:bloom,radius:target.w,target});
+    shatterCrust(run,b,hooks);
+    queueCrust(run,b,target,{flight});
     hooks.cue?.('crustFracture',cx(b),cy(b));
     return true;
   }
@@ -245,13 +278,13 @@
     if(h.kind==='mine'){hooks.consumeMine?.(block);return true;}
     if(h.kind==='vine'||h.kind==='crust'){
       h.recoil=1;
-      const amount=h.kind==='vine'?CONFIG.vineDamage:CONFIG.crustDamage;
+      const amount=h.kind==='vine'?CONFIG.vineDamage:h.offshoot?CONFIG.crystalSplinterDamage:CONFIG.crustDamage;
       const before=run.energy;
       hooks.hurt?.(cx(block),cy(block),amount,h.kind,collision);
       // A bounce or a burst shield can also report a handled collision.
       // Only a real loss of the slime's energy makes the hazard relocate.
       if(h.kind==='crust'&&run.worldId===4&&run.energy<before){
-        if(jumpCrust(run,block,hooks))return false;
+        if(h.offshoot&&jumpCrust(run,block,hooks))return false;
         emit(run,'crystalGraze',cx(block)+(collision?.nx||0)*block.w*.34,
           cy(block)+(collision?.ny??-1)*block.h*.41,.36,{radius:block.w*.48});
       }
@@ -499,7 +532,7 @@
       if(off(run))break;
     }
   }
-  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,steer,weakenedDamage,isWeakened,inLowGravity,contact,detonateMine,pressGravity,CRYSTAL_SAFE_FADE,crystalGrowth,crystalWallBroken,eruptionMarker,breakCrust,crustHost});
+  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,steer,weakenedDamage,isWeakened,inLowGravity,contact,detonateMine,pressGravity,CRYSTAL_SAFE_FADE,crystalGrowth,crystalWallBroken,eruptionMarker,breakCrust:shatterCrust,crustHost});
   if(typeof window!=='undefined')window.SlimePlanetHazards=api;
   if(typeof module!=='undefined')module.exports=api;
 })();

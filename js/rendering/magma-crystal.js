@@ -3,7 +3,7 @@
   'use strict';
   const base='assets/worlds/magma/hazards/';
   const paths={
-    crust:base+'geode-splinter-crown.webp', eruption:base+'caldera-ring.webp', lens:base+'caldera-lens.webp',
+    crust:base+'geode-splinter-crown.webp', splinter:base+'amber-quartz-splinter.webp', eruption:base+'caldera-ring.webp', lens:base+'caldera-lens.webp',
     crystalHeart:base+'monolith-living-heart.webp', crystalWall:base+'monolith-tile.webp',
     marker:base+'monolith-warning-vein.webp',
     wedge:base+'monolith-eruption.webp',chip:base+'geode-chip.webp'
@@ -57,24 +57,25 @@
     const t=clamp(q);
     return 1-(1-t)**3+Math.sin(Math.PI*t)*.115;
   }
-  function crustArt(c,x,y,w,height,progress,t,variant,reduced,recoil=0){
+  function crustArt(c,x,y,w,height,progress,t,variant,reduced,recoil=0,small=false){
     const q=clamp(progress);
     if(q<=0)return;
     const appear=reduced?smooth(q):risePose(q);
     const glint=reduced?.30:.20+.17*Math.max(0,Math.sin(t*3.1+variant*1.35))**3;
     c.save();c.beginPath();c.rect(x-w/2,y-height/2,w,height);c.clip();
-    light(c,x,y+height*.16,w*.88,height*.70,(.50-.30*q)*q+recoil*.35);
+    light(c,x,y+height*.16,w*(small?.68:.88),height*(small?.53:.70),(.50-.30*q)*q+recoil*.35);
     c.globalAlpha=smooth(q*2.85);
-    c.translate(x,y+height*(.26-.26*appear));
+    c.translate(x,y+height*(.26-.26*appear+(small?.077:0)));
     c.scale(variant===1?-1:1,1);
     if(!reduced){c.rotate((variant===2?-.08:.025)+recoil*.068);c.scale(appear,appear);}
-    if(!sprite(c,'crust',0,0,w*.91,height*.89))fallback(c,'crust',0,0,w*.9,height*.9);
-    light(c,-w*.16,-height*.23,w*.51,height*.43,glint+recoil*.42);
+    const size=small?.62:.91,kind=small?'splinter':'crust';
+    if(!sprite(c,kind,0,0,w*size,height*size*.98))fallback(c,kind,0,0,w*size,height*size);
+    light(c,-w*(small?.08:.16),-height*(small?.13:.23),w*(small?.38:.51),height*.43,glint+recoil*.42);
     c.restore();
   }
   function crust(c,run,b,sy,reduced){
     const h=b.planetHazard,t=run.planetHazardState.time;
-    crustArt(c,b.x+b.w/2,sy+b.h/2,b.w,b.h,1,t,h.variant,reduced,reduced?0:h.recoil||0);
+    crustArt(c,b.x+b.w/2,sy+b.h/2,b.w,b.h,1,t,h.variant,reduced,reduced?0:h.recoil||0,!!h.offshoot);
   }
   function cracks(c,w,hp){
     if(hp>=5)return;
@@ -214,15 +215,18 @@
     const x=e.x,y=e.y-run.cameraY,t=clamp(e.age/e.duration);
     if(e.kind==='crustGrowth'){
       const w=e.radius,startY=e.fromY-run.cameraY,dx=x-e.fromX,dy=y-startY;
-      if(e.age<e.flight){
-        const raw=e.age/e.flight;
+      const elapsed=e.age-e.delay;
+      if(elapsed<0)return true;
+      if(elapsed<e.flight){
+        const raw=elapsed/e.flight;
         // A seed flicks free, then accelerates down a curved trajectory.
         // The small tail uses the same path, never a stretched beam sprite.
-        const side=dx===0?(e.target.col%2?1:-1):-Math.sign(dx);
+        const side=dx===0?(e.variant===1?1:-1):-Math.sign(dx);
+        const kick=e.kick||side*.42;
         const point=u=>{
           const p=clamp(u),fall=p*p*(2-p);
-          return [e.fromX+dx*fall+Math.sin(Math.PI*p)*w*side*.42,
-            startY+dy*fall-Math.sin(Math.PI*p)*w*.54];
+          return [e.fromX+dx*fall+Math.sin(Math.PI*p)*w*kick,
+            startY+dy*fall-Math.sin(Math.PI*p)*w*(.57+Math.abs(kick)*.19)];
         };
         if(reduced){
           light(c,e.fromX,startY,w*.75,w*.64,(1-smooth(raw))* .54);
@@ -239,17 +243,18 @@
           }
         }
         const [px,py]=point(raw),[nx,ny]=point(raw+.022);
-        const size=w*(.255+.07*Math.sin(raw*Math.PI));
+        const size=w*(.265+.085*Math.sin(raw*Math.PI));
         light(c,px,py,w*.62,w*.59,.87);
         c.save();c.translate(px,py);c.rotate(Math.atan2(ny-py,nx-px)+Math.PI*.50);
-        sprite(c,'crust',0,0,size*1.03,size);
+        sprite(c,'splinter',0,0,size*1.03,size);
         c.restore();
         light(c,px-w*.025,py-w*.025,w*.25,w*.22,.70);
         return true;
       }
-      const age=e.age-e.flight,q=clamp(age/e.span);
+      const age=elapsed-e.flight,q=clamp(age/e.span);
       if(!api().crustHost(e.target)){
-        light(c,x,y,w*.72,w*.64,(1-smooth(q))*.52);
+        light(c,x,y,w*.64,w*.54,(1-smooth(q))*.54);
+        if(!reduced)sparks(c,x,y,w*.49,q,3,false);
         return true;
       }
       const spark=(1-smooth(age/.22))*.82;
@@ -263,13 +268,13 @@
       if(hot)c.drawImage(hot,x-ww/2,y+e.target.h*.18-hh/2,ww,hh);
       c.restore();
       crustArt(c,x,y,w,e.target.h,clamp((q-.06)/.94),run.planetHazardState.time,
-        (e.target.row+e.target.col)%3,reduced);
+        e.variant,reduced,0,true);
       return true;
     }
     if(e.kind==='crustFracture'){
       const r=e.radius,flash=smooth(e.age/.018)*(1-smooth((e.age-.035)/.22));
-      light(c,x,y,r*(.86+t*1.38),r*(.73+t*1.30),flash*.84);
-      sparks(c,x,y,r*1.13,clamp((e.age+.012)/e.duration),reduced?3:7,false);
+      light(c,x,y,r*(.86+t*1.38),r*(.73+t*1.30),flash*(e.large?.94:.75));
+      sparks(c,x,y,r*1.13,clamp((e.age+.012)/e.duration),reduced?3:e.large?10:5,false);
       return true;
     }
     if(e.kind==='eruption'){

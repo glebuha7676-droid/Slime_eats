@@ -59,39 +59,42 @@ assert.equal(E.hazard(run,1100,20),0);
 assert.equal(E.hazard(run,1800,20),20);
 assert.equal(run.energy,70);assert.equal(run.energyStats.hazardSpent,30);
 
-// Real energy loss is the only trigger. Positions are chosen within
-// the next 3–5 rows and a six-cell radius, ignoring ore and occupied cells.
-for(const [pick,expected] of [[0,'left'],[.5,'center'],[.999,'right']]){
+// A large crystal only scatters when broken; count and occupied/ore
+// filtering are independent of whether the slime got hurt at the source.
+for(const [pick,expected] of [[.23,4],[.88,3]]){
   const rock=(row,col,kind)=>block(kind,col*70,row*70,{row,col});
   const parent=rock(3,2,'crust'),left=rock(6,0),center=rock(7,2),right=rock(8,4),
     close=rock(5,2),ore=rock(7,1),wall=rock(7,3,'crystalWall'),air=rock(6,1),tooFar=rock(9,2);
   air.dead=true;ore.flaskTier=2;
   const r=fixture([parent,left,center,right,close,ore,wall,air,tooFar],4);
   r.blocksByRow=new Map([[5,[close]],[6,[left,air]],[7,[ore,center,wall]],[8,[right]],[9,[tooFar]]]);
-  H.contact(r,parent,{}, {hurt:()=>true});
-  assert(H.awake(parent)&&!r.planetHazardState.crustGrowth.size);
   const receipts=[];
   const hurt=(_x,_y,n)=>{r.energy-=n;receipts.push(n);};
   H.contact(r,parent,{}, {hurt,random:()=>pick});
-  assert.deepEqual(receipts,[8]);
-  const target={left,center,right}[expected];
-  assert.deepEqual([...r.planetHazardState.crustGrowth.keys()],[target]);
+  assert.deepEqual(receipts,[15]);assert(H.awake(parent)&&!r.planetHazardState.crustGrowth.size);
+  H.breakCrust(r,parent,{random:()=>pick});
+  H.breakCrust(r,parent,{random:()=>pick});
+  const effects=r.planetHazardState.effects.filter(e=>e.kind==='crustGrowth');
+  assert.equal(effects.length,expected);
+  assert.deepEqual(new Set(r.planetHazardState.crustGrowth.keys()),new Set([left,center,right]));
   assert(!H.awake(parent)&&!parent.dead&&parent.hp===3);
-  step(r,.45);assert(!H.awake(target));
-  step(r,.4);assert(H.awake(target)&&target.hp===3);
-  assert(!air.planetHazard&&!ore.planetHazard&&!tooFar.planetHazard);
+  step(r,.48);assert(!H.awake(left)&&!H.awake(center)&&!H.awake(right));
+  step(r,.51);
+  assert([left,center,right].every(t=>H.awake(t)&&t.planetHazard.offshoot&&t.hp===3));
+  assert(!air.planetHazard&&!ore.planetHazard&&!tooFar.planetHazard&&!close.planetHazard);
   tooFar.dead=true;
-  H.contact(r,target,{}, {hurt,random:()=>0});
-  assert.deepEqual(receipts,[8,8]);
-  assert(!r.planetHazardState.crustGrowth.size&&H.awake(target),'No destination means no jump');
-  H.breakCrust(r,target);
-  assert(!H.awake(target)&&!r.planetHazardState.crustGrowth.size,'Breaking a rock cannot transfer a crystal');
+  H.contact(r,left,{}, {hurt,random:()=>0});
+  assert.deepEqual(receipts,[15,8]);
+  assert(!r.planetHazardState.crustGrowth.size&&H.awake(left),'No destination means no jump');
+  H.breakCrust(r,left);
+  assert(!H.awake(left)&&!r.planetHazardState.crustGrowth.size,'Small shards do not multiply when broken');
 }
 {
   const a=block('crust',140,210,{row:3,col:2}),b=block(null,140,490,{row:7,col:2}),c=block(null,210,770,{row:11,col:3});
   const r=fixture([a,b,c],4);r.blocksByRow=new Map([[7,[b]],[11,[c]]]);
   const hooks={hurt:(_x,_y,n)=>{r.energy-=n;},random:()=>0};
-  H.contact(r,a,{},hooks);step(r,.9);assert(H.awake(b));
+  H.breakCrust(r,a,hooks);step(r,1);assert(H.awake(b));
+  H.contact(r,b,{}, {hurt:()=>true});assert(H.awake(b)&&!r.planetHazardState.crustGrowth.size);
   H.contact(r,b,{},hooks);assert(!H.awake(b)&&r.planetHazardState.crustGrowth.has(c));
   c.dead=true;step(r,.9);assert(!H.awake(c)&&!r.planetHazardState.crustGrowth.size);
 }
@@ -287,7 +290,7 @@ assert(run.planetHazardState.effects.some(e=>e.kind==='eruption'&&e.w>140));
   const covered=block('crust',70,210), vent=block('eruption',140,350);
   const r=fixture([covered,vent],4), hits=[];
   H.contact(r,covered,{nx:0,ny:-1},{hurt:(x,y,amount)=>{hits.push(amount);E.hazard(r,1000,amount);}});
-  assert.deepEqual(hits,[8]);assert.equal(covered.hp,3);
+  assert.deepEqual(hits,[15]);assert.equal(covered.hp,3);
   assert(r.planetHazardState.effects.some(e=>e.kind==='crystalGraze'));
   r.slime.x=206;r.slime.y=300;
   step(r,.32);assert.equal(vent.planetHazard.phase,'aim');
