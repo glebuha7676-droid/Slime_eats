@@ -194,6 +194,23 @@
         fogPuff(c,vapor,i,fx,fy,size,size*.94,vent.a*side+f*.79,alpha);
     }
   }
+  function ventDissolve(c,run,b,reduced,age){
+    const t=age/.61;
+    if(t>=1)return;
+    const spread=1-(1-t)**2.4,w=b.w,h=b.h;
+    const x=b.x+w*.5,y=b.y+h*.51-run.cameraY;
+    const alpha=(1-t)**1.35;
+    // The silhouette gives way to a soft cloud on the first frame; the
+    // three little rolls then uncurl from the plant, never like debris.
+    stamp(c,'billow',x,y-h*.10*spread,w*(.96+.83*spread),h*(.88+.53*spread),.10,.96*alpha);
+    if(reduced)return;
+    const lobes=[[-.78,-.31,-.42],[.83,-.44,.52],[.24,.49,-.71]];
+    for(const [dx,dy,a] of lobes){
+      const size=w*(.46+.47*spread);
+      stamp(c,'billow',x+w*dx*(.19+.83*spread),y+h*dy*(.29+.79*spread),size,size*.88,
+        a+.24*spread,.69*alpha);
+    }
+  }
   function glare(c,x,y,diameter,alpha){
     if(alpha<=0)return;
     if(!chargeGlow){
@@ -435,5 +452,5 @@
     }
     c.restore();
   }
-  window.SlimeFloraArt=Object.freeze({preload,vine,plant,field,projectile,impact,cellPlant,gas,ventPlume,spit,spitMuzzle,spitImpact});
+  window.SlimeFloraArt=Object.freeze({preload,vine,plant,field,projectile,impact,cellPlant,gas,ventPlume,ventDissolve,spit,spitMuzzle,spitImpact});
 })();

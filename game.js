@@ -9773,7 +9773,11 @@
     const wasGolden = blockIsGolden(block, timestamp);
     const wasSnowflake = Boolean(block.elementalSnowflake);
     const glitchBreak = block.glitchInfected || block.glitchHitUntil > timestamp || cause === 'glitchEcho';
+    const dissolvesInFog = block.planetHazard?.cellPlant && block.planetHazard.kind === 'perfume';
     block.dead = true;
+    if (dissolvesInFog && run.planetHazardState) {
+      block.planetHazard.fogDissolveAt = run.planetHazardState.time;
+    }
     if (block.planetHazard?.kind==='mine' && !glitchRemoval) {
       PLANET_HAZARDS.detonateMine(run,block,planetaryHazardServices(timestamp));
     }
@@ -9795,16 +9799,19 @@
       if (block.special === 'boss') impact('СТРАЖ НЕДР ПОБЕЖДЁН!');
       return true;
     }
-    if (cause === 'infinityRed') {
-      const center = run.infinity.cast?.x ?? run.slime.x;
-      createDebris(block, 5, true, block.x + block.w / 2 < center ? -190 : 190);
-    } else if (cause === 'infinityBlue' || cause === 'infinityPurple') {
-      createDebris(block, 3, false);
-    } else if (cause === 'fire' || cause === 'fireUltimate') {
-      createBurnedBlockAsh(block, timestamp);
-    } else if (glitchBreak || cause === 'glitchDelete' || cause === 'glitchNeutralize' || cause === 'glitchHack') createGlitchDebris(block, timestamp, !glitchBreak && cause !== 'glitchDelete');
-    else if (cause === 'snowPass' || cause === 'cosmosPass') createDebris(block, 5, false);
-    else if (cause !== 'telekinesisLift' && cause !== 'electricStorm' && cause !== 'nanoDisintegrate') createDebris(block, block.special === 'geyser' ? 0 : ['sporeGiant','telekinesisStorm','psionicBarrier'].includes(cause) ? 3 : cause === 'mech' ? 5 : block.special === 'bomb' ? 8 : 9, true);
+    // The plant breaks into mist, never the material of its host cell.
+    if (!dissolvesInFog) {
+      if (cause === 'infinityRed') {
+        const center = run.infinity.cast?.x ?? run.slime.x;
+        createDebris(block, 5, true, block.x + block.w / 2 < center ? -190 : 190);
+      } else if (cause === 'infinityBlue' || cause === 'infinityPurple') {
+        createDebris(block, 3, false);
+      } else if (cause === 'fire' || cause === 'fireUltimate') {
+        createBurnedBlockAsh(block, timestamp);
+      } else if (glitchBreak || cause === 'glitchDelete' || cause === 'glitchNeutralize' || cause === 'glitchHack') createGlitchDebris(block, timestamp, !glitchBreak && cause !== 'glitchDelete');
+      else if (cause === 'snowPass' || cause === 'cosmosPass') createDebris(block, 5, false);
+      else if (cause !== 'telekinesisLift' && cause !== 'electricStorm' && cause !== 'nanoDisintegrate') createDebris(block, block.special === 'geyser' ? 0 : ['sporeGiant','telekinesisStorm','psionicBarrier'].includes(cause) ? 3 : cause === 'mech' ? 5 : block.special === 'bomb' ? 8 : 9, true);
+    }
 
     if (block.special === 'coin') {
       impact('БЛОК РАЗРУШЕН');

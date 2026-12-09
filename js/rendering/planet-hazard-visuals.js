@@ -268,7 +268,10 @@
           if(fade>0){
             const opacity=fade*fade*(3-2*fade);
             if(inView(run,h.zone.y,h.zone.h))window.SlimeFloraArt?.gas(c,run,b,reduced,opacity);
-            if(inView(run,b.y-w*3,w*7))window.SlimeFloraArt?.ventPlume(c,run,b,reduced,ended,opacity);
+            if(inView(run,b.y-w*3,w*7)){
+              window.SlimeFloraArt?.ventPlume(c,run,b,reduced,ended,opacity);
+              if(ended!=null)window.SlimeFloraArt?.ventDissolve(c,run,b,reduced,age);
+            }
           }
         }
         continue;
