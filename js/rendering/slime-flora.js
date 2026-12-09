@@ -23,7 +23,10 @@
     for(const [key,path] of Object.entries(paths)){
       if(sprites[key])continue;
       const image=new Image();image.decoding='async';
-      image.src=window.SlimeGameAssets?.versionedAsset(path)||path;sprites[key]=image;
+      const url=window.SlimeGameAssets?.versionedAsset(path)||path;
+      const model=key!=='seed'&&key!=='soft'&&key!=='curl';
+      image.src=model?url+(url.includes('?')?'&':'?')+'floraModel=native1':url;
+      sprites[key]=image;
     }
   }
   function stamp(c,key,x,y,w,h,angle=0,alpha=1) {
@@ -81,14 +84,17 @@
     // mouth hangs out over the vacant tile. Scale/rotate rig, never flip frames.
     if(perfume){
       stamp(c,'stem',-w*.48,w*.35,w*.71,w*.75,.63,.94);
-      stamp(c,'bell',-w*.25,w*.045+bob,w*(.71+swell*.026),w*(.55+swell*.031),pitch+bob*.011);
+      // The stocky cup hangs from the side wall. Its oval opening
+      // sits at the unchanged origin of the pollen effect.
+      stamp(c,'bell',-w*.132,w*.151+bob,w*(.73+swell*.026),w*(.64+swell*.031),pitch+bob*.011);
     }else{
       stamp(c,'root',-w*.52,w*.32,w*.76,w*.45,1.05,.95);
       c.save();c.translate(kick,bob);
       const tilt=pitch*(.80+.20*q);
       c.rotate(tilt);
       const width=w*(.78+.12*q+.076*age),height=w*(.63+.123*q-.13*age);
-      stamp(c,'snap',-width*.37,0,width,height,-Math.sin(time*2)*.018*(reduced?0:1));
+      // Keep the new cup's throat on the existing projectile origin.
+      stamp(c,'snap',-width*.154,height*.16,width,height,-Math.sin(time*2)*.018*(reduced?0:1));
       if(q>.25){
         // A seed gathers just inside the throat before launch.
         const s=(q-.25)/.75;
