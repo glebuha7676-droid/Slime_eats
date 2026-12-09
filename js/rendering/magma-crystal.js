@@ -4,15 +4,16 @@
   const base='assets/worlds/magma/hazards/';
   const paths={
     crust:base+'geode-thorns.webp', eruption:base+'caldera-ring.webp', lens:base+'caldera-lens.webp',
-    crystalHeart:base+'geode-heart.webp', crystalWall:base+'monolith-tile.webp',
+    crystalHeart:base+'monolith-living-heart.webp', crystalWall:base+'monolith-tile.webp',
+    marker:base+'monolith-warning-vein.webp',
     wedge:base+'monolith-eruption.webp',chip:base+'geode-chip.webp'
   };
-  const sprites={},magenta='#f754c4',peach='#ffd18b',deep='#53234e';
+  const sprites={},magenta='#f754c4';
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>{const t=clamp(x);return t*t*(3-2*t);};
   const seed=(a,b)=>{const n=Math.sin(a*26.61+b*17.53)*41199.42;return n-Math.floor(n);};
   const api=()=>window.SlimePlanetHazards;
-  let bloom;
+  let bloom,markFace,chargeGem,veinLight;
   function preload(){
     for(const [key,path] of Object.entries(paths)){
       if(sprites[key])continue;
@@ -88,13 +89,20 @@
     }else{
       const heart=k==='crystalHeart',active=h.crystalCollapseAt==null,
         fuse=active?0:smooth(1-(h.crystalCollapseAt-t)/.52);
-      if(!sprite(c,k,0,0,w*.999,height*.999))fallback(c,k,0,0,w,height);
+      if(!sprite(c,'crystalWall',0,0,w*.999,height*.999))fallback(c,k,0,0,w,height);
       if(heart||h.aboveHeart){
-        const beat=reduced?.30:.20+.17*Math.pow(.5+.5*Math.sin(t*4.4+b.planetHazard.link),4);
-        light(c,0,heart?-w*.065:height*.26,w*(heart?.74:.53),height*(heart?.68:.34),beat*(heart?1:.74));
-        if(!heart){
-          // A warm crystal inclusion points down toward the buried heart.
-          c.save();c.globalAlpha=.67+beat*.55;sprite(c,'chip',0,height*.265,w*.17,w*.19);c.restore();
+        const beat=heartbeat(t+(h.link||0)*.021,reduced);
+        if(heart){
+          // The inclusion breathes inside the same quartz tile; its border
+          // and collision silhouette never move.
+          c.save();c.beginPath();c.rect(-w*.48,-height*.48,w*.96,height*.96);c.clip();
+          light(c,0,0,w*.88,height*.88,.29+beat*.38);
+          sprite(c,'crystalHeart',0,0,w*(.71+.075*beat),height*(.73+.06*beat));
+          light(c,-w*.104,-height*.10,w*.48,height*.48,.18+beat*.38);
+          c.restore();
+        }else{
+          light(c,0,height*.265,w*.46,height*.31,.11+beat*.23);
+          c.save();c.globalAlpha=.55+beat*.34;sprite(c,'chip',0,height*.265,w*.135,w*.15);c.restore();
         }
       }
       if(!active)light(c,0,.03*w,w*.98,w*.96,fuse*.84);
@@ -102,43 +110,79 @@
     }
     c.restore();return true;
   }
-  function footprint(c,x,bottom,w,h){
-    const l=x-w/2,r=x+w/2,top=bottom-h,bevel=Math.min(w*.13,h*.23);
-    c.beginPath();c.moveTo(l,bottom-5);c.lineTo(l,top+bevel);
-    c.lineTo(l+bevel,top);c.lineTo(r-bevel,top);
-    c.lineTo(r,top+bevel);c.lineTo(r,bottom-5);c.closePath();
+  const bell=(v,center,width)=>{const a=1-clamp(Math.abs(v-center)/width);return smooth(a);};
+  function heartbeat(t,reduced){
+    if(reduced)return .36;
+    const phase=t/1.49-Math.floor(t/1.49);
+    return .13+bell(phase,.16,.13)*.87+bell(phase,.35,.095)*.50;
   }
-  function warning(c,run,h,reduced,b){
-    if(!Number.isFinite(h.targetY))return;
-    const t=run.planetHazardState.time,q=smooth(h.charge||0),w=h.targetW,height=h.targetH;
-    const x=h.targetX,y=h.targetY-run.cameraY,bottom=y+height/2;
-    const a=clamp(.24+q*.72);
-    c.save();
-    // Little conductive pulse points from the source towards the marked spot.
-    // It stops at the border, leaving the inside readable over terrain and ore.
-    if(!reduced&&b){
-      const sx=b.x+b.w/2,sy=b.y+b.h*.43-run.cameraY,dy=bottom-sy,dx=x-sx;
-      const len=Math.hypot(dx,dy),finish=Math.min(1,len/(w*.22+len));
-      if(len>b.w*.72){
-        const ix=sx+dx*finish,iy=sy+dy*finish;
-        c.globalAlpha=.36*a;c.strokeStyle='#ffae73';c.setLineDash([3,8]);c.lineWidth=1.6;
-        c.beginPath();c.moveTo(sx,sy);c.quadraticCurveTo(sx+dx*.74,sy+dy*.16,ix,iy);c.stroke();c.setLineDash([]);
-        for(let i=0;i<3;i++){
-          const p=((t*(1.9+q*.8)+i/3)%1)*finish,j=1-p;
-          c.globalAlpha=Math.sin(p/finish*Math.PI)*a;
-          sprite(c,'chip',j*j*sx+2*j*p*(sx+dx*.74)+p*p*x,j*j*sy+2*j*p*(sy+dy*.16)+p*p*bottom,5+q*3);
-        }
-      }
+  function warningImages(){
+    if(markFace)return;
+    markFace=document.createElement('canvas');markFace.width=markFace.height=112;
+    const d=markFace.getContext('2d');
+    d.beginPath();d.roundRect(2,2,108,108,13);d.clip();
+    const g=d.createLinearGradient(0,0,0,112);
+    for(const [at,color]of [[0,'#ffb386ae'],[.09,'#f878a54d'],[.23,'#f14dae1f'],[.63,'#84205421'],[.86,'#bd397263'],[1,'#ff8667dc']])
+      g.addColorStop(at,color);
+    d.fillStyle=g;d.fillRect(0,0,112,112);
+    // Beveled crystal corners, not a flat screen-space rectangle.
+    d.fillStyle='#ffcb9c9c';d.beginPath();d.moveTo(3,28);d.lineTo(3,10);d.lineTo(13,3);d.lineTo(32,3);d.lineTo(13,9);d.closePath();d.fill();
+    d.fillStyle='#4e2048b4';d.beginPath();d.moveTo(110,77);d.lineTo(110,105);d.lineTo(102,110);d.lineTo(76,110);d.lineTo(101,102);d.closePath();d.fill();
+    chargeGem=document.createElement('canvas');chargeGem.width=chargeGem.height=48;
+    const e=chargeGem.getContext('2d'),s=e.createLinearGradient(10,4,36,47);
+    for(const [at,col] of [[0,'#fff2bd'],[.46,'#ffa273'],[.74,'#e95a94'],[1,'#963960']])s.addColorStop(at,col);
+    e.beginPath();e.moveTo(24,4);e.quadraticCurveTo(35,7,43,22);e.quadraticCurveTo(45,28,29,42);
+    e.quadraticCurveTo(24,46,19,41);e.quadraticCurveTo(2,30,6,23);e.quadraticCurveTo(12,10,24,4);
+    e.fillStyle=s;e.fill();e.lineWidth=2.5;e.strokeStyle='#662e53';e.stroke();
+    e.fillStyle='#fff4c9';e.beginPath();e.ellipse(17,16,6.2,3.8,-.52,0,Math.PI*2);e.fill();
+  }
+  function getVeinLight(){
+    if(veinLight)return veinLight;
+    const asset=sprites.marker;
+    if(!asset?.complete||!asset.naturalWidth)return null;
+    const img=document.createElement('canvas');img.width=img.height=96;
+    const d=img.getContext('2d',{willReadFrequently:true});d.drawImage(asset,0,0,96,96);
+    const mask=d.getImageData(0,0,96,96),p=mask.data;
+    for(let i=0;i<p.length;i+=4){
+      // Isolate only the hot inner edges of the artwork. Opaque purple
+      // outlines and transparent gaps keep their original material response.
+      const warm=smooth((p[i+1]-.5*p[i+2]-18)/106)*smooth((p[i]-139)/105);
+      p[i]=255;p[i+1]=222;p[i+2]=148;p[i+3]*=warm;
     }
-    c.globalAlpha=1;
-    footprint(c,x,bottom,w,height);
-    c.fillStyle=`rgba(156,30,102,${.16+q*.24})`;c.fill();
-    c.strokeStyle='rgba(77,25,60,.75)';c.lineJoin='round';c.lineWidth=4.4;c.stroke();
-    c.globalAlpha=.50+q*.50;c.strokeStyle=peach;c.lineWidth=1.8+q*.95;c.stroke();
-    light(c,x,bottom-7,w*1.08,height*.70,.31+q*.46);
-    c.globalAlpha=a;c.lineCap='round';c.strokeStyle='#ffe2a1';c.lineWidth=2+q*1.65;
-    c.beginPath();c.moveTo(x-w*.46,bottom-5);c.lineTo(x-w*.22,bottom-10);c.lineTo(x-w*.10,bottom-24*q-7);
-    c.lineTo(x+w*.07,bottom-16);c.lineTo(x+w*.28,bottom-12);c.lineTo(x+w*.46,bottom-5);c.stroke();
+    d.putImageData(mask,0,0);veinLight=img;return img;
+  }
+  function warning(c,run,h,reduced){
+    const f=api().eruptionMarker(run,h);if(!f)return;
+    warningImages();
+    const raw=clamp(h.charge||0),t=run.planetHazardState.time,p=f.cell;
+    const top=f.y-run.cameraY, bottom=top+f.h,hotVein=getVeinLight();
+    c.save();
+    for(let row=0;row<2;row++)for(let col=0;col<3;col++){
+      const left=f.x+col*p,y=top+row*p,x=left+p/2,middle=col===1;
+      const arrive=middle?0:col===0?.12:.235;
+      const fill=smooth((raw-arrive)/.38);
+      const bump=reduced?0:Math.sin(Math.PI*clamp((raw-arrive)/.36))*(raw>=arrive?1:0);
+      // All three by two faces are readable on the first frame; the front
+      // row lights with a softer version of the Spore charge's staggered rise.
+      c.globalAlpha=(row===1?.59:.40)+fill*(row===1?.39:.43);
+      c.drawImage(markFace,left+.6,y+.6,p-1.2,p-1.2);
+      c.save();c.translate(x,y+p*.57);c.scale(col===0?-1:1,1);
+      c.globalAlpha=(row===1?.56:.35)+fill*(row===1?.44:.54);
+      const veinW=p*.91,veinH=p*(row===1?.76:.68);
+      sprite(c,'marker',0,p*.045,veinW,veinH);
+      if(hotVein){
+        c.globalAlpha=(row===1?.45:.31)+fill*(row===1?.54:.58);
+        c.drawImage(hotVein,-veinW/2,p*.045-veinH/2,veinW,veinH);
+      }
+      c.restore();
+      if(row!==1)continue;
+      c.globalAlpha=.71+fill*.29;
+      const lift=reduced?0:Math.sin(t*7.7+col*1.52)*p*.016;
+      const gy=bottom-p*.146-lift-bump*p*.065;
+      const size=p*(.145+.063*fill+.032*bump);
+      light(c,x,gy,p*.49,p*.38,.24+fill*.46+bump*.11);
+      c.drawImage(chargeGem,x-size*.5,gy-size*.5,size,size);
+    }
     c.restore();
   }
   function sparks(c,x,y,r,t,count,upwards){

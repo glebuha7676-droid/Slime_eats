@@ -20,6 +20,11 @@
   });
   // The same timing and outline drive the warning, quartz rise and contact.
   const CRYSTAL_SAFE_FADE=.43;
+  function eruptionMarker(run,h){
+    const c=run.cellSize, floor=h.targetFloor;
+    if(!(c>0)||!Number.isInteger(h.targetCol)||!Number.isFinite(floor))return null;
+    return {x:run.gridOffsetX+(h.targetCol-1)*c,y:floor-2*c,w:3*c,h:2*c,cell:c};
+  }
   function crystalGrowth(age){
     const t=clamp(age/.18,0,1);
     return 1-(1-t)**3;
@@ -267,7 +272,9 @@
       if(h.kind==='eruption'){
         // Lock below a quickly falling player instead of sending the attack
         // behind their camera. The marked footprint never tracks after lock.
-        h.targetX=clamp(s.x+clamp(s.vx*.26,-c*.75,c*.75),left+h.targetW/2,right-h.targetW/2);
+        const look=s.x+clamp(s.vx*.26,-c*.75,c*.75);
+        h.targetCol=clamp(Math.floor((look-left)/c),1,run.columns-2);
+        h.targetX=left+(h.targetCol+.5)*c;
         const lead=clamp(s.vy*.47,-c*.25,c*2.7);
         const center=s.y+lead;
         // Don't hammer a player pinned on the solid barrier: the vent can
@@ -281,7 +288,8 @@
           .filter(tile=>!tile.dead&&tile!==b&&h.targetX>=tile.x&&h.targetX<tile.x+tile.w&&tile.y>center+c*.36)
           .sort((a,b)=>Math.abs(a.y-estimatedFloor)-Math.abs(b.y-estimatedFloor))[0];
         const fallback=run.blockRowOrigin+Math.ceil((estimatedFloor-run.blockRowOrigin)/c)*c;
-        h.targetY=Number.isFinite(rock?.y??fallback)?(rock?.y??fallback)-h.targetH/2:center;
+        h.targetFloor=Number.isFinite(rock?.y??fallback)?(rock?.y??fallback):estimatedFloor;
+        h.targetY=h.targetFloor-h.targetH/2;
       }else{
         h.targetX=clamp(s.x+clamp(s.vx*.19,-c*.55,c*.55),left+h.targetW/2,right-h.targetW/2);
         h.targetY=s.y+clamp(s.vy*.24,-c*.8,c*1.35);
@@ -439,7 +447,7 @@
       if(off(run))break;
     }
   }
-  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,steer,weakenedDamage,isWeakened,inLowGravity,contact,detonateMine,pressGravity,CRYSTAL_SAFE_FADE,crystalGrowth,crystalWallBroken});
+  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,steer,weakenedDamage,isWeakened,inLowGravity,contact,detonateMine,pressGravity,CRYSTAL_SAFE_FADE,crystalGrowth,crystalWallBroken,eruptionMarker});
   if(typeof window!=='undefined')window.SlimePlanetHazards=api;
   if(typeof module!=='undefined')module.exports=api;
 })();

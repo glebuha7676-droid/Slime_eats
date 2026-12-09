@@ -264,6 +264,24 @@ assert(run.planetHazardState.effects.some(e=>e.kind==='eruption'&&e.w>140));
   r.slime.x=shot.x;r.slime.y=shot.y;
   step(r,.11,{hurt:()=>assert.fail('Fading decoration still hurt')});
 
+  for(const [x,left] of [[3,0],[415,210]]){
+    const vent=block('eruption',140,350), r3=fixture([vent],4);
+    r3.slime.x=x;r3.slime.y=300;
+    step(r3,.05);
+    const h=vent.planetHazard, mark=H.eruptionMarker(r3,h);
+    assert.equal(h.phase,'aim');
+    assert.equal(mark.x,left);assert.equal(mark.w,210);assert.equal(mark.h,140);
+    assert.equal(mark.y%70,0);
+    assert.equal(h.targetX,mark.x+mark.w/2);
+    assert.equal(h.targetY+h.targetH/2,mark.y+mark.h);
+    assert(h.targetW<=mark.w&&h.targetH<=mark.h);
+    r3.slime.x=420-x;step(r3,.55);
+    assert.deepEqual(H.eruptionMarker(r3,h),mark);
+    step(r3,.18);
+    const launched=r3.planetHazardState.effects.find(e=>e.kind==='eruption');
+    assert(launched);assert.equal(launched.x,h.targetX);assert.equal(launched.y+launched.h/2,mark.y+mark.h);
+  }
+
   const row=2, tiles=Array.from({length:18},(_,i)=>{
     const col=i%6,layer=Math.floor(i/6)-1;
     const kind=layer===0&&col===3?'crystalHeart':'crystalWall';

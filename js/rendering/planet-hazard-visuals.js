@@ -290,8 +290,8 @@
         continue;
       }
       if(run.worldId===4&&h.kind==='eruption'&&window.SlimeMagmaCrystal&&live(b)){
-        if(h.phase==='aim'&&inView(run,h.targetY-h.targetH/2,h.targetH))
-          window.SlimeMagmaCrystal.warning(c,run,h,reduced,b);
+        const mark=h.phase==='aim'&&window.SlimePlanetHazards.eruptionMarker(run,h);
+        if(mark&&inView(run,mark.y,mark.h))window.SlimeMagmaCrystal.warning(c,run,h,reduced);
         continue;
       }
       if(!live(b)||!inView(run,b.y,w*5))continue;
