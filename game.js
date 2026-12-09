@@ -4882,7 +4882,7 @@
 
   function planetaryHazardCue(kind,x,y) {
     if(y<run.cameraY-36||y>run.cameraY+VIEW_H+36)return;
-    const cue={seed:'fireRelease',beam:'electricDischarge',eruption:'hit-caramel',gravPulse:'bounce',vortexBurst:'bounce',mineBlast:'hitHard'}[kind];
+    const cue={seed:'fireRelease',saliva:'feedThrow',beam:'electricDischarge',eruption:'hit-caramel',gravPulse:'bounce',vortexBurst:'bounce',mineBlast:'hitHard'}[kind];
     if(cue)sound(cue);
     if(['beam','eruption','gravPulse','mineBlast'].includes(kind)) {
       run.shake=Math.max(run.shake,menuReducedMotion?.75:kind==='mineBlast'?6:2.6);
@@ -13160,7 +13160,7 @@
       ? clamp((timestamp - block.frostTransformStartedAt) / (block.frostTransformDuration || 470), 0, 1)
       : frostTransformed ? 1 : 0;
     const frostIsPrimary = frostTransformed && frostProgress >= .995;
-    const hazardFace = block.hazard && !block.planetHazard?.wallPlant;
+    const hazardFace = block.hazard && !block.planetHazard?.wallPlant && !block.planetHazard?.cellPlant;
     const firstWorldSpikeEnemy = hazardFace && run.sharedDescent && !frostTransformed;
     if (frostIsPrimary && block.elementalSnowflake) spriteName = 'snowflake';
     else if (frostIsPrimary && block.elementalSnow) spriteName = 'snow-packed';

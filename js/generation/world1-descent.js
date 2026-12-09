@@ -66,7 +66,7 @@
     const slots=influence>75?[0,1,2,3,4,5,6,7,8,9]:influence>50?[0,1,2,3,4,5,7,9]:influence>25?[0,1,2,5,7,9]:[0,1,2,9];
     const isVirtual=kind=>kind==='vortex'||kind==='lowGravity';
     const apply=(row,col,kind,extra={})=>{
-      const cell=cells[row][col],plating=kind==='vine'||kind==='crust';
+      const cell=cells[row][col],plating=(kind==='vine'&&!extra.cellPlant)||kind==='crust';
       Object.assign(cell,{dead:isVirtual(kind),hazard:!plating&&!isVirtual(kind),hazardKind:kind,
         planetHazard:{kind,variant:(row+col)%3,...extra},encounterId:extra.link??null});
       if(!plating)Object.assign(cell,{flaskTier:0,special:null,motion:null,chase:false});
@@ -81,9 +81,19 @@
       const side=slot%2?columns-1:0,guide=guideCols[row];
       let col=side;
       let firstRow=row,lastRow=row;
-      if(kind==='vine'||kind==='crust'){
-        // Paint ordinary rock without changing its tier. Only use one edge of
-        // the intended descent route; the opposite guide lane remains usable.
+      if(worldId===1){
+        // Each hazard replaces a single solid tile. Preserve every surrounding
+        // tile: no artificial air pockets for roots, projectiles, or the haze.
+        const inward=Math.floor(slot/3)%2?-1:1;
+        const preferred=Math.max(0,Math.min(columns-1,guide-inward));
+        const suitable=index=>{const b=cells[row][index];return !b.dead&&!b.special&&!b.flaskTier&&!b.planetHazard;};
+        if(suitable(preferred))col=preferred;
+        else {
+          const candidates=cells[row].map((_,index)=>index).filter(suitable);
+          col=candidates.sort((a,b)=>Math.abs(a-preferred)-Math.abs(b-preferred))[0]??preferred;
+        }
+        apply(row,col,kind,{direction:inward,cellPlant:true});
+      } else if(kind==='vine'||kind==='crust'){
         col=Math.max(0,Math.min(columns-1,guide+(slot%2?-1:1)));
         for(let k=0;k<1+(slot>0&&influence>50?2:0);k++){
           const y=row+(k===2?1:0),x=Math.max(0,Math.min(columns-1,col+(k===1?(side===0?-1:1):0)));
@@ -91,18 +101,6 @@
           if(!rock.planetHazard&&!rock.special&&!rock.flaskTier&&!rock.dead)apply(y,x,kind);
           lastRow=y;
         }
-      } else if(worldId===1&&(kind==='spitter'||kind==='perfume')){
-        // Same wall for each plant pair. A pocket of real air gives the root,
-        // mouth and pollen space instead of replacing a block with a sticker.
-        // Leave the shaft's other half and the ledge under each flower intact.
-        const inward=Math.floor(slot/3)%2?-1:1;
-        col=inward>0?Math.max(0,Math.min(columns-3,guide-1)):Math.max(2,Math.min(columns-1,guide+1));
-        for(let y=row-1;y<=row;y++)for(let d=1;d<=2;d++){
-          const tile=cells[y]?.[col+d*inward];
-          if(tile&&!tile.planetHazard&&!tile.special&&!tile.flaskTier)clear(y,col+d*inward);
-        }
-        apply(row,col,kind,{direction:inward,wallPlant:true});
-        firstRow=row-1;lastRow=row;
       } else if(kind==='crystalHeart'){
         const count=Math.min(columns,6),first=Math.max(0,Math.min(columns-count,guide-Math.floor(count/2)));
         col=first+Math.floor(count/2);

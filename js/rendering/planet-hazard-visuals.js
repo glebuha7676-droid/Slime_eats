@@ -89,6 +89,7 @@
   }
   function drawOverlay(c,run,b,sy,reduced) {
     const kind=b.planetHazard?.kind;
+    if(b.planetHazard?.cellPlant&&live(b)){window.SlimeFloraArt?.cellPlant(c,run,b,sy,reduced);return;}
     if((kind!=='vine'&&kind!=='crust')||!live(b))return;
     if(kind==='vine'){window.SlimeFloraArt?.vine(c,run,b,sy,reduced);return;}
     c.save();
@@ -104,7 +105,7 @@
   }
   function drawBlock(c,run,b,sy,reduced=false){
     const h=b.planetHazard,kind=h?.kind;
-    if(!kind||kind==='vine'||kind==='crust'||h.wallPlant||!live(b))return false;
+    if(!kind||kind==='vine'||kind==='crust'||h.wallPlant||h.cellPlant||!live(b))return false;
     const x=b.x+b.w/2,y=sy+b.h/2,w=b.w,t=time(run),charge=h.phase==='aim'?(h.charge||0):0;
     c.save();c.translate(x,y);
     if(kind==='turret'){
@@ -171,6 +172,10 @@
     for(const b of setFor(run)){
       const h=b.planetHazard,kind=h?.kind;
       if(!h||!live(b))continue;
+      if(h.cellPlant&&kind==='perfume'){
+        if(h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeFloraArt?.gas(c,run,b,reduced,false);
+        continue;
+      }
       if(h.wallPlant&&kind==='perfume'){
         if(h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeFloraArt?.field(c,run,b,reduced,false);
         continue;
@@ -257,6 +262,10 @@
     for(const b of setFor(run)){
       const h=b.planetHazard;
       if(!h||!live(b)||!inView(run,b.y,w*5))continue;
+      if(h.cellPlant){
+        if(h.kind==='perfume'&&h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeFloraArt?.gas(c,run,b,reduced,true);
+        continue;
+      }
       if(h.wallPlant) {
         if(h.kind==='perfume')window.SlimeFloraArt?.field(c,run,b,reduced,true);
         window.SlimeFloraArt?.plant(c,run,b,reduced);
@@ -317,7 +326,9 @@
       }
     }
     for(const p of s.projectiles||[]){
-      if(p.kind!=='seed'||!inView(run,p.y,p.r*2))continue;
+      if(!inView(run,p.y,p.r*2))continue;
+      if(p.kind==='saliva'){window.SlimeFloraArt?.spit(c,p,cy,reduced);continue;}
+      if(p.kind!=='seed')continue;
       if(run.worldId===1&&window.SlimeFloraArt?.projectile(c,p,cy,reduced))continue;
       const q=palette.leaf,r=p.r||w*.11,x=p.x,y=p.y-cy;
       const a=Math.atan2(p.vy,p.vx);c.save();c.translate(x,y);c.rotate(a);
@@ -329,6 +340,7 @@
     for(const e of s.effects||[]){
       const x=e.x,y=e.y-cy,t=clamp(e.age/e.duration);
       if(!Number.isFinite(t)||!inView(run,e.y-(e.h||e.radius||w),((e.h||e.radius||w)*2)))continue;
+      if(e.kind==='salivaImpact'){window.SlimeFloraArt?.spitImpact(c,e,cy,reduced);continue;}
       if(e.kind==='seedImpact'&&run.worldId===1&&window.SlimeFloraArt){
         window.SlimeFloraArt.impact(c,e,cy,reduced);continue;
       }

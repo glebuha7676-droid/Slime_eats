@@ -5,6 +5,7 @@
     vineDamage:10, seedDamage:12, mineDamage:20, beamDamage:15, crustDamage:8,
     eruptionDamage:14, vortexDamage:12, gravityPulseDamage:10,
     mineBlast:1.55, seedAim:.54, seedPeriod:2.55, seedSpeed:2.9,
+    spitTrack:.44, spitInflate:.56, spitPeriod:2, spitSpeed:4.65, gasWidth:6, gasHeight:7,
     beamAim:.68, beamPeriod:2, beamRange:6.7, beamWidth:.13,
     eruptionAim:.75, eruptionPeriod:3.1, gravityPulseAim:.72, gravityPulsePeriod:3,
     vortexRange:1.48, vortexMouth:.37, lowGravity:.27, lowSpeed:.48,
@@ -28,12 +29,20 @@
   const inside=(x,y,r)=>!!r&&(r.ellipse
     ? ((x-r.x)/r.w*2-1)**2+((y-r.y)/r.h*2-1)**2<=1
     : x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h);
-  function plantMouth(block){
+  function plantMouth(block, angle=block.planetHazard?.angle||0){
     const dir=block.planetHazard?.direction===-1?-1:1;
+    if(block.planetHazard?.cellPlant){
+      if(block.planetHazard.kind==='perfume')return {x:cx(block)+dir*block.w*.26,y:cy(block)-block.h*.14,dir};
+      return {x:cx(block)+Math.cos(angle)*block.w*.38,y:cy(block)-block.h*.08+Math.sin(angle)*block.h*.32,dir};
+    }
     return {x:cx(block)+dir*block.w*.69,y:cy(block)-block.h*.22,dir};
   }
   function fitZone(run,b,kind){
     const c=run.cellSize, left=run.gridOffsetX, right=left+run.columns*c;
+    if(kind==='perfume'&&b.planetHazard.cellPlant){
+      const w=c*CONFIG.gasWidth,h=c*CONFIG.gasHeight;
+      return {x:clamp(b.x-2*c,left,Math.max(left,right-w)),y:b.y-3*c,w,h,gas:true};
+    }
     if(kind==='perfume'&&b.planetHazard.wallPlant){
       const o=plantMouth(b),w=c*2.35,h=c*1.86;
       return {x:clamp(o.x+o.dir*c*.69-w/2,left,right-w),y:o.y-c*.31-h/2,w,h,ellipse:true};
@@ -259,6 +268,41 @@
     }
     state.effects.length=n;
   }
+  function tickCellSpitter(run,b,h,dt,hooks){
+    const s=run.slime,state=run.planetHazardState,t=state.time,c=run.cellSize;
+    const dx=s.x-cx(b),dy=s.y-(cy(b)-c*.08);
+    const near=dx*dx+dy*dy<=(c*5.4)**2&&cy(b)>=run.cameraY-85&&cy(b)<=run.cameraY+850;
+    const point=Math.atan2(dy,dx);
+    if(h.phase!=='aim'&&near)h.angle=point;
+    const turn=Math.atan2(Math.sin(h.angle-h.visualAngle),Math.cos(h.angle-h.visualAngle));
+    h.visualAngle+=turn*(1-Math.exp(-dt*20));
+    if(h.phase==='aim'){
+      h.charge=clamp((t-h.aimAt)/CONFIG.spitInflate,0,1);
+      const fireAt=h.aimAt+CONFIG.spitInflate;
+      if(t<fireAt-1e-8)return;
+      const mouth=plantMouth(b,h.angle),vx=Math.cos(h.angle),vy=Math.sin(h.angle);
+      if(state.projectiles.length<8)state.projectiles.push({kind:'saliva',source:b,x:mouth.x,y:mouth.y,
+        vx:vx*c*CONFIG.spitSpeed,vy:vy*c*CONFIG.spitSpeed,r:c*.122,age:0,life:1.75});
+      h.phase='cooldown';h.recoil=1;h.charge=0;
+      h.readyAt=fireAt+CONFIG.spitPeriod-CONFIG.spitTrack-CONFIG.spitInflate;
+      hooks.cue?.('saliva',mouth.x,mouth.y);
+      return;
+    }
+    if(h.phase==='track'){
+      if(!near){h.phase='idle';return;}
+      if(t>=h.watchAt+CONFIG.spitTrack-1e-8){
+        // The last angle the plant was pointing at is committed here. Movement
+        // during the visible swell cannot redirect an already lined-up shot.
+        h.angle=h.visualAngle;h.phase='aim';h.aimAt=h.watchAt+CONFIG.spitTrack;h.charge=0;
+      }
+      return;
+    }
+    if(near&&t>=h.readyAt-1e-8){
+      h.phase='track';h.watchAt=h.readyAt>0&&t-h.readyAt<.04?h.readyAt:t;
+    }else if(!near&&t>h.readyAt){
+      h.phase='idle';
+    }
+  }
   function stepProjectiles(run,dt,hooks){
     const state=run.planetHazardState,s=run.slime,c=run.cellSize;
     let n=0;
@@ -267,12 +311,13 @@
       p.age+=dt;
       if(p.age>=p.life)continue;
       const end=rayEnd(run,x,y,dx,dy,p.source);
+      const saliva=p.kind==='saliva',impact=saliva?'salivaImpact':'seedImpact';
       if(distanceToSegment(s.x,s.y,x,y,end.endX,end.endY)<=s.radius*.83+p.r
         && rayEnd(run,x,y,s.x-x,s.y-y,p.source).t>=.99){
-        hooks.hurt?.(end.endX,end.endY,CONFIG.seedDamage,'seed');
-        emit(run,'seedImpact',end.endX,end.endY,.31,{radius:c*.26});continue;
+        hooks.hurt?.(end.endX,end.endY,CONFIG.seedDamage,saliva?'saliva':'seed');
+        emit(run,impact,end.endX,end.endY,.31,{radius:c*.26,surface:false,angle:Math.atan2(p.vy,p.vx)});continue;
       }
-      if(end.t<1){emit(run,'seedImpact',end.endX,end.endY,.31,{radius:c*.26});continue;}
+      if(end.t<1){emit(run,impact,end.endX,end.endY,.31,{radius:c*.26,surface:true,angle:Math.atan2(p.vy,p.vx)});continue;}
       p.x+=dx;p.y+=dy;
       state.projectiles[n++]=p;
     }
@@ -293,6 +338,7 @@
       if(!awake(b))continue;
       const h=b.planetHazard,def=TARGET_DEFS[h.kind];
       h.recoil=Math.max(0,h.recoil-dt*4.8);
+      if(h.cellPlant&&h.kind==='spitter'){tickCellSpitter(run,b,h,dt,hooks);continue;}
       const rotation=Math.atan2(Math.sin(h.angle-h.visualAngle),Math.cos(h.angle-h.visualAngle));
       h.visualAngle+=rotation*(1-Math.exp(-dt*12));
       if(!def)continue;

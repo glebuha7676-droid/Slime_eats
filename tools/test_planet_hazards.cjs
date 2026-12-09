@@ -11,11 +11,10 @@ for(const [id,expected] of Object.entries(kinds))for(let seed=1;seed<=75;seed++)
     assert.deepEqual([...new Set(plan.hazards.map(h=>h.kind))].sort(),expected.slice().sort());
     assert.deepEqual(plan.cells.flat().map(b=>b.tier),baseline.cells.flat().map(b=>b.tier),'Every kit leaves underlying tiers unchanged');
     assert(plan.rewardBudgets.every((n,i)=>n>=50+i*20),'Vein generation remains active');
-    if(+id===1)for(const e of plan.hazards.filter(h=>['spitter','perfume'].includes(h.kind))){
-      const root=plan.cells[e.row][e.col];
-      assert(root.planetHazard.wallPlant&&!root.dead,'Flora rooted in a solid tile');
-      assert(plan.cells[e.row][e.col+root.planetHazard.direction].dead,'Flora faces an actual open cavity');
-      assert(!plan.cells[e.row+1][e.col].dead,'Wall foliage leaves the supporting ledge intact');
+    if(+id===1){
+      assert.deepEqual(plan.cells.flat().map(b=>b.dead),baseline.cells.flat().map(b=>b.dead),'No air is carved for flora');
+      assert.equal(plan.cells.flat().filter(b=>b.planetHazard?.cellPlant).length,count,'Exactly one tile per hazard');
+      assert(plan.hazards.every(e=>{const b=plan.cells[e.row][e.col];return b.planetHazard.cellPlant&&b.hazard&&!b.dead;}));
     }
     for(const entry of plan.hazards)if(entry.kind==='crystalHeart'){
       const wall=plan.cells[entry.row].filter(x=>x.planetHazard?.link===entry.row);
@@ -68,25 +67,47 @@ assert.equal(H.steer(run,{x:1,y:0}).x,-1);
 run.slime.x=412;assert.equal(H.steer(run,{x:1,y:0}).x,1);
 b.dead=true;run.slime.x=105;step(run,.3);assert(!run.planetHazardState.confused);
 
-// Mounted flora paints and simulates from the same mouth and ellipse.
+// The cloud covers each of the 42 rock centres without carving a single cell.
 for(const direction of [1,-1]){
-  b=block('perfume',140,210,{planetHazard:{kind:'perfume',direction,wallPlant:true}});
-  run=fixture([b]);const zone=b.planetHazard.zone,o=H.plantMouth(b);
-  assert(zone.ellipse&&direction*(o.x-175)>0&&o.y<245);
-  assert(!H.fieldAt(run,'perfume',zone.x+1,zone.y+1));
-  assert.equal(H.fieldAt(run,'perfume',zone.x+zone.w*.5,zone.y+zone.h*.5),b);
-  run.slime.x=zone.x+zone.w*.5;run.slime.y=zone.y+zone.h*.5;
+  b=block('perfume',140,350,{planetHazard:{kind:'perfume',direction,cellPlant:true}});
+  const neighbors=[block(null,70,350),block(null,210,350)];
+  run=fixture([b,...neighbors]);
+  const z=b.planetHazard.zone;
+  assert.equal(z.w,6*70);assert.equal(z.h,7*70);
+  for(let col=0;col<6;col++)for(let row=0;row<7;row++){
+    assert.equal(H.fieldAt(run,'perfume',z.x+(col+.5)*70,z.y+(row+.5)*70),b);
+  }
+  assert(!H.fieldAt(run,'perfume',z.x+40,z.y-.001));
+  assert(!H.fieldAt(run,'perfume',z.x+40,z.y+z.h+.001));
+  run.slime.x=z.x+z.w*.5;run.slime.y=z.y+z.h*.5;
   assert.equal(H.steer(run,{x:1,y:0}).x,-1);
+  assert(neighbors.every(t=>!t.dead&&t.hp===3));
   b.dead=true;assert.equal(H.steer(run,{x:1,y:0}).x,1);
-  b=block('spitter',140,210,{planetHazard:{kind:'spitter',direction,wallPlant:true}});
-  run=fixture([b]);const mouth=H.plantMouth(b);
-  run.slime.x=mouth.x+direction*103;run.slime.y=mouth.y;step(run,.56);
-  assert.equal(run.planetHazardState.projectiles.length,1);
-  assert(direction*(run.planetHazardState.projectiles[0].x-mouth.x)>0);
-  assert.equal(run.planetHazardState.projectiles[0].y,mouth.y);
-  step(run,.75,{hurt:(x,y,d,kind)=>{assert.equal(d,12);assert.equal(kind,'seed');}});
-  assert(!run.planetHazardState.projectiles.length);
 }
+b=block('spitter',140,210,{planetHazard:{kind:'spitter',direction:1,cellPlant:true}});
+run=fixture([b]);const cellSpit=b.planetHazard,shots=[],aimEvents=[];
+const cues={cue(kind){
+  if(kind==='saliva'){
+    const p=run.planetHazardState.projectiles.at(-1),o=H.plantMouth(b,cellSpit.angle);
+    assert.equal(p.x,o.x);assert.equal(p.y,o.y);assert.equal(p.kind,'saliva');
+    assert(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h);
+    assert(Math.abs(Math.atan2(p.vy,p.vx)-cellSpit.angle)<1e-8);
+    shots.push({t:run.planetHazardState.time,angle:cellSpit.angle});
+  }
+}};
+run.slime.x=300;run.slime.y=234;
+step(run,.12,cues);assert.equal(cellSpit.phase,'track');const aimingFrom=cellSpit.visualAngle;
+run.slime.y=191;step(run,.30,cues);assert(cellSpit.visualAngle<aimingFrom-.14);
+step(run,.06,cues);assert.equal(cellSpit.phase,'aim');const locked=cellSpit.angle;
+run.slime.y=310;step(run,.42,cues);assert.equal(cellSpit.angle,locked);assert.equal(shots.length,0);
+step(run,4.2,cues);assert.equal(shots.length,3);assert.equal(shots[0].angle,locked);
+assert(shots.slice(1).every((p,i)=>Math.abs(p.t-shots[i].t-2)<.011));
+assert(shots[1].angle>locked+.3);
+const obstruction=block(null,210,210);
+run=fixture([b,obstruction]);run.slime.x=294;run.slime.y=239;
+step(run,1.34,{hurt:()=>assert.fail('Saliva passed through unbroken rock')});
+assert(run.planetHazardState.effects.some(e=>e.kind==='salivaImpact'&&e.surface));
+assert(!obstruction.dead);
 
 b=block('weaken',70,210);run=fixture([b]);run.slime.x=105;run.slime.y=245;
 const ordinary=block(null,140,210);
