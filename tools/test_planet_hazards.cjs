@@ -24,8 +24,8 @@ for(const [id,expected] of Object.entries(kinds))for(let seed=1;seed<=75;seed++)
   }
 }
 const block=(kind,x,y,extra={})=>({x,y,w:70,h:70,hp:3,maxHp:3,dead:false,planetHazard:kind?{kind}:undefined,...extra});
-function fixture(blocks){
-  const run={blocks,columns:6,gridOffsetX:0,blockRowOrigin:0,cameraY:0,cellSize:70,slime:{x:150,y:250,radius:20,vx:0,vy:0}};
+function fixture(blocks,worldId=1){
+  const run={worldId,blocks,columns:6,gridOffsetX:0,blockRowOrigin:0,cameraY:0,cellSize:70,slime:{x:150,y:250,radius:20,vx:0,vy:0}};
   H.init(run);E.init(run);return run;
 }
 function step(run,duration,hooks={},step=.01){
@@ -67,18 +67,23 @@ assert.equal(H.steer(run,{x:1,y:0}).x,-1);
 run.slime.x=412;assert.equal(H.steer(run,{x:1,y:0}).x,1);
 b.dead=true;run.slime.x=105;step(run,.3);assert(!run.planetHazardState.confused);
 
-// The cloud covers each of the 42 rock centres without carving a single cell.
+// Test all occupied centers and both sides of each of the four boundaries.
 for(const direction of [1,-1]){
   b=block('perfume',140,350,{planetHazard:{kind:'perfume',direction,cellPlant:true}});
   const neighbors=[block(null,70,350),block(null,210,350)];
   run=fixture([b,...neighbors]);
   const z=b.planetHazard.zone;
-  assert.equal(z.w,6*70);assert.equal(z.h,7*70);
-  for(let col=0;col<6;col++)for(let row=0;row<7;row++){
+  assert.equal(z.w,6*70);assert.equal(z.h,11*70);
+  assert.equal(z.x,0);assert.equal(z.y,b.y-5*70);
+  for(let col=0;col<6;col++)for(let row=0;row<11;row++){
     assert.equal(H.fieldAt(run,'perfume',z.x+(col+.5)*70,z.y+(row+.5)*70),b);
   }
-  assert(!H.fieldAt(run,'perfume',z.x+40,z.y-.001));
-  assert(!H.fieldAt(run,'perfume',z.x+40,z.y+z.h+.001));
+  for(const [x,y,dx,dy] of [[z.x,z.y+z.h/2,1,0],[z.x+z.w,z.y+z.h/2,-1,0],
+    [z.x+z.w/2,z.y,0,1],[z.x+z.w/2,z.y+z.h,0,-1]]){
+    assert.equal(H.fieldAt(run,'perfume',x,y),b);
+    assert.equal(H.fieldAt(run,'perfume',x+dx*.001,y+dy*.001),b);
+    assert(!H.fieldAt(run,'perfume',x-dx*.001,y-dy*.001));
+  }
   run.slime.x=z.x+z.w*.5;run.slime.y=z.y+z.h*.5;
   assert.equal(H.steer(run,{x:1,y:0}).x,-1);
   assert(neighbors.every(t=>!t.dead&&t.hp===3));
@@ -104,11 +109,24 @@ run.slime.y=310;step(run,.42,cues);assert.equal(cellSpit.angle,locked);assert.eq
 step(run,4.2,cues);assert.equal(shots.length,3);assert.equal(shots[0].angle,locked);
 assert(shots.slice(1).every((p,i)=>Math.abs(p.t-shots[i].t-2)<.011));
 assert(shots[1].angle>locked+.3);
-const obstruction=block(null,210,210);
-run=fixture([b,obstruction]);run.slime.x=294;run.slime.y=239;
-step(run,1.34,{hurt:()=>assert.fail('Saliva passed through unbroken rock')});
+const obstruction=block(null,210,210),secondRock=block(null,280,210);
+run=fixture([b,obstruction,secondRock]);run.slime.x=390;run.slime.y=239;
+const throughHits=[],throughHooks={hurt:(x,y,amount,kind)=>throughHits.push([amount,kind])};
+step(run,1.22,throughHooks);
+const throughShot=run.planetHazardState.projectiles.find(p=>p.kind==='saliva');
+assert(throughShot&&throughShot.x>obstruction.x&&throughShot.x<secondRock.x,'Still flying inside solid rock');
+assert.deepEqual(throughHits,[]);
+step(run,.70,throughHooks);
+assert.deepEqual(throughHits,[[12,'saliva']]);
+assert.deepEqual([obstruction,secondRock].map(tile=>[tile.hp,tile.dead]),[[3,false],[3,false]]);
+assert.equal(run.planetHazardState.projectiles.length,0);
+run=fixture([b,obstruction],3);run.slime.x=294;run.slime.y=239;
+step(run,1.34,{hurt:()=>assert.fail('Saliva crossed rock outside Slime World')});
 assert(run.planetHazardState.effects.some(e=>e.kind==='salivaImpact'&&e.surface));
-assert(!obstruction.dead);
+const legacySpitter=block('spitter',140,210);
+run=fixture([legacySpitter,obstruction]);run.slime.x=294;run.slime.y=239;
+step(run,1.40,{hurt:()=>assert.fail('Legacy seed crossed rock')});
+assert.equal(run.planetHazardState.projectiles.length,0);
 
 // Open flight must do real damage exactly once, with a muzzle cue separate
 // from wall splats and the visual at the slime contact.

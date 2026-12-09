@@ -5,7 +5,7 @@
     vineDamage:10, seedDamage:12, mineDamage:20, beamDamage:15, crustDamage:8,
     eruptionDamage:14, vortexDamage:12, gravityPulseDamage:10,
     mineBlast:1.55, seedAim:.54, seedPeriod:2.55, seedSpeed:2.9,
-    spitTrack:.44, spitInflate:.56, spitPeriod:2, spitSpeed:4.65, gasWidth:6, gasHeight:7,
+    spitTrack:.44, spitInflate:.56, spitPeriod:2, spitSpeed:4.65, gasWidth:6, gasHeight:11,
     beamAim:.68, beamPeriod:2, beamRange:6.7, beamWidth:.13,
     eruptionAim:.75, eruptionPeriod:3.1, gravityPulseAim:.72, gravityPulsePeriod:3,
     vortexRange:1.48, vortexMouth:.37, lowGravity:.27, lowSpeed:.48,
@@ -41,7 +41,7 @@
     const c=run.cellSize, left=run.gridOffsetX, right=left+run.columns*c;
     if(kind==='perfume'&&b.planetHazard.cellPlant){
       const w=c*CONFIG.gasWidth,h=c*CONFIG.gasHeight;
-      return {x:clamp(b.x-2*c,left,Math.max(left,right-w)),y:b.y-3*c,w,h,gas:true};
+      return {x:clamp(b.x-2*c,left,Math.max(left,right-w)),y:b.y-Math.floor(CONFIG.gasHeight/2)*c,w,h,gas:true};
     }
     if(kind==='perfume'&&b.planetHazard.wallPlant){
       const o=plantMouth(b),w=c*2.35,h=c*1.86;
@@ -116,13 +116,13 @@
     for(let i=first;i<=last;i++)blocks.push(...(run.blocksByRow.get(i)||[]));
     return blocks;
   }
-  function rayEnd(run,x,y,dx,dy,source){
+  function rayEnd(run,x,y,dx,dy,source,passesRock=false){
     const endY=y+dy,maxY=(Math.abs(dy)/2)+run.cellSize;
     let first=1;
     const left=run.gridOffsetX,right=left+run.columns*run.cellSize;
     if(dx>0)first=Math.min(first,(right-x)/dx);
     else if(dx<0)first=Math.min(first,(left-x)/dx);
-    for(const b of nearby(run,(y+endY)/2,maxY)){
+    if(!passesRock)for(const b of nearby(run,(y+endY)/2,maxY)){
       if(b.dead||b===source)continue;
       const t=segmentEntry(x,y,dx,dy,b);
       if(t<first)first=t;
@@ -315,14 +315,21 @@
       const x=p.x,y=p.y,dx=p.vx*dt,dy=p.vy*dt;
       p.age+=dt;
       if(p.age>=p.life)continue;
-      const end=rayEnd(run,x,y,dx,dy,p.source);
       const saliva=p.kind==='saliva',impact=saliva?'salivaImpact':'seedImpact';
+      const passesRock=saliva&&run.worldId===1&&p.source?.planetHazard?.cellPlant;
+      const end=rayEnd(run,x,y,dx,dy,p.source,passesRock);
       if(distanceToSegment(s.x,s.y,x,y,end.endX,end.endY)<=s.radius*.83+p.r
-        && rayEnd(run,x,y,s.x-x,s.y-y,p.source).t>=.99){
-        hooks.hurt?.(end.endX,end.endY,CONFIG.seedDamage,saliva?'saliva':'seed');
-        emit(run,impact,end.endX,end.endY,.31,{radius:c*.26,surface:false,angle:Math.atan2(p.vy,p.vx)});continue;
+        && (passesRock||rayEnd(run,x,y,s.x-x,s.y-y,p.source).t>=.99)){
+        const angle=Math.atan2(p.vy,p.vx),edge=s.radius*.76;
+        const hitX=passesRock?s.x-Math.cos(angle)*edge:end.endX;
+        const hitY=passesRock?s.y-Math.sin(angle)*edge:end.endY;
+        hooks.hurt?.(hitX,hitY,CONFIG.seedDamage,saliva?'saliva':'seed');
+        emit(run,impact,hitX,hitY,.31,{radius:c*.26,surface:false,angle});continue;
       }
-      if(end.t<1){emit(run,impact,end.endX,end.endY,saliva?.53:.31,{radius:c*(saliva?.30:.26),surface:true,angle:Math.atan2(p.vy,p.vx)});continue;}
+      if(end.t<1){
+        if(!passesRock)emit(run,impact,end.endX,end.endY,saliva?.53:.31,{radius:c*(saliva?.30:.26),surface:true,angle:Math.atan2(p.vy,p.vx)});
+        continue;
+      }
       p.x+=dx;p.y+=dy;
       state.projectiles[n++]=p;
     }

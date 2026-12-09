@@ -20,21 +20,13 @@ const hook=prep+`window.__floraQA={
    document.body.classList.remove('portal-arrival');
    const b=run.planetHazards.filter(b=>b.planetHazard.kind===kind)[index];
    const h=b.planetHazard,c=b.w,s=run.slime,state=run.planetHazardState;
-   const o=PLANET_HAZARDS.plantMouth(b,h.direction<0?Math.PI:0);
    run.cameraY=Math.max(0,b.y+c*.5-362);state.time=.7;state.effects=[];state.projectiles=[];
-   const dir=h.direction||((b.col>2)?-1:1);
+   this.hits=[];this.shield=null;
    if(kind==='perfume'&&h.zone){s.x=h.zone.x+h.zone.w*.54;s.y=h.zone.y+h.zone.h*.43;}
    else if(kind==='spitter'){
      const d=b.col<=2?1:-1;
      s.x=b.x+c*.5+d*c*1.82;s.y=b.y+c*.42;
-     // This screenshot fixture uses the real block-destruction path to show
-     // a shot across a mined corridor; the natural plan never creates one.
-     for(const tile of run.blocksByRow.get(b.row)||[]){
-       if(!tile.dead&&!tile.planetHazard&&!tile.special&&Math.sign(tile.col-b.col)===d&&Math.abs(tile.col-b.col)<=2){
-         tile.flaskTier=0;destroyBlock(tile,'testCorridor',performance.now());
-       }
-     }
-     run.particles.length=0;run.specialEffects.length=0;
+     this.shield=run.blocksByRow.get(b.row).find(tile=>tile.col===b.col+d);
      h.angle=h.visualAngle=d<0?Math.PI:0;
    }
    else{s.x=b.x+c*.52;s.y=b.y-s.radius-1;}
@@ -45,7 +37,9 @@ const hook=prep+`window.__floraQA={
  },
  paint(){renderCanvas(performance.now());return this.state();},
  advance(n=1){
-   for(let i=0;i<n;i++) PLANET_HAZARDS.update(run,1/60);
+   for(let i=0;i<n;i++) PLANET_HAZARDS.update(run,1/60,{hurt:(x,y,amount,kind)=>{
+     if(kind==='saliva')this.hits.push(amount);
+   }});
    return this.paint();
  },
  state(){
@@ -53,6 +47,7 @@ const hook=prep+`window.__floraQA={
    return {kind:h.kind,direction:h.direction,mount:!!h.wallPlant,phase:h.phase,energy:run.energy,damageBefore:b.hp,dead:b.dead,
     single:!!h.cellPlant,cell:b.w,col:b.col,blockY:b.y,angle:h.angle,clock:z.time,effects:z.effects.map(e=>({kind:e.kind,surface:e.surface===true})),
     charge:h.charge,shot:z.projectiles.filter(p=>p.source===b).map(p=>[p.x,p.y,p.kind,Math.atan2(p.vy,p.vx)]),recoil:h.recoil,
+    hits:this.hits.slice(),shield:this.shield&&{hp:this.shield.hp,dead:this.shield.dead},
     solidNear:run.blocksByRow.get(b.row).filter(k=>k!==b&&!k.dead).length,
     confused:z.confused,steer:PLANET_HAZARDS.steer(run,{x:1,y:0}).x,zone:h.zone,sx:s.x,sy:s.y };
  },
@@ -101,6 +96,7 @@ const hook=prep+`window.__floraQA={
      assert.equal(s.energy,90);assert.equal(before-s.damageBefore,1);
     }
     if(kind==='spitter'){
+     const shield=s.shield;assert(shield&&!shield.dead);
      s=await p.evaluate(()=>__floraQA.advance(10));assert.equal(s.phase,'track');const earlier=s.angle;
      await p.evaluate(()=>__floraQA.move(-22));s=await p.evaluate(()=>__floraQA.advance(19));
      assert.equal(s.phase,'aim');assert.notEqual(s.angle,earlier);const locked=s.angle;
@@ -113,10 +109,13 @@ const hook=prep+`window.__floraQA={
      assert(s.effects.some(e=>e.kind==='salivaMuzzle'));
      const pShot=s.shot.find(row=>row[2]==='saliva');
      assert(Math.abs(Math.atan2(Math.sin(pShot[3]-locked),Math.cos(pShot[3]-locked)))<1e-8);await shot('spitter-shot');
+     s=await p.evaluate(()=>__floraQA.advance(49));
+     assert.deepEqual(s.hits,[12]);assert.deepEqual(s.shield,shield);
+     assert(!s.shot.length);
     }
     if(kind==='perfume'){
      assert(s.zone.gas&&s.confused&&s.solidNear>=4);
-     assert(Math.abs(s.zone.w/s.cell-6)<1e-8&&Math.abs(s.zone.h/s.cell-7)<1e-8);
+     assert(Math.abs(s.zone.w/s.cell-6)<1e-8&&Math.abs(s.zone.h/s.cell-11)<1e-8);
      assert.equal(s.steer,-1);
      if(viewport.width===390){
        const left=await p.evaluate(()=>__floraQA.focus('perfume',1));
@@ -155,6 +154,6 @@ const hook=prep+`window.__floraQA={
   }
   assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
   fs.writeFileSync(dir+'/report.json',JSON.stringify({record,errors,failures},null,2));
-  console.log('Slime world: real start on two mobile sizes, exact vine damage, working shot, both plant orientations, exact 6×7 gas and instantaneous field exit, cleared run, zero game errors.');
+  console.log('Slime world: two mobile starts, exact vine damage, one hit through intact rock, both vent orientations, exact 6×11 gas and instantaneous field exit, cleared run, zero game errors.');
  }finally{await b.close();}
 })().catch(err=>{console.error(err);process.exit(1);});

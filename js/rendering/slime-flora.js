@@ -28,10 +28,20 @@
     [-.114, .236, 1.34,.230,.185]
   ];
   const fogBanks=[
-    [.12,.13,2.84,2.11,.50],[.41,.07,2.63,2.21,.54],[.77,.15,3.04,2.37,.51],
-    [.18,.38,3.12,2.65,.37],[.57,.43,3.40,2.99,.33],[.88,.54,2.78,2.46,.38],
-    [.23,.76,3.20,2.83,.39],[.54,.89,3.08,2.55,.40],[.80,.76,2.71,2.63,.39],
-    [.80,.32,2.50,2.06,.24],[.39,.61,2.48,2.79,.26]
+    [.13,.06,2.95,2.42,.48],[.44,.077,3.12,2.84,.46],[.82,.095,3.20,2.62,.49],
+    [.13,.24,3.04,2.89,.38],[.64,.24,3.45,3.13,.38],[.88,.32,2.38,2.95,.37],
+    [.24,.44,3.39,3.21,.35],[.63,.46,3.62,3.43,.34],[.83,.56,2.81,3.03,.34],
+    [.17,.65,3.09,3.27,.41],[.49,.72,3.55,3.20,.32],[.80,.76,2.69,2.83,.37],
+    [.11,.91,3.08,2.72,.43],[.46,.94,3.25,2.64,.44],[.81,.92,3.26,2.65,.46],
+    [.34,.18,2.37,2.85,.19],[.30,.52,2.95,2.55,.19],[.68,.61,3.21,2.56,.23],
+    [.31,.81,3.08,2.60,.19]
+  ];
+  // Sprite coordinates: main aperture, both smaller cups and the upper pinhole.
+  const fogPores=[
+    [.759,.356,1.00, .34],
+    [.284,.545,.74,-.86],
+    [.504,.663,.70, .89],
+    [.531,.387,.49,-.24]
   ];
   const pi=Math.PI;
   const clamp=(n,lo=0,hi=1)=>Math.max(lo,Math.min(hi,n));
@@ -81,19 +91,29 @@
   function makeFogLayer() {
     const canvas=document.createElement('canvas');
     const mask=document.createElement('canvas');
-    canvas.width=mask.width=216;
-    canvas.height=mask.height=252;
+    const veil=document.createElement('canvas');
+    canvas.width=mask.width=veil.width=168;
+    canvas.height=mask.height=veil.height=308;
     const c=mask.getContext('2d');
-    // Feather a fraction of a tile at the gameplay boundary. The mask
-    // adds no color; the uneven silhouette comes from the individual puffs.
     for(const axis of ['y','x']){
       const g=axis==='y'?c.createLinearGradient(0,0,0,mask.height):c.createLinearGradient(0,0,mask.width,0);
-      for(const [stop,alpha] of [[0,0],[.016,.50],[.037,1],[.963,1],[.984,.50],[1,0]])
+      for(const [stop,alpha] of [[0,0],[.012,.46],[.033,1],[.967,1],[.988,.46],[1,0]])
         g.addColorStop(stop,`rgba(255,255,255,${alpha})`);
       c.fillStyle=g;c.fillRect(0,0,mask.width,mask.height);
       c.globalCompositeOperation='destination-in';
     }
-    return {canvas,mask,ctx:canvas.getContext('2d')};
+    // Keep distant parts of the volume connected as individual clouds drift.
+    const layer=veil.getContext('2d'),image=layer.createImageData(veil.width,veil.height);
+    for(let y=0;y<veil.height;y++)for(let x=0;x<veil.width;x++){
+      const i=(y*veil.width+x)*4;
+      const eddy=Math.sin(x*.064+y*.041)+Math.sin(y*.094-x*.039);
+      image.data[i]=231;
+      image.data[i+1]=129;
+      image.data[i+2]=182;
+      image.data[i+3]=31+7*eddy;
+    }
+    layer.putImageData(image,0,0);
+    return {canvas,mask,veil,ctx:canvas.getContext('2d')};
   }
   function fogPuff(c,image,index,x,y,w,h,angle,alpha){
     const side=image.naturalHeight;
@@ -107,32 +127,36 @@
     const vapor=sprites.vapor;
     if(!vapor?.complete||!vapor.naturalHeight)return;
     const zone=b.planetHazard.zone,t=reduced?0:tOf(run);
-    const mouth=window.SlimePlanetHazards.plantMouth(b);
     fogLayer??=makeFogLayer();
-    const {canvas,mask,ctx}=fogLayer,w=canvas.width,h=canvas.height,cell=w/6;
-    const ox=(mouth.x-zone.x)*w/zone.w,oy=(mouth.y-zone.y)*h/zone.h;
+    const {canvas,mask,veil,ctx}=fogLayer,w=canvas.width,h=canvas.height,cell=w/6;
     ctx.clearRect(0,0,w,h);
-    // Long-lived banks drift in several directions throughout the volume.
-    for(let i=0;i<(reduced?9:fogBanks.length);i++){
+    ctx.drawImage(veil,0,0);
+    for(let i=0;i<(reduced?15:fogBanks.length);i++){
       const [u,v,pw,ph,opacity]=fogBanks[i];
-      const phase=t*(.51+.06*(i%4))+i*1.84+(b.id||0)*.61;
+      const phase=t*(.49+.06*(i%4))+i*1.84+(b.id||0)*.61;
       const x=w*u+Math.sin(phase)*cell*.36;
-      const y=h*v+Math.cos(phase*.83+i)*cell*.28;
-      const size=1+.10*Math.sin(phase*.72);
-      fogPuff(ctx,vapor,i,x,y,pw*cell*size,ph*cell*size,.22*Math.sin(phase*.55+i),opacity*(.91+.09*Math.cos(phase)));
+      const y=h*v+Math.cos(phase*.83+i)*cell*.31;
+      const size=1+.12*Math.sin(phase*.72);
+      fogPuff(ctx,vapor,i,x,y,pw*cell*size,ph*cell*size,.25*Math.sin(phase*.55+i),opacity*(.93+.07*Math.cos(phase)));
     }
-    // A denser plume begins at the mouth, grows and dissolves into the banks.
-    const breath=reduced?.5:.5+.5*Math.sin(t*2.21+(b.id||0)*.13);
-    stamp(ctx,'curl',ox+mouth.dir*cell*(.09+.05*breath),oy-cell*.43,
-      cell*(1.02+.11*breath),cell*.84,-.59-mouth.dir*.17,.68+.11*breath);
-    fogPuff(ctx,vapor,1,ox,oy-cell*.56,cell*1.29,cell*1.17,-.17,.63);
-    const n=reduced?3:6;
-    for(let i=0;i<n;i++){
-      const f=reduced?(i+.42)/n:fract(t*.62+i/n+(b.id||0)*.09);
-      const x=ox+cell*f*Math.sin(i*2.4+t*.57)*.70;
-      const y=oy-cell*f*2.05;
-      const size=cell*(.54+1.99*f);
-      fogPuff(ctx,vapor,i+1,x,y,size,size*(.81+.11*(i%3)),i*.52+.5*f,.65*Math.sin(f*pi)**.65);
+    const dir=b.planetHazard.direction===-1?-1:1;
+    for(let i=0;i<fogPores.length;i++){
+      const [u,v,weight,drift]=fogPores[i];
+      const ox=(b.x+b.w*(dir===1?u:1-u)-zone.x)*w/zone.w;
+      const oy=(b.y+b.h*v-zone.y)*h/zone.h;
+      const breath=.5+.5*Math.sin(t*2.51+i*1.7+(b.id||0)*.13);
+      stamp(ctx,'curl',ox+dir*drift*cell*.17,oy-cell*.29,
+        cell*(.66+.25*weight+.08*breath),cell*(.49+.23*weight),-.66+dir*drift*.27,.55+.21*weight);
+      const count=reduced?1:3;
+      for(let j=0;j<count;j++){
+        const f=reduced?.63:fract(t*(.53+.042*i)+j/count+i*.19);
+        const spread=f*f*cell;
+        const x=ox+dir*drift*spread*(.80+.47*Math.sin(t*.65+j));
+        const y=oy-cell*f*(1.48+.54*weight);
+        const size=cell*(.35+f*(1.23+.50*weight));
+        fogPuff(ctx,vapor,i+j,x,y,size,size*(.87+.09*(j%3)),i*.63+.61*f,
+          (.39+.24*weight)*Math.sin(f*pi)**.65);
+      }
     }
     ctx.save();ctx.globalCompositeOperation='destination-in';
     ctx.drawImage(mask,0,0);
@@ -205,9 +229,11 @@
       const mouth=window.SlimePlanetHazards.plantMouth(b,angle);
       const mx=mouth.x-x,my=mouth.y-(b.y+height/2);
       const expand=phase==='aim'?q*q*(3-2*q):0;
-      const setback=reduced?0:w*.054*r;
+      const squeeze=phase==='aim'?clamp((q-.79)/.21)**2:0;
+      const setback=reduced?0:w*(.081*r+.048*squeeze);
       c.save();c.translate(mx-Math.cos(angle)*setback,my-Math.sin(angle)*setback);c.rotate(angle);
-      const bodyW=w*(.72+.10*expand+.027*r),bodyH=w*(.58+.085*expand-.102*r+.012*breath);
+      const bodyW=w*(.72+.10*expand+.049*r-.094*squeeze);
+      const bodyH=w*(.58+.085*expand-.131*r-.132*squeeze+.012*breath);
       stamp(c,'acid',-bodyW*.395,0,bodyW,bodyH);
       if(phase==='aim'){
         // Track by silhouette, then lock and visibly inflate. All the
@@ -221,18 +247,32 @@
   }
   function spit(c,p,cy,reduced){
     const r=p.r,angle=Math.atan2(p.vy,p.vx),x=p.x,y=p.y-cy;
-    const dx=Math.cos(angle)*r,dy=Math.sin(angle)*r;
-    if(!reduced){
-      gel(c,x-dx*2.45,y-dy*2.45,r*1.93,r*1.21,angle,.24);
-      gel(c,x-dx*1.35,y-dy*1.35,r*2.60,r*1.61,angle,.50);
+    const tail=Math.min(Math.hypot(p.vx,p.vy)*p.age,r*(reduced?3.9:6.2));
+    if(tail>r*.25){
+      c.save();c.translate(x,y);c.rotate(angle);
+      const fade=c.createLinearGradient(-tail,0,0,0);
+      fade.addColorStop(0,'#35552a00');
+      fade.addColorStop(.58,'#304e20a6');
+      fade.addColorStop(1,'#23352b');
+      c.lineCap='round';c.lineWidth=r*.73;c.strokeStyle=fade;
+      c.beginPath();c.moveTo(-tail,0);c.lineTo(0,0);c.stroke();
+      const lime=c.createLinearGradient(-tail,0,0,0);
+      lime.addColorStop(0,'#c0ef5500');
+      lime.addColorStop(.58,'#ceff71a3');
+      lime.addColorStop(1,'#faffbf');
+      c.lineWidth=r*.35;c.strokeStyle=lime;c.stroke();c.restore();
     }
-    gel(c,x,y,r*3.23,r*2.26,angle);
+    if(!reduced){
+      const slip=Math.min(tail*.40,r*2.2);
+      gel(c,x-Math.cos(angle)*slip,y-Math.sin(angle)*slip,r*2.44,r*1.35,angle,.44);
+    }
+    gel(c,x,y,r*3.53,r*2.38,angle);
   }
   function spitMuzzle(c,e,cy,reduced){
     const q=clamp(e.age/e.duration),r=e.radius||16,a=e.angle||0;
-    const x=e.x+Math.cos(a)*r*.17,y=e.y-cy+Math.sin(a)*r*.17;
-    glare(c,x,y,r*(1.15+.81*q),(1-q)*.61);
-    if(!reduced)gel(c,x,y,r*(.69+.41*q),r*(.43+.23*q),a,(1-q)*.78);
+    const x=e.x+Math.cos(a)*r*(.16+.48*q),y=e.y-cy+Math.sin(a)*r*(.16+.48*q);
+    glare(c,x,y,r*(1.24+.66*q),(1-q)**1.2*.56);
+    gel(c,x,y,r*(1.10+.66*q),r*(.47+.12*q),a,(1-q)**1.3*(reduced?.53:.80));
   }
   function spitImpact(c,e,cy,reduced){
     const q=clamp(e.age/e.duration),f=1-(1-q)**2,r=e.radius||16;
@@ -244,12 +284,12 @@
       glare(c,x,y,r*2.65,(1-q)*.34);
       gel(c,x,y,r*(1.28+.28*swell),r*(.40+.25*swell),a+pi*.5,(1-q)**1.1*.89);
     }
-    const n=reduced?3:6;
+    const n=e.surface?(reduced?3:6):3;
     for(let i=0;i<n;i++){
-      const tilt=e.surface?a+pi+(i/(n-1)-.5)*2.65:a+i*pi*2/n;
-      const d=r*(.16+f*(.81+(i%3)*.20));
+      const tilt=e.surface?a+pi+(i/(n-1)-.5)*2.65:a+(i-1)*1.28;
+      const d=e.surface?r*(.16+f*(.81+(i%3)*.20)):r*(.10+f*.59);
       gel(c,x+Math.cos(tilt)*d,y+Math.sin(tilt)*d+r*q*q*.27,
-        r*(.43-.13*q),r*(.25-.09*q),tilt,(1-q)*.86);
+        r*(.43-.13*q),r*(.25-.09*q),tilt,(1-q)*(e.surface?.86:.67));
     }
   }
   function vine(c,run,b,sy,reduced) {
