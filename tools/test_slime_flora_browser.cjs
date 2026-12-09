@@ -35,7 +35,7 @@ const hook=prep+`window.__floraQA={
    this.block=b;
    return this.paint();
  },
- paint(){renderCanvas(performance.now());return this.state();},
+ paint(){window.__gasDraws.length=0;renderCanvas(performance.now());return this.state();},
  advance(n=1){
    for(let i=0;i<n;i++) PLANET_HAZARDS.update(run,1/60,{hurt:(x,y,amount,kind)=>{
      if(kind==='saliva')this.hits.push(amount);
@@ -49,7 +49,8 @@ const hook=prep+`window.__floraQA={
     charge:h.charge,shot:z.projectiles.filter(p=>p.source===b).map(p=>[p.x,p.y,p.kind,Math.atan2(p.vy,p.vx)]),recoil:h.recoil,
     hits:this.hits.slice(),shield:this.shield&&{hp:this.shield.hp,dead:this.shield.dead},
     solidNear:run.blocksByRow.get(b.row).filter(k=>k!==b&&!k.dead).length,
-    confused:z.confused,steer:PLANET_HAZARDS.steer(run,{x:1,y:0}).x,zone:h.zone,sx:s.x,sy:s.y };
+    confused:z.confused,steer:PLANET_HAZARDS.steer(run,{x:1,y:0}).x,zone:h.zone,sx:s.x,sy:s.y,
+    gasDraws:window.__gasDraws.filter(draw=>draw.id===b.id) };
  },
  edge(){
    const z=this.block.planetHazard.zone,s=run.slime;
@@ -77,6 +78,25 @@ const hook=prep+`window.__floraQA={
    p=await b.newPage({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1});
    p.on('pageerror',e=>errors.push(e.message));
    p.on('response',r=>{if(r.status()>=400&&r.url().startsWith(root))failures.push(r.url()+' '+r.status());});
+   await p.addInitScript(()=>{
+     let art;
+     window.__gasDraws=[];
+     Object.defineProperty(window,'SlimeFloraArt',{
+       get(){return art;},
+       set(value){
+         art={...value,
+           gas(c,run,block,reduced,opacity){
+             window.__gasDraws.push({id:block.id,layer:'field',opacity});
+             return value.gas(c,run,block,reduced,opacity);
+           },
+           ventPlume(c,run,block,reduced,ended,opacity){
+             window.__gasDraws.push({id:block.id,layer:'plume',ended,opacity});
+             return value.ventPlume(c,run,block,reduced,ended,opacity);
+           }
+         };
+       }
+     });
+   });
    await p.route('**/game.js*',r=>r.fulfill({contentType:'application/javascript',body:source.replace('  init().catch(error => {',()=>hook+'  init().catch(error => {')})); 
    await p.goto(root);await p.waitForFunction(()=>window.__floraQA&&document.documentElement.classList.contains('app-ready'),null,{timeout:35000});
    await p.evaluate(()=>document.fonts.ready);
@@ -115,7 +135,7 @@ const hook=prep+`window.__floraQA={
     }
     if(kind==='perfume'){
      assert(s.zone.gas&&s.confused&&s.solidNear>=4);
-     assert(Math.abs(s.zone.w/s.cell-6)<1e-8&&Math.abs(s.zone.h/s.cell-11)<1e-8);
+     assert(Math.abs(s.zone.w/s.cell-6)<1e-8&&Math.abs(s.zone.h/s.cell-15)<1e-8);
      assert.equal(s.steer,-1);
      if(viewport.width===390){
        const left=await p.evaluate(()=>__floraQA.focus('perfume',1));
@@ -126,6 +146,12 @@ const hook=prep+`window.__floraQA={
      assert.equal(s.steer,1);assert(!s.confused);
      s=await p.evaluate(()=>__floraQA.focus('perfume'));
      const gone=await p.evaluate(()=>__floraQA.clearGas());assert(gone.dead&&!gone.confused&&gone.steer===1);
+     assert(gone.gasDraws.some(draw=>draw.layer==='field'&&draw.opacity===1));
+     assert(gone.gasDraws.some(draw=>draw.layer==='plume'&&draw.ended!=null));
+     const fading=await p.evaluate(()=>__floraQA.advance(30));
+     assert(fading.gasDraws.some(draw=>draw.layer==='field'&&draw.opacity>0&&draw.opacity<1));
+     const expired=await p.evaluate(()=>__floraQA.advance(34));
+     assert.deepEqual(expired.gasDraws,[]);
     }
     record.push({width:viewport.width,state:s});
    }
@@ -154,6 +180,6 @@ const hook=prep+`window.__floraQA={
   }
   assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
   fs.writeFileSync(dir+'/report.json',JSON.stringify({record,errors,failures},null,2));
-  console.log('Slime world: two mobile starts, exact vine damage, one hit through intact rock, both vent orientations, exact 6×11 gas and instantaneous field exit, cleared run, zero game errors.');
+  console.log('Slime world: two mobile starts, exact vine damage, one hit through intact rock, exact 6×15 gas, immediate control recovery and separate visual dissolve, zero game errors.');
  }finally{await b.close();}
 })().catch(err=>{console.error(err);process.exit(1);});

@@ -5,7 +5,7 @@
     vineDamage:10, seedDamage:12, mineDamage:20, beamDamage:15, crustDamage:8,
     eruptionDamage:14, vortexDamage:12, gravityPulseDamage:10,
     mineBlast:1.55, seedAim:.54, seedPeriod:2.55, seedSpeed:2.9,
-    spitTrack:.44, spitInflate:.56, spitPeriod:2, spitSpeed:4.65, gasWidth:6, gasHeight:11,
+    spitTrack:.44, spitInflate:.56, spitPeriod:2, spitSpeed:4.65, gasWidth:6, gasHeight:15, gasDissolve:1.02,
     beamAim:.68, beamPeriod:2, beamRange:6.7, beamWidth:.13,
     eruptionAim:.75, eruptionPeriod:3.1, gravityPulseAim:.72, gravityPulsePeriod:3,
     vortexRange:1.48, vortexMouth:.37, lowGravity:.27, lowSpeed:.48,
@@ -347,8 +347,11 @@
     stepProjectiles(run,dt,hooks);
     if(off(run))return;
     for(const b of run.planetHazards){
-      if(!awake(b))continue;
       const h=b.planetHazard,def=TARGET_DEFS[h.kind];
+      if(!awake(b)){
+        if(b.dead&&h.cellPlant&&h.kind==='perfume')h.fogDissolveAt??=state.time;
+        continue;
+      }
       h.recoil=Math.max(0,h.recoil-dt*4.8);
       if(h.cellPlant&&h.kind==='spitter'){tickCellSpitter(run,b,h,dt,hooks);continue;}
       const rotation=Math.atan2(Math.sin(h.angle-h.visualAngle),Math.cos(h.angle-h.visualAngle));

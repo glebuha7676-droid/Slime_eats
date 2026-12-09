@@ -4,8 +4,8 @@
   const paths={
     runners:'assets/worlds/slime/hazards/overgrowth-thorn-creepers.webp',
     thorn:'assets/worlds/slime/hazards/overgrowth-thorn-needle.webp',
-    acid:'assets/worlds/slime/hazards/overgrowth-lime-pod.webp',
-    vent:'assets/worlds/slime/hazards/overgrowth-fog-rosette.webp',
+    acid:'assets/worlds/slime/hazards/overgrowth-mire-maw.webp',
+    vent:'assets/worlds/slime/hazards/overgrowth-fog-bladder.webp',
     vapor:'assets/worlds/slime/hazards/overgrowth-fog-puffs.webp',
     roots:'assets/worlds/slime/hazards/overgrowth-root-rosette.webp',
     lime:'assets/worlds/slime/hazards/flora-tendril-lime.webp',
@@ -26,22 +26,19 @@
     [-.223, .170, 2.82,.364,.367],
     [ .177, .140,  .69,.395,.397]
   ];
+  // Overlapping cloud banks cover the field in both directions from the sac.
   const fogBanks=[
-    [.13,.06,2.95,2.42,.48],[.44,.077,3.12,2.84,.46],[.82,.095,3.20,2.62,.49],
-    [.13,.24,3.04,2.89,.38],[.64,.24,3.45,3.13,.38],[.88,.32,2.38,2.95,.37],
-    [.24,.44,3.39,3.21,.35],[.63,.46,3.62,3.43,.34],[.83,.56,2.81,3.03,.34],
-    [.17,.65,3.09,3.27,.41],[.47,.72,3.49,3.32,.43],[.84,.77,2.76,2.88,.44],
-    [.11,.91,3.08,2.72,.47],[.47,.95,3.25,2.79,.50],[.81,.92,3.26,2.65,.49],
-    [.34,.18,2.37,2.85,.19],[.30,.52,2.95,2.55,.19],[.68,.61,3.21,2.56,.23],
-    [.30,.81,2.83,2.87,.30]
+    [.10,.062,2.92,2.95,.57],[.46,.074,3.23,2.92,.55],[.84,.085,3.19,2.90,.56],
+    [.12,.225,3.00,3.03,.47],[.62,.231,3.36,3.19,.51],[.88,.311,2.51,3.01,.43],
+    [.21,.412,3.48,3.15,.48],[.67,.430,3.57,3.43,.44],[.85,.539,2.84,3.29,.47],
+    [.16,.635,3.30,3.44,.49],[.48,.674,3.61,3.35,.50],[.85,.753,2.87,3.10,.49],
+    [.12,.920,3.20,2.75,.52],[.48,.933,3.45,3.10,.57],[.86,.923,3.29,3.03,.55],
+    [.34,.174,2.98,3.03,.31],[.38,.345,3.35,3.18,.36],[.67,.589,3.43,2.99,.34],
+    [.32,.815,3.03,2.92,.36],[.72,.853,2.63,2.89,.30],[.89,.161,2.34,2.60,.23],
+    [.31,.542,2.49,2.62,.28],[.57,.805,2.96,2.83,.24],[.09,.473,2.29,2.57,.23]
   ];
-  // Sprite coordinates: main aperture, both smaller cups and the upper pinhole.
-  const fogPores=[
-    [.759,.356,1.00, .34],
-    [.284,.545,.74,-.86],
-    [.504,.663,.70, .89],
-    [.531,.387,.49,-.24]
-  ];
+  const sacInflation=(t,b,reduced)=>reduced?.5:.5+.5*Math.sin(t*2.28+(b.id||0)*.41);
+  const sacHeight=pulse=>.644+.115*pulse;
   const pi=Math.PI;
   const clamp=(n,lo=0,hi=1)=>Math.max(lo,Math.min(hi,n));
   const fract=n=>n-Math.floor(n);
@@ -92,7 +89,7 @@
     const mask=document.createElement('canvas');
     const veil=document.createElement('canvas');
     canvas.width=mask.width=veil.width=168;
-    canvas.height=mask.height=veil.height=308;
+    canvas.height=mask.height=veil.height=420;
     const c=mask.getContext('2d');
     for(const axis of ['y','x']){
       const g=axis==='y'?c.createLinearGradient(0,0,0,mask.height):c.createLinearGradient(0,0,mask.width,0);
@@ -106,10 +103,10 @@
     for(let y=0;y<veil.height;y++)for(let x=0;x<veil.width;x++){
       const i=(y*veil.width+x)*4;
       const eddy=Math.sin(x*.064+y*.041)+Math.sin(y*.094-x*.039);
-      image.data[i]=231;
-      image.data[i+1]=129;
-      image.data[i+2]=182;
-      image.data[i+3]=31+7*eddy;
+      image.data[i]=237;
+      image.data[i+1]=114;
+      image.data[i+2]=173;
+      image.data[i+3]=34+9*eddy;
     }
     layer.putImageData(image,0,0);
     return {canvas,mask,veil,ctx:canvas.getContext('2d')};
@@ -122,7 +119,7 @@
     c.drawImage(image,(index%3)*side,0,side,side,-w/2,-h/2,w,h);
     c.restore();
   }
-  function gas(c,run,b,reduced){
+  function gas(c,run,b,reduced,opacity=1){
     const vapor=sprites.vapor;
     if(!vapor?.complete||!vapor.naturalHeight)return;
     const zone=b.planetHazard.zone,t=reduced?0:tOf(run);
@@ -130,37 +127,51 @@
     const {canvas,mask,veil,ctx}=fogLayer,w=canvas.width,h=canvas.height,cell=w/6;
     ctx.clearRect(0,0,w,h);
     ctx.drawImage(veil,0,0);
-    for(let i=0;i<(reduced?15:fogBanks.length);i++){
+    for(let i=0;i<(reduced?18:fogBanks.length);i++){
       const [u,v,pw,ph,opacity]=fogBanks[i];
       const phase=t*(.49+.06*(i%4))+i*1.84+(b.id||0)*.61;
       const x=w*u+Math.sin(phase)*cell*.36;
       const y=h*v+Math.cos(phase*.83+i)*cell*.31;
       const size=1+.12*Math.sin(phase*.72);
-      fogPuff(ctx,vapor,i,x,y,pw*cell*size,ph*cell*size,.25*Math.sin(phase*.55+i),opacity*(.93+.07*Math.cos(phase)));
-    }
-    const dir=b.planetHazard.direction===-1?-1:1;
-    for(let i=0;i<fogPores.length;i++){
-      const [u,v,weight,drift]=fogPores[i];
-      const ox=(b.x+b.w*(dir===1?u:1-u)-zone.x)*w/zone.w;
-      const oy=(b.y+b.h*v-zone.y)*h/zone.h;
-      const breath=.5+.5*Math.sin(t*2.51+i*1.7+(b.id||0)*.13);
-      stamp(ctx,'curl',ox+dir*drift*cell*.17,oy-cell*.29,
-        cell*(.66+.25*weight+.08*breath),cell*(.49+.23*weight),-.66+dir*drift*.27,.55+.21*weight);
-      const count=reduced?1:3;
-      for(let j=0;j<count;j++){
-        const f=reduced?.63:fract(t*(.53+.042*i)+j/count+i*.19);
-        const spread=f*f*cell;
-        const x=ox+dir*drift*spread*(.80+.47*Math.sin(t*.65+j));
-        const y=oy-cell*f*(1.48+.54*weight);
-        const size=cell*(.35+f*(1.23+.50*weight));
-        fogPuff(ctx,vapor,i+j,x,y,size,size*(.87+.09*(j%3)),i*.63+.61*f,
-          (.39+.24*weight)*Math.sin(f*pi)**.65);
-      }
+      fogPuff(ctx,vapor,i,x,y,pw*cell*size,ph*cell*size*1.16,.25*Math.sin(phase*.55+i),opacity*(.93+.07*Math.cos(phase)));
     }
     ctx.save();ctx.globalCompositeOperation='destination-in';
     ctx.drawImage(mask,0,0);
     ctx.restore();
+    c.save();c.globalAlpha*=opacity;
     c.drawImage(canvas,zone.x,zone.y-run.cameraY,zone.w,zone.h);
+    c.restore();
+  }
+  function ventPlume(c,run,b,reduced,ended,opacity){
+    const vapor=sprites.vapor;
+    if(!vapor?.complete||!vapor.naturalHeight)return;
+    const time=tOf(run),t=reduced?0:time,emitterTime=ended??time;
+    const pulse=sacInflation(emitterTime,b,reduced);
+    const side=b.planetHazard.direction===-1?-1:1,cell=b.w;
+    const middle=b.x+cell*.5,centerY=b.y+b.h*.532-run.cameraY;
+    // Packets already emitted finish their arc, but a dead sac cannot
+    // reseed a packet when the animation clock loops around.
+    for(const direction of [-1,1]){
+      const ox=middle+side*direction*cell*.12;
+      const oy=centerY+direction*b.h*sacHeight(pulse)*.47;
+      const count=reduced?2:5,rate=.53;
+      for(let j=0;j<count;j++){
+        const offset=j/count+direction*.13+(b.id||0)*.08;
+        const f=reduced?(j+.69)/count:fract(emitterTime*rate+offset)+(time-emitterTime)*rate;
+        if(f>=1)continue;
+        const spread=f*f*cell;
+        const x=ox+side*direction*spread*.63+Math.sin(t*.63+j*2)*spread*.77;
+        const y=oy+direction*cell*f*(2.40+.24*(j%2));
+        const size=cell*(.49+f*1.63);
+        const alpha=opacity*(.52+.22*(1-pulse))*Math.sin(f*pi)**.55;
+        fogPuff(c,vapor,j+(direction+1),x,y,size,size*(.94+.10*(j%3)),
+          direction*.22+j*.61+f*.4,alpha);
+        if(f<.58){
+          const curlOpacity=alpha*(1-f/.58)*.98;
+          stamp(c,'curl',x,y,size*.99,size*.72,direction<0?-.63:2.52,curlOpacity);
+        }
+      }
+    }
   }
   function glare(c,x,y,diameter,alpha){
     if(alpha<=0)return;
@@ -214,8 +225,8 @@
     const breath=reduced?0:Math.sin(t*2.7+(b.id||0)*.36);
     c.translate(x,y);
     if(h.kind==='perfume'){
-      if(h.direction===-1)c.scale(-1,1);
-      stamp(c,'vent',0,0,w,height);
+      const pulse=sacInflation(t,b,reduced);
+      stamp(c,'vent',0,height*.032,w*(.805+.093*pulse),height*sacHeight(pulse));
     }else{
       // The same surface roots stay under the moving head at every angle.
       stamp(c,'roots',0,-height*.036,w*.94,height*.94);
@@ -229,11 +240,12 @@
       const mx=mouth.x-x,my=mouth.y-(b.y+height/2);
       const expand=phase==='aim'?q*q*(3-2*q):0;
       const squeeze=phase==='aim'?clamp((q-.79)/.21)**2:0;
-      const setback=reduced?0:w*(.081*r+.048*squeeze);
+      const setback=reduced?0:w*(.098*r+.048*squeeze);
       c.save();c.translate(mx-Math.cos(angle)*setback,my-Math.sin(angle)*setback);c.rotate(angle);
-      const bodyW=w*(.72+.10*expand+.049*r-.094*squeeze);
-      const bodyH=w*(.58+.085*expand-.131*r-.132*squeeze+.012*breath);
-      stamp(c,'acid',-bodyW*.395,0,bodyW,bodyH);
+      const bodyW=w*(.735+.086*expand+.055*r-.084*squeeze);
+      const bodyH=w*(.582+.098*expand-.139*r-.142*squeeze+.013*breath);
+      // The image's throat is low in the face and stays on the shot origin.
+      stamp(c,'acid',-bodyW*.343,-bodyH*.122,bodyW,bodyH);
       if(phase==='aim'){
         // Track by silhouette, then lock and visibly inflate. All the
         // anticipation stays in the throat, not a generic targeting beam.
@@ -390,5 +402,5 @@
     }
     c.restore();
   }
-  window.SlimeFloraArt=Object.freeze({preload,vine,plant,field,projectile,impact,cellPlant,gas,spit,spitMuzzle,spitImpact});
+  window.SlimeFloraArt=Object.freeze({preload,vine,plant,field,projectile,impact,cellPlant,gas,ventPlume,spit,spitMuzzle,spitImpact});
 })();

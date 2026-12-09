@@ -68,14 +68,15 @@ run.slime.x=412;assert.equal(H.steer(run,{x:1,y:0}).x,1);
 b.dead=true;run.slime.x=105;step(run,.3);assert(!run.planetHazardState.confused);
 
 // Test all occupied centers and both sides of each of the four boundaries.
-for(const direction of [1,-1]){
-  b=block('perfume',140,350,{planetHazard:{kind:'perfume',direction,cellPlant:true}});
-  const neighbors=[block(null,70,350),block(null,210,350)];
+for(const [col,direction] of [[0,1],[2,-1],[5,-1]]){
+  b=block('perfume',col*70,490,{planetHazard:{kind:'perfume',direction,cellPlant:true}});
+  const neighbors=[0,2,5].filter(i=>i!==col).map(i=>block(null,i*70,b.y));
   run=fixture([b,...neighbors]);
   const z=b.planetHazard.zone;
-  assert.equal(z.w,6*70);assert.equal(z.h,11*70);
-  assert.equal(z.x,0);assert.equal(z.y,b.y-5*70);
-  for(let col=0;col<6;col++)for(let row=0;row<11;row++){
+  assert.equal(z.w,6*70);assert.equal(z.h,15*70);
+  assert.equal(z.x,0);assert.equal(z.y,b.y-7*70);
+  assert.equal(z.y+z.h,b.y+b.h+7*70);
+  for(let col=0;col<6;col++)for(let row=0;row<15;row++){
     assert.equal(H.fieldAt(run,'perfume',z.x+(col+.5)*70,z.y+(row+.5)*70),b);
   }
   for(const [x,y,dx,dy] of [[z.x,z.y+z.h/2,1,0],[z.x+z.w,z.y+z.h/2,-1,0],
@@ -89,6 +90,22 @@ for(const direction of [1,-1]){
   assert(neighbors.every(t=>!t.dead&&t.hp===3));
   b.dead=true;assert.equal(H.steer(run,{x:1,y:0}).x,1);
 }
+const firstVent=block('perfume',0,490,{planetHazard:{kind:'perfume',cellPlant:true}});
+const secondVent=block('perfume',350,700,{planetHazard:{kind:'perfume',cellPlant:true}});
+run=fixture([firstVent,secondVent]);
+assert.equal(H.fieldAt(run,'perfume',200,550),firstVent);
+firstVent.dead=true;
+assert.equal(H.fieldAt(run,'perfume',200,100),null);
+assert.equal(H.fieldAt(run,'perfume',200,550),secondVent);
+step(run,.04);
+const firstDissolve=firstVent.planetHazard.fogDissolveAt;
+assert(firstDissolve>0);
+assert.equal(secondVent.planetHazard.fogDissolveAt,undefined);
+secondVent.dead=true;
+step(run,.10);
+assert.equal(firstVent.planetHazard.fogDissolveAt,firstDissolve);
+assert(secondVent.planetHazard.fogDissolveAt>firstDissolve);
+assert.equal(run.planetHazardState.confused,false);
 b=block('spitter',140,210,{planetHazard:{kind:'spitter',direction:1,cellPlant:true}});
 run=fixture([b]);const cellSpit=b.planetHazard,shots=[],aimEvents=[];
 const cues={cue(kind){

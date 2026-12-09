@@ -259,11 +259,21 @@
     c.save();
     for(const b of setFor(run)){
       const h=b.planetHazard;
-      if(!h||!live(b)||!inView(run,b.y,w*5))continue;
+      if(!h)continue;
       if(h.cellPlant){
-        if(h.kind==='perfume'&&h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeFloraArt?.gas(c,run,b,reduced);
+        if(h.kind==='perfume'&&h.zone&&(b.dead||live(b))){
+          const ended=b.dead?(h.fogDissolveAt??s.time):null;
+          const age=ended==null?0:Math.max(0,s.time-ended);
+          const fade=1-clamp(age/window.SlimePlanetHazards.CONFIG.gasDissolve);
+          if(fade>0){
+            const opacity=fade*fade*(3-2*fade);
+            if(inView(run,h.zone.y,h.zone.h))window.SlimeFloraArt?.gas(c,run,b,reduced,opacity);
+            if(inView(run,b.y-w*3,w*7))window.SlimeFloraArt?.ventPlume(c,run,b,reduced,ended,opacity);
+          }
+        }
         continue;
       }
+      if(!live(b)||!inView(run,b.y,w*5))continue;
       if(h.wallPlant) {
         if(h.kind==='perfume')window.SlimeFloraArt?.field(c,run,b,reduced,true);
         window.SlimeFloraArt?.plant(c,run,b,reduced);
