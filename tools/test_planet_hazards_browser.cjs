@@ -316,14 +316,14 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
   const shield=await page.evaluate(()=>__hazardQA.crustContact(true));
   assert.equal(shield.energy,100);assert.equal(shield.pending,0);
   await go('magma');
-  await near('crust');await snap('magma-crust');
+  await near('crust');await snap('magma-crust-dormant');
   await page.evaluate(()=>__hazardQA.prepCrust());
   const frames=process.env.MAGMA_CRUST_FRAMES;
   if(frames)fs.mkdirSync(frames,{recursive:true});
   const crustFrame=async i=>{if(frames)await page.screenshot({path:frames+'/'+String(i).padStart(3,'0')+'.jpg',type:'jpeg',quality:94});};
   let receipt;
-  for(let i=0;i<78;i++){
-    if(i===18){
+  for(let i=0;i<90;i++){
+    if(i===30){
       const hit=await page.evaluate(()=>__hazardQA.crustContact());
       assert.equal(hit.energy,85);
       if(!hit.rockDead)assert.equal(hit.launched,0);
@@ -335,7 +335,8 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
       assert.equal(new Set(receipt.landings.map(t=>t.row+':'+t.col)).size,receipt.pending);
     }
     await page.evaluate(()=>__hazardQA.advance(1/30));
-    if(i===29||i===40)await snap('magma-crust-grow-'+i);
+    if(i===4||i===12||i===41||i===54)await snap('magma-crust-grow-'+i);
+    if(i===23)await snap('magma-crust');
     await crustFrame(i);
   }
   report.magmaCrust=await page.evaluate(()=>__hazardQA.crustState());

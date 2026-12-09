@@ -516,6 +516,10 @@
         if(b.dead&&h?.kind==='weaken'&&run.worldId===3)h.weakenDissolveAt??=state.time;
         continue;
       }
+      if(h.kind==='crust'&&!h.offshoot&&h.growAt==null&&
+        b.y>=run.slime.y-run.cellSize*2&&b.y<=run.slime.y+run.cellSize*5.7){
+        h.growAt=state.time;
+      }
       const def=TARGET_DEFS[h.kind];
       h.recoil=Math.max(0,h.recoil-dt*4.8);
       if(h.cellPlant&&h.kind==='spitter'){tickCellSpitter(run,b,h,dt,hooks);continue;}

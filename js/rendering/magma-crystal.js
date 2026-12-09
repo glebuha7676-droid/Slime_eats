@@ -3,17 +3,17 @@
   'use strict';
   const base='assets/worlds/magma/hazards/';
   const paths={
-    crust:base+'geode-razor-crown.webp', splinter:base+'amber-needle-splinter.webp', eruption:base+'caldera-ring.webp', lens:base+'caldera-lens.webp',
-    crystalHeart:base+'monolith-living-heart.webp', crystalWall:base+'monolith-tile.webp',
-    marker:base+'monolith-warning-vein.webp',
-    wedge:base+'monolith-eruption.webp',chip:base+'geode-chip.webp'
+    crust:base+'aqua-outgrowth.webp', splinter:base+'aqua-needle.webp', eruption:base+'aqua-caldera-ring.webp', lens:base+'aqua-caldera-lens.webp',
+    crystalHeart:base+'aqua-heart.webp', crystalWall:base+'aqua-monolith.webp',
+    marker:base+'aqua-vein.webp',
+    wedge:base+'aqua-eruption.webp',chip:base+'aqua-chip.webp'
   };
-  const sprites={},magenta='#f754c4';
+  const sprites={},aquamarine='#66e9e9';
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>{const t=clamp(x);return t*t*(3-2*t);};
   const seed=(a,b)=>{const n=Math.sin(a*26.61+b*17.53)*41199.42;return n-Math.floor(n);};
   const api=()=>window.SlimePlanetHazards;
-  let bloom,markFace,chargeGem,veinLight;
+  let bloom,heartWell,markFace,chargeGem,veinLight;
   function preload(){
     for(const [key,path] of Object.entries(paths)){
       if(sprites[key])continue;
@@ -36,11 +36,20 @@
     if(!bloom){
       bloom=document.createElement('canvas');bloom.width=bloom.height=96;
       const d=bloom.getContext('2d'),g=d.createRadialGradient(48,48,0,48,48,48);
-      for(const [n,col] of [[0,'#ffecb4'],[.21,'#ffb784cc'],[.43,'#ff60c478'],[.68,'#ed4ba534'],[1,'#ed4ba500']])g.addColorStop(n,col);
+      for(const [n,col] of [[0,'#e0fffc'],[.21,'#6ffde7cc'],[.43,'#4bc4ff78'],[.68,'#7669ed34'],[1,'#7669ed00']])g.addColorStop(n,col);
       d.fillStyle=g;d.fillRect(0,0,96,96);
     }
     const a=c.globalAlpha;c.globalAlpha=a*clamp(alpha);
     c.drawImage(bloom,x-w/2,y-h/2,w,h);c.globalAlpha=a;
+  }
+  function heartShadow(c,w,h){
+    if(!heartWell){
+      heartWell=document.createElement('canvas');heartWell.width=heartWell.height=64;
+      const d=heartWell.getContext('2d'),g=d.createRadialGradient(32,32,1,32,32,32);
+      for(const [p,col] of [[0,'#1b113fb0'],[.60,'#2e205d91'],[1,'#2e205d00']])g.addColorStop(p,col);
+      d.fillStyle=g;d.fillRect(0,0,64,64);
+    }
+    c.drawImage(heartWell,-w*.49,-h*.46,w*.98,h*.92);
   }
   function shard(c,key,x,bottom,w,h,ratio=1){
     const i=sprites[key];ratio=clamp(ratio);
@@ -51,15 +60,15 @@
       c.drawImage(i,0,0,i.naturalWidth,src,x-w/2,bottom-h*ratio,w,h*ratio);
       return;
     }
-    c.fillStyle=magenta;c.beginPath();c.moveTo(x,bottom-h*ratio);
+    c.fillStyle=aquamarine;c.beginPath();c.moveTo(x,bottom-h*ratio);
     c.lineTo(x+w*.45,bottom);c.lineTo(x-w*.45,bottom);c.fill();
   }
   function fallback(c,kind,x,y,w,h){
-    c.fillStyle=kind==='eruption'?'#643147':'#752461';c.strokeStyle='#ff947e';c.lineWidth=2;
+    c.fillStyle=kind==='eruption'?'#3e2f72':'#302364';c.strokeStyle='#8af5df';c.lineWidth=2;
     c.beginPath();c.roundRect(x-w*.40,y-h*.39,w*.80,h*.78,w*.14);c.fill();c.stroke();
   }
   // Spore charge motion: cubic arrival, one short overshoot, and a
-  // compact warm highlight separated from the diffuse backlight.
+  // compact cool highlight separated from the diffuse backlight.
   function risePose(q){
     const t=clamp(q);
     return 1-(1-t)**3+Math.sin(Math.PI*t)*.115;
@@ -86,8 +95,37 @@
     c.restore();
   }
   function crust(c,run,b,sy,reduced){
-    const h=b.planetHazard,t=run.planetHazardState.time;
-    crustArt(c,b.x+b.w/2,sy+b.h/2,b.w,b.h,1,t,h.variant,reduced,reduced?0:h.recoil||0,!!h.offshoot);
+    const h=b.planetHazard,t=run.planetHazardState.time,w=b.w,height=b.h;
+    const x=b.x+w/2,y=sy+height/2;
+    if(h.offshoot){crustArt(c,x,y,w,height,1,t,h.variant,reduced,reduced?0:h.recoil||0,true);return;}
+    const age=h.growAt==null?0:Math.max(0,t-h.growAt),push=clamp((age-.05)/.33);
+    const press=reduced?smooth(push):risePose(push),flash=smooth(age/.12)*(1-smooth((age-.16)/.27));
+    const turn=(h.variant-1)*.12+(h.recoil||0)*.021;
+    c.save();c.beginPath();c.rect(b.x+.6,sy+.6,w-1.2,height-1.2);c.clip();c.translate(x,y);
+    // Fissures belong to the stone, not to the sprite. They remain in
+    // place as the sharp faces grow outward from the embedded center.
+    c.rotate(turn);c.scale(h.variant===1?-1:1,1);
+    // The raster's tips are off center. Pin the embedded junction during
+    // expansion, so one tip never pulls the whole sprite over the stone.
+    const anchorX=w*.045,anchorY=height*.128;
+    c.translate(anchorX,anchorY);
+    const hot=getVeinLight(),rw=w*.84,rh=height*.64;
+    for(const angle of [0,1.92]){
+      c.save();c.rotate(angle);
+      c.globalAlpha=.66+flash*.24;
+      sprite(c,'marker',0,0,rw,rh);
+      if(hot){c.globalAlpha=.37+flash*.61;c.drawImage(hot,-rw/2,-rh/2,rw,rh);}
+      c.restore();
+    }
+    light(c,0,0,w*.71,height*.66,.24+flash*.62);
+    c.save();
+    const scale=.22+press*.78;
+    c.globalAlpha=.77+smooth(push)*.23;
+    c.scale(scale,scale);
+    fitSprite(c,'crust',-anchorX,-anchorY,w*.925,height*.925);
+    c.restore();
+    light(c,-w*.06,-height*.045,w*.43,height*.39,flash*.33+(h.recoil||0)*.34);
+    c.restore();
   }
   function cracks(c,w,hp){
     if(hp>=5)return;
@@ -96,7 +134,7 @@
     c.lineTo(-w*.04,w*.10);c.lineTo(w*.13,w*.35);
     if(hp<=3){c.moveTo(w*.035,-w*.06);c.lineTo(w*.20,-w*.18);c.lineTo(w*.32,-w*.16);}
     if(hp<=2){c.moveTo(-w*.04,w*.10);c.lineTo(-w*.24,w*.17);c.lineTo(-w*.32,w*.31);}
-    c.strokeStyle='#ffd2aa';c.lineWidth=w*.053;c.stroke();c.strokeStyle='#5e2455';c.lineWidth=w*.026;c.stroke();
+    c.strokeStyle='#a9fff1';c.lineWidth=w*.053;c.stroke();c.strokeStyle='#34256e';c.lineWidth=w*.026;c.stroke();
   }
   function block(c,run,b,sy,reduced){
     const h=b.planetHazard,k=h.kind;
@@ -123,9 +161,12 @@
           // The inclusion breathes inside the same quartz tile; its border
           // and collision silhouette never move.
           c.save();c.beginPath();c.rect(-w*.48,-height*.48,w*.96,height*.96);c.clip();
-          light(c,0,0,w*.88,height*.88,.29+beat*.38);
-          sprite(c,'crystalHeart',0,0,w*(.71+.075*beat),height*(.73+.06*beat));
-          light(c,-w*.104,-height*.10,w*.48,height*.48,.18+beat*.38);
+          heartShadow(c,w,height);
+          light(c,0,0,w*.80,height*.84,.24+beat*.46);
+          c.save();c.rotate(-.27);
+          sprite(c,'crystalHeart',0,0,w*(.72+.075*beat),height*(.74+.06*beat));
+          c.restore();
+          light(c,-w*.105,-height*.12,w*.42,height*.45,.18+beat*.38);
           c.restore();
         }else{
           light(c,0,height*.265,w*.46,height*.31,.11+beat*.23);
@@ -149,19 +190,19 @@
     const d=markFace.getContext('2d');
     d.beginPath();d.roundRect(2,2,108,108,13);d.clip();
     const g=d.createLinearGradient(0,0,0,112);
-    for(const [at,color]of [[0,'#ffb386ae'],[.09,'#f878a54d'],[.23,'#f14dae1f'],[.63,'#84205421'],[.86,'#bd397263'],[1,'#ff8667dc']])
+    for(const [at,color]of [[0,'#a4fff8ae'],[.09,'#39ead64d'],[.23,'#45aad91f'],[.63,'#40287a21'],[.86,'#655fc163'],[1,'#6dfbe9dc']])
       g.addColorStop(at,color);
     d.fillStyle=g;d.fillRect(0,0,112,112);
     // Beveled crystal corners, not a flat screen-space rectangle.
-    d.fillStyle='#ffcb9c9c';d.beginPath();d.moveTo(3,28);d.lineTo(3,10);d.lineTo(13,3);d.lineTo(32,3);d.lineTo(13,9);d.closePath();d.fill();
-    d.fillStyle='#4e2048b4';d.beginPath();d.moveTo(110,77);d.lineTo(110,105);d.lineTo(102,110);d.lineTo(76,110);d.lineTo(101,102);d.closePath();d.fill();
+    d.fillStyle='#b0fff49c';d.beginPath();d.moveTo(3,28);d.lineTo(3,10);d.lineTo(13,3);d.lineTo(32,3);d.lineTo(13,9);d.closePath();d.fill();
+    d.fillStyle='#30234fb4';d.beginPath();d.moveTo(110,77);d.lineTo(110,105);d.lineTo(102,110);d.lineTo(76,110);d.lineTo(101,102);d.closePath();d.fill();
     chargeGem=document.createElement('canvas');chargeGem.width=chargeGem.height=48;
     const e=chargeGem.getContext('2d'),s=e.createLinearGradient(10,4,36,47);
-    for(const [at,col] of [[0,'#fff2bd'],[.46,'#ffa273'],[.74,'#e95a94'],[1,'#963960']])s.addColorStop(at,col);
+    for(const [at,col] of [[0,'#e0fff8'],[.46,'#6ef5db'],[.74,'#45bfe4'],[1,'#6352ab']])s.addColorStop(at,col);
     e.beginPath();e.moveTo(24,4);e.quadraticCurveTo(35,7,43,22);e.quadraticCurveTo(45,28,29,42);
     e.quadraticCurveTo(24,46,19,41);e.quadraticCurveTo(2,30,6,23);e.quadraticCurveTo(12,10,24,4);
-    e.fillStyle=s;e.fill();e.lineWidth=2.5;e.strokeStyle='#662e53';e.stroke();
-    e.fillStyle='#fff4c9';e.beginPath();e.ellipse(17,16,6.2,3.8,-.52,0,Math.PI*2);e.fill();
+    e.fillStyle=s;e.fill();e.lineWidth=2.5;e.strokeStyle='#39266b';e.stroke();
+    e.fillStyle='#e4fffa';e.beginPath();e.ellipse(17,16,6.2,3.8,-.52,0,Math.PI*2);e.fill();
   }
   function getVeinLight(){
     if(veinLight)return veinLight;
@@ -171,10 +212,10 @@
     const d=img.getContext('2d',{willReadFrequently:true});d.drawImage(asset,0,0,96,96);
     const mask=d.getImageData(0,0,96,96),p=mask.data;
     for(let i=0;i<p.length;i+=4){
-      // Isolate only the hot inner edges of the artwork. Opaque purple
+      // Isolate only the bright inner edges of the artwork. Opaque purple
       // outlines and transparent gaps keep their original material response.
-      const warm=smooth((p[i+1]-.5*p[i+2]-18)/106)*smooth((p[i]-139)/105);
-      p[i]=255;p[i+1]=222;p[i+2]=148;p[i+3]*=warm;
+      const luminous=smooth((p[i+1]-86)/136)*smooth((p[i+2]-100)/120);
+      p[i]=176;p[i+1]=255;p[i+2]=245;p[i+3]*=luminous;
     }
     d.putImageData(mask,0,0);veinLight=img;return img;
   }
@@ -297,7 +338,7 @@
       c.save();
       light(c,x,bottom-4,w*1.42,h*.68,hit*.87);
       c.globalAlpha=(1-outward)*.86;
-      c.strokeStyle='#ffda91';c.lineWidth=3.0;c.lineCap='round';c.lineJoin='round';
+      c.strokeStyle='#a9ffed';c.lineWidth=3.0;c.lineCap='round';c.lineJoin='round';
       c.beginPath();c.moveTo(x-w*.47*outward,bottom-4);c.lineTo(x-w*.19*outward,bottom-h*.16*outward);
       c.lineTo(x+w*.04*outward,bottom-h*.07*outward);c.lineTo(x+w*.43*outward,bottom-h*.21*outward);c.stroke();
       c.globalAlpha=fade;
