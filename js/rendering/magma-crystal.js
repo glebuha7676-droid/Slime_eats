@@ -3,12 +3,12 @@
   'use strict';
   const base='assets/worlds/magma/hazards/';
   const paths={
-    crust:base+'opal-outgrowth.webp', splinter:base+'opal-needle.webp', eruption:base+'opal-caldera-ring.webp', lens:base+'opal-caldera-lens.webp',
-    crystalHeart:base+'opal-heart.webp', crystalWall:base+'opal-monolith.webp',
-    marker:base+'opal-vein.webp',
-    wedge:base+'opal-eruption.webp',chip:base+'opal-chip.webp'
+    crust:base+'skyglass-outgrowth.webp', splinter:base+'skyglass-needle.webp', eruption:base+'skyglass-caldera-ring.webp', lens:base+'skyglass-caldera-lens.webp',
+    crystalHeart:base+'skyglass-heart.webp', crystalWall:base+'skyglass-monolith.webp',
+    marker:base+'skyglass-vein.webp',
+    wedge:base+'skyglass-eruption.webp',chip:base+'skyglass-chip.webp'
   };
-  const sprites={},aquamarine='#65ddce';
+  const sprites={},skyBlue='#6fc9fa';
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>{const t=clamp(x);return t*t*(3-2*t);};
   const seed=(a,b)=>{const n=Math.sin(a*26.61+b*17.53)*41199.42;return n-Math.floor(n);};
@@ -36,7 +36,7 @@
     if(!bloom){
       bloom=document.createElement('canvas');bloom.width=bloom.height=96;
       const d=bloom.getContext('2d'),g=d.createRadialGradient(48,48,0,48,48,48);
-      for(const [n,col] of [[0,'#e0fffc'],[.21,'#8ff5e7cc'],[.43,'#80d3f27a'],[.68,'#a378dc42'],[1,'#a378dc00']])g.addColorStop(n,col);
+      for(const [n,col] of [[0,'#ecf8ff'],[.21,'#a5deffcc'],[.43,'#6dc3f67a'],[.68,'#4f99cf42'],[1,'#4f99cf00']])g.addColorStop(n,col);
       d.fillStyle=g;d.fillRect(0,0,96,96);
     }
     const a=c.globalAlpha;c.globalAlpha=a*clamp(alpha);
@@ -46,7 +46,7 @@
     if(!heartWell){
       heartWell=document.createElement('canvas');heartWell.width=heartWell.height=64;
       const d=heartWell.getContext('2d'),g=d.createRadialGradient(32,32,1,32,32,32);
-      for(const [p,col] of [[0,'#502a79b0'],[.60,'#6e439291'],[1,'#6e439200']])g.addColorStop(p,col);
+      for(const [p,col] of [[0,'#245b8cb0'],[.60,'#397ab091'],[1,'#397ab000']])g.addColorStop(p,col);
       d.fillStyle=g;d.fillRect(0,0,64,64);
     }
     c.drawImage(heartWell,-w*.49,-h*.46,w*.98,h*.92);
@@ -60,11 +60,11 @@
       c.drawImage(i,0,0,i.naturalWidth,src,x-w/2,bottom-h*ratio,w,h*ratio);
       return;
     }
-    c.fillStyle=aquamarine;c.beginPath();c.moveTo(x,bottom-h*ratio);
+    c.fillStyle=skyBlue;c.beginPath();c.moveTo(x,bottom-h*ratio);
     c.lineTo(x+w*.45,bottom);c.lineTo(x-w*.45,bottom);c.fill();
   }
   function fallback(c,kind,x,y,w,h){
-    c.fillStyle=kind==='eruption'?'#7245a4':'#673b98';c.strokeStyle='#8ff5e1';c.lineWidth=2;
+    c.fillStyle=kind==='eruption'?'#3878ad':'#315f8a';c.strokeStyle='#b1e6ff';c.lineWidth=2;
     c.beginPath();c.roundRect(x-w*.40,y-h*.39,w*.80,h*.78,w*.14);c.fill();c.stroke();
   }
   // Spore charge motion: cubic arrival, one short overshoot, and a
@@ -134,7 +134,7 @@
     c.lineTo(-w*.04,w*.10);c.lineTo(w*.13,w*.35);
     if(hp<=3){c.moveTo(w*.035,-w*.06);c.lineTo(w*.20,-w*.18);c.lineTo(w*.32,-w*.16);}
     if(hp<=2){c.moveTo(-w*.04,w*.10);c.lineTo(-w*.24,w*.17);c.lineTo(-w*.32,w*.31);}
-    c.strokeStyle='#a9fff1';c.lineWidth=w*.053;c.stroke();c.strokeStyle='#7245a4';c.lineWidth=w*.026;c.stroke();
+    c.strokeStyle='#d0eeff';c.lineWidth=w*.053;c.stroke();c.strokeStyle='#3878ad';c.lineWidth=w*.026;c.stroke();
   }
   function block(c,run,b,sy,reduced){
     const h=b.planetHazard,k=h.kind;
@@ -190,19 +190,19 @@
     const d=markFace.getContext('2d');
     d.beginPath();d.roundRect(2,2,108,108,13);d.clip();
     const g=d.createLinearGradient(0,0,0,112);
-    for(const [at,color]of [[0,'#a4fff8ae'],[.09,'#56dfd14d'],[.23,'#65c5e81f'],[.63,'#8652bb24'],[.86,'#9d70d26b'],[1,'#83f3e6dc']])
+    for(const [at,color]of [[0,'#c5eaffae'],[.09,'#79c9fa4d'],[.23,'#6eb7eb1f'],[.63,'#4a8cc224'],[.86,'#548ec06b'],[1,'#a1dbffdc']])
       g.addColorStop(at,color);
     d.fillStyle=g;d.fillRect(0,0,112,112);
     // Beveled crystal corners, not a flat screen-space rectangle.
-    d.fillStyle='#b0fff49c';d.beginPath();d.moveTo(3,28);d.lineTo(3,10);d.lineTo(13,3);d.lineTo(32,3);d.lineTo(13,9);d.closePath();d.fill();
-    d.fillStyle='#764ba1b4';d.beginPath();d.moveTo(110,77);d.lineTo(110,105);d.lineTo(102,110);d.lineTo(76,110);d.lineTo(101,102);d.closePath();d.fill();
+    d.fillStyle='#ccefff9c';d.beginPath();d.moveTo(3,28);d.lineTo(3,10);d.lineTo(13,3);d.lineTo(32,3);d.lineTo(13,9);d.closePath();d.fill();
+    d.fillStyle='#417aabb4';d.beginPath();d.moveTo(110,77);d.lineTo(110,105);d.lineTo(102,110);d.lineTo(76,110);d.lineTo(101,102);d.closePath();d.fill();
     chargeGem=document.createElement('canvas');chargeGem.width=chargeGem.height=48;
     const e=chargeGem.getContext('2d'),s=e.createLinearGradient(10,4,36,47);
-    for(const [at,col] of [[0,'#e0fff8'],[.46,'#6ef5db'],[.74,'#63c7e9'],[1,'#9464c9']])s.addColorStop(at,col);
+    for(const [at,col] of [[0,'#e9f7ff'],[.46,'#a6dfff'],[.74,'#6cbbef'],[1,'#367caf']])s.addColorStop(at,col);
     e.beginPath();e.moveTo(24,4);e.quadraticCurveTo(35,7,43,22);e.quadraticCurveTo(45,28,29,42);
     e.quadraticCurveTo(24,46,19,41);e.quadraticCurveTo(2,30,6,23);e.quadraticCurveTo(12,10,24,4);
-    e.fillStyle=s;e.fill();e.lineWidth=2.5;e.strokeStyle='#7046a4';e.stroke();
-    e.fillStyle='#e4fffa';e.beginPath();e.ellipse(17,16,6.2,3.8,-.52,0,Math.PI*2);e.fill();
+    e.fillStyle=s;e.fill();e.lineWidth=2.5;e.strokeStyle='#3479b4';e.stroke();
+    e.fillStyle='#f2faff';e.beginPath();e.ellipse(17,16,6.2,3.8,-.52,0,Math.PI*2);e.fill();
   }
   function getVeinLight(){
     if(veinLight)return veinLight;
@@ -338,7 +338,7 @@
       c.save();
       light(c,x,bottom-4,w*1.42,h*.68,hit*.87);
       c.globalAlpha=(1-outward)*.86;
-      c.strokeStyle='#a9ffed';c.lineWidth=3.0;c.lineCap='round';c.lineJoin='round';
+      c.strokeStyle='#d7efff';c.lineWidth=3.0;c.lineCap='round';c.lineJoin='round';
       c.beginPath();c.moveTo(x-w*.47*outward,bottom-4);c.lineTo(x-w*.19*outward,bottom-h*.16*outward);
       c.lineTo(x+w*.04*outward,bottom-h*.07*outward);c.lineTo(x+w*.43*outward,bottom-h*.21*outward);c.stroke();
       c.globalAlpha=fade;
