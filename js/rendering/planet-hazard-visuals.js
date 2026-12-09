@@ -336,13 +336,6 @@
         glow(c,palette.leaf,x+Math.cos(a)*w*.37,y+Math.sin(a)*w*.23,w*.51,w*.51,.17+.62*clamp(h.charge||0));
       }
     }
-    // Signals render over all zone tints, even if a fog source appeared
-    // later in the block list. They disappear the instant the shot fires.
-    if(run.worldId===1)for(const b of setFor(run)){
-      const h=b.planetHazard;
-      if(h?.cellPlant&&h.kind==='spitter'&&h.phase==='aim'&&live(b)&&inView(run,b.y-w*5,w*11))
-        window.SlimeFloraArt?.spitWarning(c,run,b,reduced);
-    }
     for(const p of s.projectiles||[]){
       if(!inView(run,p.y,p.r*2))continue;
       if(p.kind==='saliva'){window.SlimeFloraArt?.spit(c,p,cy,reduced);continue;}

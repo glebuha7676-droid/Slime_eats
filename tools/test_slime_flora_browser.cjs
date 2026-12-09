@@ -35,7 +35,7 @@ const hook=prep+`window.__floraQA={
    this.block=b;
    return this.paint();
  },
- paint(){window.__gasDraws.length=0;window.__aimDraws.length=0;renderCanvas(performance.now());return this.state();},
+ paint(){window.__gasDraws.length=0;renderCanvas(performance.now());return this.state();},
  advance(n=1){
    for(let i=0;i<n;i++) PLANET_HAZARDS.update(run,1/60,{hurt:(x,y,amount,kind)=>{
      if(kind==='saliva')this.hits.push(amount);
@@ -51,7 +51,7 @@ const hook=prep+`window.__floraQA={
     solidNear:run.blocksByRow.get(b.row).filter(k=>k!==b&&!k.dead).length,
     confused:z.confused,disorientation:z.disorientation,steer:PLANET_HAZARDS.steer(run,{x:1,y:0}).x,zone:h.zone,sx:s.x,sy:s.y,
     fragments:run.particles.filter(p=>p.kind==='debris').length, hasRockPose:!!b.rockBreakPose,
-    aimDraws:window.__aimDraws.filter(draw=>draw.id===b.id), gasDraws:window.__gasDraws.filter(draw=>draw.id===b.id) };
+    gasDraws:window.__gasDraws.filter(draw=>draw.id===b.id) };
  },
  edge(){
    const z=this.block.planetHazard.zone,s=run.slime;
@@ -110,15 +110,11 @@ const hook=prep+`window.__floraQA={
    p.on('response',r=>{if(r.status()>=400&&r.url().startsWith(root))failures.push(r.url()+' '+r.status());});
    await p.addInitScript(()=>{
      let art;
-     window.__gasDraws=[];window.__aimDraws=[];
+     window.__gasDraws=[];
      Object.defineProperty(window,'SlimeFloraArt',{
        get(){return art;},
        set(value){
          art={...value,
-           spitWarning(c,run,block,reduced){
-             window.__aimDraws.push({id:block.id,angle:block.planetHazard.angle});
-             return value.spitWarning(c,run,block,reduced);
-           },
            gas(c,run,block,reduced,opacity){
              window.__gasDraws.push({id:block.id,layer:'field',opacity});
              return value.gas(c,run,block,reduced,opacity);
@@ -165,12 +161,10 @@ const hook=prep+`window.__floraQA={
      await p.evaluate(()=>__floraQA.move(22));
      s=await p.evaluate(()=>__floraQA.advance(18));assert.equal(s.phase,'aim');
      assert.equal(s.angle,locked);assert(!s.shot.length&&s.charge>.5);
-     assert.equal(s.aimDraws.length,1);assert.equal(s.aimDraws[0].angle,locked);
      await shot('spitter-charge');
      s=await p.evaluate(()=>__floraQA.advance(16));
      assert.equal(s.phase,'cooldown');assert(s.shot.some(row=>row[2]==='saliva')&&s.recoil>0);
      assert(s.effects.some(e=>e.kind==='salivaMuzzle'));
-     assert.deepEqual(s.aimDraws,[],'Warning is removed with first frame of the shot');
      const pShot=s.shot.find(row=>row[2]==='saliva');
      assert(Math.abs(Math.atan2(Math.sin(pShot[3]-locked),Math.cos(pShot[3]-locked)))<1e-8);await shot('spitter-shot');
      s=await p.evaluate(()=>__floraQA.advance(49));
@@ -187,10 +181,7 @@ const hook=prep+`window.__floraQA={
 
      if(viewport.width===390){
        const left=await p.evaluate(()=>__floraQA.focus('perfume',1));
-       await shot('perfume-second');assert(left.zone.y>=s.zone.y+s.zone.h);
-       const paired=await p.evaluate(()=>{__floraQA.focus('spitter',1);return __floraQA.advance(47);});
-       assert(paired.confused&&paired.phase==='aim'&&paired.aimDraws.length===1,'Later shot preview remains visible in active gas');
-       await shot('paired-shot-in-fog');
+       await shot('perfume-opposite');assert.notEqual(left.direction,s.direction);
        await p.evaluate(()=>__floraQA.focus('perfume'));
      }
      s=await p.evaluate(()=>__floraQA.edge());
