@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const paths={
-    bramble:'assets/worlds/slime/hazards/overgrowth-hook-bramble.webp',
+    bramble:'assets/worlds/slime/hazards/overgrowth-face-thorns.webp',
     acid:'assets/worlds/slime/hazards/overgrowth-pitcher-bloom.webp',
     vent:'assets/worlds/slime/hazards/overgrowth-fog-bladder.webp',
     vapor:'assets/worlds/slime/hazards/overgrowth-fog-puffs.webp',
@@ -203,14 +203,14 @@
       if(h.variant%2)c.scale(-1,1);
       const flex=reduced?0:Math.sin(t*2.9+(b.id||0)*.62);
       const recoil=reduced?0:Math.min(1,r);
-      // The attachment at the foot of the stem holds still as the hooked
-      // branch leans up and back. The damage geometry remains the whole tile.
-      const ax=-w*.24,ay=height*.29;
+      // A central root stays fixed in the rock face. The short spines
+      // tense around it, but are never a timing signal for contact damage.
+      const ax=-w*.035,ay=height*.265;
       c.translate(ax,ay);
-      c.rotate(.053*flex+.064*recoil);
-      c.scale(1+.040*flex,1+.030*flex-.032*recoil);
+      c.rotate(.036*flex-.041*recoil);
+      c.scale(1+.021*flex,1+.049*flex-.037*recoil);
       c.translate(-ax,-ay);
-      stamp(c,'bramble',0,0,w*.99,height*.99);
+      stamp(c,'bramble',0,0,w*1.055,height*1.055);
       c.restore();return;
     }
     const breath=reduced?0:Math.sin(t*2.7+(b.id||0)*.36);
