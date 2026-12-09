@@ -19,7 +19,7 @@
     curl:'assets/worlds/slime/hazards/flora-pollen-curl.webp'
   };
   const sprites={},silhouettes={};
-  let haze,fogLayer,spitStamp,chargeGlow;
+  let haze,fogLayer,spitStamp,chargeGlow,thornRig;
   // The field's perimeter reads before the player enters it. Its middle is
   // a clear rose veil, not an opaque cloud over the route and enemies.
   const fogBanks=[
@@ -41,14 +41,19 @@
     let exhale=0,local=0;
     for(const v of vents){
       const f=fract((t+bias+v.offset)/v.period);
-      if(f<.20)exhale=Math.max(exhale,Math.sin(f/.20*Math.PI));
-      else if(f>.87)local=Math.max(local,Math.sin((f-.87)/.26*Math.PI));
+      if(f<.18)exhale=Math.max(exhale,Math.sin(f/.18*pi)**1.35);
+      // The inhale peaks across the phase wrap, so the body never snaps
+      // between the last held pose and the first frame of the puff.
+      const progress=f>.86?f-1:f;
+      if(progress>=-.14&&progress<=.045)
+        local=Math.max(local,Math.sin((progress+.14)/.185*pi)**2);
     }
     const breath=reduced?0:Math.sin(t*2.7+bias);
+    const h=.77+(reduced?0:.012*breath+.071*local-.064*exhale);
     return {
-      w:.86+(reduced?0:.018*breath+.055*local-.038*exhale),
-      h:.76+(reduced?0:.019*breath+.072*local-.052*exhale),
-      y:.512+(reduced?0:.017*exhale)
+      w:.89+(reduced?0:.010*breath+.029*local+.034*exhale),
+      h,
+      y:.89-h*.5
     };
   }
   const pi=Math.PI;
@@ -88,6 +93,54 @@
     c.save();c.translate(x,y);c.rotate(angle);
     c.globalAlpha=alpha;
     c.drawImage(mask,-w/2,-h/2,w,h);c.restore();
+  }
+  // Cut the outer tips at their stem junctions once, on transparent
+  // layers. The network stays perfectly still; no scanline warp.
+  const thornTips=[
+    // left, top, right, bottom, hinge x, hinge y
+    [.02,.069,.205,.168,.184,.146],
+    [.389,.011,.573,.155,.458,.150],
+    [.804,.081,.992,.253,.835,.198],
+    [.838,.431,.997,.615,.868,.521],
+    [.744,.858,.967,.976,.793,.879],
+    [.390,.853,.558,.997,.472,.869],
+    [.049,.825,.175,.984,.123,.864],
+    [.003,.464,.155,.629,.113,.519]
+  ];
+  function buildThornRig(){
+    const im=sprites.bramble;
+    if(!im?.complete||!im.naturalWidth)return null;
+    const iw=im.naturalWidth,ih=im.naturalHeight,body=document.createElement('canvas');
+    body.width=iw;body.height=ih;
+    const base=body.getContext('2d');base.drawImage(im,0,0);
+    const tips=thornTips.map(([left,top,right,bottom,px,py])=>{
+      const sx=Math.floor(left*iw),sy=Math.floor(top*ih);
+      const sw=Math.ceil(right*iw)-sx,sh=Math.ceil(bottom*ih)-sy;
+      const tip=document.createElement('canvas');tip.width=sw;tip.height=sh;
+      const ctx=tip.getContext('2d');ctx.drawImage(im,sx,sy,sw,sh,0,0,sw,sh);
+      // A three-pixel overlap at the join covers sampling and rotation.
+      base.clearRect(sx+3,sy+3,sw-6,sh-6);
+      return {tip,u:sx/iw,v:sy/ih,w:sw/iw,h:sh/ih,px,py};
+    });
+    return {body,tips};
+  }
+  function rootedThorns(c,run,b,reduced,w,h){
+    const t=tOf(run),r=b.planetHazard.recoil||0;
+    shade(c,'bramble',0,h*.020,w*1.025,h*1.018,0,.49);
+    if(reduced){stamp(c,'bramble',0,0,w,h);return;}
+    thornRig??=buildThornRig();
+    if(!thornRig){stamp(c,'bramble',0,0,w,h);return;}
+    c.drawImage(thornRig.body,-w*.5,-h*.5,w,h);
+    thornRig.tips.forEach(({tip,u,v,w:tw,h:th,px,py},i)=>{
+      const f=fract(t*.319-(b.id||0)*.067-i*.247);
+      const twitch=f<.34?Math.sin(f/.34*pi)**2:0;
+      // A passing touch pushes each outer thorn aside and it settles once.
+      const spring=Math.sin((1-r)*pi*1.4)*r, sign=i%2?1:-1;
+      c.save();c.translate((px-.5)*w,(py-.5)*h);
+      c.rotate(sign*(.082*twitch+.215*spring));
+      c.drawImage(tip,(u-px)*w,(v-py)*h,tw*w,th*h);
+      c.restore();
+    });
   }
   function pollenShade() {
     if(haze)return haze;
@@ -188,8 +241,10 @@
       const ease=1-(1-f)**2.1,d=w*vent.reach*ease;
       const curl=(reduced?0:Math.sin(f*Math.PI)*w*.15)*(i===1?-1:1);
       const fx=x0+dx*d-dy*curl,fy=y0+dy*d+dx*curl;
-      const size=w*(.16+.58*f);
-      const alpha=opacity*Math.min(1,f*12)*(1-f)**1.16*(reduced?.65:.93);
+      const size=w*(.21+.57*f);
+      const start=clamp(f*9),alpha=opacity*start*start*(3-2*start)*(1-f)**1.12*(reduced?.70:1);
+      if(!reduced&&i!==1)stamp(c,'billow',fx-dx*w*.13+dy*w*.055,fy-dy*w*.13-dx*w*.055,
+        size*.62,size*.55,vent.a*side-f*.61,alpha*.44);
       if(!stamp(c,'billow',fx,fy,size,size*.94,vent.a*side+f*.79,alpha)&&vapor?.complete&&vapor.naturalHeight)
         fogPuff(c,vapor,i,fx,fy,size,size*.94,vent.a*side+f*.79,alpha);
     }
@@ -246,25 +301,7 @@
     if(h.kind==='vine'){
       c.translate(x,y);
       if(h.variant%2)c.scale(-1,1);
-      const breath=t*3.1+(b.id||0)*.57, recoil=reduced?0:r;
-      const flex=reduced?0:Math.sin(breath);
-      // The centre is rooted; the far tips travel farther and spring back
-      // on contact. All tips remain within their original damage cell.
-      c.rotate(.034*flex-.059*recoil);
-      c.scale(1+.025*flex+.035*recoil,1-.022*flex-.065*recoil);
-      const im=sprites.bramble,bw=w*.985,bh=height*.985;
-      if(reduced||!im?.complete||!im.naturalWidth)stamp(c,'bramble',0,0,bw,bh);
-      else {
-        const strips=12, iw=im.naturalWidth,ih=im.naturalHeight;
-        for(let i=0;i<strips;i++){
-          const v=(i+.5)/strips,k=v*2-1;
-          const sway=(.053*Math.sin(breath-k*1.78)*k*k+.028*recoil*k)*w;
-          const spread=1+.045*Math.sin(breath+k*1.55)*Math.abs(k);
-          const y=(i/strips-.5)*bh;
-          c.drawImage(im,0,i*ih/strips,iw,ih/strips,
-            sway-bw*spread*.5,y,bw*spread,bh/strips+.22);
-        }
-      }
+      rootedThorns(c,run,b,reduced,w*.95,height*.95);
       c.restore();return;
     }
     const breath=reduced?0:Math.sin(t*2.7+(b.id||0)*.36);
@@ -272,7 +309,9 @@
     if(h.kind==='perfume'){
       const rig=sacRig(t,b,reduced);
       c.scale(h.direction===-1?-1:1,1);
-      stamp(c,'vent',0,height*(rig.y-.5),w*rig.w,height*rig.h);
+      const cy=height*(rig.y-.5);
+      shade(c,'vent',0,cy+height*.025,w*(rig.w+.040),height*(rig.h+.042),0,.53);
+      stamp(c,'vent',0,cy,w*rig.w,height*rig.h);
     }else{
       // The same surface roots stay under the moving head at every angle.
       stamp(c,'roots',0,-height*.036,w*.94,height*.94);
@@ -285,17 +324,20 @@
       const mouth=window.SlimePlanetHazards.plantMouth(b,angle);
       const mx=mouth.x-x,my=mouth.y-(b.y+height/2);
       const expand=phase==='aim'?q*q*(3-2*q):0;
-      const purse=phase==='aim'?clamp((q-.84)/.16)**1.4:0;
+      const purse=phase==='aim'?clamp((q-.82)/.18)**1.8:0;
+      const anticipate=phase==='track'?Math.sin(clamp((t-(h.watchAt??t))/.44)*pi):0;
       const spring=reduced?0:Math.sin((1-r)*pi*2)*r;
-      const setback=reduced?0:w*(.079*r+.026*purse-.037*spring);
+      const setback=reduced?0:w*(.074*r+.037*purse+.019*anticipate-.038*spring);
       c.save();c.translate(mx-Math.cos(angle)*setback,my-Math.sin(angle)*setback);c.rotate(angle);
-      const bodyW=w*(.78+.086*expand-.071*purse+.062*r),bodyH=w*(.69+.190*expand-.118*purse-.18*r+.025*spring+.012*breath);
+      const bodyW=w*(.80+.079*expand-.087*purse+.065*r),bodyH=w*(.70+.19*expand-.136*purse-.18*r-.046*anticipate+.025*spring+.012*breath);
       // Track, plant the aim, fill the cheeks, purse, then snap back on
       // release. The art lip and projectile share the simulation anchor.
+      shade(c,'acid',-bodyW*.31,bodyH*.025,bodyW*1.042,bodyH*1.050,0,.58);
       stamp(c,'acid',-bodyW*.31,0,bodyW,bodyH);
       if(phase==='aim'){
         glare(c,-w*.028,0,w*(.154+.23*expand),.12+.59*expand);
-        if(expand>.21)gel(c,-w*.016,0,w*(.083+.103*expand),w*(.062+.088*expand),0,.87);
+        const bead=clamp((q-.14)/.72);
+        if(bead>0)gel(c,-w*(.053-.033*bead),0,w*(.075+.115*bead),w*(.061+.087*bead)*(1-.32*purse),0,Math.min(1,bead*3));
       }
       c.restore();
     }
@@ -308,21 +350,21 @@
       c.save();c.translate(x,y);c.rotate(angle);
       const fade=c.createLinearGradient(-tail,0,0,0);
       fade.addColorStop(0,'#35552a00');
-      fade.addColorStop(.58,'#304e20a6');
+      fade.addColorStop(.58,'#224734c6');
       fade.addColorStop(1,'#23352b');
-      c.lineCap='round';c.lineWidth=r*.73;c.strokeStyle=fade;
+      c.lineCap='round';c.lineWidth=r*.85;c.strokeStyle=fade;
       c.beginPath();c.moveTo(-tail,0);c.lineTo(0,0);c.stroke();
       const lime=c.createLinearGradient(-tail,0,0,0);
       lime.addColorStop(0,'#c0ef5500');
-      lime.addColorStop(.58,'#ceff71a3');
+      lime.addColorStop(.58,'#e1ff8db8');
       lime.addColorStop(1,'#faffbf');
       c.lineWidth=r*.35;c.strokeStyle=lime;c.stroke();c.restore();
     }
     if(!reduced){
       const slip=Math.min(tail*.40,r*2.2);
-      gel(c,x-Math.cos(angle)*slip,y-Math.sin(angle)*slip,r*2.44,r*1.35,angle,.44);
+      gel(c,x-Math.cos(angle)*slip,y-Math.sin(angle)*slip,r*1.67,r*.90,angle,.32);
     }
-    gel(c,x,y,r*3.53,r*2.38,angle);
+    gel(c,x,y,r*3.62,r*2.41,angle);
   }
   function spitMuzzle(c,e,cy,reduced){
     const q=clamp(e.age/e.duration),r=e.radius||16,a=e.angle||0;

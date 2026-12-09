@@ -69,6 +69,26 @@ const hook=prep+`window.__floraQA={
    }else destroyBlock(b,'fire',t);
    PLANET_HAZARDS.refreshFields(run);return this.paint();
  },
+ thornMotion(){
+   const c=document.createElement('canvas');c.width=c.height=124;
+   const ctx=c.getContext('2d',{willReadFrequently:true});
+   const b={...this.block,x:0,y:0,w:124,h:124};
+   const w=run.planetHazardState,t=w.time;
+   const paint=(time,reduced)=>{
+     ctx.clearRect(0,0,124,124);w.time=time;
+     SlimeFloraArt.cellPlant(ctx,run,b,0,reduced);
+     return ctx.getImageData(0,0,124,124).data;
+   };
+   const a=paint(.6,false),d=paint(1.7,false),low=paint(.6,true),lowNext=paint(1.7,true);
+   const area=(x0,y0,x1,y1)=>{let changed=0;
+     for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+       const i=(y*124+x)*4;
+       if(a[i]!==d[i]||a[i+1]!==d[i+1]||a[i+2]!==d[i+2]||a[i+3]!==d[i+3])changed++;
+     }return changed;
+   };
+   w.time=t;
+   return {core:area(40,40,83,83),whole:area(0,0,124,124),reduced:low.every((v,i)=>v===lowNext[i])};
+ },
  vineContact(){
    const b=this.block,s=run.slime,t=performance.now()+1200;
    s.y=b.y-s.radius+1;s.vx=0;s.vy=120;
@@ -125,6 +145,10 @@ const hook=prep+`window.__floraQA={
     await shot(kind);
     assert(s.single,'Each visible flora casts one single-cell model');
     if(kind==='vine'){
+     const art=await p.evaluate(()=>__floraQA.thornMotion());
+     assert.equal(art.core,0,'The central root never drifts or pulses');
+     assert(art.whole>0,'Individual tips move');
+     assert(art.reduced,'Reduced motion keeps the full silhouette static');
      const before=s.damageBefore;
      s=await p.evaluate(()=>__floraQA.vineContact());
      assert.equal(s.energy,90);assert.equal(before-s.damageBefore,1);
@@ -194,6 +218,7 @@ const hook=prep+`window.__floraQA={
        for(const kind of ['vine','spitter','perfume']){
          __floraQA.focus(kind);
          for(let i=0;i<(kind==='perfume'?110:kind==='vine'?69:75);i++){
+           if(kind==='vine'&&i===35)__floraQA.block.planetHazard.recoil=1; // Show the bend without covering it with the hit flash.
            if(kind==='spitter'&&i<7)__floraQA.move(.9);
            if(kind==='spitter'&&i===16)__floraQA.move(-12);
            if(kind==='perfume'&&i===74)__floraQA.clearGas(true);

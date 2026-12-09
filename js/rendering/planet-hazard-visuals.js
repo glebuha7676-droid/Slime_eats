@@ -400,8 +400,8 @@
       gasVignette=document.createElement('canvas');
       gasVignette.width=gasVignette.height=180;
       const g=gasVignette.getContext('2d'),edge=g.createLinearGradient(0,0,180,0);
-      for(const [at,color]of [[0,'#dc2f92a8'],[.067,'#f255a875'],[.163,'#fa70b030'],
-        [.29,'#fa70b000'],[.71,'#fa70b000'],[.837,'#fa70b030'],[.933,'#f255a875'],[1,'#dc2f92a8']])
+      for(const [at,color]of [[0,'#df2d948d'],[.047,'#f55aa862'],[.136,'#fa70b025'],
+        [.245,'#fa70b000'],[.755,'#fa70b000'],[.864,'#fa70b025'],[.953,'#f55aa862'],[1,'#df2d948d']])
         edge.addColorStop(at,color);
       g.fillStyle=edge;g.fillRect(0,0,180,180);
       const corners=g.createRadialGradient(90,90,74,90,90,126);
