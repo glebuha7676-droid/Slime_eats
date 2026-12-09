@@ -347,11 +347,12 @@
     stepProjectiles(run,dt,hooks);
     if(off(run))return;
     for(const b of run.planetHazards){
-      const h=b.planetHazard,def=TARGET_DEFS[h.kind];
+      const h=b.planetHazard;
       if(!awake(b)){
-        if(b.dead&&h.cellPlant&&h.kind==='perfume')h.fogDissolveAt??=state.time;
+        if(b.dead&&h?.cellPlant&&h.kind==='perfume')h.fogDissolveAt??=state.time;
         continue;
       }
+      const def=TARGET_DEFS[h.kind];
       h.recoil=Math.max(0,h.recoil-dt*4.8);
       if(h.cellPlant&&h.kind==='spitter'){tickCellSpitter(run,b,h,dt,hooks);continue;}
       const rotation=Math.atan2(Math.sin(h.angle-h.visualAngle),Math.cos(h.angle-h.visualAngle));
