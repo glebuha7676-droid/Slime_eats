@@ -173,10 +173,7 @@
     for(const b of setFor(run)){
       const h=b.planetHazard,kind=h?.kind;
       if(!h||!live(b))continue;
-      if(h.cellPlant&&kind==='perfume'){
-        if(h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeFloraArt?.gas(c,run,b,reduced,false);
-        continue;
-      }
+      if(h.cellPlant&&kind==='perfume')continue;
       if(h.wallPlant&&kind==='perfume'){
         if(h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeFloraArt?.field(c,run,b,reduced,false);
         continue;
@@ -264,7 +261,7 @@
       const h=b.planetHazard;
       if(!h||!live(b)||!inView(run,b.y,w*5))continue;
       if(h.cellPlant){
-        if(h.kind==='perfume'&&h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeFloraArt?.gas(c,run,b,reduced,true);
+        if(h.kind==='perfume'&&h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeFloraArt?.gas(c,run,b,reduced);
         continue;
       }
       if(h.wallPlant) {
