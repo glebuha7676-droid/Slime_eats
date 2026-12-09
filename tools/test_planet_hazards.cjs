@@ -11,6 +11,12 @@ for(const [id,expected] of Object.entries(kinds))for(let seed=1;seed<=75;seed++)
     assert.deepEqual([...new Set(plan.hazards.map(h=>h.kind))].sort(),expected.slice().sort());
     assert.deepEqual(plan.cells.flat().map(b=>b.tier),baseline.cells.flat().map(b=>b.tier),'Every kit leaves underlying tiers unchanged');
     assert(plan.rewardBudgets.every((n,i)=>n>=50+i*20),'Vein generation remains active');
+    if(+id===1)for(const e of plan.hazards.filter(h=>['spitter','perfume'].includes(h.kind))){
+      const root=plan.cells[e.row][e.col];
+      assert(root.planetHazard.wallPlant&&!root.dead,'Flora rooted in a solid tile');
+      assert(plan.cells[e.row][e.col+root.planetHazard.direction].dead,'Flora faces an actual open cavity');
+      assert(!plan.cells[e.row+1][e.col].dead,'Wall foliage leaves the supporting ledge intact');
+    }
     for(const entry of plan.hazards)if(entry.kind==='crystalHeart'){
       const wall=plan.cells[entry.row].filter(x=>x.planetHazard?.link===entry.row);
       assert.equal(wall.length,6);assert.equal(wall.filter(b=>b.planetHazard.kind==='crystalHeart').length,1);
@@ -61,6 +67,26 @@ assert(run.planetHazardState.confused&&run.planetHazardState.disorientation>.65)
 assert.equal(H.steer(run,{x:1,y:0}).x,-1);
 run.slime.x=412;assert.equal(H.steer(run,{x:1,y:0}).x,1);
 b.dead=true;run.slime.x=105;step(run,.3);assert(!run.planetHazardState.confused);
+
+// Mounted flora paints and simulates from the same mouth and ellipse.
+for(const direction of [1,-1]){
+  b=block('perfume',140,210,{planetHazard:{kind:'perfume',direction,wallPlant:true}});
+  run=fixture([b]);const zone=b.planetHazard.zone,o=H.plantMouth(b);
+  assert(zone.ellipse&&direction*(o.x-175)>0&&o.y<245);
+  assert(!H.fieldAt(run,'perfume',zone.x+1,zone.y+1));
+  assert.equal(H.fieldAt(run,'perfume',zone.x+zone.w*.5,zone.y+zone.h*.5),b);
+  run.slime.x=zone.x+zone.w*.5;run.slime.y=zone.y+zone.h*.5;
+  assert.equal(H.steer(run,{x:1,y:0}).x,-1);
+  b.dead=true;assert.equal(H.steer(run,{x:1,y:0}).x,1);
+  b=block('spitter',140,210,{planetHazard:{kind:'spitter',direction,wallPlant:true}});
+  run=fixture([b]);const mouth=H.plantMouth(b);
+  run.slime.x=mouth.x+direction*103;run.slime.y=mouth.y;step(run,.56);
+  assert.equal(run.planetHazardState.projectiles.length,1);
+  assert(direction*(run.planetHazardState.projectiles[0].x-mouth.x)>0);
+  assert.equal(run.planetHazardState.projectiles[0].y,mouth.y);
+  step(run,.75,{hurt:(x,y,d,kind)=>{assert.equal(d,12);assert.equal(kind,'seed');}});
+  assert(!run.planetHazardState.projectiles.length);
+}
 
 b=block('weaken',70,210);run=fixture([b]);run.slime.x=105;run.slime.y=245;
 const ordinary=block(null,140,210);

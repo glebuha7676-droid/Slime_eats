@@ -25,9 +25,19 @@
   const virtual=kind=>VIRTUAL_KINDS.includes(kind);
   const awake=b=>!!b?.planetHazard && (!b.dead || virtual(b.planetHazard.kind))
     && !b.glitchNeutralized && !b.frozen && !b.elementalSnow && !b.elementalSnowflake && !b.planetHazard.spent;
-  const inside=(x,y,r)=>!!r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
+  const inside=(x,y,r)=>!!r&&(r.ellipse
+    ? ((x-r.x)/r.w*2-1)**2+((y-r.y)/r.h*2-1)**2<=1
+    : x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h);
+  function plantMouth(block){
+    const dir=block.planetHazard?.direction===-1?-1:1;
+    return {x:cx(block)+dir*block.w*.69,y:cy(block)-block.h*.22,dir};
+  }
   function fitZone(run,b,kind){
     const c=run.cellSize, left=run.gridOffsetX, right=left+run.columns*c;
+    if(kind==='perfume'&&b.planetHazard.wallPlant){
+      const o=plantMouth(b),w=c*2.35,h=c*1.86;
+      return {x:clamp(o.x+o.dir*c*.69-w/2,left,right-w),y:o.y-c*.31-h/2,w,h,ellipse:true};
+    }
     const [wc,hc]=kind==='perfume'?[2.85,3.8]:kind==='weaken'?[3.5,4.2]:[2.8,4.4];
     const w=wc*c,h=hc*c;
     return {x:clamp(cx(b)-w/2,left,right-w),y:cy(b)-h/2,w,h};
@@ -168,9 +178,12 @@
     }
   }
   function beginAim(run,b,h,def){
-    const s=run.slime,state=run.planetHazardState,c=run.cellSize,x=cx(b),y=cy(b);
+    const s=run.slime,state=run.planetHazardState,c=run.cellSize;
+    const origin=h.kind==='spitter'&&h.wallPlant?plantMouth(b):{x:cx(b),y:cy(b)};
+    const {x,y}=origin;
     const dx=s.x-x,dy=s.y-y,distance=Math.hypot(dx,dy);
     if(distance>def.range*c||distance<.42*c||y<run.cameraY-30||y>run.cameraY+850)return false;
+    if(h.wallPlant&&h.kind==='spitter'&&dx*origin.dir < -c*.08)return false;
     h.angle=Math.atan2(dy,dx);
     if(h.kind==='spitter'||h.kind==='turret'){
       // An unlit turret does not fire through solid terrain. Once charged, a
@@ -205,8 +218,10 @@
     h.phase='cooldown';h.readyAt=h.aimAt+def.period;h.recoil=1;h.charge=0;
     const x=cx(b),y=cy(b),vx=Math.cos(h.angle),vy=Math.sin(h.angle);
     if(h.kind==='spitter'){
-      if(state.projectiles.length<6)state.projectiles.push({kind:'seed',source:b,x:x+vx*c*.40,y:y+vy*c*.40,vx:vx*c*CONFIG.seedSpeed,vy:vy*c*CONFIG.seedSpeed,r:c*.125,age:0,life:2.4});
-      hooks.cue?.('seed',x,y);
+      const mouth=h.wallPlant?plantMouth(b):{x,y};
+      const n=h.wallPlant?.095:.40;
+      if(state.projectiles.length<6)state.projectiles.push({kind:'seed',source:b,x:mouth.x+vx*c*n,y:mouth.y+vy*c*n,vx:vx*c*CONFIG.seedSpeed,vy:vy*c*CONFIG.seedSpeed,r:c*.125,age:0,life:2.4});
+      hooks.cue?.('seed',mouth.x,mouth.y);
     }else if(h.kind==='turret'){
       // Never extend a shot past its announced endpoint, even if a player
       // breaks a far wall during the last frame of the warning.
@@ -291,7 +306,7 @@
       if(off(run))break;
     }
   }
-  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,steer,weakenedDamage,isWeakened,inLowGravity,contact,detonateMine,pressGravity});
+  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,steer,weakenedDamage,isWeakened,inLowGravity,contact,detonateMine,pressGravity});
   if(typeof window!=='undefined')window.SlimePlanetHazards=api;
   if(typeof module!=='undefined')module.exports=api;
 })();

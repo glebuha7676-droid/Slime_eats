@@ -23,6 +23,7 @@ const hook=prep+`window.__hazardQA={
  near(kind,{dx=0,dy=-75}={}) {
    const b=run.planetHazards.find(b=>b.planetHazard.kind===kind);
    run.cameraY=Math.max(0,b.y-345);run.slime.x=Math.min(420,Math.max(20,b.x+b.w/2+dx));run.slime.y=b.y+b.h/2+dy;
+   if(kind==='perfume'&&b.planetHazard.zone?.ellipse){const z=b.planetHazard.zone;run.slime.x=z.x+z.w/2;run.slime.y=z.y+z.h*.39;}
    run.slime.vx=run.slime.vy=0;this.target=b;
    return this.draw();
  },

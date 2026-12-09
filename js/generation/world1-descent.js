@@ -91,6 +91,18 @@
           if(!rock.planetHazard&&!rock.special&&!rock.flaskTier&&!rock.dead)apply(y,x,kind);
           lastRow=y;
         }
+      } else if(worldId===1&&(kind==='spitter'||kind==='perfume')){
+        // Same wall for each plant pair. A pocket of real air gives the root,
+        // mouth and pollen space instead of replacing a block with a sticker.
+        // Leave the shaft's other half and the ledge under each flower intact.
+        const inward=Math.floor(slot/3)%2?-1:1;
+        col=inward>0?Math.max(0,Math.min(columns-3,guide-1)):Math.max(2,Math.min(columns-1,guide+1));
+        for(let y=row-1;y<=row;y++)for(let d=1;d<=2;d++){
+          const tile=cells[y]?.[col+d*inward];
+          if(tile&&!tile.planetHazard&&!tile.special&&!tile.flaskTier)clear(y,col+d*inward);
+        }
+        apply(row,col,kind,{direction:inward,wallPlant:true});
+        firstRow=row-1;lastRow=row;
       } else if(kind==='crystalHeart'){
         const count=Math.min(columns,6),first=Math.max(0,Math.min(columns-count,guide-Math.floor(count/2)));
         col=first+Math.floor(count/2);

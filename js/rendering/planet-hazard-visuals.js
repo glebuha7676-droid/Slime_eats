@@ -19,7 +19,7 @@
     weaken:'assets/worlds/candy/hazards/weakening-core.webp'
   };
   const perWorld = {
-    1:['vine','spitter','perfume'],3:['mine','turret','head','weaken'],
+    1:[],3:['mine','turret','head','weaken'],
     4:['crust','crystalHeart','crystalWall','spike'],5:['vortex','gravPulse','lowGravity']
   };
   const palette = {
@@ -42,6 +42,7 @@
   const setFor=run=>run.planetHazardState?.visibleBlocks||run.planetHazards||[];
   const inView=(run,y,h=60)=>y+h>=run.cameraY-24&&y<=run.cameraY+930;
   function preload(run) {
+    if(run?.worldId===1)window.SlimeFloraArt?.preload();
     for(const key of perWorld[run?.worldId]||[]) {
       if(art[key]||typeof Image==='undefined') continue;
       const image=new Image();image.decoding='async';image.src=window.SlimeGameAssets?.versionedAsset(paths[key])||paths[key];art[key]=image;
@@ -89,6 +90,7 @@
   function drawOverlay(c,run,b,sy,reduced) {
     const kind=b.planetHazard?.kind;
     if((kind!=='vine'&&kind!=='crust')||!live(b))return;
+    if(kind==='vine'){window.SlimeFloraArt?.vine(c,run,b,sy,reduced);return;}
     c.save();
     const x=b.x+b.w/2,y=sy+b.h/2,t=time(run),w=b.w*1.12,h=b.h*1.11;
     if(!stamp(c,kind,x,y,w,h)){
@@ -102,7 +104,7 @@
   }
   function drawBlock(c,run,b,sy,reduced=false){
     const h=b.planetHazard,kind=h?.kind;
-    if(!kind||kind==='vine'||kind==='crust'||!live(b))return false;
+    if(!kind||kind==='vine'||kind==='crust'||h.wallPlant||!live(b))return false;
     const x=b.x+b.w/2,y=sy+b.h/2,w=b.w,t=time(run),charge=h.phase==='aim'?(h.charge||0):0;
     c.save();c.translate(x,y);
     if(kind==='turret'){
@@ -169,6 +171,10 @@
     for(const b of setFor(run)){
       const h=b.planetHazard,kind=h?.kind;
       if(!h||!live(b))continue;
+      if(h.wallPlant&&kind==='perfume'){
+        if(h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeFloraArt?.field(c,run,b,reduced,false);
+        continue;
+      }
       if(h.zone&&zones[kind]&&inView(run,h.zone.y,h.zone.h)){
         const rect=h.zone,x=rect.x,y=rect.y-run.cameraY,w=rect.w,hh=rect.h,p=zones[kind];
         const gate=kind==='perfume'&&h.cloudStrength!=null?clamp(h.cloudStrength):1;
@@ -251,6 +257,11 @@
     for(const b of setFor(run)){
       const h=b.planetHazard;
       if(!h||!live(b)||!inView(run,b.y,w*5))continue;
+      if(h.wallPlant) {
+        if(h.kind==='perfume')window.SlimeFloraArt?.field(c,run,b,reduced,true);
+        window.SlimeFloraArt?.plant(c,run,b,reduced);
+        continue;
+      }
       // The deep haze sits behind tiles; the same footprint needs a light
       // foreground read, including when a full wall covers the background.
       if(h.zone&&zones[h.kind]){
@@ -307,6 +318,7 @@
     }
     for(const p of s.projectiles||[]){
       if(p.kind!=='seed'||!inView(run,p.y,p.r*2))continue;
+      if(run.worldId===1&&window.SlimeFloraArt?.projectile(c,p,cy,reduced))continue;
       const q=palette.leaf,r=p.r||w*.11,x=p.x,y=p.y-cy;
       const a=Math.atan2(p.vy,p.vx);c.save();c.translate(x,y);c.rotate(a);
       glow(c,q,-r*.55,0,r*4.4,r*3.15,.62);
@@ -317,6 +329,9 @@
     for(const e of s.effects||[]){
       const x=e.x,y=e.y-cy,t=clamp(e.age/e.duration);
       if(!Number.isFinite(t)||!inView(run,e.y-(e.h||e.radius||w),((e.h||e.radius||w)*2)))continue;
+      if(e.kind==='seedImpact'&&run.worldId===1&&window.SlimeFloraArt){
+        window.SlimeFloraArt.impact(c,e,cy,reduced);continue;
+      }
       if(e.kind==='beam'){
         const p=palette.red;
         beam(c,p,x,y,e.endX,e.endY-cy,(e.width||w*.24)*(1-.55*t),1-t,true);

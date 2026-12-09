@@ -13160,14 +13160,15 @@
       ? clamp((timestamp - block.frostTransformStartedAt) / (block.frostTransformDuration || 470), 0, 1)
       : frostTransformed ? 1 : 0;
     const frostIsPrimary = frostTransformed && frostProgress >= .995;
-    const firstWorldSpikeEnemy = block.hazard && run.sharedDescent && !frostTransformed;
+    const hazardFace = block.hazard && !block.planetHazard?.wallPlant;
+    const firstWorldSpikeEnemy = hazardFace && run.sharedDescent && !frostTransformed;
     if (frostIsPrimary && block.elementalSnowflake) spriteName = 'snowflake';
     else if (frostIsPrimary && block.elementalSnow) spriteName = 'snow-packed';
     else if (firstWorldSpikeEnemy) spriteName = 'stone-hazard';
-    else if (block.hazard && run.worldId === 2) spriteName = 'ice-spikes';
-    else if (block.hazard && run.worldId === 3) spriteName = 'candy-hazard';
-    else if (block.hazard && run.worldId === 4) spriteName = 'lava-hazard';
-    else if (block.hazard) spriteName = 'stone-hazard';
+    else if (hazardFace && run.worldId === 2) spriteName = 'ice-spikes';
+    else if (hazardFace && run.worldId === 3) spriteName = 'candy-hazard';
+    else if (hazardFace && run.worldId === 4) spriteName = 'lava-hazard';
+    else if (hazardFace) spriteName = 'stone-hazard';
     else if (block.special === 'bomb') spriteName = 'dynamite';
     else if (block.special === 'spring') spriteName = 'spring';
     else if (block.special === 'jelly') spriteName = 'jelly-bounce';
@@ -13207,14 +13208,14 @@
     else spriteName = 'stone';
 
     // Each resource tier has its own infected face; rewards stay 1 / 3 / 5.
-    const liquidVeinName = (run.embeddedVeins || run.worldId === 2 || block.glitchReward) && block.flaskTier && !block.special && !block.hazard
+    const liquidVeinName = (run.embeddedVeins || run.worldId === 2 || block.glitchReward) && block.flaskTier && !block.special && !hazardFace
       ? block.flaskTier >= 3 ? 'stone-reinforced-liquid'
         : block.flaskTier === 2 ? 'stone-liquid' : 'ground-weak-liquid'
       : null;
 
     const contentId = block.frozen
       ? 'dense'
-      : block.visualId || (block.special === 'gel' ? 'heal' : block.special || (block.hazard ? 'hazard' : block.tier));
+      : block.visualId || (block.special === 'gel' ? 'heal' : block.special || (hazardFace ? 'hazard' : block.tier));
     const edited = frostIsPrimary ? null : contentBlock(run.worldId, contentId);
     if (!firstWorldSpikeEnemy && edited?.type === 'custom' && edited.sprite) spriteName = edited.sprite;
     const oreArtwork = !block.frozen && (block.tier === 'ore' || block.frozenOre) ? edited?.oreTextures?.[block.oreType?.id || 'coal'] : null;
