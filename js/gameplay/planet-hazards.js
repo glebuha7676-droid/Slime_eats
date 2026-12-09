@@ -6,7 +6,7 @@
     eruptionDamage:14, vortexDamage:12, gravityPulseDamage:10,
     mineBlast:1.55, seedAim:.54, seedPeriod:2.55, seedSpeed:2.9,
     spitTrack:.44, spitInflate:.56, spitPeriod:2, spitSpeed:4.65, gasWidth:6, gasHeight:15, gasDissolve:1.02,
-    beamAim:.68, beamPeriod:2, beamRange:6.7, beamWidth:.13,
+    beamAim:.68, beamPeriod:2, beamRange:6.7, beamWidth:.13, beamVisualTime:.42,
     eruptionAim:.75, eruptionPeriod:3.1, gravityPulseAim:.72, gravityPulsePeriod:3,
     vortexRange:1.48, vortexMouth:.37, lowGravity:.27, lowSpeed:.48,
     weakenSpeed:.74, weakenReach:6
@@ -243,7 +243,7 @@
       // breaks a far wall during the last frame of the warning.
       const end=rayEnd(run,x,y,h.beam.endX-x,h.beam.endY-y,b);
       const width=c*CONFIG.beamWidth;
-      emit(run,'beam',x,y,.24,{endX:end.endX,endY:end.endY,width});
+      emit(run,'beam',x,y,CONFIG.beamVisualTime,{endX:end.endX,endY:end.endY,width});
       hooks.cue?.('beam',x,y);
       if(distanceToSegment(s.x,s.y,x,y,end.endX,end.endY)<=s.radius*.78+width/2
         && rayEnd(run,x,y,s.x-x,s.y-y,b).t>=.99)hooks.hurt?.(x,y,CONFIG.beamDamage,'beam');

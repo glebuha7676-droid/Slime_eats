@@ -64,11 +64,11 @@ const hook=prep+`window.__hazardQA={
    const holds=!damageBlockByElement(nearby,1,'qa');const breaks=damageBlockByElement(nearby,1,'qa');
    return {holds,breaks,state:this.draw()};
  },
- openTurretLane(){
+ openTurretLane(far=false){
    const b=this.target,c=run.cellSize,x=b.x+b.w/2,y=b.y+b.h/2;
-   const d=b.planetHazard.direction;
+   const d=far?(b.col<=2?1:-1):b.planetHazard.direction;
    run.slime.x=x+d*c*1.6;run.slime.y=y;
-   for(const k of run.blocksByRow.get(b.row))if(k!==b&&Math.abs(k.x+b.w/2-x)<c*2.7)k.dead=true;
+   for(const k of run.blocksByRow.get(b.row))if(k!==b&&(far?d*(k.col-b.col)>0&&k.col!==(d<0?0:run.columns-1):Math.abs(k.x+b.w/2-x)<c*2.7))k.dead=true;
    return this.draw();
  },
  wall(){
@@ -144,6 +144,30 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
     });
     fs.mkdirSync(dir+'/candy-frames',{recursive:true});
     frames.forEach((f,i)=>fs.writeFileSync(dir+'/candy-frames/'+String(i).padStart(3,'0')+'.jpg',Buffer.from(f,'base64')));
+  }
+
+  // Optional proof: original 390×844 page, HUD visible, not the canvas crop.
+  // Just the camera and starting poses are staged; contact and aim fire via simulation.
+  if(process.env.CANDY_FULL==='1'){
+    const frames=dir+'/candy-full';fs.mkdirSync(frames,{recursive:true});
+    await go('candy');await near('mine',{dx:92,dy:-73});
+    await page.evaluate(()=>{__hazardQA.frameTime=performance.now();});
+    let i=0;
+    for(let n=0;n<47;n++){
+      if(n===14){const hit=await page.evaluate(()=>__hazardQA.contact());assert(hit.dead&&hit.energy===80);}
+      await page.evaluate(()=>__hazardQA.advance(1/30));
+      await page.screenshot({path:frames+'/'+String(i++).padStart(3,'0')+'.jpg',type:'jpeg',quality:94});
+    }
+    await go('candy');await near('turret');await page.evaluate(()=>{
+      __hazardQA.openTurretLane(true);__hazardQA.frameTime=performance.now();
+    });
+    let sawCharge=false,sawShot=false;
+    for(let n=0;n<61;n++){
+      const s=await page.evaluate(()=>__hazardQA.advance(1/30));
+      sawCharge||=s.aim==='turret';sawShot||=s.effects.includes('beam');
+      await page.screenshot({path:frames+'/'+String(i++).padStart(3,'0')+'.jpg',type:'jpeg',quality:94});
+    }
+    assert(sawCharge&&sawShot);
   }
 
   s=await go('magma');assert.equal(s.world,4);report.magma=s.enemies;

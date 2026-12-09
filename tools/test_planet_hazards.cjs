@@ -56,6 +56,36 @@ assert.equal(b.planetHazard.phase,'aim');assert(b.planetHazard.beam.endX>290);
 step(run,4.3,{hurt:(x,y,a,k)=>{assert.equal(a,15);assert.equal(k,'beam');fireTimes.push(run.planetHazardState.time);}});
 assert.equal(fireTimes.length,3);assert(fireTimes.slice(1).every((t,i)=>Math.abs(t-fireTimes[i]-2)<.011));
 run.paused=true;const stopped=run.planetHazardState.time;step(run,.3);assert.equal(run.planetHazardState.time,stopped);
+// Visual front traverses the locked ray once, and the light retreats
+// without extending or dealing additional damage during the afterglow.
+const vm=require('node:vm'),fs=require('node:fs');
+const sandbox={window:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../js/rendering/candy-tech.js'),'utf8'),sandbox);
+const span=sandbox.window.SlimeCandyTech.beamSpan;
+for(const length of [14,100,440]){
+  const port=Math.min(length*.6,26);
+  assert(span(length,port,0,false).front<length);
+  assert.equal(span(length,port,.17,false).front,length);
+  assert.equal(span(length,port,.50,false).start,port);
+  assert(span(length,port,.82,false).start>port);
+  assert.equal(span(length,port,1,false).alpha,0);
+  assert.equal(span(length,port,.02,true).front,length);
+}
+const optical=block('turret',70,210),stopTile=block(null,350,210);
+const controlled=fixture([optical,stopTile],3);
+controlled.slime.x=295;controlled.slime.y=245;
+const firedHits=[];
+const fired={hurt:(x,y,d)=>firedHits.push(d)};
+step(controlled,.40,fired);
+assert.equal(optical.planetHazard.phase,'aim');
+assert.equal(optical.planetHazard.beam.endX,stopTile.x);
+controlled.slime.y=190;
+step(controlled,.34,fired);
+const afterglow=controlled.planetHazardState.effects.find(e=>e.kind==='beam');
+assert(afterglow&&afterglow.duration===C.beamVisualTime&&afterglow.endX===stopTile.x);
+controlled.slime.y=245;
+step(controlled,.30,fired);
+assert.deepEqual(firedHits,[],'Walking into the fading light does not hurt');
+
 
 b=block('spitter',70,210);run=fixture([b]);run.slime.x=275;run.slime.y=245;hits=[];
 step(run,.6);assert.equal(run.planetHazardState.projectiles.length,1);
