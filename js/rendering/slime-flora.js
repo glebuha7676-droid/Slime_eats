@@ -2,10 +2,11 @@
 (() => {
   'use strict';
   const paths={
-    bramble:'assets/worlds/slime/hazards/overgrowth-face-thorns.webp',
-    acid:'assets/worlds/slime/hazards/overgrowth-pitcher-bloom.webp',
+    bramble:'assets/worlds/slime/hazards/overgrowth-thorn-thicket.webp',
+    acid:'assets/worlds/slime/hazards/overgrowth-spit-bud.webp',
     vent:'assets/worlds/slime/hazards/overgrowth-fog-bladder.webp',
     vapor:'assets/worlds/slime/hazards/overgrowth-fog-puffs.webp',
+    billow:'assets/worlds/slime/hazards/overgrowth-fog-billow.webp',
     roots:'assets/worlds/slime/hazards/overgrowth-root-rosette.webp',
     lime:'assets/worlds/slime/hazards/flora-tendril-lime.webp',
     teal:'assets/worlds/slime/hazards/flora-tendril-teal.webp',
@@ -38,7 +39,7 @@
   const tOf=run=>run.planetHazardState?.time||0;
   function preload(grid=false){
     if(typeof Image==='undefined')return;
-    const keys=grid?['bramble','acid','vent','vapor','roots','curl']:Object.keys(paths);
+    const keys=grid?['bramble','acid','vent','vapor','billow','roots','curl']:Object.keys(paths);
     for(const key of keys){
       const path=paths[key];
       if(sprites[key])continue;
@@ -121,12 +122,18 @@
     ctx.clearRect(0,0,w,h);
     ctx.drawImage(veil,0,0);
     for(let i=0;i<(reduced?18:fogBanks.length);i++){
-      const [u,v,pw,ph,opacity]=fogBanks[i];
+      const [u,v,pw,ph,density]=fogBanks[i];
       const phase=t*(.49+.06*(i%4))+i*1.84+(b.id||0)*.61;
       const x=w*u+Math.sin(phase)*cell*.36;
       const y=h*v+Math.cos(phase*.83+i)*cell*.31;
       const size=1+.12*Math.sin(phase*.72);
-      fogPuff(ctx,vapor,i,x,y,pw*cell*size,ph*cell*size*1.16,.25*Math.sin(phase*.55+i),opacity*(.93+.07*Math.cos(phase)));
+      const angle=.29*Math.sin(phase*.55+i);
+      const alpha=density*(.93+.07*Math.cos(phase));
+      // Mix crisp painted folds with softer haze rather than making
+      // the entire area the same blur or a grid of identical clouds.
+      if(i%3!==1&&stamp(ctx,'billow',x,y,pw*cell*size,ph*cell*size*1.10,
+        angle+i*1.57,alpha*.88))continue;
+      fogPuff(ctx,vapor,i,x,y,pw*cell*size,ph*cell*size*1.16,angle,alpha);
     }
     ctx.save();ctx.globalCompositeOperation='destination-in';
     ctx.drawImage(mask,0,0);
@@ -157,12 +164,9 @@
         const y=oy+direction*cell*f*(2.40+.24*(j%2));
         const size=cell*(.49+f*1.63);
         const alpha=opacity*(.52+.22*(1-pulse))*Math.sin(f*pi)**.55;
-        fogPuff(c,vapor,j+(direction+1),x,y,size,size*(.94+.10*(j%3)),
-          direction*.22+j*.61+f*.4,alpha);
-        if(f<.58){
-          const curlOpacity=alpha*(1-f/.58)*.98;
-          stamp(c,'curl',x,y,size*.99,size*.72,direction<0?-.63:2.52,curlOpacity);
-        }
+        const turn=direction*.22+j*.61+f*.4;
+        const pretty=stamp(c,'billow',x,y,size,size*(.87+.10*(j%3)),turn,alpha);
+        if(!pretty)fogPuff(c,vapor,j+(direction+1),x,y,size,size*(.94+.10*(j%3)),turn,alpha);
       }
     }
   }
@@ -205,12 +209,12 @@
       const recoil=reduced?0:Math.min(1,r);
       // A central root stays fixed in the rock face. The short spines
       // tense around it, but are never a timing signal for contact damage.
-      const ax=-w*.035,ay=height*.265;
+      const ax=-w*.031,ay=height*.096;
       c.translate(ax,ay);
       c.rotate(.036*flex-.041*recoil);
       c.scale(1+.021*flex,1+.049*flex-.037*recoil);
       c.translate(-ax,-ay);
-      stamp(c,'bramble',0,0,w*1.055,height*1.055);
+      stamp(c,'bramble',0,0,w*1.015,height*1.015);
       c.restore();return;
     }
     const breath=reduced?0:Math.sin(t*2.7+(b.id||0)*.36);
@@ -233,10 +237,10 @@
       const squeeze=phase==='aim'?clamp((q-.79)/.21)**2:0;
       const setback=reduced?0:w*(.098*r+.048*squeeze);
       c.save();c.translate(mx-Math.cos(angle)*setback,my-Math.sin(angle)*setback);c.rotate(angle);
-      const bodyW=w*(.75+.077*expand+.042*r-.063*squeeze);
-      const bodyH=w*(.62+.115*expand-.094*r-.135*squeeze+.014*breath);
+      const bodyW=w*(.73+.065*expand+.033*r-.073*squeeze);
+      const bodyH=w*(.60+.123*expand-.097*r-.124*squeeze+.015*breath);
       // Align the side-facing petal funnel with the simulation's mouth anchor.
-      stamp(c,'acid',-bodyW*.385,0,bodyW,bodyH);
+      stamp(c,'acid',-bodyW*.360,-bodyH*.073,bodyW,bodyH);
       if(phase==='aim'){
         // Track by silhouette, then lock and visibly inflate. All the
         // anticipation stays in the throat, not a generic targeting beam.
