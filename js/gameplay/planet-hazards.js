@@ -283,6 +283,7 @@
       const mouth=plantMouth(b,h.angle),vx=Math.cos(h.angle),vy=Math.sin(h.angle);
       const fired=state.projectiles.length<8;
       if(fired){
+        h.recoilAngle=h.angle;
         state.projectiles.push({kind:'saliva',source:b,x:mouth.x,y:mouth.y,
           vx:vx*c*CONFIG.spitSpeed,vy:vy*c*CONFIG.spitSpeed,r:c*.122,age:0,life:1.75});
         emit(run,'salivaMuzzle',mouth.x,mouth.y,.19,{radius:c*.26,angle:h.angle});

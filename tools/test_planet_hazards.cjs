@@ -92,6 +92,7 @@ const cues={cue(kind){
     assert.equal(p.x,o.x);assert.equal(p.y,o.y);assert.equal(p.kind,'saliva');
     assert(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h);
     assert(Math.abs(Math.atan2(p.vy,p.vx)-cellSpit.angle)<1e-8);
+    assert.equal(cellSpit.recoilAngle,cellSpit.angle,'The rendered recoil keeps the actual shot direction');
     shots.push({t:run.planetHazardState.time,angle:cellSpit.angle});
   }
 }};

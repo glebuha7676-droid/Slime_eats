@@ -2,10 +2,10 @@
 (() => {
   'use strict';
   const paths={
-    thorns:'assets/worlds/slime/hazards/overgrowth-thorn.webp',
+    thorns:'assets/worlds/slime/hazards/overgrowth-thorn-layer.webp',
     acid:'assets/worlds/slime/hazards/overgrowth-spitter.webp',
-    chimney:'assets/worlds/slime/hazards/overgrowth-vent.webp',
-    footing:'assets/worlds/slime/hazards/overgrowth-root.webp',
+    vent:'assets/worlds/slime/hazards/overgrowth-vent-rosette.webp',
+    roots:'assets/worlds/slime/hazards/overgrowth-root-rosette.webp',
     lime:'assets/worlds/slime/hazards/flora-tendril-lime.webp',
     teal:'assets/worlds/slime/hazards/flora-tendril-teal.webp',
     root:'assets/worlds/slime/hazards/flora-snap-root.webp',
@@ -24,7 +24,7 @@
   const tOf=run=>run.planetHazardState?.time||0;
   function preload(grid=false){
     if(typeof Image==='undefined')return;
-    const keys=grid?['thorns','acid','chimney','footing','soft','curl']:Object.keys(paths);
+    const keys=grid?['thorns','acid','vent','roots','soft','curl']:Object.keys(paths);
     for(const key of keys){
       const path=paths[key];
       if(sprites[key])continue;
@@ -67,8 +67,8 @@
     if(gasShade)return gasShade;
     gasShade=document.createElement('canvas');gasShade.width=180;gasShade.height=210;
     const c=gasShade.getContext('2d'),v=c.createLinearGradient(0,0,0,210);
-    for(const [a,alpha]of [[0,0],[.05,.15],[.16,.27],[.4,.23],[.7,.24],[.89,.29],[.96,.14],[1,0]])
-      v.addColorStop(a,`rgba(232,123,170,${alpha})`);
+    for(const [a,alpha]of [[0,0],[.012,.18],[.038,.43],[.10,.32],[.22,.21],[.68,.21],[.90,.33],[.962,.43],[.988,.18],[1,0]])
+      v.addColorStop(a,`rgba(231,123,179,${alpha})`);
     c.fillStyle=v;c.fillRect(0,0,180,210);
     const h=c.createLinearGradient(0,0,180,0);
     for(const [a,alpha]of [[0,.22],[.055,.9],[.16,1],[.84,1],[.945,.9],[1,.22]])
@@ -80,12 +80,18 @@
     const z=b.planetHazard.zone,{x,w,h}=z,y=z.y-run.cameraY,t=tOf(run);
     const o=window.SlimePlanetHazards.plantMouth(b),oy=o.y-run.cameraY,cell=b.w;
     c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
-    // A very light tint marks the walkable boundary. Moving pink billows
-    // are the signal; opaque tiles and rewards remain readable underneath.
-    c.globalAlpha=front?.47:.56;
+    c.globalAlpha=front?.73:.46;
     c.drawImage(gasTexture(),x,y,w,h);
     if(front){
       c.globalAlpha=1;
+      // The leading and trailing wisps follow the actual field edges and
+      // feather inward over stone without painting an outline.
+      for(let i=0;i<4;i++){
+        const xx=x+w*(i+.5)/4+(reduced?0:Math.sin(t*.64+i*2.4))*cell*.18;
+        const lean=(i%2?.12:-.10);
+        stamp(c,'soft',xx,y+cell*(.23+.065*(i%3)),cell*2.12,cell*.44,lean,.46);
+        stamp(c,'soft',x+w-(xx-x),y+h-cell*(.24+.052*(i%3)),cell*2.02,cell*.44,-lean,.40);
+      }
       const n=reduced?4:10;
       for(let i=0;i<n;i++){
         const f=reduced?(i+.45)/n:fract(t*(.14+(i%3)*.035)+i*.618);
@@ -96,9 +102,7 @@
         stamp(c,i%2?'soft':'curl',xx,yy,cell*(2.15+(i%4)*.43),cell*(.57+(i%3)*.13),
           -.13+Math.sin(i*1.63)*.16,wave*(i%2?.28:.34));
       }
-      // Never float the plume separately from the emitter. Grow it out
-      // of the current throat, with a damped rise and a fade at the lip.
-      stamp(c,'curl',o.x+cell*.028,oy-cell*.105,cell*.43,cell*.52,-.30,.48);
+      stamp(c,'curl',o.x,oy-cell*.085,cell*.45,cell*.48,-.30,.45);
       const m=reduced?2:4;
       for(let i=0;i<m;i++){
         const f=reduced?(i+.7)/m:fract(t*.68+i/m+(b.id||0)*.09);
@@ -142,34 +146,32 @@
     const r=h.recoil||0,q=clamp(h.charge||0),phase=h.phase;
     c.save();c.beginPath();c.rect(b.x+.2,sy+.2,w-.4,height-.4);c.clip();
     if(h.kind==='vine'){
-      const loaded=stamp(c,'thorns',x,y,w,height);
-      if(!loaded){
-        c.fillStyle='#291e44';c.beginPath();c.roundRect(b.x+1,sy+1,w-2,height-2,w*.11);c.fill();
-        vine(c,run,b,sy,true);
-      }
-      if(r>.02){
-        c.globalAlpha=.16*r;c.fillStyle='#ff515c';c.fillRect(b.x,sy,w,height);
-      }
+      c.translate(x,y);
+      if(h.variant%2)c.scale(-1,1);
+      stamp(c,'thorns',0,0,w*.96,height*.96,h.variant===2?.12:0);
       c.restore();return;
     }
     const breath=reduced?0:Math.sin(t*2.7+(b.id||0)*.36);
     c.translate(x,y);
-    // Keep the roots anchored to the same tile, including during recoil.
-    stamp(c,'footing',0,w*.294,w*.79,w*.29,0,.98);
     if(h.kind==='perfume'){
-      const pulse=reduced?.30:(.5+.5*breath);
-      stamp(c,'chimney',-.025*w,.012*w,w*(.63+.04*pulse),w*(.78+.04*pulse),breath*.039);
+      if(h.direction===-1)c.scale(-1,1);
+      stamp(c,'vent',0,0,w,height);
     }else{
-      const angle=h.visualAngle??h.angle??0;
+      // The same surface roots stay under the moving head at every angle.
+      stamp(c,'roots',0,-height*.036,w*.94,height*.94);
+      let angle=h.visualAngle??h.angle??0;
+      if(phase==='aim')angle=h.angle;
+      else if(r>0&&h.recoilAngle!=null){
+        const turn=angle-h.recoilAngle;
+        angle=h.recoilAngle+Math.atan2(Math.sin(turn),Math.cos(turn))*(1-r)**2;
+      }
       const mouth=window.SlimePlanetHazards.plantMouth(b,angle);
       const mx=mouth.x-x,my=mouth.y-(b.y+height/2);
       const expand=phase==='aim'?q*q*(3-2*q):0;
-      const setback=reduced?0:w*.081*r;
+      const setback=reduced?0:w*.054*r;
       c.save();c.translate(mx-Math.cos(angle)*setback,my-Math.sin(angle)*setback);c.rotate(angle);
-      const pitch=Math.cos(angle)>=0?1:-1;
-      c.scale(1,pitch);
-      const bodyW=w*(.71+.102*expand+.033*r),bodyH=w*(.59+.139*expand-.14*r+.021*breath);
-      stamp(c,'acid',-bodyW*.369,0,bodyW,bodyH);
+      const bodyW=w*(.72+.10*expand+.027*r),bodyH=w*(.58+.085*expand-.102*r+.012*breath);
+      stamp(c,'acid',-bodyW*.395,0,bodyW,bodyH);
       if(phase==='aim'){
         // Track by silhouette, then lock and visibly inflate. All the
         // anticipation stays in the throat, not a generic targeting beam.

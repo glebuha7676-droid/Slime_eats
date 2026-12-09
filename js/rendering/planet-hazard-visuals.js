@@ -31,6 +31,7 @@
   };
   const zones={perfume:palette.bloom,weaken:palette.red,lowGravity:palette.sky};
   const stamps = new Map(), zoneStamps = new Map();
+  let gasVignette;
   const tau=Math.PI*2;
   const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
   const rgba=(p,a)=>`rgba(${p.rgb},${clamp(a)})`;
@@ -382,11 +383,30 @@
     c.translate(width/2+Math.sin(s.time*3.4)*q*1.6,height/2);
     c.rotate(angle);c.translate(-width/2,-height/2);
   }
+  function drawGasVignette(c,width,height,strength) {
+    if(strength<.01)return;
+    if(!gasVignette){
+      gasVignette=document.createElement('canvas');
+      gasVignette.width=gasVignette.height=180;
+      const g=gasVignette.getContext('2d'),edge=g.createRadialGradient(90,90,42,90,90,119);
+      edge.addColorStop(0,'#a13d8d00');
+      edge.addColorStop(.33,'#bf55971c');
+      edge.addColorStop(.64,'#b346985d');
+      edge.addColorStop(1,'#832674b8');
+      g.fillStyle=edge;g.fillRect(0,0,180,180);
+    }
+    c.save();
+    c.globalAlpha*=clamp(strength);
+    c.drawImage(gasVignette,0,0,width,height);
+    c.restore();
+  }
   function drawStatus(c,run,width,height,reduced=false) {
     const s=run.planetHazardState;if(!s||run.evacuation||run.coreEncounter||!run.slime)return;
+    const slimeGas=run.worldId===1;
+    if(slimeGas)drawGasVignette(c,width,height,s.disorientation);
     const {x,y,radius}=run.slime, sy=y-run.cameraY;
     if(sy<72||sy>height-34)return;
-    const label=s.confused?'Дурман ↔':s.weakened?'Ослабление':s.lowGravity?'Низкая гравитация':null;
+    const label=s.confused&&!slimeGas?'Дурман ↔':s.weakened?'Ослабление':s.lowGravity?'Низкая гравитация':null;
     const p=s.confused?palette.bloom:s.weakened?palette.red:palette.sky;
     if(!label)return;
     const cy=clamp(sy-(radius||22)-21,89,height-95);
