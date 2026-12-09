@@ -30,3 +30,39 @@ assert.equal(R.status(model,noon(21)).adRemaining,0);
 assert.equal(R.normalizePending({rewardIndex:99}),null);assert.equal(R.normalizePending({rewardIndex:4}).version,undefined);
 assert.equal(R.formatWait(3600001),'01:00:01');
 console.log('Seven-day cycle without missed-day resets, midnight timers, ad limits/cooldown, migration and 160 exact wheel landings passed.');
+
+// Daily missions rotate independently of the seven gifts and the wheel.
+const day=noon(23),fresh=R.normalize(null),times=[];
+for(let i=0;i<4;i++)times.push(R.missionStatus(fresh,day+i*86400000).tasks.map(t=>t.id).join('/'));
+assert.equal(new Set(times).size,4);
+assert.equal(R.recordMissions(fresh,{tutorialPhase:1,maxDepth:300,blocksDestroyed:40},day),fresh);
+assert.equal(R.recordMissions(fresh,{corePreview:true,maxDepth:300,blocksDestroyed:40},day),fresh);
+assert.equal(R.recordMissions(fresh,{maxDepth:0,blocksDestroyed:0,researchData:0},day),fresh);
+assert.equal(R.claimMission(fresh,'depth',day),null);
+let missionRun=R.recordMissions(fresh,{maxDepth:90,blocksDestroyed:19,researchData:11},day);
+missionRun=R.recordMissions(missionRun,{maxDepth:80,blocksDestroyed:16,researchData:7},day);
+for(const task of R.missionStatus(missionRun,day).tasks){
+  assert.equal(task.progress,({depth:90,blocks:35,shards:18,runs:2})[task.id]);
+}
+const candidate=R.missionStatus(missionRun,day).tasks.find(t=>t.ready);
+assert(candidate);
+const missionReward=R.claimMission(missionRun,candidate.id,day);
+assert.equal(missionReward.amount,candidate.amount);
+assert.equal(missionReward.model.dailyClaimed,0);
+assert.equal(missionReward.model.wheelReadyAt,0);
+const saved=R.normalize(JSON.parse(JSON.stringify(missionReward.model)));
+assert.equal(R.claimMission(saved,candidate.id,day),null,'No second payout after reload');
+assert.equal(R.claimMission(saved,candidate.id,day-86400000),null,'Clock rollback cannot reopen a claimed reward');
+assert(R.missionStatus(saved,day+86400000).tasks.every(t=>!t.progress&&!t.claimed));
+assert.equal(R.status(saved,day).dailyAvailable,true);
+assert.equal(R.status(saved,day).freeAvailable,true);
+for(let i=0;i<R.WHEEL.length;i++){
+  const spin=R.createSpin(i,{now:day,from:353,random:()=>.79});
+  let previous=spin.fromAngle;
+  for(let ms=1;ms<=R.SPIN_MS;ms++){
+    const next=R.spinAngle(spin,day+ms);
+    assert(next>=previous-1e-8,'Spin never backs up or jumps');previous=next;
+  }
+  assert.equal(R.indexAtAngle(previous),i);
+}
+console.log('Daily task rotation, real-run counters, save/reload, clock rollback and monotonic wheel motion passed.');

@@ -13,7 +13,7 @@
     if(actual)run.energyEvent={id:(run.energyEvent?.id||0)+1,kind,delta:actual,at};
     return actual;
   }
-  function hazard(run,at){if(at-(run.energyHazardAt??-Infinity)<CONFIG.hazardGraceMs)return 0;run.energyHazardAt=at;const spent=-change(run,-CONFIG.hazard,'hazard',at);run.energyStats.hazardHits++;run.energyStats.hazardSpent+=spent;return spent;}
+  function hazard(run,at,amount=CONFIG.hazard){if(at-(run.energyHazardAt??-Infinity)<CONFIG.hazardGraceMs)return 0;run.energyHazardAt=at;const spent=-change(run,-amount,'hazard',at);run.energyStats.hazardHits++;run.energyStats.hazardSpent+=spent;return spent;}
   function recover(run,amount=CONFIG.pickup,at=0){const gain=change(run,amount,'recover',at);run.energyStats.recovered+=gain;return gain;}
   function discharge(run,at){const spent=-change(run,-run.energy,'discharge',at);run.energyStats.discharged+=spent;return spent;}
   const coreDamage=energy=>Math.round(10+clamp(energy)/10);

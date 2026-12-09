@@ -4,11 +4,11 @@
   const frames=id=>Object.freeze(Object.fromEntries([100,75,50,25,0].map(stage=>
     [stage,`assets/worlds/${id}/planet.webp`])));
   const planets=Object.freeze([
-    {id:'home',worldId:1,name:'СЛАЙМОВЫЙ МИР',theme:'В глубинах планеты',frames:frames('slime')},
-    {id:'candy',worldId:3,name:'КОНФЕТНЫЙ МИР',theme:'В глубинах планеты',frames:frames('candy')},
-    {id:'magma',worldId:4,name:'МАГМОВЫЙ МИР',theme:'В глубинах планеты',frames:frames('magma')},
+    {id:'home',worldId:1,name:'СЛАЙМОВЫЙ МИР',theme:'Хищная флора',frames:frames('slime')},
+    {id:'candy',worldId:3,name:'КОНФЕТНЫЙ МИР',theme:'Техноаномалия',frames:frames('candy')},
+    {id:'magma',worldId:4,name:'МАГМОВЫЙ МИР',theme:'Кристаллизация',frames:frames('magma')},
     // Keep the legacy ID so existing core damage, unlocks and pending rewards survive.
-    {id:'desert',worldId:5,name:'НЕБЕСНЫЙ МИР',theme:'В глубинах планеты',frames:frames('sky')},
+    {id:'desert',worldId:5,name:'НЕБЕСНЫЙ МИР',theme:'Аномалия гравитации',frames:frames('sky')},
     {id:'source',worldId:6,name:'МАТЕРИНСКИЙ АСТЕРОИД',theme:'Очаг Аномалии',frames:frames('asteroid')}
   ]);
   const ids=planets.map(p=>p.id),milestones=Object.freeze([75,50,25,0]);

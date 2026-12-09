@@ -40,6 +40,8 @@
   const CORE = window.SlimeCoreEncounter;
   const PURIFICATION = window.SlimeCorePurification;
   const ENERGY = window.SlimeAnomalyEnergy;
+  const PLANET_HAZARDS = window.SlimePlanetHazards;
+  const PLANET_HAZARD_ART = window.SlimePlanetHazardVisuals;
   const ULTIMATE_COOLDOWN = window.SlimeUltimateCooldown;
   const EVAC = window.SlimeEvacuation;
   defaultSave.planetCampaign = PLANETS.normalize(null);
@@ -435,7 +437,7 @@
   const ONBOARDING_QUESTS = new Set(['','unlock-frost','try-frost','play-frost','evolve-slime']);
   let save = loadSave();
   save.rewards=window.SlimeDailyRewards.normalize(save.rewards,save);
-  const { sound, stopSynthMotor, materialRows, stopAllSounds, preloadInterfaceAudio, preloadWardrobeAudio, preloadGameAudio, preloadMineAudio, playUltimateCue, stopUltimateAudio, setMusic, installControlAudio } = window.SlimeAudio.createAudioSystem({
+  const { sound, stopSynthMotor, materialRows, stopAllSounds, preloadInterfaceAudio, preloadRewardsAudio, preloadWardrobeAudio, preloadGameAudio, preloadMineAudio, playUltimateCue, stopUltimateAudio, setMusic, installControlAudio } = window.SlimeAudio.createAudioSystem({
     isEnabled: () => save.sound && !platformSuspended && !windowSuspended && !adInFlight,
     mineSound: new URLSearchParams(location.search).get('mine-sound'),
     mineWorld: () => run?.worldId ?? save.world
@@ -4800,9 +4802,12 @@
     const planet=PLANETS.forWorld(runState.worldId);
     const coreHp=save.planetCampaign.cores[planet?.id]??100;
     runState.hazardStage=coreHp>75?1:coreHp>50?2:coreHp>25?3:4;
-    const normal = window.SlimeWorld1Descent.build({ columns: runState.columns, stage:[1,3,4,5,6].includes(runState.worldId)?runState.hazardStage:1, worldId:runState.worldId });
+    const normal = window.SlimeWorld1Descent.build({
+      columns:runState.columns, stage:runState.hazardStage, worldId:runState.worldId,
+      planetInfluence:runState.tutorialPhase ? null : coreHp
+    });
     runState.terrainPlan=normal;
-    if(runState.worldId===1)window.SlimeThornHazards.preload();
+    if(runState.tutorialPhase)window.SlimeThornHazards.preload();
     const layout = runState.tutorialPhase ? window.SlimeTutorialDescent.build({ phase: runState.tutorialPhase, normal, columns: runState.columns }) : normal;
     runState.tutorialVeinRow = layout.firstVeinRow ?? null;
     runState.tutorialRoute = layout.guideCols || null;
@@ -4819,9 +4824,9 @@
         const centerOffset = planned.fungi?.kind === 'toadstool' || (planned.tech?.kind === 'slowCore' && runState.columns % 2 === 0) ? .5 : 0;
         const x = runState.gridOffsetX + (col + centerOffset) * cell;
         const y = originY + row * cell;
-        const breakableHazard=Boolean(planned.fungi||planned.tech||(planned.ice&&planned.ice.kind!=='frostSpike'));
+        const breakableHazard=Boolean(planned.planetHazard||planned.fungi||planned.tech||(planned.ice&&planned.ice.kind!=='frostSpike'));
         const baseMaxHp=blockHpForTier(planned.tier,runState.world,row/layout.rows,row,col,planned.path);
-        const maxHp = planned.fungi ? {spore:1,fungusTurret:2,toadstool:1}[planned.fungi.kind] : planned.ice ? {frostSpike:1,iceMortar:2,iceBlock:2}[planned.ice.kind] : planned.tech ? {mine:1,turret:2,laser:3,slowCore:1}[planned.tech.kind] : planned.hazard || planned.special ? 1 : baseMaxHp;
+        const maxHp = planned.planetHazard ? PLANET_HAZARDS.BLOCK_HP[planned.planetHazard.kind] ?? baseMaxHp : planned.fungi ? {spore:1,fungusTurret:2,toadstool:1}[planned.fungi.kind] : planned.ice ? {frostSpike:1,iceMortar:2,iceBlock:2}[planned.ice.kind] : planned.tech ? {mine:1,turret:2,laser:3,slowCore:1}[planned.tech.kind] : planned.hazard || planned.special ? 1 : baseMaxHp;
         const block = {
           id: blocks.length, row, col, x, y, w: cell, h: cell,
           hp: maxHp, maxHp, tier: planned.tier, special: planned.special,
@@ -4830,6 +4835,7 @@
               : chooseMaterial(runState.world, row / layout.rows, planned.special, planned.tier),
           dead: planned.dead, path: planned.path, segment: 'descent',
           hazard: planned.hazard, unbreakable: planned.hazard&&!breakableHazard, breakableHazard,
+          planetHazard:planned.planetHazard?{...planned.planetHazard}:null,
           tech:planned.tech?{...planned.tech}:null,
           ice:planned.ice?{...planned.ice}:null,
           fungi:planned.fungi?{...planned.fungi}:null,
@@ -4858,6 +4864,8 @@
       }
     }
     runState.movingHazards = movingHazards;
+    PLANET_HAZARDS.init(runState,blocks);
+    if(runState.planetHazards.length) PLANET_HAZARD_ART?.preload?.(runState);
     window.SlimeTechHazards.init(runState,blocks);
     window.SlimeIceHazards.init(runState,blocks);
     window.SlimeFungiHazards.init(runState,blocks);
@@ -4870,6 +4878,34 @@
     proxy.x=x-4;proxy.y=y-4;
     const dx=run.slime.x-x,dy=run.slime.y-y,length=Math.hypot(dx,dy)||1;
     return resolveHazardHit(proxy,{nx:dx/length,ny:dy/length,penetration:0},timestamp);
+  }
+
+  function planetaryHazardCue(kind,x,y) {
+    if(y<run.cameraY-36||y>run.cameraY+VIEW_H+36)return;
+    const cue={seed:'fireRelease',beam:'electricDischarge',eruption:'hit-caramel',gravPulse:'bounce',vortexBurst:'bounce',mineBlast:'hitHard'}[kind];
+    if(cue)sound(cue);
+    if(['beam','eruption','gravPulse','mineBlast'].includes(kind)) {
+      run.shake=Math.max(run.shake,menuReducedMotion?.75:kind==='mineBlast'?6:2.6);
+      if(kind==='mineBlast')feedback([9,17,9]);
+    }
+  }
+
+  function hurtFromPlanetHazard(x,y,damage,kind,timestamp,contact) {
+    if(!run||run.ended||run.evacuation||run.coreEncounter||timestamp<run.damageInvulnerableUntil)return false;
+    const proxy=run.planetHazardProxy||(run.planetHazardProxy={id:-2,w:8,h:8,hp:1,maxHp:1,hazard:true,unbreakable:true,techAttack:true});
+    const dx=run.slime.x-x,dy=run.slime.y-y,length=Math.hypot(dx,dy)||1;
+    Object.assign(proxy,{x:x-4,y:y-4,planetDamage:damage,softContact:kind==='vine'||kind==='crust'||kind==='vortex'||kind==='gravPulse'});
+    return resolveHazardHit(proxy,contact||{nx:dx/length,ny:dy/length||(!dx?-1:0),penetration:0},timestamp);
+  }
+
+  function planetaryHazardServices(timestamp){
+    return {
+      cue:planetaryHazardCue,
+      hurt:(x,y,amount,kind,contact)=>hurtFromPlanetHazard(x,y,amount,kind,timestamp,contact),
+      consumeMine:block=>destroyBlock(block,'planetMineContact',timestamp),
+      breakRock:block=>elementalDamageable(block)&&destroyBlock(block,'planetMineBlast',timestamp),
+      eject:()=>{resetFallMomentum(run);run.flightDistance=0;run.bounceGraceUntil=timestamp+110;planetaryHazardCue('vortexBurst',run.slime.x,run.slime.y);}
+    };
   }
 
   function hurtFromIceHazard(x,y,timestamp){
@@ -4969,7 +5005,7 @@
     }
     let projectile = null;
     let source = null;
-    for (const shots of [run.techShots, run.fungiShots]) {
+    for (const shots of [run.techShots, run.fungiShots, run.planetHazardState?.projectiles]) {
       for (const shot of shots || []) {
         const dx = slime.x - shot.x;
         const dy = slime.y - shot.y;
@@ -5366,6 +5402,7 @@
 
   function terrainBreakSound(block) {
     if (block.elementalSnow || block.elementalSnowflake) return 'snow';
+    if (block.planetHazard?.kind === 'crystalHeart' || block.planetHazard?.kind === 'crystalWall') return 'caramel';
     const hp = blockHpForTier(block.tier);
     const tier = hp >= 3 ? 2 : hp > 1 ? 1 : 0;
     return materialRows[run.worldId - 1]?.[tier] || ['breakFragile', 'breakStone', 'breakBedrock'][tier];
@@ -5547,6 +5584,10 @@
     window.SlimeFungiHazards.update(run,simulationDt,{
       poison:(x,y)=>applyFungiPoison(x,y,timestamp),drain:amount=>drainFungiPoison(amount,timestamp)
     },hazardDt);
+    if(run.planetHazards?.length) {
+      run.planetHazardServices=planetaryHazardServices(timestamp);
+      PLANET_HAZARDS.update(run,simulationDt,run.planetHazardServices);
+    }
     if (renderInfinityHitStop(timestamp)) return;
     run.tutorialElapsed = (run.tutorialElapsed || 0) + simulationDt * 1000;
 
@@ -6496,14 +6537,17 @@
     updateSpeedPassive(dt, timestamp);
     const gravityDirection = 1;
     const honeyAtStart = mechSlowZoneImmune(timestamp) ? null : honeyZoneForSlime(s);
-    const techSlow=ghost||drillActive||mechSuitActive()?1:Math.min(window.SlimeTechHazards.slowFactor(run),window.SlimeIceHazards.slowFactor(run));
+    const planetMotion=!ghost&&!drillActive&&!frozen&&!mechSuitActive()&&!electricFlight;
+    const planetLowGravity=planetMotion&&PLANET_HAZARDS.inLowGravity(run);
+    const planetSlow=planetLowGravity?PLANET_HAZARDS.CONFIG.lowSpeed : planetMotion&&PLANET_HAZARDS.isWeakened(run)?PLANET_HAZARDS.CONFIG.weakenSpeed:1;
+    const techSlow=ghost||drillActive||mechSuitActive()?1:Math.min(planetSlow,window.SlimeTechHazards.slowFactor(run),window.SlimeIceHazards.slowFactor(run));
     const honeyDrag = Boolean(honeyAtStart);
     const jellyAtStart = mechSlowZoneImmune(timestamp) ? null : jellyZoneForSlime(s);
     const jellyDrag = Boolean(jellyAtStart);
     const freezeWaterAtStart = mechSlowZoneImmune(timestamp) ? null : freezeZoneForSlime(s);
     const freezeWaterDrag = Boolean(freezeWaterAtStart);
     const worldGravity = drillActive ? 0 : (BALANCE.gravityBase + run.worldId * BALANCE.gravityPerWorld)
-      * (mechSuitActive() ? 1 : frozen ? 1.48 : freezeWaterDrag ? .28 : honeyDrag ? .24 : jellyDrag ? .08 : 1);
+      * (mechSuitActive() ? 1 : frozen ? 1.48 : freezeWaterDrag ? .28 : honeyDrag ? .24 : jellyDrag ? .08 : planetLowGravity ? PLANET_HAZARDS.CONFIG.lowGravity : 1);
     const previousX = s.x;
     const previousY = s.y;
     const launchArrivalActive = run.launchEntryUntil && timestamp < run.launchEntryUntil;
@@ -6574,6 +6618,10 @@
       const brake = 1 - Math.exp(-dt * 32 * infinityCharge);
       s.vy = lerp(s.vy, 12, brake);
       s.vx = lerp(s.vx, 0, brake);
+    }
+    if(planetMotion&&run.worldId===5&&run.planetHazards?.length) {
+      PLANET_HAZARDS.pressGravity(run,dt,run.planetHazardServices);
+      if(run.ended||run.evacuation)return;
     }
     s.x += s.vx * dt;
     const freeDescent = s.vy > 0 && !launchArrivalActive && !ghost && !drillActive && !mechSuitActive()
@@ -6882,7 +6930,7 @@
     const right = fallDirectionHeld('right');
     const x = left && right ? (run.steer.lastDirection === 'left' ? -1 : 1) : Number(right) - Number(left);
     const input = { x, y: 0, up: 0, down: 0 };
-    return run?.steer ? window.SlimeFungiHazards.invert(run, input) : input;
+    return run?.steer ? PLANET_HAZARDS.steer(run,window.SlimeFungiHazards.invert(run, input)) : input;
   }
 
   function applySpeedDrillSteering(slime, dt) {
@@ -7532,7 +7580,9 @@
     if (triggerInfinityShield(collision, timestamp)) return true;
 
     const iceEnergyBefore=run.energy;
-    ENERGY.hazard(run, timestamp);
+    const amount=block.planetDamage??ENERGY.CONFIG.hazard;
+    const spent=ENERGY.hazard(run,timestamp,amount);
+    if(!spent&&block.techAttack)return false;
     run.lastHeartLossAt = timestamp;
     run.hazardImpact={x:clamp(slime.x,block.x,block.x+block.w),y:clamp(slime.y,block.y,block.y+block.h),nx:collision.nx,ny:collision.ny};
     run.shake = Math.max(run.shake, 7.5);
@@ -7546,13 +7596,15 @@
     run.flightDistance = 0;
     resetCombo();
 
-    slime.x += collision.nx * (collision.penetration + 7);
-    slime.y += collision.ny * (collision.penetration + 7);
-    applyBlockBounce(slime, collision, { hazard: true, timestamp });
-    slime.vx += collision.nx * 58;
-    slime.vy += collision.ny * 58;
+    if(!block.softContact) {
+      slime.x += collision.nx * (collision.penetration + 7);
+      slime.y += collision.ny * (collision.penetration + 7);
+      applyBlockBounce(slime, collision, { hazard: true, timestamp });
+      slime.vx += collision.nx * 58;
+      slime.vy += collision.ny * 58;
+    }
 
-    impact(`−${ENERGY.CONFIG.hazard}% СИЛЫ`);
+    impact(`−${Math.round(spent)}% СИЛЫ`);
     sound('hitHard');
     feedback([18, 28, 12]);
     updateRunUI();
@@ -9053,7 +9105,8 @@
     if (block.dead) return false;
     const phantomBlast = cause === 'phantomBurst' || cause === 'phantomUltimateBurst';
     const fireTick = cause === 'fire' || cause === 'fireUltimate';
-    const damage = Math.max(0, block.phantomMarked && amount > 0 && !phantomBlast && !fireTick ? Math.max(2,amount) : amount);
+    const outgoing = Math.max(0, block.phantomMarked && amount > 0 && !phantomBlast && !fireTick ? Math.max(2,amount) : amount);
+    const damage = PLANET_HAZARDS.weakenedDamage(run,block,outgoing);
     if (cause !== 'glitchEcho') shareGlitchHit(block, damage, timestamp);
     const hpBefore = block.hp;
     block.hp = Math.max(0, block.hp - damage);
@@ -9391,6 +9444,11 @@
     }))return false;
     const s = run.slime;
     const drillActive = speedDrillActive(timestamp);
+    const activePlanetKind=PLANET_HAZARDS.awake(block)?block.planetHazard.kind:'';
+    if(activePlanetKind){
+      const hooks=run.planetHazardServices||planetaryHazardServices(timestamp);
+      if(PLANET_HAZARDS.contact(run,block,collision,hooks)||run.ended||run.evacuation)return false;
+    }
     if (block.glitchNeutralized && block.hazard) return transformGlitchHazard(block, collision, timestamp);
     if (block.sporePod) detonateSporePod(block.sporePod, timestamp);
     if (block.dead) return false;
@@ -9486,8 +9544,11 @@
       createRockContactEffect(block, collision, Math.min(3, ramDamage));
       if (!cosmosImpact) spendFallMomentum(run, ramDamage, !frostContact && damage >= hpBefore);
     }
+    const weakened=PLANET_HAZARDS.weakenedDamage(run,block,damage);
+    const weakenedHit=weakened<damage;
+    damage=weakened;
     shareGlitchHit(block, damage, timestamp);
-    const destroysImmediately = !frostContact && !unbreakable && (breaksOnTouch || piercing || damage >= hpBefore);
+    const destroysImmediately = !frostContact && !unbreakable && ((!weakenedHit&&(breaksOnTouch||piercing)) || damage >= hpBefore);
     if (!frozenSlime) {run.healthFlash=1;run.healthFlashTime=.22;}
     run.shake = Math.max(run.shake, clamp(impactSpeed / 165, 1.0, destroysImmediately ? 3.8 : 5.8));
     if (!frozenSlime) {
@@ -9519,7 +9580,7 @@
       if (speedBurstPiercing) impact(speedBurstBlocksLeft > 0 ? `БУР-РЫВОК · ЕЩЁ ${speedBurstBlocksLeft}` : 'БУР-РЫВОК');
       else if (!block.special && !cosmosImpact) impact(ramDamage ? 'ТАРАН' : 'ПРОБОЙ');
       if (destroyed) {
-        sound(block.special === 'coin' ? 'coin' : block.special || block.hazard ? 'break' : terrainBreakSound(block));
+        sound(block.special === 'coin' ? 'coin' : block.special || (block.hazard&&!block.planetHazard?.kind?.startsWith('crystal')) ? 'break' : terrainBreakSound(block));
       }
       if (ramDamage) {
         run.shake = Math.max(run.shake, menuReducedMotion ? 2 : 3.8 + ramDamage * 1.3);
@@ -9560,6 +9621,10 @@
     s.x += collision.nx * (collision.penetration + (unbreakable ? 6 : 4));
     s.y += collision.ny * (collision.penetration + (unbreakable ? 6 : 4));
     applyBlockBounce(s, collision, { hazard: unbreakable, timestamp, rock: rockContact && !unbreakable });
+    if(activePlanetKind==='crust'&&collision.ny<-.55){
+      s.vy=Math.min(s.vy,-run.cellSize*2.7);
+      run.bounceControlRestoreUntil=Math.min(run.bounceControlRestoreUntil||timestamp+120,timestamp+120);
+    }
     run.flightDistance = 0;
 
     const frozeOnContact = frostContact && turnBlockToSnow(block, timestamp);
@@ -9567,6 +9632,8 @@
     const hitsLabel = hitsLeft === 1 ? 'ЕЩЁ 1 УДАР' : `ЕЩЁ ${hitsLeft} УДАРА`;
     impact(frozeOnContact
       ? 'БЛОК ЗАМОРОЖЕН'
+      : weakenedHit && damage === 0
+      ? 'ОСЛАБЛЕНИЕ · УДАР СДЕРЖАН'
       : goldTransformed
       ? 'БЛОК СТАЛ ЗОЛОТЫМ · ЕЩЁ 1 УДАР'
       : block.special === 'spring'
@@ -9576,7 +9643,7 @@
         : unbreakable
           ? 'БЛОК НЕ ПОДДАЁТСЯ'
           : `БЛОК ТРЕСНУЛ · ${hitsLabel}`);
-    sound(block.special === 'spring' ? 'bounce' : block.hazard || block.special === 'boss' ? 'hitHard' : terrainContactSound(block));
+    sound(block.special === 'spring' ? 'bounce' : (block.hazard&&!block.planetHazard?.kind?.startsWith('crystal')) || block.special === 'boss' ? 'hitHard' : terrainContactSound(block));
     if (!sustainedHit) createDebris(block, 3, false);
     if (run.energy <= 0) endRun(false, 'Сила закончилась');
     return true;
@@ -9707,7 +9774,10 @@
     const wasSnowflake = Boolean(block.elementalSnowflake);
     const glitchBreak = block.glitchInfected || block.glitchHitUntil > timestamp || cause === 'glitchEcho';
     block.dead = true;
-    if (run.pixelAuraEnabled && !['techMine','fungiContact','glitchHack','glitchNeutralize'].includes(cause)) {
+    if (block.planetHazard?.kind==='mine' && !glitchRemoval) {
+      PLANET_HAZARDS.detonateMine(run,block,planetaryHazardServices(timestamp));
+    }
+    if (run.pixelAuraEnabled && !['techMine','planetMineContact','planetMineBlast','fungiContact','glitchHack','glitchNeutralize'].includes(cause)) {
       recordPixelAuraDamage(hpBeforeRemoval, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
     }
     run.phantomMarkedBlocks?.delete(block);
@@ -11104,6 +11174,7 @@
       ctx.scale(scale, scale);
     }
     window.SlimeFungiHazards.applyCamera(ctx,run,VIEW_W,VIEW_H,menuReducedMotion);
+    PLANET_HAZARD_ART?.applyCamera?.(ctx,run,VIEW_W,VIEW_H,menuReducedMotion);
     CORE.applyCinematic(ctx,run);
     PURIFICATION.applyCamera(ctx,run);
 
@@ -11145,6 +11216,7 @@
     drawFinishPortal(world, timestamp);
     drawTelekinesisPressBackdrop(timestamp);
 
+    PLANET_HAZARD_ART?.drawFields?.(ctx,run,menuReducedMotion||graphicsBudget<.8||isLowPowerDevice());
     const visibleBlocks = run.visibleSeamBlocks ||= [];
     visibleBlocks.length = 0;
     const rowOrigin = run.blockRowOrigin || 285;
@@ -11201,7 +11273,7 @@
             1 + compression * (Math.abs(nx) * .018 - Math.abs(ny) * .045));
           ctx.translate(-x, -y);
         }
-        if (!plainTerrainSprites || movingWithPress || spectralShake || absorbsHit ||
+        if (block.planetHazard || !plainTerrainSprites || movingWithPress || spectralShake || absorbsHit ||
             !drawPlainTerrain(block, sy, timestamp, plainTerrainSprites, terrainGutter, asteroidTerrainTransform)) {
           drawBlock(block, sy, timestamp);
         }
@@ -11269,6 +11341,7 @@
     window.SlimeIceHazards.draw(ctx,run,menuReducedMotion||graphicsBudget<.8||isLowPowerDevice());
     window.SlimeFungiHazards.drawFields(ctx,run,menuReducedMotion||graphicsBudget<.8||isLowPowerDevice());
     window.SlimeFungiHazards.draw(ctx,run,menuReducedMotion||graphicsBudget<.8||isLowPowerDevice());
+    PLANET_HAZARD_ART?.draw?.(ctx,run,menuReducedMotion||graphicsBudget<.8||isLowPowerDevice());
     drawFrostStormScene(timestamp);
     drawPhantomScene(timestamp);
     drawPhantomBursts(timestamp);
@@ -11380,6 +11453,7 @@
     drawGlitchScreenEffect(timestamp);
     ctx.restore();
     window.SlimeFungiHazards.drawStatus(ctx,run,VIEW_W,VIEW_H);
+    PLANET_HAZARD_ART?.drawStatus?.(ctx,run,VIEW_W,VIEW_H,menuReducedMotion);
 
   }
 
@@ -12738,12 +12812,18 @@
       ctx.translate(Math.sin(shockAge / 6.5) * force * 4.35, Math.sin(shockAge / 9.2) * force * 2.45);
     }
 
+    const lowEffects=menuReducedMotion||graphicsBudget<.8||isLowPowerDevice();
+    if(block.planetHazard&&PLANET_HAZARD_ART?.drawBlock?.(ctx,run,block,sy,lowEffects)){
+      drawBlockElementalOverlay(block,sy,timestamp);ctx.restore();return;
+    }
+
     if(block.fungi&&window.SlimeFungiHazards.drawBlock(ctx,run,block,sy,menuReducedMotion||graphicsBudget<.8||isLowPowerDevice())){drawBlockElementalOverlay(block,sy,timestamp);ctx.restore();return;}
     if(block.ice&&window.SlimeIceHazards.drawBlock(ctx,run,block,sy)){drawBlockElementalOverlay(block,sy,timestamp);ctx.restore();return;}
     if(block.tech&&window.SlimeTechHazards.drawBlock(ctx,run,block,sy,menuReducedMotion)){
       drawBlockElementalOverlay(block,sy,timestamp);ctx.restore();return;
     }
     if (WORLD_SPRITES[run.worldId] && drawWorldSprite(block, sy, hpRatio, timestamp)) {
+      if(block.planetHazard)PLANET_HAZARD_ART?.drawOverlay?.(ctx,run,block,sy,lowEffects);
       drawBlockElementalOverlay(block, sy, timestamp);
       ctx.restore();
       return;
@@ -12818,6 +12898,7 @@
       }
       drawBlockElementalOverlay(block, sy, timestamp);
       ctx.restore();
+      if(block.planetHazard)PLANET_HAZARD_ART?.drawOverlay?.(ctx,run,block,sy,lowEffects);
       return;
     }
 
@@ -16359,6 +16440,7 @@
       save.worldLastRun[run.worldId] = Math.min(run.world.targetDepth, Math.max(0, Math.floor(run.maxDepth)));
     }
     const baseCoins = Math.max(0, Math.floor(run.coins));
+    save.rewards = window.SlimeDailyRewards.recordMissions(save.rewards, run);
     const completionRewards = runCompletionRewards(run, completed);
     const completionBonus = completionRewards.research;
     const researchData = Math.max(0, Math.floor(run.researchData || 0)) + completionBonus;
@@ -16571,9 +16653,11 @@
     if (type === 'upgrades') renderUpgradesPanel();
     if (type === 'shop' || type === 'skins') renderWardrobePanel();
     if (type === 'rewards') {
+      preloadRewardsAudio();
       if(els.panelOverlay.classList.contains('hidden')){
         const state=window.SlimeDailyRewards.status(save.rewards);
-        rewardsTab=state.dailyAvailable?'daily':state.freeAvailable?'wheel':rewardsTab;
+        const missions=window.SlimeDailyRewards.missionStatus(save.rewards);
+        rewardsTab=state.dailyAvailable?'daily':missions.ready?'tasks':state.freeAvailable?'wheel':rewardsTab;
       }
       renderRewardsPanel();
     }
@@ -17863,21 +17947,24 @@
   }
 
   let rewardsTab='daily',rewardWheelBusy=false,rewardWheelFrame=0,rewardWheelTimeout=0;
+  const REWARD_TABS=['daily','tasks','wheel'];
 
   function updateRewardsBadge(){
     const button=document.querySelector('.header-rewards-btn');if(!button||!save.rewards)return;
     let dot=button.querySelector('.rewards-notification');
     if(!dot){dot=document.createElement('i');dot.className='rewards-notification';dot.setAttribute('aria-hidden','true');button.append(dot)}
     const state=window.SlimeDailyRewards.status(save.rewards);
-    const available=!tutorialActive()&&(state.dailyAvailable||state.freeAvailable);
-    dot.hidden=!available;button.setAttribute('aria-label',available?'Подарки: доступна бесплатная награда':'Открыть подарки');
+    const missions=window.SlimeDailyRewards.missionStatus(save.rewards);
+    const available=!tutorialActive()&&(state.dailyAvailable||state.freeAvailable||missions.ready>0);
+    dot.hidden=!available;button.setAttribute('aria-label',available?'Награды: есть что забрать':'Открыть награды');
     const balance=$('#panelTitle .rewards-balance b');if(balance)balance.textContent=formatCompactNumber(save.researchUnits);
   }
 
   function refreshRewardsPanel(){
     const root=els.panelContent.querySelector('.rewards-hub');
     if(!root||els.panelOverlay.classList.contains('hidden')||!window.SlimeUIActivity.isActive(root))return;
-    const state=window.SlimeDailyRewards.status(save.rewards),stamp=`${state.day}/${state.dailyAvailable}/${save.rewards.dailyClaimed}`;
+    const rules=window.SlimeDailyRewards,state=rules.status(save.rewards),missions=rules.missionStatus(save.rewards);
+    const stamp=`${state.day}/${state.dailyAvailable}/${save.rewards.dailyClaimed}/${missions.state.day}/${missions.tasks.map(task=>`${task.progress}:${task.claimed}`).join(',')}`;
     if(root.dataset.dailyState&&root.dataset.dailyState!==stamp){renderRewardsPanel();return}
     root.dataset.dailyState=stamp;
     window.SlimeRewardsPanel.update(root,{model:save.rewards,pending:save.pendingWheel,busy:rewardWheelBusy,tab:rewardsTab});
@@ -17886,30 +17973,47 @@
   }
 
   function renderRewardsPanel() {
-    els.panelTitle.innerHTML=`<span>Подарки</span><span class="rewards-balance"><img src="${versionedAsset('assets/worlds/shared/ores/currency.webp')}" alt="Осколки"><b>${formatCompactNumber(save.researchUnits)}</b></span>`;
+    els.panelTitle.innerHTML=`<span>Награды</span><span class="rewards-balance"><img src="${versionedAsset('assets/worlds/shared/ores/currency.webp')}" alt="Осколки"><b>${formatCompactNumber(save.researchUnits)}</b></span>`;
     els.panelContent.innerHTML=window.SlimeRewardsPanel.markup({model:save.rewards,tab:rewardsTab,asset:versionedAsset});
     const root=els.panelContent.querySelector('.rewards-hub');
     const infinityPortrait = root.querySelector('#rewardInfinityAvatar');
     if (infinityPortrait) window.SlimeAvatarRenderer.preloadAppearance({bodyVariant:'infinity'}).then(() => {
       if (!infinityPortrait.isConnected) return;
       drawInfinityAvatar(infinityPortrait.getContext('2d'),{x:96,y:111,radius:72,emotion:'joy'});
+      infinityPortrait.parentElement.classList.add('has-portrait');
     });
     const switchTab=tab=>{
       if (rewardsTab === tab) return;
       rewardsTab=tab;
       root.querySelectorAll('[data-rewards-tab]').forEach(b=>{const selected=b.dataset.rewardsTab===tab;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1});
-      $('#rewardDailyPane').hidden=tab!=='daily';$('#rewardWheelPane').hidden=tab!=='wheel';
+      root.querySelectorAll('[data-rewards-tab]').forEach(button=>{
+        const pane=document.getElementById(button.getAttribute('aria-controls'));
+        if(pane)pane.hidden=button.dataset.rewardsTab!==tab;
+      });
       refreshRewardsPanel();sound('uiTab');
     };
     root.querySelectorAll('[data-rewards-tab]').forEach(b=>{
       b.addEventListener('click',()=>switchTab(b.dataset.rewardsTab));
-      b.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();switchTab(e.key==='Home'?'daily':e.key==='End'?'wheel':rewardsTab==='daily'?'wheel':'daily');root.querySelector(`[data-rewards-tab="${rewardsTab}"]`).focus()});
+      b.addEventListener('keydown',e=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+        e.preventDefault();
+        const n=REWARD_TABS.length,index=REWARD_TABS.indexOf(rewardsTab);
+        switchTab(REWARD_TABS[e.key==='Home'?0:e.key==='End'?n-1:(index+(e.key==='ArrowRight'?1:-1)+n)%n]);
+        root.querySelector(`[data-rewards-tab="${rewardsTab}"]`).focus();
+      });
     });
-    $('#dailyClaimBtn').addEventListener('click',()=>{
-      const state=window.SlimeDailyRewards.status(save.rewards);
-      if(!state.dailyAvailable&&state.freeAvailable){switchTab('wheel');return}
-      claimDaily();
-    });
+    $('#dailyClaimBtn').addEventListener('click',claimDaily);
+    root.querySelectorAll('[data-mission-claim]').forEach(button=>button.addEventListener('click',()=>{
+      const id=button.dataset.missionClaim,claim=window.SlimeDailyRewards.claimMission(save.rewards,id);
+      if(!claim)return;
+      save.rewards=claim.model;save.researchUnits+=claim.amount;
+      persist();
+      refreshRewardsPanel();
+      const panel=$('.rewards-hub');
+      window.SlimeRewardsPanel.celebrate(panel,panel?.querySelector(`[data-task="${id}"]`),versionedAsset,menuReducedMotion);
+      if(!root.isConnected)$('#rewardTasksTab')?.focus({preventScroll:true});
+      sound('rewardGift');feedback([7,20,7]);
+    }));
     const infinityButton = $('#rewardInfinityBtn');
     infinityButton?.addEventListener('click', async () => {
       if (!save.rewards.infinityUnlocked) return;
@@ -17922,8 +18026,8 @@
       infinityButton.disabled = false;
     });
     $('#wheelSpinBtn').addEventListener('click',spinWheel);
-    window.SlimeRewardsPanel.drawWheel($('#rewardWheelDisc'),versionedAsset);
-    if(save.pendingWheel?.version===2)$('#rewardWheelDisc').style.transform=`rotate(${window.SlimeDailyRewards.spinAngle(save.pendingWheel,Date.now())}deg)`;
+    window.SlimeRewardsPanel.drawWheel($('#rewardWheelDisc'));
+    if(save.pendingWheel?.version===2)window.SlimeRewardsPanel.paintAngle($('#rewardWheelDisc'),window.SlimeDailyRewards.spinAngle(save.pendingWheel,Date.now()));
     root.dataset.dailyState='';
     refreshRewardsPanel();
     if(save.pendingWheel)animateRewardWheel();
@@ -17960,7 +18064,7 @@
     save.researchUnits+=claim.amount;save.dailyStreak=claim.day;save.lastDailyDate=todayKey();
     persist();
     renderRewardsPanel();
-    sound('coin');feedback([6,20,6]);
+    sound('rewardGift');feedback([6,20,6]);
     window.SlimeRewardsPanel.celebrate(els.panelContent.querySelector('.rewards-hub'),$('.daily-feature'),versionedAsset,menuReducedMotion);
     requestAnimationFrame(()=>{const next=$('#dailyClaimBtn');(next&&!next.disabled?next:$('#rewardDailyTab'))?.focus({preventScroll:true})});
   }
@@ -17975,7 +18079,7 @@
     if (!save.pendingWheel) return;
     const pending=save.pendingWheel,rules=window.SlimeDailyRewards;
     save.pendingWheel = null;
-    cancelAnimationFrame(rewardWheelFrame);clearTimeout(rewardWheelTimeout);rewardWheelBusy=false;
+    cancelAnimationFrame(rewardWheelFrame);rewardWheelFrame=0;clearTimeout(rewardWheelTimeout);rewardWheelBusy=false;
     const legacy=pending.version!==2;
     const amount=legacy?[1,2,4,1,0,2][pending.rewardIndex]:rules.WHEEL[pending.rewardIndex];
     if(!Number.isFinite(amount))return persist();
@@ -17985,7 +18089,7 @@
     persist();
     refreshRewardsPanel();
     if(announce){
-      sound('epic');feedback([7,25,9]);
+      sound(amount>=50?'rewardWheelRare':'rewardWheelLand');feedback([7,25,9]);
       const root=els.panelContent.querySelector('.rewards-hub');
       if(root&&!els.panelOverlay.classList.contains('hidden')&&rewardsTab==='wheel')window.SlimeRewardsPanel.celebrate(root,$('#wheelPrize'),versionedAsset,menuReducedMotion);
       else showToast(amount?`Колесо подарков: +${amount} осколков`:'Бонус здоровья получен');
@@ -17994,24 +18098,31 @@
 
   function animateRewardWheel(){
     cancelAnimationFrame(rewardWheelFrame);
+    rewardWheelFrame=0;
     const pending=save.pendingWheel;if(!pending)return;
     if(pending.version!==2){finishPendingWheel(false);return}
     const rules=window.SlimeDailyRewards;
-    let lastSector=-1,lastTick=0;
+    const panel=$('.rewards-hub'),disc=panel?.querySelector('#rewardWheelDisc'),pointer=panel?.querySelector('.gift-wheel-pointer');
+    if(!disc||rewardsTab!=='wheel'||!window.SlimeUIActivity.isActive(disc))return;
+    let lastSector=rules.indexAtAngle(rules.spinAngle(pending,Date.now())),lastTick=0,pointerKick;
     const frame=()=>{
       rewardWheelFrame=0;
       if(save.pendingWheel!==pending)return;
-      const now=Date.now(),canvas=$('#rewardWheelDisc');
+      const now=Date.now();
       if(now>=pending.endsAt){finishPendingWheel(true);return}
-      if(!canvas||rewardsTab!=='wheel'||!window.SlimeUIActivity.isActive(canvas))return;
-      if(canvas&&!els.panelOverlay.classList.contains('hidden')&&rewardsTab==='wheel'){
-        const angle=rules.spinAngle(pending,now),sector=rules.indexAtAngle(angle);
-        canvas.style.transform=`rotate(${angle}deg)`;
-        if(sector!==lastSector&&now-lastTick>95&&!document.hidden){
-          lastSector=sector;lastTick=now;
-          const pointer=$('.gift-wheel-pointer');
-          if(!menuReducedMotion)pointer?.animate([{transform:'translateX(-50%) rotate(-9deg)'},{transform:'translateX(-50%) rotate(0)'}],{duration:110,easing:'ease-out'});
-          sound('uiPress');
+      if(!disc.isConnected||rewardsTab!=='wheel'||!window.SlimeUIActivity.isActive(disc))return;
+      const angle=rules.spinAngle(pending,now),sector=rules.indexAtAngle(angle);
+      window.SlimeRewardsPanel.paintAngle(disc,angle);
+      if(sector!==lastSector){
+        lastSector=sector;
+        if(now-lastTick>69&&!document.hidden){
+          const late=(now-pending.startedAt)>(pending.endsAt-pending.startedAt)*.64;
+          lastTick=now;
+          if(!menuReducedMotion){
+            pointerKick?.cancel();
+            pointerKick=pointer?.animate([{rotate:late?'-11deg':'-6deg'},{rotate:'2deg',offset:.65},{rotate:'0deg'}],{duration:late?145:83,easing:'ease-out'});
+          }
+          sound(late?'rewardWheelDetent':'rewardWheelTick');
         }
       }
       rewardWheelFrame=requestAnimationFrame(frame);
@@ -18034,6 +18145,7 @@
       persist();
       refreshRewardsPanel();
       if(menuReducedMotion){finishPendingWheel(true);return}
+      sound('rewardWheelStart');feedback([7]);
       animateRewardWheel();
       const id=save.pendingWheel.id;
       rewardWheelTimeout=setTimeout(()=>{if(save.pendingWheel?.id===id)finishPendingWheel(true)},rules.SPIN_MS+40);
@@ -18190,7 +18302,7 @@
     if (!els.panelOverlay.classList.contains('hidden')) sound('uiClose');
     wardrobePanel?.destroy();
     wardrobePanel = null;
-    cancelAnimationFrame(rewardWheelFrame);
+    cancelAnimationFrame(rewardWheelFrame);rewardWheelFrame=0;
     window.SlimeSynthReactor?.stop();
     dismissMutationEvolution({ restoreFocus: false });
     $('#labMutationPicker[open]')?.close();

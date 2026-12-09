@@ -1,0 +1,144 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const source=fs.readFileSync('game.js','utf8');
+const prep=fs.readFileSync('tools/test_home_console_browser.cjs','utf8').match(/const hook=\x60([\s\S]*?)\x60;/)[1];
+const hook=prep+`window.__hazardQA={
+ home(id='home') {
+   __consoleQA.home(id==='candy'?'electric':'fire',2);
+   const p=PLANETS.get(id);
+   save.world=p.worldId;carouselWorldId=p.worldId;
+   save.planetCampaign=PLANETS.normalize({selected:id,unlocked:PLANETS.ids,cores:{[id]:100}});
+   updatePersistentUI();renderDraft();
+ },
+ freeze() {
+   cancelAnimationFrame(run.animationId);
+   run.launchEntryStartedAt=0;run.launchEntryUntil=0;run.damageInvulnerableUntil=0;
+   run.barrier=0;run.energy=100;
+   document.body.classList.remove('portal-arrival');
+   return this.state();
+ },
+ state(){return {world:run?.worldId,depth:run?.depth||0,energy:run?.energy,blocks:run?.blocksDestroyed,phase:document.body.dataset.screen,paused:!!run?.paused,ended:!!run?.ended,release:!!run?.launchEntryUntil,
+   enemies:run?.planetHazards.map(b=>b.planetHazard.kind),cameraY:run?.cameraY,x:run?.slime.x,y:run?.slime.y,vy:run?.slime.vy,
+   effects:run?.planetHazardState.effects.map(e=>e.kind),weakened:run?.planetHazardState.weakened,lowGravity:run?.planetHazardState.lowGravity,confused:run?.planetHazardState.confused,
+   aim:run?.planetHazards.find(b=>b.planetHazard.phase==='aim')?.planetHazard.kind};},
+ near(kind,{dx=0,dy=-75}={}) {
+   const b=run.planetHazards.find(b=>b.planetHazard.kind===kind);
+   run.cameraY=Math.max(0,b.y-345);run.slime.x=Math.min(420,Math.max(20,b.x+b.w/2+dx));run.slime.y=b.y+b.h/2+dy;
+   run.slime.vx=run.slime.vy=0;this.target=b;
+   return this.draw();
+ },
+ draw(){renderCanvas(performance.now());return this.state();},
+ advance(seconds=1,physics=false) {
+   const initial=performance.now();
+   for(let i=0;i<Math.round(seconds*60);i++) {
+      const t=initial+i*1000/60;
+      const services=planetaryHazardServices(t);
+      run.planetHazardServices=services;
+      PLANET_HAZARDS.update(run,1/60,services);
+      if(physics)updatePhysics(1/60,t);
+   }
+   return this.draw();
+ },
+ contact(){
+   const b=this.target;
+   run.slime.x=b.x+b.w/2;run.slime.y=b.y-run.slime.radius+1;
+   run.slime.vx=0;run.slime.vy=122;
+   const before=b.hp, at=performance.now()+1200;
+   run.damageInvulnerableUntil=0;run.planetHazardServices=planetaryHazardServices(at);
+   resolveBlockHit(b,{nx:0,ny:-1,penetration:1},at);
+   return {...this.draw(),before,after:b.hp,dead:b.dead};
+ },
+ electricMine(){
+   const b=this.target;
+   run.slime.x=b.x+b.w/2;run.slime.y=b.y-run.slime.radius+1;run.damageInvulnerableUntil=0;
+   const at=performance.now()+1200;
+   damageBlockByElement(b,1,'electric',at);
+   return {...this.draw(),dead:b.dead};
+ },
+ weakening(){
+   const b=this.target,p=b.planetHazard.zone;
+   run.slime.x=p.x+p.w/2;run.slime.y=p.y+p.h/2;
+   const nearby=blocksNearY(run.slime.y,run.cellSize*2).find(rock=>!rock.dead&&!rock.hazard&&rock.maxHp===1);
+   const holds=!damageBlockByElement(nearby,1,'qa');const breaks=damageBlockByElement(nearby,1,'qa');
+   return {holds,breaks,state:this.draw()};
+ },
+ openTurretLane(){
+   const b=this.target,c=run.cellSize,x=b.x+b.w/2,y=b.y+b.h/2;
+   const d=b.planetHazard.direction;
+   run.slime.x=x+d*c*1.6;run.slime.y=y;
+   for(const k of run.blocksByRow.get(b.row))if(k!==b&&Math.abs(k.x+b.w/2-x)<c*2.7)k.dead=true;
+   return this.draw();
+ },
+ wall(){
+   const b=this.target;return run.blocksByRow.get(b.row).filter(k=>k.planetHazard?.link===b.row).map(k=>k.hp);
+ },
+ vortex(){
+   const b=this.target;
+   run.slime.x=b.x+b.w/2;run.slime.y=b.y+b.h/2-9;
+   run.planetHazardServices=planetaryHazardServices(performance.now()+1200);
+   updatePhysics(.017,performance.now()+1200);
+   return this.draw();
+ },
+ live(){run.lastTime=0;run.animationId=requestAnimationFrame(gameFrame);}
+};`;
+const root=process.env.SLIME_PREVIEW_URL||'http://127.0.0.1:8766/';
+const executable=process.env.CHROME_BIN||'/usr/bin/chromium';
+const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
+(async()=>{
+ const browser=await chromium.launch({executablePath:executable,args:['--no-sandbox','--disable-dev-shm-usage']});
+ fs.mkdirSync(dir,{recursive:true});
+ const errors=[],missing=[],report={};
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ try{
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('response',r=>{if(r.status()>=400&&r.url().startsWith(root))missing.push(r.url());});
+  await page.route('**/game.js*',r=>r.fulfill({contentType:'application/javascript',body:source.replace('  init().catch(error => {',()=>hook+'  init().catch(error => {')}));
+  await page.goto(root);await page.waitForFunction(()=>window.__hazardQA&&document.documentElement.classList.contains('app-ready'),null,{timeout:35000});
+  const go=async(name,freeze=true)=>{
+    await page.evaluate(id=>__hazardQA.home(id),name);
+    await page.locator('#foodChoices .conveyor-food-pick').focus();await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>!document.getElementById('worldStartBtn').disabled,null,{timeout:12000});
+    await page.locator('#worldStartBtn').click();
+    await page.waitForFunction(()=>document.body.dataset.screen==='drop');
+    await page.waitForTimeout(100);
+    return page.evaluate(freeze=>freeze?__hazardQA.freeze():__hazardQA.state(),freeze);
+  };
+  const near=async(kind,opts={})=>{await page.evaluate(([k,o])=>__hazardQA.near(k,o),[kind,opts]);await page.waitForTimeout(200);return page.evaluate(()=>__hazardQA.draw());};
+  const snap=name=>page.screenshot({path:dir+'/'+name+'.png'});
+  let s=await go('home');assert.equal(s.world,1);report.home=s.enemies;
+  await near('vine');await snap('slime-vine');
+  s=await page.evaluate(()=>__hazardQA.contact());assert.equal(s.energy,90);assert.equal(s.before-s.after,1);
+  await near('perfume',{dx:30,dy:-82});s=await page.evaluate(()=>__hazardQA.advance(.45));assert(s.confused);await snap('slime-perfume');
+  await near('spitter');await snap('slime-spitter');
+
+  s=await go('candy');assert.equal(s.world,3);report.candy=s.enemies;
+  await near('mine',{dx:100,dy:-80});s=await page.evaluate(()=>__hazardQA.advance(2));assert.equal(s.energy,100);assert(!s.effects.includes('mineBlast'));
+  s=await page.evaluate(()=>__hazardQA.electricMine());assert.equal(s.energy,80);assert(s.dead&&s.blocks>1);assert(s.effects.includes('mineBlast'));
+  await page.evaluate(()=>__hazardQA.advance(.13));await snap('candy-mine');
+  await near('turret');await page.evaluate(()=>__hazardQA.openTurretLane());
+  s=await page.evaluate(()=>__hazardQA.advance(.46));assert.equal(s.aim,'turret');await snap('candy-turret-aim');
+  s=await page.evaluate(()=>__hazardQA.advance(.28));assert(s.effects.includes('beam'));await snap('candy-turret-beam');
+  await near('weaken',{dx:36,dy:-82});await page.evaluate(()=>__hazardQA.advance(.4));await snap('candy-weaken');
+  const weak=await page.evaluate(()=>__hazardQA.weakening());assert(weak.holds&&weak.breaks);
+
+  s=await go('magma');assert.equal(s.world,4);report.magma=s.enemies;
+  await near('crystalHeart');assert.deepEqual(await page.evaluate(()=>__hazardQA.wall()),[5,5,5,5,5,5]);await snap('magma-wall');
+  await near('crust');await snap('magma-crust');
+  await near('eruption',{dx:56,dy:-88});s=await page.evaluate(()=>__hazardQA.advance(.60));assert.equal(s.aim,'eruption');await snap('magma-eruption-aim');
+  s=await page.evaluate(()=>__hazardQA.advance(.29));assert(s.effects.includes('eruption'));await snap('magma-eruption');
+
+  s=await go('desert');assert.equal(s.world,5);report.sky=s.enemies;
+  await near('vortex',{dx:45,dy:-84});await snap('sky-vortex');
+  s=await page.evaluate(()=>__hazardQA.vortex());assert.equal(s.energy,88);assert(s.vy<-300);
+  await near('gravPulse',{dx:56,dy:-88});s=await page.evaluate(()=>__hazardQA.advance(.58));assert.equal(s.aim,'gravPulse');await snap('sky-pulse-aim');
+  s=await page.evaluate(()=>__hazardQA.advance(.37));assert(s.effects.includes('gravPulse'));await snap('sky-pulse');
+  await near('lowGravity',{dx:33,dy:-82});s=await page.evaluate(()=>__hazardQA.advance(.3));assert(s.lowGravity);await snap('sky-low-g');
+
+  const launch=await go('home',false);
+  await page.waitForTimeout(3000);await page.keyboard.down('ArrowLeft');await page.waitForTimeout(900);await page.keyboard.up('ArrowLeft');
+  await page.waitForTimeout(1300);await page.keyboard.down('ArrowRight');await page.waitForTimeout(900);await page.keyboard.up('ArrowRight');
+  s=await page.evaluate(()=>__hazardQA.state());assert(s.y>launch.y+55,JSON.stringify({launch,final:s}));report.normalFall=s.depth;
+  assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
+  fs.writeFileSync(dir+'/report.json',JSON.stringify(report,null,2));
+  console.log('Normal browser entry, feeding, launch, four planet kits, real physics, and focused layout captures passed.');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exit(1);});

@@ -175,6 +175,12 @@
 
   const MINE_RATES = [.99, 1.035, .965];
   const SOUND_ASSETS = {
+    rewardWheelStart: { file: 'reward-terminal/start.mp3', volume: .59, size: 1 },
+    rewardWheelTick: { file: 'reward-terminal/index.mp3', volume: .48, size: 2 },
+    rewardWheelDetent: { file: 'reward-terminal/detent.mp3', volume: .57, size: 2 },
+    rewardWheelLand: { file: 'reward-terminal/land.mp3', volume: .66, size: 1 },
+    rewardWheelRare: { file: 'reward-terminal/rare.mp3', volume: .69, size: 1 },
+    rewardGift: { file: 'reward-terminal/gift.mp3', volume: .66, size: 1 },
     tap: { file: 'arcade-foley/tap.wav', volume: .64, size: 3 },
     uiPress: { file: 'lab-controls/pad-press.wav', volume: 0.45, size: 3 },
     uiWorld: { file: 'lab-controls/screen-swipe.wav', volume: 0.45, size: 2 },
@@ -653,6 +659,11 @@
       });
     }
 
+    function preloadRewardsAudio() {
+      if (!isEnabled() || document.hidden) return;
+      for (const name of ['rewardWheelStart','rewardWheelTick','rewardWheelDetent','rewardWheelLand','rewardWheelRare','rewardGift']) getSoundPool(name);
+    }
+
     function sound(kind = 'tap', timing = {}) {
       if (kind === 'coreClean' && !LAYERED_VFX) kind = 'epic';
       if (!isEnabled() || document.hidden || !TRIAL && TEST_ONLY_CUES.has(kind) && !effectCue(kind, timing.flavor) && !softCue(kind) && !SOUND_ASSETS[kind]) return;
@@ -760,7 +771,7 @@
       if (audioContext?.state === 'running') audioContext.suspend().catch(() => {});
     }
 
-    return Object.freeze({ sound, stopSynthMotor, materialRows, stopAllSounds, preloadInterfaceAudio, preloadWardrobeAudio, preloadGameAudio, preloadMineAudio, playUltimateCue, stopUltimateAudio, setMusic, installControlAudio });
+    return Object.freeze({ sound, stopSynthMotor, materialRows, stopAllSounds, preloadInterfaceAudio, preloadRewardsAudio, preloadWardrobeAudio, preloadGameAudio, preloadMineAudio, playUltimateCue, stopUltimateAudio, setMusic, installControlAudio });
   }
 
   window.SlimeAudio = Object.freeze({ createAudioSystem, assetPaths, isLabTrial: TRIAL, hasSoftUI: SOFT_UI, hasLayeredVfx: LAYERED_VFX });

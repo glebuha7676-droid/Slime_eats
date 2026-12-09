@@ -11,13 +11,14 @@ const suites = {
     'test_ultimate_stages.cjs',
     'test_elemental_ultimates.cjs',
     'test_infinity_hitboxes.cjs',
+    'test_planet_hazards.cjs',
   ],
   campaign: [
     'test_slime_progression.cjs',
     'test_home_reward_flight.cjs',
     'test_tutorial_descent.cjs',
   ],
-  ui: ['test_tap_effects_698.cjs'],
+  ui: ['test_tap_effects_698.cjs', 'test_daily_rewards_684.cjs'],
   assets: ['test_runtime_asset_closure.cjs', 'test_optimization.cjs'],
 };
 

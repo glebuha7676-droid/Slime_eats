@@ -44,9 +44,6 @@ html body #resultOverlay .result-stat>.result-research-flask>img{width:44px!impo
 
 html body #dropScreen .run-top-hud .run-research-hud{width:70px!important;grid-template-columns:33px minmax(0,1fr)!important;gap:2px!important;padding-left:1px!important;padding-right:4px!important;overflow:visible!important}
 html body #dropScreen .run-top-hud .run-research-hud>img{width:33px!important;height:39px!important;flex:none!important;object-fit:contain!important}
-html body #panelOverlay .daily-amount>img{width:42px;height:45px;object-fit:contain}
-html body #panelOverlay .reward-day:not(.is-final)>img{width:38px;height:35px;object-fit:contain}
-html body #panelOverlay .wheel-prize>img{width:44px;height:46px;object-fit:contain}
 @media(max-width:370px){
   html body.home-console[data-screen="home"] #app .world-summary .research-wallet{flex-basis:132px!important;width:132px!important}
   html body.home-console[data-screen="home"] #app .world-summary .research-wallet-flask{grid-template-columns:38px minmax(0,1fr)!important;gap:5px!important}

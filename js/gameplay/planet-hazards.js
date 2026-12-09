@@ -1,0 +1,297 @@
+/* Four planet anomaly kits. State is run-local and all timing uses the run clock. */
+(() => {
+  'use strict';
+  const CONFIG = Object.freeze({
+    vineDamage:10, seedDamage:12, mineDamage:20, beamDamage:15, crustDamage:8,
+    eruptionDamage:14, vortexDamage:12, gravityPulseDamage:10,
+    mineBlast:1.55, seedAim:.54, seedPeriod:2.55, seedSpeed:2.9,
+    beamAim:.68, beamPeriod:2, beamRange:6.7, beamWidth:.13,
+    eruptionAim:.75, eruptionPeriod:3.1, gravityPulseAim:.72, gravityPulsePeriod:3,
+    vortexRange:1.48, vortexMouth:.37, lowGravity:.27, lowSpeed:.48,
+    weakenSpeed:.74
+  });
+  const BLOCK_HP = Object.freeze({mine:1,spitter:2,perfume:2,turret:2,weaken:2,eruption:3,crystalHeart:5,crystalWall:5,gravPulse:2});
+  const TARGET_DEFS = Object.freeze({
+    spitter:{aim:CONFIG.seedAim,period:CONFIG.seedPeriod,range:5.4},
+    turret:{aim:CONFIG.beamAim,period:CONFIG.beamPeriod,range:CONFIG.beamRange},
+    eruption:{aim:CONFIG.eruptionAim,period:CONFIG.eruptionPeriod,range:5.4},
+    gravPulse:{aim:CONFIG.gravityPulseAim,period:CONFIG.gravityPulsePeriod,range:5.1}
+  });
+  const FIELD_KINDS = Object.freeze(['perfume','weaken','lowGravity']);
+  const VIRTUAL_KINDS = Object.freeze(['vortex','lowGravity']);
+  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+  const cx=b=>b.x+b.w/2,cy=b=>b.y+b.h/2;
+  const off=run=>!!(run?.paused||run?.evacuation||run?.coreEncounter||run?.ended||run?.portalEntry);
+  const virtual=kind=>VIRTUAL_KINDS.includes(kind);
+  const awake=b=>!!b?.planetHazard && (!b.dead || virtual(b.planetHazard.kind))
+    && !b.glitchNeutralized && !b.frozen && !b.elementalSnow && !b.elementalSnowflake && !b.planetHazard.spent;
+  const inside=(x,y,r)=>!!r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
+  function fitZone(run,b,kind){
+    const c=run.cellSize, left=run.gridOffsetX, right=left+run.columns*c;
+    const [wc,hc]=kind==='perfume'?[2.85,3.8]:kind==='weaken'?[3.5,4.2]:[2.8,4.4];
+    const w=wc*c,h=hc*c;
+    return {x:clamp(cx(b)-w/2,left,right-w),y:cy(b)-h/2,w,h};
+  }
+  function init(run,blocks=run.blocks){
+    run.planetHazards=blocks.filter(b=>b.planetHazard);
+    run.planetHazardFields={perfume:[],weaken:[],lowGravity:[]};
+    run.planetHazardState={time:0,projectiles:[],effects:[],confused:false,disorientation:0,weakened:false,lowGravity:false,gravityStrength:0,vortexStrength:0,vortexGraceUntil:0,gravityField:null};
+    const c=run.cellSize;
+    for(const b of run.planetHazards){
+      const h=b.planetHazard;
+      Object.assign(h,{phase:'idle',charge:0,recoil:0,angle:h.direction===-1?Math.PI:0,visualAngle:h.direction===-1?Math.PI:0,readyAt:0,aimAt:0,spent:false});
+      if(FIELD_KINDS.includes(h.kind)){h.zone=fitZone(run,b,h.kind);run.planetHazardFields[h.kind].push(b);}
+      if(h.kind==='vortex')h.radius=CONFIG.vortexRange*c;
+    }
+  }
+  function fieldAt(run,kind,x,y){
+    if(off(run))return null;
+    return (run.planetHazardFields?.[kind]||[]).find(b=>awake(b)&&inside(x,y,b.planetHazard.zone))||null;
+  }
+  function refreshFields(run){
+    const state=run.planetHazardState;
+    if(!state)return;
+    const {x,y}=run.slime;
+    state.confused=!!fieldAt(run,'perfume',x,y);
+    state.weakened=!!fieldAt(run,'weaken',x,y);
+    state.gravityField=fieldAt(run,'lowGravity',x,y);
+    state.lowGravity=!!state.gravityField;
+  }
+  function steer(run,input){
+    // Sample at the point of input; crossing either edge has no stale direction.
+    if(!fieldAt(run,'perfume',run.slime.x,run.slime.y))return input;
+    return {...input,x:-input.x,y:input.y?-input.y:0,up:input.down,down:input.up};
+  }
+  function weakenedDamage(run,block,damage){
+    if(!(damage>0)||block.special||block.hazard||!fieldAt(run,'weaken',run.slime.x,run.slime.y))return damage;
+    // Normal one-damage hits still excavate. Absorb the first point per block,
+    // otherwise a naturally one-hit tile would become impossible to break.
+    if(!block.planetWeaknessSpent){block.planetWeaknessSpent=true;return Math.max(0,damage-1);}
+    return Math.max(1,damage-1);
+  }
+  const inLowGravity=(run,s=run.slime)=>!!fieldAt(run,'lowGravity',s.x,s.y);
+  const isWeakened=(run,s=run.slime)=>!!fieldAt(run,'weaken',s.x,s.y);
+  function emit(run,kind,x,y,duration,extra={}){
+    const effects=run.planetHazardState.effects;
+    effects.push({kind,x,y,age:0,duration,...extra});
+    if(effects.length>20)effects.shift();
+  }
+  function inRect(x,y,b,r=0){
+    const dx=Math.max(b.x-x,0,x-b.x-b.w),dy=Math.max(b.y-y,0,y-b.y-b.h);
+    return dx*dx+dy*dy<=r*r;
+  }
+  function segmentEntry(x,y,dx,dy,b){
+    let lo=0,hi=1;
+    for(const [p,d,min,max]of [[x,dx,b.x,b.x+b.w],[y,dy,b.y,b.y+b.h]]){
+      if(Math.abs(d)<1e-8){if(p<min||p>max)return Infinity;continue;}
+      const t0=(min-p)/d,t1=(max-p)/d;
+      lo=Math.max(lo,Math.min(t0,t1));hi=Math.min(hi,Math.max(t0,t1));
+      if(lo>hi)return Infinity;
+    }
+    return lo;
+  }
+  function nearby(run,y,r){
+    if(!run.blocksByRow)return run.blocks||[];
+    const first=Math.floor((y-r-run.blockRowOrigin)/run.cellSize),last=Math.floor((y+r-run.blockRowOrigin)/run.cellSize);
+    const blocks=[];
+    for(let i=first;i<=last;i++)blocks.push(...(run.blocksByRow.get(i)||[]));
+    return blocks;
+  }
+  function rayEnd(run,x,y,dx,dy,source){
+    const endY=y+dy,maxY=(Math.abs(dy)/2)+run.cellSize;
+    let first=1;
+    const left=run.gridOffsetX,right=left+run.columns*run.cellSize;
+    if(dx>0)first=Math.min(first,(right-x)/dx);
+    else if(dx<0)first=Math.min(first,(left-x)/dx);
+    for(const b of nearby(run,(y+endY)/2,maxY)){
+      if(b.dead||b===source)continue;
+      const t=segmentEntry(x,y,dx,dy,b);
+      if(t<first)first=t;
+    }
+    return {endX:x+dx*first,endY:y+dy*first,t:first};
+  }
+  function distanceToSegment(px,py,x,y,endX,endY){
+    const dx=endX-x,dy=endY-y,t=clamp(((px-x)*dx+(py-y)*dy)/(dx*dx+dy*dy||1),0,1);
+    return Math.hypot(px-(x+t*dx),py-(y+t*dy));
+  }
+  function contact(run,block,collision,hooks={}){
+    if(off(run)||!awake(block))return false;
+    const h=block.planetHazard;
+    if(h.kind==='mine'){hooks.consumeMine?.(block);return true;}
+    if(h.kind==='vine'||h.kind==='crust'){
+      h.recoil=1;
+      const amount=h.kind==='vine'?CONFIG.vineDamage:CONFIG.crustDamage;
+      hooks.hurt?.(cx(block),cy(block),amount,h.kind,collision);
+      // Do not change the terrain HP. This hit still passes regular rock logic.
+      return false;
+    }
+    return false;
+  }
+  function detonateMine(run,block,hooks={}){
+    if(off(run)||block?.planetHazard?.kind!=='mine'||block.planetHazard.spent||block.glitchNeutralized||block.frozen||block.elementalSnow||block.elementalSnowflake)return false;
+    const {planetHazard:h}=block,x=cx(block),y=cy(block),radius=run.cellSize*CONFIG.mineBlast;
+    h.spent=true;
+    emit(run,'mineBlast',x,y,.61,{radius});
+    hooks.cue?.('mineBlast',x,y);
+    const s=run.slime;
+    if(Math.hypot(s.x-x,s.y-y)<=radius+s.radius*.72)hooks.hurt?.(x,y,CONFIG.mineDamage,'mine');
+    for(const rock of nearby(run,y,radius)){
+      if(rock!==block&&!rock.dead&&inRect(x,y,rock,radius))hooks.breakRock?.(rock);
+    }
+    return true;
+  }
+  function pressGravity(run,dt,hooks={}){
+    if(off(run)||!(dt>0)||!run.planetHazardState)return;
+    const s=run.slime,state=run.planetHazardState;
+    state.vortexStrength=0;
+    if(state.time<state.vortexGraceUntil)return;
+    for(const b of run.planetHazards||[]){
+      if(b.planetHazard.kind!=='vortex'||!awake(b))continue;
+      const h=b.planetHazard,x=cx(b),y=cy(b),dx=x-s.x,dy=y-s.y,dist=Math.hypot(dx,dy),c=run.cellSize;
+      if(dist>h.radius)continue;
+      const q=1-dist/h.radius;
+      if(dist<c*CONFIG.vortexMouth+s.radius*.26){
+        state.vortexGraceUntil=state.time+1.35;
+        h.recoil=1;
+        emit(run,'vortexBurst',x,y,.65,{radius:h.radius});
+        hooks.hurt?.(x,y,CONFIG.vortexDamage,'vortex');
+        if(run.ended||run.evacuation)return;
+        // Steerable ejection, no teleporting through nearby rock.
+        s.vy=-Math.max(385,Math.abs(s.vy)*.95);
+        s.vx=s.vx*.48+(s.x<x?-1:1)*86;
+        hooks.eject?.();
+        return;
+      }
+      const pull=420*q+90*q*q;
+      state.vortexStrength=Math.max(state.vortexStrength,q);
+      if(dist>0){s.vx+=dx/dist*pull*dt;s.vy+=dy/dist*pull*.77*dt;}
+    }
+  }
+  function beginAim(run,b,h,def){
+    const s=run.slime,state=run.planetHazardState,c=run.cellSize,x=cx(b),y=cy(b);
+    const dx=s.x-x,dy=s.y-y,distance=Math.hypot(dx,dy);
+    if(distance>def.range*c||distance<.42*c||y<run.cameraY-30||y>run.cameraY+850)return false;
+    h.angle=Math.atan2(dy,dx);
+    if(h.kind==='spitter'||h.kind==='turret'){
+      // An unlit turret does not fire through solid terrain. Once charged, a
+      // locked trajectory is stable and freshly punched openings affect the shot.
+      const range=def.range*c;
+      const bx=Math.cos(h.angle)*range,by=Math.sin(h.angle)*range;
+      const end=rayEnd(run,x,y,bx,by,b);
+      if(end.t*range+s.radius*.55<distance)return false;
+      h.beam={x,y,endX:end.endX,endY:end.endY,width:c*CONFIG.beamWidth};
+    }else{
+      const left=run.gridOffsetX,right=left+run.columns*c;
+      h.targetW=c*(h.kind==='eruption'?2.50:1.32);
+      h.targetH=c*(h.kind==='eruption'?1.68:3.3);
+      h.targetX=clamp(s.x+clamp(s.vx*.19,-c*.55,c*.55),left+h.targetW/2,right-h.targetW/2);
+      h.targetY=s.y+clamp(s.vy*.24,-c*.8,c*1.35);
+      // The crystal fan grows from a real bed of rock when there is one below.
+      if(h.kind==='eruption'){
+        const estimatedFloor=h.targetY+h.targetH*.44;
+        const rock=nearby(run,estimatedFloor,c*1.25)
+          .filter(tile=>!tile.dead&&tile!==b&&h.targetX>=tile.x&&h.targetX<tile.x+tile.w&&tile.y>s.y+c*.17)
+          .sort((a,b)=>Math.abs(a.y-estimatedFloor)-Math.abs(b.y-estimatedFloor))[0];
+        const fallback=run.blockRowOrigin+Math.ceil((estimatedFloor-run.blockRowOrigin)/c)*c;
+        const floor=rock?.y??fallback;
+        if(Number.isFinite(floor))h.targetY=floor-h.targetH/2;
+      }
+    }
+    h.phase='aim';h.charge=0;h.aimAt=h.readyAt>0&&state.time-h.readyAt<.04?h.readyAt:state.time;
+    return true;
+  }
+  function launch(run,b,h,def,hooks){
+    const state=run.planetHazardState,s=run.slime,c=run.cellSize;
+    h.phase='cooldown';h.readyAt=h.aimAt+def.period;h.recoil=1;h.charge=0;
+    const x=cx(b),y=cy(b),vx=Math.cos(h.angle),vy=Math.sin(h.angle);
+    if(h.kind==='spitter'){
+      if(state.projectiles.length<6)state.projectiles.push({kind:'seed',source:b,x:x+vx*c*.40,y:y+vy*c*.40,vx:vx*c*CONFIG.seedSpeed,vy:vy*c*CONFIG.seedSpeed,r:c*.125,age:0,life:2.4});
+      hooks.cue?.('seed',x,y);
+    }else if(h.kind==='turret'){
+      // Never extend a shot past its announced endpoint, even if a player
+      // breaks a far wall during the last frame of the warning.
+      const end=rayEnd(run,x,y,h.beam.endX-x,h.beam.endY-y,b);
+      const width=c*CONFIG.beamWidth;
+      emit(run,'beam',x,y,.24,{endX:end.endX,endY:end.endY,width});
+      hooks.cue?.('beam',x,y);
+      if(distanceToSegment(s.x,s.y,x,y,end.endX,end.endY)<=s.radius*.78+width/2
+        && rayEnd(run,x,y,s.x-x,s.y-y,b).t>=.99)hooks.hurt?.(x,y,CONFIG.beamDamage,'beam');
+    }else{
+      const w=h.targetW,hh=h.targetH,tx=h.targetX,ty=h.targetY;
+      emit(run,h.kind,tx,ty,h.kind==='eruption'?.65:.52,{w,h:hh});
+      hooks.cue?.(h.kind,tx,ty);
+    }
+  }
+  function stepEffects(run,dt,hooks){
+    const state=run.planetHazardState,s=run.slime;
+    let n=0;
+    for(const e of state.effects){
+      const before=e.age;e.age+=dt;
+      if(e.age>=e.duration)continue;
+      if(e.kind==='eruption'){
+        // Match the visible growth: only the emerged cluster can make contact.
+        const growth=clamp(e.age/.16,0,1);
+        const bottom=e.y+e.h/2,bodyH=e.h*growth;
+        if(!e.hit&&e.age>=.085&&e.age<.42&&inRect(s.x,s.y,{x:e.x-e.w*.45,y:bottom-bodyH,w:e.w*.90,h:bodyH},s.radius*.65)){
+          e.hit=true;hooks.hurt?.(e.x,bottom,CONFIG.eruptionDamage,'eruption');
+        }
+      }else if(e.kind==='gravPulse'&&before<.12&&e.age>=.12
+        &&inRect(s.x,s.y,{x:e.x-e.w/2,y:e.y-e.h/2,w:e.w,h:e.h},s.radius*.55)){
+        hooks.hurt?.(e.x,e.y-CONFIG.vortexMouth*run.cellSize,CONFIG.gravityPulseDamage,'gravPulse');
+        if(!run.ended&&!run.evacuation)s.vy=Math.max(s.vy,run.cellSize*4.8);
+      }
+      state.effects[n++]=e;
+    }
+    state.effects.length=n;
+  }
+  function stepProjectiles(run,dt,hooks){
+    const state=run.planetHazardState,s=run.slime,c=run.cellSize;
+    let n=0;
+    for(const p of state.projectiles){
+      const x=p.x,y=p.y,dx=p.vx*dt,dy=p.vy*dt;
+      p.age+=dt;
+      if(p.age>=p.life)continue;
+      const end=rayEnd(run,x,y,dx,dy,p.source);
+      if(distanceToSegment(s.x,s.y,x,y,end.endX,end.endY)<=s.radius*.83+p.r
+        && rayEnd(run,x,y,s.x-x,s.y-y,p.source).t>=.99){
+        hooks.hurt?.(end.endX,end.endY,CONFIG.seedDamage,'seed');
+        emit(run,'seedImpact',end.endX,end.endY,.31,{radius:c*.26});continue;
+      }
+      if(end.t<1){emit(run,'seedImpact',end.endX,end.endY,.31,{radius:c*.26});continue;}
+      p.x+=dx;p.y+=dy;
+      state.projectiles[n++]=p;
+    }
+    state.projectiles.length=n;
+  }
+  function update(run,dt,hooks={}){
+    const state=run?.planetHazardState;
+    if(!state||!(dt>0)||off(run)||!run.planetHazards?.length)return;
+    state.time+=dt;
+    refreshFields(run);
+    state.disorientation+=(Number(state.confused)-state.disorientation)*(1-Math.exp(-dt*(state.confused?8:6)));
+    state.gravityStrength+=(Number(state.lowGravity)-state.gravityStrength)*(1-Math.exp(-dt*7));
+    stepEffects(run,dt,hooks);
+    if(off(run))return;
+    stepProjectiles(run,dt,hooks);
+    if(off(run))return;
+    for(const b of run.planetHazards){
+      if(!awake(b))continue;
+      const h=b.planetHazard,def=TARGET_DEFS[h.kind];
+      h.recoil=Math.max(0,h.recoil-dt*4.8);
+      const rotation=Math.atan2(Math.sin(h.angle-h.visualAngle),Math.cos(h.angle-h.visualAngle));
+      h.visualAngle+=rotation*(1-Math.exp(-dt*12));
+      if(!def)continue;
+      if(h.phase==='aim'){
+        h.charge=clamp((state.time-h.aimAt)/def.aim,0,1);
+        if(h.charge>=1-1e-8)launch(run,b,h,def,hooks);
+      }else if(state.time>=h.readyAt-1e-8){
+        h.phase='idle';
+        beginAim(run,b,h,def);
+      }
+      if(off(run))break;
+    }
+  }
+  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,steer,weakenedDamage,isWeakened,inLowGravity,contact,detonateMine,pressGravity});
+  if(typeof window!=='undefined')window.SlimePlanetHazards=api;
+  if(typeof module!=='undefined')module.exports=api;
+})();

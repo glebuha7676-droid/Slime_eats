@@ -52,6 +52,75 @@
     }
     return {hazards,encounters};
   }
+  const planetKits=Object.freeze({
+    1:['vine','spitter','perfume'],3:['mine','turret','weaken'],
+    4:['crust','eruption','crystalHeart'],5:['vortex','gravPulse','lowGravity']
+  });
+  function overlayPlanetAnomalies(cells,guideCols,columns,random,worldId,influence){
+    const hazards=[],encounters=[],kit=planetKits[worldId];
+    if(!kit||influence<=0)return {hazards,encounters};
+    // Keep an introduction to all three mechanics even on a nearly cleared
+    // planet. As the core loses influence, skip whole encounters, not safe lanes.
+    const encountersAtInfluence=influence>75?10:influence>50?8:influence>25?6:4;
+    const mix=[0,1,2,0,1,2,0,1,2,0];
+    const slots=influence>75?[0,1,2,3,4,5,6,7,8,9]:influence>50?[0,1,2,3,4,5,7,9]:influence>25?[0,1,2,5,7,9]:[0,1,2,9];
+    const isVirtual=kind=>kind==='vortex'||kind==='lowGravity';
+    const apply=(row,col,kind,extra={})=>{
+      const cell=cells[row][col],plating=kind==='vine'||kind==='crust';
+      Object.assign(cell,{dead:isVirtual(kind),hazard:!plating&&!isVirtual(kind),hazardKind:kind,
+        planetHazard:{kind,variant:(row+col)%3,...extra},encounterId:extra.link??null});
+      if(!plating)Object.assign(cell,{flaskTier:0,special:null,motion:null,chase:false});
+    };
+    const clear=(y,x)=>{const b=cells[y]?.[x];if(b)Object.assign(b,{dead:true,flaskTier:0,special:null});};
+    for(let i=0;i<encountersAtInfluence;i++){
+      const slot=slots[i],kind=kit[mix[slot]];
+      // Support belongs to the previous encounter. Put it three rows below
+      // the active obstacle (five for crystal walls, for room to change lanes).
+      const pairShift=mix[slot]===2?(worldId===4?4:6):0;
+      const row=8+slot*9-pairShift+Math.floor(random()*2);
+      const side=slot%2?columns-1:0,guide=guideCols[row];
+      let col=side;
+      let firstRow=row,lastRow=row;
+      if(kind==='vine'||kind==='crust'){
+        // Paint ordinary rock without changing its tier. Only use one edge of
+        // the intended descent route; the opposite guide lane remains usable.
+        col=Math.max(0,Math.min(columns-1,guide+(slot%2?-1:1)));
+        for(let k=0;k<1+(slot>0&&influence>50?2:0);k++){
+          const y=row+(k===2?1:0),x=Math.max(0,Math.min(columns-1,col+(k===1?(side===0?-1:1):0)));
+          const rock=cells[y][x];
+          if(!rock.planetHazard&&!rock.special&&!rock.flaskTier&&!rock.dead)apply(y,x,kind);
+          lastRow=y;
+        }
+      } else if(kind==='crystalHeart'){
+        const count=Math.min(columns,6),first=Math.max(0,Math.min(columns-count,guide-Math.floor(count/2)));
+        col=first+Math.floor(count/2);
+        for(let x=first;x<first+count;x++)apply(row,x,x===col?kind:'crystalWall',{link:row});
+      } else if(kind==='vortex'){
+        col=Math.max(1,Math.min(columns-2,guide+(slot%2?-1:1)));
+        // A three-cell pocket makes room to ride out the push or steer into the other lane.
+        for(let y=row-1;y<=row+1;y++)for(let x=col-1;x<=col+1;x++)clear(y,x);
+        apply(row,col,kind);firstRow=row-1;lastRow=row+1;
+      } else if(kind==='spitter'||kind==='turret'){
+        col=Math.max(1,Math.min(columns-2,guide+(slot%2?1:-1)*2));
+        // A small alcove provides a real line of sight without opening the whole mine.
+        const inward=guide>=col?1:-1;
+        for(let y=row-1;y<=row+1;y++)for(let d=0;d<=2;d++)if(y!==row||d!==0)clear(y,col+d*inward);
+        apply(row,col,kind,{direction:inward});firstRow=row-1;lastRow=row+1;
+      } else if(kind==='weaken'||kind==='perfume'||kind==='lowGravity'){
+        // A bounded field shares the guide side with its pair but cannot
+        // fill the horizontal shaft: there is always open air to either flank.
+        const inward=Math.floor(slot/3)%2?-1:1;
+        col=Math.max(1,Math.min(columns-2,guide+inward));
+        apply(row,col,kind);
+      } else {
+        col=Math.max(0,Math.min(columns-1,guide+(slot%2?1:-1)));
+        apply(row,col,kind,{direction:guide>=col?1:-1});
+      }
+      hazards.push({row,col,kind,encounterId:row});
+      encounters.push({id:row,row,firstRow,lastRow,kind,zone:Math.min(2,Math.floor(row/ZONE_ROWS))});
+    }
+    return {hazards,encounters};
+  }
   function placeVeins(cells,guideCols,random){
     const budgets=[];
     for(let zone=0;zone<3;zone++){
@@ -76,14 +145,15 @@
     }
     return budgets;
   }
-  function build({columns=6,random=Math.random,stage=1,worldId=1}={}){
+  function build({columns=6,random=Math.random,stage=1,worldId=1,planetInfluence=null}={}){
     if(!Number.isInteger(columns)||columns<6)throw new Error('Descent needs at least six columns');
     const cells=Array.from({length:ROWS},(_,row)=>Array.from({length:columns},(_,col)=>({
       row,col,tier:null,dead:false,path:false,guide:false,branch:false,hazard:false,special:null,flaskTier:0,motion:null,depositId:-1
     })));
     const terrain=typeof module!=='undefined'&&module.exports?require('./biome-terrain.js'):window.SlimeBiomeTerrain;
     const plan=terrain.apply(cells.flat(),{columns,rows:ROWS,random});
-    const {hazards,encounters}=overlayHazards(cells,plan.guideCols,stage,columns,random,worldId);
+    const {hazards,encounters}=planetInfluence===null ? overlayHazards(cells,plan.guideCols,stage,columns,random,worldId)
+      : overlayPlanetAnomalies(cells,plan.guideCols,columns,random,worldId,planetInfluence);
     const rewardBudgets=placeVeins(cells,plan.guideCols,random);
     return {rows:ROWS,zoneRows:ZONE_ROWS,cells,...plan,hazards,encounters,deposits:[],rewardBudgets,stage};
   }
