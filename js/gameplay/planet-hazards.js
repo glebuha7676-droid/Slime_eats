@@ -79,7 +79,12 @@
     if(!state)return;
     const {x,y}=run.slime;
     state.confused=!!fieldAt(run,'perfume',x,y);
-    state.weakened=!!fieldAt(run,'weaken',x,y);
+    const weakened=!!fieldAt(run,'weaken',x,y);
+    if(weakened!==state.weakened){
+      if(weakened)state.weakenedSince=state.time;
+      else state.weakenedLeftAt=state.time;
+    }
+    state.weakened=weakened;
     state.gravityField=fieldAt(run,'lowGravity',x,y);
     state.lowGravity=!!state.gravityField;
   }
@@ -357,6 +362,7 @@
       const h=b.planetHazard;
       if(!awake(b)){
         if(b.dead&&h?.cellPlant&&h.kind==='perfume')h.fogDissolveAt??=state.time;
+        if(b.dead&&h?.kind==='weaken'&&run.worldId===3)h.weakenDissolveAt??=state.time;
         continue;
       }
       const def=TARGET_DEFS[h.kind];

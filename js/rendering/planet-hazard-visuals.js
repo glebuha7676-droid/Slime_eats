@@ -174,14 +174,14 @@
     c.save();
     for(const b of setFor(run)){
       const h=b.planetHazard,kind=h?.kind;
+      if(run.worldId===3&&kind==='weaken'&&window.SlimeCandyTech){
+        if((b.dead||live(b))&&h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeCandyTech.field(c,run,b,reduced,false);
+        continue;
+      }
       if(!h||!live(b))continue;
       if(h.cellPlant&&kind==='perfume')continue;
       if(h.wallPlant&&kind==='perfume'){
         if(h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeFloraArt?.field(c,run,b,reduced,false);
-        continue;
-      }
-      if(run.worldId===3&&kind==='weaken'&&window.SlimeCandyTech){
-        if(h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeCandyTech.field(c,run,b,reduced,false);
         continue;
       }
       if(h.zone&&zones[kind]&&inView(run,h.zone.y,h.zone.h)){
@@ -282,6 +282,10 @@
         }
         continue;
       }
+      if(run.worldId===3&&h.kind==='weaken'&&window.SlimeCandyTech){
+        if((b.dead||live(b))&&h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeCandyTech.field(c,run,b,reduced,true);
+        continue;
+      }
       if(!live(b)||!inView(run,b.y,w*5))continue;
       if(h.wallPlant) {
         if(h.kind==='perfume')window.SlimeFloraArt?.field(c,run,b,reduced,true);
@@ -290,10 +294,6 @@
       }
       // The deep haze sits behind tiles; the same footprint needs a light
       // foreground read, including when a full wall covers the background.
-      if(run.worldId===3&&h.kind==='weaken'&&window.SlimeCandyTech){
-        if(h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeCandyTech.field(c,run,b,reduced,true);
-        continue;
-      }
       if(h.zone&&zones[h.kind]){
         const {x,y:wy,w:zw,h:zh}=h.zone,y=wy-cy,p=zones[h.kind];
         const gate=h.kind==='perfume'&&h.cloudStrength!=null?clamp(h.cloudStrength):1;
@@ -441,11 +441,15 @@
     if(slimeGas)drawGasVignette(c,width,height,Math.sqrt(s.disorientation));
     const {x,y,radius}=run.slime, sy=y-run.cameraY;
     if(sy<72||sy>height-34)return;
+    if(run.worldId===3)window.SlimeCandyTech?.weakenedSlime(c,run,reduced);
     const label=s.confused&&!slimeGas?'Дурман ↔':s.weakened?'Ослабление':s.lowGravity?'Низкая гравитация':null;
     const p=s.confused?palette.bloom:s.weakened?palette.red:palette.sky;
     if(!label)return;
-    const cy=clamp(sy-(radius||22)-21,89,height-95);
-    if(!reduced)glow(c,p,x,sy,(radius||22)*3.1,(radius||22)*3,.17);
+    const above=sy-(radius||22)-21;
+    const cy=run.worldId===3&&s.weakened&&above<121
+      ?clamp(sy+(radius||22)+20,110,height-95)
+      :clamp(above,89,height-95);
+    if(!reduced&&!(run.worldId===3&&s.weakened))glow(c,p,x,sy,(radius||22)*3.1,(radius||22)*3,.17);
     statusBadge(c,label,clamp(x,83,width-83),cy,p);
   }
   window.SlimePlanetHazardVisuals=Object.freeze({preload,drawBlock,drawOverlay,drawFields,draw,drawStatus,applyCamera});

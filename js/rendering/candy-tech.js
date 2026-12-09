@@ -121,32 +121,37 @@
       [.84,'#ffbdc1ee'],[.90,'#ffa0aa80'],[1,'#ff738c00']])g.addColorStop(at,col);
     c.fillStyle=g;c.fillRect(0,0,144,144);return ripple;
   }
-  function broadcastWaves(c,b,zone,t,reduced,front){
+  function broadcastWaves(c,b,zone,t,reduced,front,ended){
     const w=b.w,px=b.x+w*.5-zone.x,py=b.y+b.h*.51-zone.y;
-    if(reduced){if(front)glow(c,px,py,w*1.6,w*.87,.17);return;}
-    const phase=broadcast(t,b.id),span=Math.max(px,zone.w-px);
+    const age=ended==null?0:Math.max(0,t-ended);
+    if(reduced){if(front)glow(c,px,py,w*1.6,w*.87,.17*(1-clamp(age/.72)));return;}
+    const phase=broadcast(ended??t,b.id);
+    const reach=Math.hypot(Math.max(px,zone.w-px),Math.max(py,zone.h-py));
     const art=rippleStamp();
     for(let i=0;i<2;i++){
-      const q=(phase+i*.5)%1,spread=1-(1-q)**1.17;
-      const rx=w*.25+span*.99*spread,ry=b.h*.18+zone.h*.52*spread;
-      const life=Math.min(1,q*9)*(1-q)**.81;
-      c.save();c.globalAlpha*=life*(front?.52:.32);
-      c.drawImage(art,px-rx,py-ry,rx*2,ry*2);c.restore();
+      const q=(phase+i*.5)%1+age*.71;
+      if(q>=1)continue; // a broken projector cannot start another wave
+      const spread=1-(1-q)**1.17;
+      const r=w*.25+reach*.86*spread;
+      const life=Math.min(1,q*9)*(1-q)**1.05;
+      c.save();c.globalAlpha*=life*(front?.59:.31);
+      c.drawImage(art,px-r,py-r,r*2,r*2);c.restore();
     }
   }
   function field(c,run,b,reduced,front){
     const q=b.planetHazard.zone;if(!q)return;
     const {x,w,h}=q,y=q.y-run.cameraY,t=run.planetHazardState.time;
+    const ended=b.dead?(b.planetHazard.weakenDissolveAt??t):null;
+    const age=ended==null?0:Math.max(0,t-ended);
+    if(age>=1/.71)return;
+    const fade=(1-clamp(age/.77))**1.25;
     c.save();c.translate(x,y);
     c.beginPath();c.rect(0,0,w,h);c.clip();
-    if(!front){
-      c.globalAlpha*=.86;
-      c.drawImage(zoneVeil(),0,0,w,h);
-      broadcastWaves(c,b,q,t,reduced,false);
-      c.restore();return;
-    }
-    c.globalAlpha*=.72;c.drawImage(zoneVeil(),0,0,w,h);
-    broadcastWaves(c,b,q,t,reduced,true);
+    const layer=front?.72:.86;
+    c.save();c.globalAlpha*=layer*fade;c.drawImage(zoneVeil(),0,0,w,h);c.restore();
+    broadcastWaves(c,b,q,t,reduced,front,ended);
+    if(!front||fade<=0){c.restore();return;}
+    c.globalAlpha*=layer*fade;
     const gap=3.0,leg=Math.min(w,h)*.093;
     c.lineCap='round';c.lineJoin='round';
     for(const [xx,yy,sx,sy] of [[gap,gap,1,1],[w-gap,gap,-1,1],[gap,h-gap,1,-1],[w-gap,h-gap,-1,-1]]){
@@ -170,7 +175,7 @@
     }
     // Two short flares leave the real ports with the same phase as the
     // body lens. The broad ripples above are decoration inside the field.
-    if(!reduced){
+    if(!reduced&&ended==null){
       const py=b.y+b.h*.51-q.y,px=b.x+b.w*.5-x,wave=broadcast(t,b.id);
       for(const side of [-1,1]){
         const d=b.w*(.33+.36*ease(wave));
@@ -178,6 +183,24 @@
       }
     }
 
+    c.restore();
+  }
+  function weakenedSlime(c,run,reduced){
+    const state=run.planetHazardState,t=state.time;
+    const fade=state.weakened?1:(1-clamp((t-(state.weakenedLeftAt??-10))/.32))**1.45;
+    if(fade<=0)return;
+    const entry=state.weakened&&!reduced?1-clamp((t-(state.weakenedSince??t))/.43):0;
+    const {x,y,radius:r}=run.slime,sy=y-run.cameraY;
+    c.save();c.globalAlpha*=fade;
+    const wrap=r*(1.60+.56*entry),art=rippleStamp();
+    c.globalAlpha*=.57+.35*entry;
+    c.drawImage(art,x-wrap,sy-wrap,wrap*2,wrap*2);
+    if(entry>0){
+      const size=r*(1.10+entry*.76);
+      c.strokeStyle='#ffcbcb';c.lineWidth=1.5+entry;
+      c.beginPath();c.arc(x,sy,size,.25,1.52);c.stroke();
+      c.beginPath();c.arc(x,sy,size,3.35,4.59);c.stroke();
+    }
     c.restore();
   }
   // The actual shot endpoint is supplied by rayEnd. The VFX never carries
@@ -282,5 +305,5 @@
     }
     c.restore();
   }
-  window.SlimeCandyTech=Object.freeze({preload,block,field,ray,blast,beamSpan});
+  window.SlimeCandyTech=Object.freeze({preload,block,field,ray,blast,beamSpan,weakenedSlime});
 })();

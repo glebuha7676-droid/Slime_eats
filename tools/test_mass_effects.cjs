@@ -6,7 +6,7 @@ const node=()=>{const active=new Set();return {textContent:'',active,classList:{
  add:(name)=>active.add(name),remove:(name)=>active.delete(name),toggle:(name)=>{if(active.has(name))active.delete(name);else active.add(name);}
 },setAttribute(){},get offsetWidth(){reflows++;return 100;}};};
 const c={Math,performance:{now:()=>now},window:{},Path2D:class{moveTo(){}lineTo(){}closePath(){}},
- run:{cameraY:0,worldId:1,particles:[],specialEffects:[],shake:0,world:{},researchData:0},save:{researchUnits:0},
+ run:{cameraY:0,worldId:1,particles:[],specialEffects:[],shake:0,world:{id:1},researchData:0},save:{researchUnits:0},
  VIEW_H:750,graphicsBudget:1,isMobileDevice:()=>false,isLowPowerDevice:()=>false,effectDensity:()=>1,
  materialColor:()=> '#637b87',persist:()=>writes++,runResearchPulseTimer:0,
  requestAnimationFrame:fn=>{frames.set(next,fn);return next++;},cancelAnimationFrame:id=>frames.delete(id),
@@ -17,7 +17,12 @@ vm.runInContext(fs.readFileSync('js/rendering/block-break-feedback.js','utf8'),c
 const fx=c.window.SlimeBlockBreakFeedback;
 c.window.SlimeBlockBreakFeedback={...fx,emit:(b,o)=>{const r=fx.emit(b,o);allocations+=r.particles.length;return r;}};
 for(const name of ['particleLimit','trimParticles','takeDecorativeParticles','appendTransientEffect',
- 'createDebris','awardFlaskData','flushRunResearchAwards','pushElementalEffect','updateSpecialEffects','updateParticles','nearbyGridBlocks'])vm.runInContext(take(name),c);
+ 'terrainDebrisColor','createDebris','awardFlaskData','flushRunResearchAwards','pushElementalEffect','updateSpecialEffects','updateParticles','nearbyGridBlocks'])vm.runInContext(take(name),c);
+const candy={id:3},legacy={material:'candy',tier:'dense'};
+assert.equal(c.terrainDebrisColor(legacy,candy),'#e2a04b');
+assert.equal(c.terrainDebrisColor({...legacy,tier:'hard'},candy),'#925233');
+assert.equal(c.terrainDebrisColor({...legacy,tier:'reinforced'},candy),'#d34f6b');
+assert.equal(c.terrainDebrisColor({...legacy,elementalSnow:true},candy),'#bdefff');
 for(let i=0;i<100;i++){
  c.createDebris({x:i%6*64,y:120,w:64,h:64,tier:'hard'},9,true);
  assert.equal(c.awardFlaskData(i%3===0?5:3),i%3===0?5:3);

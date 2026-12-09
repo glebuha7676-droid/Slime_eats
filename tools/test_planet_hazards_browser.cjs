@@ -21,6 +21,15 @@ const hook=prep+`window.__hazardQA={
    enemies:run?.planetHazards.map(b=>b.planetHazard.kind),cameraY:run?.cameraY,x:run?.slime.x,y:run?.slime.y,vy:run?.slime.vy,
    effects:run?.planetHazardState.effects.map(e=>e.kind),weakened:run?.planetHazardState.weakened,lowGravity:run?.planetHazardState.lowGravity,confused:run?.planetHazardState.confused,
    aim:run?.planetHazards.find(b=>b.planetHazard.phase==='aim')?.planetHazard.kind};},
+ candyChipPalette(){
+   const block={tier:'dense',material:'candy',hazard:false};
+   return {
+     cookie:terrainDebrisColor(block,run.world),
+     chocolate:terrainDebrisColor({...block,tier:'hard'},run.world),
+     peppermint:terrainDebrisColor({...block,tier:'reinforced'},run.world),
+     snow:terrainDebrisColor({...block,elementalSnow:true},run.world)
+   };
+ },
  near(kind,{dx=0,dy=-75}={}) {
    const b=run.planetHazards.find(b=>b.planetHazard.kind===kind);
    run.cameraY=Math.max(0,b.y-345);run.slime.x=Math.min(420,Math.max(20,b.x+b.w/2+dx));run.slime.y=b.y+b.h/2+dy;
@@ -64,6 +73,20 @@ const hook=prep+`window.__hazardQA={
    const holds=!damageBlockByElement(nearby,1,'qa');const breaks=damageBlockByElement(nearby,1,'qa');
    return {holds,breaks,state:this.draw()};
  },
+ fieldScene(action){
+   const b=this.target,z=b.planetHazard.zone,s=run.slime,state=run.planetHazardState;
+   if(action==='ready'){
+     run.cameraY=Math.max(0,z.y-b.w*1.72);
+     s.x=z.x+z.w*.53;s.y=z.y-5;s.vx=s.vy=0;
+   }
+   if(action==='enter')s.y=z.y+15;
+   if(action==='break'){
+     destroyBlock(b,'nanoDisintegrate',this.frameTime??performance.now());
+   }
+   PLANET_HAZARDS.refreshFields(run);
+   return {...this.draw(),dead:b.dead,ended:b.planetHazard.weakenDissolveAt,
+     left:state.weakenedLeftAt,since:state.weakenedSince,time:state.time};
+ },
  openTurretLane(far=false){
    const b=this.target,c=run.cellSize,x=b.x+b.w/2,y=b.y+b.h/2;
    const d=far?(b.col<=2?1:-1):b.planetHazard.direction;
@@ -94,6 +117,20 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
  try{
   page.on('pageerror',e=>errors.push(e.message));
   page.on('response',r=>{if(r.status()>=400&&r.url().startsWith(root))missing.push(r.url());});
+  await page.addInitScript(()=>{
+    window.__chipReceipts=[];
+    let api;
+    Object.defineProperty(window,'SlimeBlockBreakFeedback',{
+      get(){return api;},
+      set(value){api={...value,emit(block,options){
+        const result=value.emit(block,options);
+        window.__chipReceipts.push({tier:block.tier,ordinary:!block.hazard&&!block.special,
+          frozen:!!(block.elementalSnow||block.elementalSnowflake),color:options.color,
+          amount:result.particles.length,heavy:!!result.impact});
+        return result;
+      }};}
+    });
+  });
   await page.route('**/game.js*',r=>r.fulfill({contentType:'application/javascript',body:source.replace('  init().catch(error => {',()=>hook+'  init().catch(error => {')}));
   await page.goto(root);await page.waitForFunction(()=>window.__hazardQA&&document.documentElement.classList.contains('app-ready'),null,{timeout:35000});
   const go=async(name,freeze=true)=>{
@@ -115,7 +152,18 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
 
   s=await go('candy');assert.equal(s.world,3);report.candy=s.enemies;
   await near('mine',{dx:100,dy:-80});s=await page.evaluate(()=>__hazardQA.advance(2));assert.equal(s.energy,100);assert(!s.effects.includes('mineBlast'));
+  const palette=await page.evaluate(()=>__hazardQA.candyChipPalette());
+  assert.deepEqual(palette,{cookie:'#e2a04b',chocolate:'#925233',peppermint:'#d34f6b',snow:'#bdefff'});
+  await page.evaluate(()=>{window.__chipReceipts.length=0;});
   s=await page.evaluate(()=>__hazardQA.electricMine());assert.equal(s.energy,80);assert(s.dead&&s.blocks>1);assert(s.effects.includes('mineBlast'));
+  const receipts=await page.evaluate(()=>window.__chipReceipts.filter(row=>row.ordinary&&!row.frozen));
+  assert(receipts.some(row=>row.amount>0),'Standard terrain fragments are still emitted');
+  for(const row of receipts){
+    assert.equal(row.heavy,false,'No separate full-size fracture effects in the blast radius');
+    const color=row.tier==='hard'?palette.chocolate:row.tier==='reinforced'?palette.peppermint:palette.cookie;
+    if(row.tier!=='ore')assert.equal(row.color,color);
+  }
+  report.candyChips=receipts;
   await page.evaluate(()=>__hazardQA.advance(.13));await snap('candy-mine');
   await near('turret');await page.evaluate(()=>__hazardQA.openTurretLane());
   s=await page.evaluate(()=>__hazardQA.advance(.46));assert.equal(s.aim,'turret');await snap('candy-turret-aim');
@@ -168,6 +216,26 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
       await page.screenshot({path:frames+'/'+String(i++).padStart(3,'0')+'.jpg',type:'jpeg',quality:94});
     }
     assert(sawCharge&&sawShot);
+  }
+
+  await go('candy');await near('weaken');
+  const outside=await page.evaluate(()=>__hazardQA.fieldScene('ready'));assert(!outside.weakened);
+  const entered=await page.evaluate(()=>__hazardQA.fieldScene('enter'));assert(entered.weakened&&entered.since===entered.time);
+  if(process.env.CANDY_FULL==='1'){
+    const frames=dir+'/candy-field';fs.mkdirSync(frames,{recursive:true});
+    await page.evaluate(()=>{__hazardQA.frameTime=performance.now();__hazardQA.fieldScene('ready');});
+    for(let i=0;i<82;i++){
+      if(i===12)await page.evaluate(()=>__hazardQA.fieldScene('enter'));
+      if(i===33){
+        const off=await page.evaluate(()=>__hazardQA.fieldScene('break'));
+        assert(off.dead&&!off.weakened&&off.ended===off.time&&off.left===off.time);
+      }
+      await page.evaluate(()=>__hazardQA.advance(1/30));
+      await page.screenshot({path:frames+'/'+String(i).padStart(3,'0')+'.jpg',type:'jpeg',quality:94});
+    }
+  }else{
+    const off=await page.evaluate(()=>__hazardQA.fieldScene('break'));
+    assert(off.dead&&!off.weakened&&off.ended===off.time&&off.left===off.time);
   }
 
   s=await go('magma');assert.equal(s.world,4);report.magma=s.enemies;

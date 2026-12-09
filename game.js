@@ -9778,6 +9778,10 @@
     if (dissolvesInFog && run.planetHazardState) {
       block.planetHazard.fogDissolveAt = run.planetHazardState.time;
     }
+    if (run.worldId === 3 && block.planetHazard?.kind === 'weaken' && run.planetHazardState) {
+      block.planetHazard.weakenDissolveAt = run.planetHazardState.time;
+      PLANET_HAZARDS.refreshFields(run);
+    }
     if (block.planetHazard?.kind==='mine' && !glitchRemoval) {
       PLANET_HAZARDS.detonateMine(run,block,planetaryHazardServices(timestamp));
     }
@@ -9810,6 +9814,11 @@
       } else if (cause === 'fire' || cause === 'fireUltimate') {
         createBurnedBlockAsh(block, timestamp);
       } else if (glitchBreak || cause === 'glitchDelete' || cause === 'glitchNeutralize' || cause === 'glitchHack') createGlitchDebris(block, timestamp, !glitchBreak && cause !== 'glitchDelete');
+      else if (run.worldId === 3 && cause === 'planetMineBlast' && !block.hazard && !block.special) {
+        // The mine already draws its own plasma impact. Reuse the usual
+        // small terrain chips, without a separate heavy burst on each tile.
+        createDebris(block, 5, false);
+      }
       else if (cause === 'snowPass' || cause === 'cosmosPass') createDebris(block, 5, false);
       else if (cause !== 'telekinesisLift' && cause !== 'electricStorm' && cause !== 'nanoDisintegrate') createDebris(block, block.special === 'geyser' ? 0 : ['sporeGiant','telekinesisStorm','psionicBarrier'].includes(cause) ? 3 : cause === 'mech' ? 5 : block.special === 'bomb' ? 8 : 9, true);
     }
@@ -10154,6 +10163,19 @@
     appendTransientEffect(ash.impact, 36, lowDetail ? 7 : 12);
   }
 
+  function terrainDebrisColor(block, world) {
+    if (block.elementalSnow || block.elementalSnowflake) return '#bdefff';
+    if (!block.special && !block.hazard) {
+      if (world.id === 1) return block.tier === 'reinforced' ? '#764b9a'
+        : block.tier === 'hard' || block.tier === 'ore' ? '#b39bd7' : '#8bc74f';
+      // Candy terrain is drawn by tier, not the legacy depth material.
+      // Keep pink/red chips for actual peppermint, not cookies/chocolate.
+      if (world.id === 3 && block.tier !== 'ore') return block.tier === 'reinforced' ? '#d34f6b'
+        : block.tier === 'hard' ? '#925233' : '#e2a04b';
+    }
+    return materialColor(block.material, world);
+  }
+
   function createRockContactEffect(block, collision, ramDamage = 0) {
     const { nx, ny } = collision;
     const x = Math.abs(nx) > Math.abs(ny) ? block.x + (nx > 0 ? block.w : 0) : clamp(run.slime.x, block.x, block.x + block.w);
@@ -10161,7 +10183,7 @@
     const strong = block.tier === 'reinforced' || block.maxHp >= 3;
     const count = takeDecorativeParticles(ramDamage ? scaledEffectCount(11 + 3 * ramDamage, 8) : scaledEffectCount(strong ? 10 : 8, 5));
     const metal = Boolean(block.tech);
-    const color = materialColor(block.material, run.world);
+    const color = run.worldId === 3 ? terrainDebrisColor(block, run.world) : materialColor(block.material, run.world);
     const contact = window.SlimeBlockBreakFeedback.emitRockContact(block, x, y, collision, count, ramDamage, {
       strong, metal, color, power: block.rockImpactPower
     });
@@ -10171,10 +10193,7 @@
 
   function createDebris(block, count, strong, pushX = 0) {
     if (!count || block.y + block.h < run.cameraY - 90 || block.y > run.cameraY + VIEW_H + 90) return;
-    const color = block.elementalSnow||block.elementalSnowflake ? '#bdefff'
-      : run.worldId===1 && !block.special && !block.hazard
-        ? block.tier==='reinforced'?'#764b9a':block.tier==='hard'||block.tier==='ore'?'#b39bd7':'#8bc74f'
-        : materialColor(block.material, run.world, 0);
+    const color = terrainDebrisColor(block, run.world);
     const density = effectDensity();
     const desired = Math.min(24, Math.max(strong ? 6 : 2, Math.round(count * (strong ? 2.1 : 1.25) * density)));
     const maxParticles = takeDecorativeParticles(desired);
