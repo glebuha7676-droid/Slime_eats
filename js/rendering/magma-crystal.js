@@ -3,7 +3,7 @@
   'use strict';
   const base='assets/worlds/magma/hazards/';
   const paths={
-    crust:base+'geode-splinter-crown.webp', splinter:base+'amber-quartz-splinter.webp', eruption:base+'caldera-ring.webp', lens:base+'caldera-lens.webp',
+    crust:base+'geode-razor-crown.webp', splinter:base+'amber-needle-splinter.webp', eruption:base+'caldera-ring.webp', lens:base+'caldera-lens.webp',
     crystalHeart:base+'monolith-living-heart.webp', crystalWall:base+'monolith-tile.webp',
     marker:base+'monolith-warning-vein.webp',
     wedge:base+'monolith-eruption.webp',chip:base+'geode-chip.webp'
@@ -22,6 +22,13 @@
   }
   function sprite(c,key,x,y,w,h=w){
     const i=sprites[key];if(!i?.complete||!i.naturalWidth)return false;
+    c.drawImage(i,x-w/2,y-h/2,w,h);return true;
+  }
+  function fitSprite(c,key,x,y,maxW,maxH,widthScale=1){
+    const i=sprites[key];if(!i?.complete||!i.naturalWidth)return false;
+    const sourceW=i.naturalWidth*widthScale;
+    const k=Math.min(maxW/sourceW,maxH/i.naturalHeight);
+    const w=sourceW*k,h=i.naturalHeight*k;
     c.drawImage(i,x-w/2,y-h/2,w,h);return true;
   }
   function light(c,x,y,w,h,alpha){
@@ -67,10 +74,15 @@
     c.globalAlpha=smooth(q*2.85);
     c.translate(x,y+height*(.26-.26*appear+(small?.077:0)));
     c.scale(variant===1?-1:1,1);
-    if(!reduced){c.rotate((variant===2?-.08:.025)+recoil*.068);c.scale(appear,appear);}
-    const size=small?.62:.91,kind=small?'splinter':'crust';
-    if(!sprite(c,kind,0,0,w*size,height*size*.98))fallback(c,kind,0,0,w*size,height*size);
-    light(c,-w*(small?.08:.16),-height*(small?.13:.23),w*(small?.38:.51),height*.43,glint+recoil*.42);
+    if(!reduced){
+      // Give the larger silhouette less angular motion so its long tips
+      // stay inside the tile even on the mirrored seed and on impact.
+      c.rotate(small?(variant===2?-.08:.025)+recoil*.068:(variant===2?-.026:.012)+recoil*.021);
+      c.scale(appear,appear);
+    }
+    const width=w*(small?.62:.965), depth=height*(small?.61:.985),kind=small?'splinter':'crust';
+    if(!fitSprite(c,kind,0,0,width,depth,small?1:1.17))fallback(c,kind,0,0,width,depth);
+    light(c,-w*(small?.08:.16),-height*(small?.13:.23),w*(small?.31:.46),height*(small?.33:.39),glint*(small?.66:.87)+recoil*.42);
     c.restore();
   }
   function crust(c,run,b,sy,reduced){
@@ -246,7 +258,7 @@
         const size=w*(.265+.085*Math.sin(raw*Math.PI));
         light(c,px,py,w*.62,w*.59,.87);
         c.save();c.translate(px,py);c.rotate(Math.atan2(ny-py,nx-px)+Math.PI*.50);
-        sprite(c,'splinter',0,0,size*1.03,size);
+        fitSprite(c,'splinter',0,0,size*1.03,size);
         c.restore();
         light(c,px-w*.025,py-w*.025,w*.25,w*.22,.70);
         return true;
