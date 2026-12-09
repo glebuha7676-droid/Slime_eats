@@ -2,9 +2,9 @@
 (() => {
   'use strict';
   const paths={
-    bramble:'assets/worlds/slime/hazards/overgrowth-thorn-canopy.webp',
-    acid:'assets/worlds/slime/hazards/overgrowth-spit-trumpet.webp',
-    vent:'assets/worlds/slime/hazards/overgrowth-fog-vents.webp',
+    bramble:'assets/worlds/slime/hazards/overgrowth-broad-thorn.webp',
+    acid:'assets/worlds/slime/hazards/overgrowth-teal-trumpet.webp',
+    vent:'assets/worlds/slime/hazards/overgrowth-puffberry.webp',
     vapor:'assets/worlds/slime/hazards/overgrowth-fog-puffs.webp',
     billow:'assets/worlds/slime/hazards/overgrowth-fog-billow.webp',
     roots:'assets/worlds/slime/hazards/overgrowth-root-rosette.webp',
@@ -32,9 +32,9 @@
   ];
   // Sprite landmarks are in the same model space for the sac and the puffs.
   const vents=[
-    {u:.115,v:.277,a:-2.48,offset:.06,period:1.75,reach:.93},
-    {u:.875,v:.249,a:-.59,offset:.51,period:2.22,reach:1.13},
-    {u:.590,v:.764,a:1.04,offset:.88,period:2.63,reach:1.06}
+    {u:.196,v:.307,a:-2.55,offset:.06,period:1.75,reach:.93},
+    {u:.802,v:.310,a:-.56,offset:.51,period:2.22,reach:1.13},
+    {u:.576,v:.744,a:1.04,offset:.88,period:2.63,reach:1.06}
   ];
   function sacRig(t,b,reduced){
     const bias=(b.id||0)*.087;
@@ -98,14 +98,13 @@
   // layers. The network stays perfectly still; no scanline warp.
   const thornTips=[
     // left, top, right, bottom, hinge x, hinge y
-    [.02,.069,.205,.168,.184,.146],
-    [.389,.011,.573,.155,.458,.150],
-    [.804,.081,.992,.253,.835,.198],
-    [.838,.431,.997,.615,.868,.521],
-    [.744,.858,.967,.976,.793,.879],
-    [.390,.853,.558,.997,.472,.869],
-    [.049,.825,.175,.984,.123,.864],
-    [.003,.464,.155,.629,.113,.519]
+    [.001,.006,.267,.229,.207,.158],
+    [.294,.042,.535,.244,.359,.206],
+    [.799,.001,.999,.303,.826,.178],
+    [.802,.430,.998,.744,.836,.612],
+    [.737,.788,.999,.995,.811,.873],
+    [.006,.794,.256,.997,.200,.833],
+    [.002,.451,.235,.660,.166,.571]
   ];
   function buildThornRig(){
     const im=sprites.bramble;
@@ -200,10 +199,12 @@
       const phase=t*(.61+.065*(i%4))+i*1.84+(b.id||0)*.61;
       const x=w*u+Math.sin(phase)*cell*(edge?.21:.51);
       const y=h*v+Math.cos(phase*.83+i)*cell*(edge?.13:.34);
-      const size=1+.09*Math.sin(phase*.72),alpha=density*(edge?1.14:1.04)*(.93+.07*Math.cos(phase));
+      const size=1+.09*Math.sin(phase*.72),alpha=density*(i<4?1.33:edge?1.14:1.04)*(.93+.07*Math.cos(phase));
       const angle=.26*Math.sin(phase*.55+i)+(i%3-1)*.52;
-      if(stamp(ctx,'billow',x,y,pw*cell*size,ph*cell*size,angle,alpha))continue;
-      if(vapor?.complete&&vapor.naturalHeight)fogPuff(ctx,vapor,i,x,y,pw*cell*size,ph*cell*size,angle,alpha);
+      const width=pw*cell*size,height=ph*cell*size;
+      const soft=vapor?.complete&&vapor.naturalHeight;
+      if(soft&&(edge||i%3===1))fogPuff(ctx,vapor,i,x+cell*.09,y+cell*.04,width*1.12,height*1.05,angle*.64,alpha*.67);
+      if(edge||i%3!==1||!soft)stamp(ctx,'billow',x,y,width,height,angle,alpha*(edge?.80:.78));
     }
     ctx.save();ctx.globalCompositeOperation='destination-in';
     ctx.drawImage(mask,0,0);
@@ -239,14 +240,15 @@
       const y0=b.y+h*(rig.y+(vent.v-.5)*rig.h)-run.cameraY;
       const dx=Math.cos(vent.a)*side,dy=Math.sin(vent.a);
       const ease=1-(1-f)**2.1,d=w*vent.reach*ease;
-      const curl=(reduced?0:Math.sin(f*Math.PI)*w*.15)*(i===1?-1:1);
+      const curl=(reduced?0:Math.sin(f*Math.PI)*w*.19)*(i===1?-1:1);
       const fx=x0+dx*d-dy*curl,fy=y0+dy*d+dx*curl;
       const size=w*(.21+.57*f);
       const start=clamp(f*9),alpha=opacity*start*start*(3-2*start)*(1-f)**1.12*(reduced?.70:1);
       if(!reduced&&i!==1)stamp(c,'billow',fx-dx*w*.13+dy*w*.055,fy-dy*w*.13-dx*w*.055,
         size*.62,size*.55,vent.a*side-f*.61,alpha*.44);
-      if(!stamp(c,'billow',fx,fy,size,size*.94,vent.a*side+f*.79,alpha)&&vapor?.complete&&vapor.naturalHeight)
-        fogPuff(c,vapor,i,fx,fy,size,size*.94,vent.a*side+f*.79,alpha);
+      if(vapor?.complete&&vapor.naturalHeight)
+        fogPuff(c,vapor,i,fx+dx*w*f*.11,fy+dy*w*f*.11,size*1.14,size*1.11,vent.a*side+f*.79,alpha*.71);
+      stamp(c,'billow',fx,fy,size,size*.98,vent.a*side+f*.98,alpha*.87);
     }
   }
   function ventDissolve(c,run,b,reduced,age){
@@ -301,7 +303,7 @@
     if(h.kind==='vine'){
       c.translate(x,y);
       if(h.variant%2)c.scale(-1,1);
-      rootedThorns(c,run,b,reduced,w*.95,height*.95);
+      rootedThorns(c,run,b,reduced,w*.96,height*.96);
       c.restore();return;
     }
     const breath=reduced?0:Math.sin(t*2.7+(b.id||0)*.36);
@@ -329,11 +331,11 @@
       const spring=reduced?0:Math.sin((1-r)*pi*2)*r;
       const setback=reduced?0:w*(.074*r+.037*purse+.019*anticipate-.038*spring);
       c.save();c.translate(mx-Math.cos(angle)*setback,my-Math.sin(angle)*setback);c.rotate(angle);
-      const bodyW=w*(.80+.079*expand-.087*purse+.065*r),bodyH=w*(.70+.19*expand-.136*purse-.18*r-.046*anticipate+.025*spring+.012*breath);
+      const bodyW=w*(.82+.082*expand-.088*purse+.064*r),bodyH=w*(.645+.202*expand-.12*purse-.142*r-.042*anticipate+.025*spring+.012*breath);
       // Track, plant the aim, fill the cheeks, purse, then snap back on
       // release. The art lip and projectile share the simulation anchor.
-      shade(c,'acid',-bodyW*.31,bodyH*.025,bodyW*1.042,bodyH*1.050,0,.58);
-      stamp(c,'acid',-bodyW*.31,0,bodyW,bodyH);
+      shade(c,'acid',-bodyW*.31,bodyH*.016,bodyW*1.042,bodyH*1.050,0,.58);
+      stamp(c,'acid',-bodyW*.31,-bodyH*.020,bodyW,bodyH);
       if(phase==='aim'){
         glare(c,-w*.028,0,w*(.154+.23*expand),.12+.59*expand);
         const bead=clamp((q-.14)/.72);
@@ -343,36 +345,59 @@
     }
     c.restore();
   }
+  function spitWarning(c,run,b,reduced){
+    const h=b.planetHazard,q=clamp(h.charge||0);
+    if(h.phase!=='aim'||q<=0)return;
+    const a=h.angle,o=window.SlimePlanetHazards.plantMouth(b,a),w=b.w;
+    const dx=Math.cos(a),dy=Math.sin(a),s=tOf(run);
+    // These are tapered pollen glints, not a second projectile and not
+    // a laser. Their ray is the exact current shot, including through rock.
+    const spacing=reduced?1.04:.75;
+    for(let i=0;i<(reduced?3:5);i++){
+      const d=(.54+i*spacing)*w;
+      const xx=o.x+dx*d,yy=o.y+dy*d;
+      if(xx<run.gridOffsetX||xx>run.gridOffsetX+run.columns*w)break;
+      const fade=clamp((q-.065-i*.041)/.19);
+      const pulse=reduced?1:.94+.06*Math.sin(s*9-i*.7);
+      const size=w*(.178-i*.011),life=fade*pulse*(.93-i*.049);
+      c.save();c.translate(xx,yy-run.cameraY);c.rotate(a);
+      c.globalAlpha*=life*.74;
+      c.fillStyle='#2c3241'; c.beginPath();c.ellipse(0,0,size*.51,size*.30,0,0,pi*2);c.fill();
+      c.restore();
+      gel(c,xx,yy-run.cameraY,size*1.14,size*.80,a,life);
+    }
+
+  }
   function spit(c,p,cy,reduced){
     const r=p.r,angle=Math.atan2(p.vy,p.vx),x=p.x,y=p.y-cy;
     const tail=Math.min(Math.hypot(p.vx,p.vy)*p.age,r*(reduced?3.9:6.2));
     if(tail>r*.25){
       c.save();c.translate(x,y);c.rotate(angle);
       const fade=c.createLinearGradient(-tail,0,0,0);
-      fade.addColorStop(0,'#35552a00');
-      fade.addColorStop(.58,'#224734c6');
-      fade.addColorStop(1,'#23352b');
-      c.lineCap='round';c.lineWidth=r*.85;c.strokeStyle=fade;
-      c.beginPath();c.moveTo(-tail,0);c.lineTo(0,0);c.stroke();
-      const lime=c.createLinearGradient(-tail,0,0,0);
-      lime.addColorStop(0,'#c0ef5500');
-      lime.addColorStop(.58,'#e1ff8db8');
-      lime.addColorStop(1,'#faffbf');
-      c.lineWidth=r*.35;c.strokeStyle=lime;c.stroke();c.restore();
+      fade.addColorStop(0,'#478a3100');
+      fade.addColorStop(.51,'#a4ed527b');
+      fade.addColorStop(1,'#e1ff81eb');
+      c.beginPath();c.moveTo(-tail,0);
+      c.bezierCurveTo(-tail*.55,-r*.10,-tail*.28,-r*.55,0,-r*.51);
+      c.lineTo(0,r*.44);
+      c.bezierCurveTo(-tail*.36,r*.49,-tail*.43,r*.12,-tail,0);
+      c.fillStyle=fade;c.fill();c.restore();
+
     }
     if(!reduced){
       const slip=Math.min(tail*.40,r*2.2);
       gel(c,x-Math.cos(angle)*slip,y-Math.sin(angle)*slip,r*1.67,r*.90,angle,.32);
     }
-    gel(c,x,y,r*3.62,r*2.41,angle);
+    const stretch=reduced?0:.18*Math.max(0,1-p.age/.12);
+    gel(c,x,y,r*3.62*(1+stretch),r*2.41*(1-stretch*.66),angle);
   }
   function spitMuzzle(c,e,cy,reduced){
     const q=clamp(e.age/e.duration),r=e.radius||16,a=e.angle||0;
     const x=e.x+Math.cos(a)*r*(.14+.66*q),y=e.y-cy+Math.sin(a)*r*(.14+.66*q);
     glare(c,x,y,r*(1.12+.69*q),(1-q)**1.2*.54);
-    const n=reduced?2:4;
+    const n=reduced?2:5;
     for(let i=0;i<n;i++){
-      const angle=a+(i/(n-1)-.5)*1.62,dist=r*(.16+1.01*q)*(1-i*.09);
+      const angle=a+(i/(n-1)-.5)*1.82,dist=r*(.13+1.21*(1-(1-q)**2))*(1-i*.077);
       gel(c,e.x+Math.cos(angle)*dist,e.y-cy+Math.sin(angle)*dist,
         r*(.39-.11*q),r*(.24-.08*q),angle,(1-q)**1.28*.78);
     }
@@ -494,5 +519,5 @@
     }
     c.restore();
   }
-  window.SlimeFloraArt=Object.freeze({preload,vine,plant,field,projectile,impact,cellPlant,gas,ventPlume,ventDissolve,spit,spitMuzzle,spitImpact});
+  window.SlimeFloraArt=Object.freeze({preload,vine,plant,field,projectile,impact,cellPlant,gas,ventPlume,ventDissolve,spitWarning,spit,spitMuzzle,spitImpact});
 })();

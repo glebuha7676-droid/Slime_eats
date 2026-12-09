@@ -5,7 +5,15 @@ const {chromium}=require('playwright');
 const source=fs.readFileSync('game.js','utf8');
 const prep=fs.readFileSync('tools/test_home_console_browser.cjs','utf8').match(/const hook=\x60([\s\S]*?)\x60;/)[1];
 const hook=prep+`window.__floraQA={
- prep(hp){
+ prep(hp,seed){
+   if(seed!=null){
+     this.normalBuild??=window.SlimeWorld1Descent.build;
+     const build=this.normalBuild;
+     window.SlimeWorld1Descent={...window.SlimeWorld1Descent,build(options){
+       let n=seed;
+       return build({...options,random:()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)});
+     }};
+   }
    __consoleQA.home('fire',1);carouselWorldId=1;
    save.planetCampaign=PLANETS.normalize({selected:'home',unlocked:['home'],cores:{home:hp}});
    updatePersistentUI();renderDraft();
@@ -35,7 +43,7 @@ const hook=prep+`window.__floraQA={
    this.block=b;
    return this.paint();
  },
- paint(){window.__gasDraws.length=0;renderCanvas(performance.now());return this.state();},
+ paint(){window.__gasDraws.length=0;window.__aimDraws.length=0;renderCanvas(performance.now());return this.state();},
  advance(n=1){
    for(let i=0;i<n;i++) PLANET_HAZARDS.update(run,1/60,{hurt:(x,y,amount,kind)=>{
      if(kind==='saliva')this.hits.push(amount);
@@ -51,7 +59,7 @@ const hook=prep+`window.__floraQA={
     solidNear:run.blocksByRow.get(b.row).filter(k=>k!==b&&!k.dead).length,
     confused:z.confused,disorientation:z.disorientation,steer:PLANET_HAZARDS.steer(run,{x:1,y:0}).x,zone:h.zone,sx:s.x,sy:s.y,
     fragments:run.particles.filter(p=>p.kind==='debris').length, hasRockPose:!!b.rockBreakPose,
-    gasDraws:window.__gasDraws.filter(draw=>draw.id===b.id) };
+    aimDraws:window.__aimDraws.filter(draw=>draw.id===b.id), gasDraws:window.__gasDraws.filter(draw=>draw.id===b.id) };
  },
  edge(){
    const z=this.block.planetHazard.zone,s=run.slime;
@@ -110,11 +118,15 @@ const hook=prep+`window.__floraQA={
    p.on('response',r=>{if(r.status()>=400&&r.url().startsWith(root))failures.push(r.url()+' '+r.status());});
    await p.addInitScript(()=>{
      let art;
-     window.__gasDraws=[];
+     window.__gasDraws=[];window.__aimDraws=[];
      Object.defineProperty(window,'SlimeFloraArt',{
        get(){return art;},
        set(value){
          art={...value,
+           spitWarning(c,run,block,reduced){
+             window.__aimDraws.push({id:block.id,angle:block.planetHazard.angle});
+             return value.spitWarning(c,run,block,reduced);
+           },
            gas(c,run,block,reduced,opacity){
              window.__gasDraws.push({id:block.id,layer:'field',opacity});
              return value.gas(c,run,block,reduced,opacity);
@@ -134,7 +146,7 @@ const hook=prep+`window.__floraQA={
    await p.route('**/game.js*',r=>r.fulfill({contentType:'application/javascript',body:source.replace('  init().catch(error => {',()=>hook+'  init().catch(error => {')})); 
    await p.goto(root);await p.waitForFunction(()=>window.__floraQA&&document.documentElement.classList.contains('app-ready'),null,{timeout:35000});
    await p.evaluate(()=>document.fonts.ready);
-   const launch=async(hp=100)=>{await p.evaluate(h=>__floraQA.prep(h),hp);await p.locator('#worldStartBtn').tap();await p.waitForFunction(()=>__floraQA.stats()?.world===1,null,{timeout:20000});};
+   const launch=async(hp=100)=>{await p.evaluate(([h,seed])=>__floraQA.prep(h,seed),[hp,process.env.FLORA_SEED==null?null:Number(process.env.FLORA_SEED)]);await p.locator('#worldStartBtn').tap();await p.waitForFunction(()=>__floraQA.stats()?.world===1,null,{timeout:20000});};
    const shot=n=>p.screenshot({path:`${dir}/${viewport.width}-${n}.png`});
    await launch();
    const acc=await p.evaluate(()=>__floraQA.stats());assert(acc.kinds.includes('spitter')&&acc.kinds.includes('perfume')&&acc.kinds.includes('vine'));
@@ -161,10 +173,12 @@ const hook=prep+`window.__floraQA={
      await p.evaluate(()=>__floraQA.move(22));
      s=await p.evaluate(()=>__floraQA.advance(18));assert.equal(s.phase,'aim');
      assert.equal(s.angle,locked);assert(!s.shot.length&&s.charge>.5);
+     assert.equal(s.aimDraws.length,1);assert.equal(s.aimDraws[0].angle,locked);
      await shot('spitter-charge');
      s=await p.evaluate(()=>__floraQA.advance(16));
      assert.equal(s.phase,'cooldown');assert(s.shot.some(row=>row[2]==='saliva')&&s.recoil>0);
      assert(s.effects.some(e=>e.kind==='salivaMuzzle'));
+     assert.deepEqual(s.aimDraws,[],'Warning is removed with first frame of the shot');
      const pShot=s.shot.find(row=>row[2]==='saliva');
      assert(Math.abs(Math.atan2(Math.sin(pShot[3]-locked),Math.cos(pShot[3]-locked)))<1e-8);await shot('spitter-shot');
      s=await p.evaluate(()=>__floraQA.advance(49));
