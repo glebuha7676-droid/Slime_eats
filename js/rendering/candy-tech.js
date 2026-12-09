@@ -2,16 +2,17 @@
 (() => {
   'use strict';
   const paths={
-    pad:'assets/worlds/candy/hazards/red-tech-pressure-pad.webp',
-    mount:'assets/worlds/candy/hazards/red-tech-turret-mount.webp',
-    lens:'assets/worlds/candy/hazards/red-tech-turret-lens.webp',
-    field:'assets/worlds/candy/hazards/red-tech-field-projector.webp'
+    pad:'assets/worlds/candy/hazards/mine.webp',
+    mount:'assets/worlds/candy/hazards/turret-base.webp',
+    lens:'assets/worlds/candy/hazards/candy-porcelain-lens.webp',
+    field:'assets/worlds/candy/hazards/candy-ruby-projector.webp'
   };
   const sprites={},assets=()=>window.SlimeGameAssets;
   const TAU=Math.PI*2;
   const clamp=v=>Math.max(0,Math.min(1,v));
   const ease=v=>1-(1-clamp(v))**2.5;
-  let ember,veil;
+  let ember,veil,ripple;
+  const broadcast=(time,id=0)=>(time*.71+(id||0)*.087)%1;
   function preload(){
     for(const [k,path] of Object.entries(paths)){
       if(sprites[k])continue;
@@ -45,7 +46,7 @@
     // Shared inky contact seat separates graphite edges from all three candies.
     c.fillStyle='#26192977';c.beginPath();c.ellipse(0,w*.073,w*.420,w*.349,0,0,TAU);c.fill();
     if(kind==='mine'){
-      stamp(c,'pad',0,0,w*.95,w*.91);
+      stamp(c,'pad',0,0,w*.96,w*.96);
       // A steady pilot light. No motion that could imply proximity arming.
       glow(c,0,-w*.027,w*.31,w*.31,.12);
     }else if(kind==='turret'){
@@ -53,10 +54,11 @@
       const q=h.phase==='aim'?clamp(h.charge||0):0,r=h.recoil||0;
       const a=h.phase==='aim'&&q<.12?(h.visualAngle??h.angle??0):(h.angle??0);
       c.save();c.rotate(a+Math.PI/2);
-      const kick=reduced?0:w*(.16*r*r),drawback=reduced?0:w*.018*ease(q);
-      const y=-w*.040+kick+drawback;
-      stamp(c,'lens',0,y,w*(.69+.026*ease(q)),w*(.76-.060*r+.035*q));
-      const mouth=y-w*.343;
+      const kick=reduced?0:w*(.158*r*r-.022*Math.sin((1-r)*TAU)*r);
+      const drawback=reduced?0:w*.040*ease(q);
+      const y=-w*.035+kick+drawback;
+      stamp(c,'lens',0,y,w*(.72+.025*ease(q)),w*(.76-.068*r+.032*q));
+      const mouth=y-w*.335;
       glow(c,0,mouth,w*(.27+.38*q),w*(.26+.36*q),.19+.65*ease(q));
       if(q>0){
         dot(c,0,mouth,w*(.021+.025*q),'#fff1c8');
@@ -71,13 +73,18 @@
       }
       c.restore();
     }else{
-      stamp(c,'field',0,0,w*.96,w*.945);
-      const pulse=reduced?.42:.42+.18*Math.sin(t*4.4+b.id*.43);
-      glow(c,0,w*.015,w*.55,w*.43,pulse*.62);
+      const p=reduced?.28:broadcast(t,b.id);
+      const lensPulse=Math.sin(Math.PI*clamp(p/.33))**2;
+      const frameW=w*(.945+.022*lensPulse),frameH=w*(.755-.018*lensPulse);
+      stamp(c,'field',0,0,frameW,frameH);
+      glow(c,0,0,w*.55,w*.43,.24+.53*lensPulse);
       if(!reduced){
-        const q=(t*.84+b.id*.083)%1;
-        for(const side of [-1,1])glow(c,side*w*(.23+.26*q),w*.079,w*.22,w*.14,(1-q)*.56);
+        for(const side of [-1,1]){
+          const tx=side*w*(.29+.17*ease(p));
+          glow(c,tx,w*.025,w*(.22+.24*p),w*(.17+.13*p),(1-p)**2*.81);
+        }
       }
+
     }
     c.restore();return true;
   }
@@ -92,6 +99,27 @@
     }
     return veil;
   }
+  function rippleStamp(){
+    if(ripple)return ripple;
+    ripple=document.createElement('canvas');ripple.width=ripple.height=144;
+    const c=ripple.getContext('2d'),g=c.createRadialGradient(72,72,0,72,72,72);
+    for(const [at,col] of [[0,'#ff738c00'],[.47,'#ff738c00'],[.63,'#ef4e6932'],[.75,'#f9587198'],
+      [.84,'#ffbdc1ee'],[.90,'#ffa0aa80'],[1,'#ff738c00']])g.addColorStop(at,col);
+    c.fillStyle=g;c.fillRect(0,0,144,144);return ripple;
+  }
+  function broadcastWaves(c,b,zone,t,reduced,front){
+    const w=b.w,px=b.x+w*.5-zone.x,py=b.y+b.h*.51-zone.y;
+    if(reduced){if(front)glow(c,px,py,w*1.6,w*.87,.17);return;}
+    const phase=broadcast(t,b.id),span=Math.max(px,zone.w-px);
+    const art=rippleStamp();
+    for(let i=0;i<2;i++){
+      const q=(phase+i*.5)%1,spread=1-(1-q)**1.17;
+      const rx=w*.25+span*.99*spread,ry=b.h*.18+zone.h*.52*spread;
+      const life=Math.min(1,q*9)*(1-q)**.81;
+      c.save();c.globalAlpha*=life*(front?.52:.32);
+      c.drawImage(art,px-rx,py-ry,rx*2,ry*2);c.restore();
+    }
+  }
   function field(c,run,b,reduced,front){
     const q=b.planetHazard.zone;if(!q)return;
     const {x,w,h}=q,y=q.y-run.cameraY,t=run.planetHazardState.time;
@@ -100,17 +128,19 @@
     if(!front){
       c.globalAlpha*=.86;
       c.drawImage(zoneVeil(),0,0,w,h);
+      broadcastWaves(c,b,q,t,reduced,false);
       c.restore();return;
     }
-    c.globalAlpha*=.79;c.drawImage(zoneVeil(),0,0,w,h);
+    c.globalAlpha*=.72;c.drawImage(zoneVeil(),0,0,w,h);
+    broadcastWaves(c,b,q,t,reduced,true);
     const gap=3.0,leg=Math.min(w,h)*.093;
     c.lineCap='round';c.lineJoin='round';
     for(const [xx,yy,sx,sy] of [[gap,gap,1,1],[w-gap,gap,-1,1],[gap,h-gap,1,-1],[w-gap,h-gap,-1,-1]]){
       c.beginPath();
       c.moveTo(xx,yy+sy*leg);c.lineTo(xx,yy+sy*6);c.lineTo(xx+sx*6,yy);c.lineTo(xx+sx*leg,yy);
-      c.strokeStyle='#4b2536';c.lineWidth=5;c.stroke();
-      c.strokeStyle='#ff8774';c.lineWidth=2.15;c.stroke();
-      dot(c,xx+sx*leg,yy,1.9,'#ffcf97');
+      c.strokeStyle='#6b3153';c.lineWidth=4.2;c.stroke();
+      c.strokeStyle='#ff9ea9';c.lineWidth=2.0;c.stroke();
+      dot(c,xx+sx*leg,yy,1.8,'#ffe0c5');
     }
     // On a shaft-wide field the wall corners may be near the phone's
     // bezel. Mark the exact top and bottom at a few places across the lane.
@@ -124,31 +154,21 @@
         c.strokeStyle='#ffa682';c.lineWidth=1.65;c.stroke();
       }
     }
-    // Port traces are anchored on the source's row, not on the camera.
-    const py=b.y+b.h*.58-q.y,px=b.x+b.w*.5-x;
-    c.strokeStyle='#ff967475';c.lineWidth=1.45;c.beginPath();
-    for(const side of [-1,1]){
-      const tx=side<0?gap:w-gap;
-      c.moveTo(px+side*b.w*.35,py);c.lineTo(px+side*b.w*.52,py);
-      c.lineTo(px+side*b.w*.71,py+8*side);c.lineTo(tx,py+8*side);
-    }
-    c.stroke();
+    // Two short flares leave the real ports with the same phase as the
+    // body lens. The broad ripples above are decoration inside the field.
     if(!reduced){
-      for(let i=0;i<2;i++){
-        const f=(t*.47+i*.5+b.id*.07)%1,yy=h*(.08+.84*f);
-        const a=Math.sin(f*Math.PI);
-        glow(c,w*.5,yy,w*.95,Math.min(w,h)*.18,.15*a);
-        c.strokeStyle=`rgba(255,136,104,${.23*a})`;c.lineWidth=1;
-        c.beginPath();c.moveTo(w*.08,yy);c.lineTo(w*.35,yy);
-        c.lineTo(w*.39,yy+6);c.lineTo(w*.61,yy+6);
-        c.lineTo(w*.65,yy);c.lineTo(w*.92,yy);c.stroke();
+      const py=b.y+b.h*.51-q.y,px=b.x+b.w*.5-x,wave=broadcast(t,b.id);
+      for(const side of [-1,1]){
+        const d=b.w*(.33+.36*ease(wave));
+        glow(c,px+side*d,py,b.w*(.66+.48*wave),b.h*(.28+.28*wave),(1-wave)**2*.47);
       }
     }
+
     c.restore();
   }
   function ray(c,run,line,t,reduced,fired){
     const dx=line.endX-line.x,dy=line.endY-line.y,len=Math.hypot(dx,dy);if(len<.2)return;
-    const a=Math.atan2(dy,dx),w=run.cellSize,age=clamp(t),from=Math.min(len*.62,w*(fired?.365-.152*Math.max(0,1-age*1.14)**2:.365-.018*ease(age)));
+    const a=Math.atan2(dy,dx),w=run.cellSize,age=clamp(t),from=Math.min(len*.62,w*(fired?.37-.15*Math.max(0,1-age*1.14)**2:.37-.037*ease(age)));
     c.save();c.translate(line.x,line.y-run.cameraY);c.rotate(a);c.lineCap='round';
     if(fired){
       const life=(1-age)**1.43,sw=Math.max(2,line.width||w*.13);
@@ -159,7 +179,13 @@
       c.beginPath();c.moveTo(from,0);c.lineTo(len,0);
       c.strokeStyle='#ff5039';c.lineWidth=sw*(.86-.43*age);c.stroke();
       c.strokeStyle='#fff0bb';c.lineWidth=sw*(.45-.29*age);c.stroke();
-      glow(c,from,0,w*(.54+.53*age),w*(.45+.50*age),.94*(1-age));
+      glow(c,from,0,w*(.56+.61*age),w*(.48+.49*age),.96*(1-age));
+      if(!reduced){
+        c.save();c.translate(from,0);c.globalAlpha*=.77*(1-age);
+        c.strokeStyle='#ffc2a3';c.lineWidth=1.8;
+        c.beginPath();c.ellipse(0,0,w*(.035+.13*age),w*(.14+.24*age),0,1.72,4.55);c.stroke();
+        c.restore();
+      }
       glow(c,len,0,w*(.35+.40*age),w*(.30+.32*age),.81*(1-age));
       if(!reduced)for(let i=0;i<5;i++){
         const s=(i-2)*.41,d=w*(.12+.34*ease(age))*(.81+(i%3)*.10);
