@@ -38,7 +38,7 @@ for(const [id,expected] of Object.entries(kinds))for(let seed=1;seed<=75;seed++)
     const charge=box.window.SlimeEnergyPickups.build({world:{targetDepth:500},blocks,rowCount:plan.rows,
       tutorialRoute:plan.guideCols,worldId:4});
     assert.equal(charge.length,3);
-    assert(blocks.filter(b=>['crystalHeart','crystalWall'].includes(b.planetHazard?.kind)).every(b=>!b.dead&&!b.energyPocket));
+    assert(blocks.filter(b=>b.crustGrowthHost||['crust','crystalHeart','crystalWall'].includes(b.planetHazard?.kind)).every(b=>!b.dead&&!b.energyPocket));
   }
 }
 const block=(kind,x,y,extra={})=>({x,y,w:70,h:70,hp:3,maxHp:3,dead:false,planetHazard:kind?{kind}:undefined,...extra});
@@ -58,6 +58,34 @@ assert.equal(E.hazard(run,1000,10),10);
 assert.equal(E.hazard(run,1100,20),0);
 assert.equal(E.hazard(run,1800,20),20);
 assert.equal(run.energy,70);assert.equal(run.energyStats.hazardSpent,30);
+
+// A hit sheds only the crystal layer. Two ordinary cells below light up
+// before becoming dangerous, and their offshoots cannot generate more.
+for(const blocked of [null,'air','structure','duringGrowth']){
+  const rock=(row,col=2,kind)=>block(kind,col*70,row*70,{row,col});
+  const parent=rock(3,2,'crust'),first=rock(4),second=rock(5),third=rock(6),side=rock(4,3);
+  if(blocked==='air')first.dead=true;
+  if(blocked==='structure')first.planetHazard={kind:'crystalHeart'};
+  second.flaskTier=3;
+  const r=fixture([parent,first,second,third,side],4);
+  r.blocksByRow=new Map([[3,[parent]],[4,[first,side]],[5,[second]],[6,[third]]]);
+  assert(!H.fractureCrust(r,parent,0));
+  assert(H.fractureCrust(r,parent,1));
+  assert(!H.fractureCrust(r,parent,1));
+  assert(!H.awake(parent)&&!parent.dead&&parent.hp===3);
+  assert(!H.awake(second));
+  if(blocked==='duringGrowth')first.dead=true;
+  step(r,.34);assert.equal(second.planetHazard,undefined);
+  step(r,.02);
+  assert.equal(first.planetHazard?.kind,blocked==='structure'?'crystalHeart':blocked?undefined:'crust');
+  step(r,.15);
+  assert(H.awake(second)&&second.planetHazard.offshoot&&second.hp===3&&second.flaskTier===3);
+  const receipts=[];
+  H.contact(r,second,{nx:0,ny:-1},{hurt:(_x,_y,n)=>receipts.push(n)});
+  assert.deepEqual(receipts,[8]);
+  assert(H.fractureCrust(r,second,1));step(r,.8);
+  assert(!third.planetHazard&&!side.planetHazard);
+}
 
 b=block('mine',140,140);const near=block(null,210,140),far=block(null,350,140);
 run=fixture([b,near,far]);run.slime.x=175;run.slime.y=90;

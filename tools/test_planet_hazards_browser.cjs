@@ -94,6 +94,18 @@ const hook=prep+`window.__hazardQA={
    for(const k of run.blocksByRow.get(b.row))if(k!==b&&(far?d*(k.col-b.col)>0&&k.col!==(d<0?0:run.columns-1):Math.abs(k.x+b.w/2-x)<c*2.7))k.dead=true;
    return this.draw();
  },
+ prepCrust(){
+   const source=this.target;
+   const below=[1,2].map(n=>run.blocksByRow.get(source.row+n).find(b=>b.col===source.col));
+   this.crustTargets=below;
+   this.frameTime=performance.now()+800;
+   run.elementalAbilityType=null;run.passiveLevels={};
+   return this.crustState();
+ },
+ crustState(){
+   return {rockHP:this.target.hp,rockDead:this.target.dead,crustGone:!!this.target.planetHazard.spent,
+     below:this.crustTargets.map(t=>[t.hp,!!t.planetHazard?.offshoot,t.dead,t.special,t.energyPocket,t.planetHazard?.kind,{host:PLANET_HAZARDS.crustHost(t),flask:t.flaskTier,hazard:t.hazard,unbreakable:t.unbreakable,frozen:t.frozen,elementalSnow:t.elementalSnow,tech:t.tech}]),pending:run.planetHazardState.crustGrowth.size};
+ },
  setupWall(){
    const heart=this.target,c=run.cellSize,s=run.slime;
    this.wallTiles=run.planetHazards.filter(b=>b.planetHazard.link===heart.row);
@@ -161,7 +173,9 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
   };
   const near=async(kind,opts={})=>{await page.evaluate(([k,o])=>__hazardQA.near(k,o),[kind,opts]);await page.waitForTimeout(200);return page.evaluate(()=>__hazardQA.draw());};
   const snap=name=>page.screenshot({path:dir+'/'+name+'.png'});
-  let s=await go('home');assert.equal(s.world,1);report.home=s.enemies;
+  let s;
+  if(!process.env.MAGMA_CRUST_ONLY){
+  s=await go('home');assert.equal(s.world,1);report.home=s.enemies;
   await near('vine');await snap('slime-vine');
   s=await page.evaluate(()=>__hazardQA.contact());assert.equal(s.energy,90);assert.equal(s.before-s.after,1);
   await near('perfume',{dx:30,dy:-82});s=await page.evaluate(()=>__hazardQA.advance(.45));assert(s.confused);await snap('slime-perfume');
@@ -275,8 +289,32 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
   assert(wallState.capBroken&&wallState.heartBroken&&wallState.live===0,JSON.stringify(wallProof));
   await snap('magma-wall-clear');
   report.magmaWallPhysics=wallProof;
+  }
   await go('magma');
   await near('crust');await snap('magma-crust');
+  const crustBefore=await page.evaluate(()=>__hazardQA.prepCrust());
+  const frames=process.env.MAGMA_CRUST_FRAMES;
+  if(frames)fs.mkdirSync(frames,{recursive:true});
+  const crustFrame=async i=>{if(frames)await page.screenshot({path:frames+'/'+String(i).padStart(3,'0')+'.jpg',type:'jpeg',quality:94});};
+  for(let i=0;i<78;i++){
+    if(i===18){
+      const hit=await page.evaluate(()=>__hazardQA.contact());
+      assert.equal(hit.energy,92);
+      const now=await page.evaluate(()=>__hazardQA.crustState());
+      assert(now.crustGone&&now.rockHP<crustBefore.rockHP);
+      assert.equal(now.pending,2,JSON.stringify({crustBefore,now}));
+    }
+    await page.evaluate(()=>__hazardQA.advance(1/30));
+    if(i===27||i===32)await snap('magma-crust-grow-'+i);
+    await crustFrame(i);
+  }
+  report.magmaCrust=await page.evaluate(()=>__hazardQA.crustState());
+  assert(report.magmaCrust.below.every(([hp,seed,dead],i)=>hp===crustBefore.below[i][0]&&seed&&!dead));
+  await snap('magma-crust-spread');
+  if(process.env.MAGMA_CRUST_ONLY){
+    assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
+    console.log(JSON.stringify(report.magmaCrust));return;
+  }
   await near('eruption',{dx:56,dy:-88});s=await page.evaluate(()=>__hazardQA.advance(.60));assert.equal(s.aim,'eruption');await snap('magma-eruption-aim');
   s=await page.evaluate(()=>__hazardQA.advance(.29));assert(s.effects.includes('eruption')&&s.effects.includes('eruptionDischarge'));await snap('magma-eruption');
 

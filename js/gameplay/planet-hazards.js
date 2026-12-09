@@ -108,7 +108,7 @@
   function init(run,blocks=run.blocks){
     run.planetHazards=blocks.filter(b=>b.planetHazard);
     run.planetHazardFields={perfume:[],weaken:[],lowGravity:[]};
-    run.planetHazardState={time:0,projectiles:[],effects:[],confused:false,disorientation:0,weakened:false,lowGravity:false,gravityStrength:0,vortexStrength:0,vortexGraceUntil:0,gravityField:null};
+    run.planetHazardState={time:0,projectiles:[],effects:[],crustGrowth:new Map(),confused:false,disorientation:0,weakened:false,lowGravity:false,gravityStrength:0,vortexStrength:0,vortexGraceUntil:0,gravityField:null};
     const c=run.cellSize;
     for(const b of run.planetHazards){
       const h=b.planetHazard;
@@ -152,7 +152,48 @@
   function emit(run,kind,x,y,duration,extra={}){
     const effects=run.planetHazardState.effects;
     effects.push({kind,x,y,age:0,duration,...extra});
-    if(effects.length>20)effects.shift();
+    if(effects.length>20){
+      const oldest=effects.findIndex(effect=>effect.kind!=='crustGrowth');
+      if(oldest>=0)effects.splice(oldest,1);
+    }
+  }
+  function crustHost(b){
+    // In the current descent a live flaskTier is an embedded ore reward.
+    // Keep it intact; the crystal coats the tile without changing its loot.
+    return b&&!b.dead&&!b.unbreakable&&!b.hazard&&!b.planetHazard&&!b.special&&
+      !b.energyPocket&&!b.tech&&!b.frozen&&!b.elementalSnow&&
+      !b.elementalSnowflake&&!b.glitchNeutralized;
+  }
+  function fractureCrust(run,b,damage,hooks=run?.planetHazardServices){
+    const state=run?.planetHazardState,h=b?.planetHazard;
+    if(run?.worldId!==4||!state||off(run)||!(damage>0)||h?.kind!=='crust'||!awake(b))return false;
+    h.spent=true;
+    emit(run,'crustFracture',cx(b),cy(b),.48,{radius:b.w*.74});
+    // A natural vein sheds its load into the next two rows of the same
+    // column. Offshoots can break, but cannot seed an endless cascade.
+    if(!h.offshoot){
+      for(let depth=1;depth<=2;depth++){
+        const target=run.blocksByRow?.get(b.row+depth)?.find(q=>q.col===b.col);
+        if(!crustHost(target)||state.crustGrowth.has(target))continue;
+        const start=.055+(depth-1)*.16,duration=.29;
+        state.crustGrowth.set(target,state.time+start+duration);
+        emit(run,'crustGrowth',cx(target),cy(target),start+duration,
+          {delay:start,span:duration,radius:target.w,target});
+      }
+    }
+    hooks?.cue?.('crustFracture',cx(b),cy(b));
+    return true;
+  }
+  function growCrust(run){
+    const state=run.planetHazardState;
+    for(const [b,ready] of state.crustGrowth){
+      if(!crustHost(b)){state.crustGrowth.delete(b);continue;}
+      if(state.time+1e-8<ready)continue;
+      state.crustGrowth.delete(b);
+      b.planetHazard={kind:'crust',offshoot:true,grownAt:ready,
+        variant:(b.row+b.col)%3,phase:'idle',recoil:0,angle:0,visualAngle:0};
+      run.planetHazards.push(b);
+    }
   }
   function inRect(x,y,b,r=0){
     const dx=Math.max(b.x-x,0,x-b.x-b.w),dy=Math.max(b.y-y,0,y-b.y-b.h);
@@ -416,6 +457,7 @@
     refreshFields(run);
     state.disorientation+=(Number(state.confused)-state.disorientation)*(1-Math.exp(-dt*(state.confused?8:6)));
     state.gravityStrength+=(Number(state.lowGravity)-state.gravityStrength)*(1-Math.exp(-dt*7));
+    growCrust(run);
     stepEffects(run,dt,hooks);
     if(off(run))return;
     stepProjectiles(run,dt,hooks);
@@ -447,7 +489,7 @@
       if(off(run))break;
     }
   }
-  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,steer,weakenedDamage,isWeakened,inLowGravity,contact,detonateMine,pressGravity,CRYSTAL_SAFE_FADE,crystalGrowth,crystalWallBroken,eruptionMarker});
+  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,steer,weakenedDamage,isWeakened,inLowGravity,contact,detonateMine,pressGravity,CRYSTAL_SAFE_FADE,crystalGrowth,crystalWallBroken,eruptionMarker,fractureCrust,crustHost});
   if(typeof window!=='undefined')window.SlimePlanetHazards=api;
   if(typeof module!=='undefined')module.exports=api;
 })();

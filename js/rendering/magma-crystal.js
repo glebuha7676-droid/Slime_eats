@@ -3,7 +3,7 @@
   'use strict';
   const base='assets/worlds/magma/hazards/';
   const paths={
-    crust:base+'geode-thorns.webp', eruption:base+'caldera-ring.webp', lens:base+'caldera-lens.webp',
+    crust:base+'geode-splinter-crown.webp', eruption:base+'caldera-ring.webp', lens:base+'caldera-lens.webp',
     crystalHeart:base+'monolith-living-heart.webp', crystalWall:base+'monolith-tile.webp',
     marker:base+'monolith-warning-vein.webp',
     wedge:base+'monolith-eruption.webp',chip:base+'geode-chip.webp'
@@ -51,16 +51,30 @@
     c.fillStyle=kind==='eruption'?'#643147':'#752461';c.strokeStyle='#ff947e';c.lineWidth=2;
     c.beginPath();c.roundRect(x-w*.40,y-h*.39,w*.80,h*.78,w*.14);c.fill();c.stroke();
   }
-  function crust(c,run,b,sy,reduced){
-    const x=b.x+b.w/2,y=sy+b.h/2,t=run.planetHazardState.time,h=b.planetHazard,w=b.w;
-    c.save();c.beginPath();c.rect(b.x,sy,w,b.h);c.clip();c.translate(x,y);
-    const twitch=reduced?0:(h.recoil||0);
-    c.scale(h.variant===1?-1:1,1);
-    c.rotate(twitch*.075);
-    if(!sprite(c,'crust',0,0,w*.95,b.h*.96))fallback(c,'crust',0,0,w,b.h);
-    const live=reduced?.10:.08+.13*Math.max(0,Math.sin(t*2.7+b.col+b.row*.12))**3;
-    light(c,w*.14,-b.h*.19,w*.55,b.h*.43,live+twitch*.52);
+  // Spore charge motion: cubic arrival, one short overshoot, and a
+  // compact warm highlight separated from the diffuse backlight.
+  function risePose(q){
+    const t=clamp(q);
+    return 1-(1-t)**3+Math.sin(Math.PI*t)*.115;
+  }
+  function crustArt(c,x,y,w,height,progress,t,variant,reduced,recoil=0){
+    const q=clamp(progress);
+    if(q<=0)return;
+    const appear=reduced?smooth(q):risePose(q);
+    const glint=reduced?.30:.20+.17*Math.max(0,Math.sin(t*3.1+variant*1.35))**3;
+    c.save();c.beginPath();c.rect(x-w/2,y-height/2,w,height);c.clip();
+    light(c,x,y+height*.16,w*.88,height*.70,(.50-.30*q)*q+recoil*.35);
+    c.globalAlpha=smooth(q*2.85);
+    c.translate(x,y+height*(.26-.26*appear));
+    c.scale(variant===1?-1:1,1);
+    if(!reduced){c.rotate((variant===2?-.08:.025)+recoil*.068);c.scale(appear,appear);}
+    if(!sprite(c,'crust',0,0,w*.91,height*.89))fallback(c,'crust',0,0,w*.9,height*.9);
+    light(c,-w*.16,-height*.23,w*.51,height*.43,glint+recoil*.42);
     c.restore();
+  }
+  function crust(c,run,b,sy,reduced){
+    const h=b.planetHazard,t=run.planetHazardState.time;
+    crustArt(c,b.x+b.w/2,sy+b.h/2,b.w,b.h,1,t,h.variant,reduced,reduced?0:h.recoil||0);
   }
   function cracks(c,w,hp){
     if(hp>=5)return;
@@ -198,6 +212,28 @@
   }
   function effect(c,run,e,reduced){
     const x=e.x,y=e.y-run.cameraY,t=clamp(e.age/e.duration);
+    if(e.kind==='crustGrowth'){
+      if(!api().crustHost(e.target))return true;
+      const age=e.age-e.delay,w=e.radius,q=clamp(age/e.span);
+      if(age<0)return true;
+      const spark=smooth(age/.055)*(1-smooth((age-.08)/.19));
+      // One soft seam lights up on the host rock before the points unfold.
+      c.save();c.beginPath();c.rect(x-w/2,y-e.target.h/2,w,e.target.h);c.clip();
+      const ww=w*.84,hh=e.target.h*.64,hot=getVeinLight();
+      c.globalAlpha=spark*.82;
+      sprite(c,'marker',x,y+e.target.h*.20,ww,hh);
+      if(hot)c.drawImage(hot,x-ww/2,y+e.target.h*.20-hh/2,ww,hh);
+      c.restore();
+      crustArt(c,x,y,w,e.target.h,clamp((q-.11)/.89),run.planetHazardState.time,
+        (e.target.row+e.target.col)%3,reduced);
+      return true;
+    }
+    if(e.kind==='crustFracture'){
+      const r=e.radius,flash=smooth(e.age/.018)*(1-smooth((e.age-.035)/.22));
+      light(c,x,y,r*(.86+t*1.38),r*(.73+t*1.30),flash*.84);
+      sparks(c,x,y,r*1.13,clamp((e.age+.012)/e.duration),reduced?3:7,false);
+      return true;
+    }
     if(e.kind==='eruption'){
       const w=e.w,h=e.h,bottom=y+h*.5;
       const fade=1-smooth((e.age-api().CRYSTAL_SAFE_FADE)/(e.duration-api().CRYSTAL_SAFE_FADE));
@@ -217,7 +253,11 @@
         const sink=smooth((e.age-api().CRYSTAL_SAFE_FADE)/.38);
         shard(c,'wedge',x,bottom,w*.98,h,1-sink*.96);
       }
-      if(!reduced)light(c,x+w*.07,bottom-h*growth*.46,w*.77,h*.95,hit*.58);
+      const ridge=smooth(e.age/.073)*(1-smooth((e.age-.10)/.22));
+      if(!reduced&&e.age<api().CRYSTAL_SAFE_FADE){
+        light(c,x+w*.07,bottom-h*growth*.46,w*.77,h*.95,hit*.49);
+        light(c,x+w*(.23+growth*.12),bottom-h*growth*.84,w*.26,h*.39,ridge*.68);
+      }
       c.globalAlpha=1;
       sparks(c,x,bottom-6,w*.70,clamp((e.age-.026)/.56),reduced?4:10,true);
       if(e.age>api().CRYSTAL_SAFE_FADE)

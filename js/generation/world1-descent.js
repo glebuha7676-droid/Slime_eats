@@ -93,13 +93,21 @@
           col=candidates.sort((a,b)=>Math.abs(a-preferred)-Math.abs(b-preferred))[0]??preferred;
         }
         apply(row,col,kind,{direction:inward,cellPlant:true});
-      } else if(kind==='vine'||kind==='crust'){
-        col=Math.max(0,Math.min(columns-1,guide+(slot%2?-1:1)));
-        for(let k=0;k<1+(slot>0&&influence>50?2:0);k++){
-          const y=row+(k===2?1:0),x=Math.max(0,Math.min(columns-1,col+(k===1?(side===0?-1:1):0)));
-          const rock=cells[y][x];
-          if(!rock.planetHazard&&!rock.special&&!rock.flaskTier&&!rock.dead)apply(y,x,kind);
-          lastRow=y;
+      } else if(kind==='crust'){
+        // One living seed, not a row already covered in thorns. Prefer an
+        // intact column for the two readable growth beats after the hit.
+        const preferred=Math.max(0,Math.min(columns-1,guide+(slot%2?-1:1)));
+        const host=b=>b&&!b.dead&&!b.special&&!b.flaskTier&&!b.hazard&&!b.planetHazard;
+        const hosts=cells[row].map((_,x)=>x).filter(x=>host(cells[row][x]));
+        const room=x=>Number(host(cells[row+1]?.[x]))+Number(host(cells[row+2]?.[x]));
+        hosts.sort((a,b)=>room(b)-room(a)||Math.abs(a-preferred)-Math.abs(b-preferred));
+        col=hosts[0]??preferred;
+        if(hosts.length){
+          apply(row,col,kind);
+          for(let d=1;d<=2;d++){
+            const lower=cells[row+d]?.[col];
+            if(host(lower))lower.crustGrowthHost=true;
+          }
         }
       } else if(kind==='crystalHeart'){
         const count=Math.min(columns,6),first=Math.max(0,Math.min(columns-count,guide-Math.floor(count/2)));

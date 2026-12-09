@@ -4836,6 +4836,7 @@
           dead: planned.dead, path: planned.path, segment: 'descent',
           hazard: planned.hazard, unbreakable: planned.hazard&&!breakableHazard, breakableHazard,
           planetHazard:planned.planetHazard?{...planned.planetHazard}:null,
+          crustGrowthHost:planned.crustGrowthHost===true,
           tech:planned.tech?{...planned.tech}:null,
           ice:planned.ice?{...planned.ice}:null,
           fungi:planned.fungi?{...planned.fungi}:null,
@@ -4882,7 +4883,7 @@
 
   function planetaryHazardCue(kind,x,y) {
     if(y<run.cameraY-36||y>run.cameraY+VIEW_H+36)return;
-    const cue={seed:'fireRelease',saliva:'feedThrow',beam:'electricDischarge',eruption:'hit-caramel',gravPulse:'bounce',vortexBurst:'bounce',mineBlast:'hitHard'}[kind];
+    const cue={seed:'fireRelease',saliva:'feedThrow',beam:'electricDischarge',eruption:'hit-caramel',crustFracture:'hit-caramel',gravPulse:'bounce',vortexBurst:'bounce',mineBlast:'hitHard'}[kind];
     if(cue)sound(cue);
     if(['beam','eruption','gravPulse','mineBlast'].includes(kind)) {
       run.shake=Math.max(run.shake,menuReducedMotion?.75:kind==='mineBlast'?6:kind==='eruption'?4:2.6);
@@ -9111,6 +9112,7 @@
     const damage = PLANET_HAZARDS.weakenedDamage(run,block,outgoing);
     if (cause !== 'glitchEcho') shareGlitchHit(block, damage, timestamp);
     const hpBefore = block.hp;
+    PLANET_HAZARDS.fractureCrust(run,block,damage);
     block.hp = Math.max(0, block.hp - damage);
     if (run.pixelAuraEnabled && block.hp > 0) recordPixelAuraDamage(hpBefore - block.hp, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
     if (cause === 'electric' || cause === 'electricStorm') {
@@ -9599,6 +9601,7 @@
 
     preserveCombo(timestamp);
     if (!unbreakable) {
+      if(!frostContact)PLANET_HAZARDS.fractureCrust(run,block,damage);
       block.hp = Math.max(.05, block.hp - damage);
       if (run.pixelAuraEnabled) recordPixelAuraDamage(hpBefore - block.hp, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
     }
@@ -9782,6 +9785,7 @@
     const wasSnowflake = Boolean(block.elementalSnowflake);
     const glitchBreak = block.glitchInfected || block.glitchHitUntil > timestamp || cause === 'glitchEcho';
     const dissolvesInFog = block.planetHazard?.cellPlant && block.planetHazard.kind === 'perfume';
+    if(run.worldId===4&&block.planetHazard)PLANET_HAZARDS.fractureCrust(run,block,1);
     block.dead = true;
     if(run.worldId===4&&block.planetHazard)PLANET_HAZARDS.crystalWallBroken(run,block);
     if (dissolvesInFog && run.planetHazardState) {
@@ -10100,6 +10104,7 @@
       const distance = Math.hypot(dx, dy);
       if (distance < radius) {
         const appliedDamage = damage === Infinity ? Infinity : damage * (1 - distance / radius * .45);
+        PLANET_HAZARDS.fractureCrust(run,block,appliedDamage);
         if (block.hp > appliedDamage) {
           const hpBefore = block.hp;
           block.hp = Math.max(.05, block.hp - appliedDamage);
