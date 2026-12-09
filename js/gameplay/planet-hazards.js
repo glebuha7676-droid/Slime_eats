@@ -9,7 +9,7 @@
     beamAim:.68, beamPeriod:2, beamRange:6.7, beamWidth:.13,
     eruptionAim:.75, eruptionPeriod:3.1, gravityPulseAim:.72, gravityPulsePeriod:3,
     vortexRange:1.48, vortexMouth:.37, lowGravity:.27, lowSpeed:.48,
-    weakenSpeed:.74
+    weakenSpeed:.74, weakenReach:6
   });
   const BLOCK_HP = Object.freeze({mine:1,spitter:2,perfume:2,turret:2,weaken:2,eruption:3,crystalHeart:5,crystalWall:5,gravPulse:2});
   const TARGET_DEFS = Object.freeze({
@@ -39,6 +39,13 @@
   }
   function fitZone(run,b,kind){
     const c=run.cellSize, left=run.gridOffsetX, right=left+run.columns*c;
+    if(kind==='weaken'&&run.worldId===3){
+      // Six complete rows outward from the source tile. A wider shaft
+      // keeps the same six-cell reach from the tile on each side.
+      const reach=CONFIG.weakenReach*c;
+      const x=Math.max(left,b.x-reach),end=Math.min(right,b.x+b.w+reach);
+      return {x,y:b.y-reach,w:end-x,h:b.h+2*reach};
+    }
     if(kind==='perfume'&&b.planetHazard.cellPlant){
       const w=c*CONFIG.gasWidth,h=c*CONFIG.gasHeight;
       return {x:clamp(b.x-2*c,left,Math.max(left,right-w)),y:b.y-Math.floor(CONFIG.gasHeight/2)*c,w,h,gas:true};

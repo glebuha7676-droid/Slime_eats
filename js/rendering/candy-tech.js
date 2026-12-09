@@ -112,6 +112,18 @@
       c.strokeStyle='#ff8774';c.lineWidth=2.15;c.stroke();
       dot(c,xx+sx*leg,yy,1.9,'#ffcf97');
     }
+    // On a shaft-wide field the wall corners may be near the phone's
+    // bezel. Mark the exact top and bottom at a few places across the lane.
+    for(const dir of [1,-1]){
+      const yy=dir===1?gap:h-gap,depth=Math.min(12,b.w*.14);
+      for(const u of [.25,.50,.75]){
+        const xx=w*u,half=Math.min(13,w*.036);
+        c.beginPath();c.moveTo(xx-half,yy);c.lineTo(xx-half*.42,yy+dir*depth*.38);
+        c.lineTo(xx+half*.42,yy+dir*depth*.38);c.lineTo(xx+half,yy);
+        c.strokeStyle='#66213d';c.lineWidth=3.65;c.stroke();
+        c.strokeStyle='#ffa682';c.lineWidth=1.65;c.stroke();
+      }
+    }
     // Port traces are anchored on the source's row, not on the camera.
     const py=b.y+b.h*.58-q.y,px=b.x+b.w*.5-x;
     c.strokeStyle='#ff967475';c.lineWidth=1.45;c.beginPath();

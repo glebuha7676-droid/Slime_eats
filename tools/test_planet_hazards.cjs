@@ -166,6 +166,29 @@ assert.equal(H.weakenedDamage(run,second,3),2);
 assert.equal(H.weakenedDamage(run,second,1),1);
 assert.equal(H.weakenedDamage(run,b,2),1);
 run.slime.x=405;assert.equal(H.weakenedDamage(run,ordinary,3),3);
+// Candy's projector uses a shaft-wide 13-row footprint and only changes
+// mining while the player is inside the same rectangle the renderer draws.
+for(const col of [0,2,5]){
+  const emitter=block('weaken',col*70,1400),tile=block(null,140,1260);
+  const candy=fixture([emitter,tile],3),z=emitter.planetHazard.zone;
+  assert.deepEqual(z,{x:0,y:980,w:420,h:910});
+  for(let col=0;col<6;col++)for(let row=0;row<13;row++)
+    assert.equal(H.fieldAt(candy,'weaken',(col+.5)*70,z.y+(row+.5)*70),emitter);
+  for(const [x,y] of [[15,z.y-.01],[25,z.y+z.h+.01],[-.01,1400],[420.01,1400]])
+    assert.equal(H.fieldAt(candy,'weaken',x,y),null);
+  candy.slime.x=370;candy.slime.y=z.y+1;
+  assert.equal(H.weakenedDamage(candy,tile,1),0);
+  assert.equal(H.weakenedDamage(candy,tile,1),1);
+  candy.slime.y=z.y+z.h+1;
+  assert.equal(H.weakenedDamage(candy,tile,1),1);
+  candy.slime.y=z.y+1;emitter.dead=true;
+  assert.equal(H.isWeakened(candy),false);
+}
+const wideEmitter=block('weaken',560,1400);
+const wide=fixture([wideEmitter],3);wide.columns=18;H.init(wide);
+assert.equal(wideEmitter.planetHazard.zone.x,140);
+assert.equal(wideEmitter.planetHazard.zone.w,13*70);
+
 
 b=block('eruption',70,210);run=fixture([b]);run.slime.x=250;run.slime.y=245;
 step(run,.68,{hurt:()=>assert.fail('No hits while telegraphed')});assert.equal(b.planetHazard.phase,'aim');
