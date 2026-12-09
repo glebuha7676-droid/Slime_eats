@@ -51,7 +51,7 @@ const hook=prep+`window.__floraQA={
  state(){
    const b=this.block,h=b.planetHazard,s=run.slime,z=run.planetHazardState;
    return {kind:h.kind,direction:h.direction,mount:!!h.wallPlant,phase:h.phase,energy:run.energy,damageBefore:b.hp,dead:b.dead,
-    single:!!h.cellPlant,cell:b.w,col:b.col,blockY:b.y,angle:h.angle,clock:z.time,
+    single:!!h.cellPlant,cell:b.w,col:b.col,blockY:b.y,angle:h.angle,clock:z.time,effects:z.effects.map(e=>({kind:e.kind,surface:e.surface===true})),
     charge:h.charge,shot:z.projectiles.filter(p=>p.source===b).map(p=>[p.x,p.y,p.kind,Math.atan2(p.vy,p.vx)]),recoil:h.recoil,
     solidNear:run.blocksByRow.get(b.row).filter(k=>k!==b&&!k.dead).length,
     confused:z.confused,steer:PLANET_HAZARDS.steer(run,{x:1,y:0}).x,zone:h.zone,sx:s.x,sy:s.y };
@@ -110,6 +110,7 @@ const hook=prep+`window.__floraQA={
      await shot('spitter-charge');
      s=await p.evaluate(()=>__floraQA.advance(16));
      assert.equal(s.phase,'cooldown');assert(s.shot.some(row=>row[2]==='saliva')&&s.recoil>0);
+     assert(s.effects.some(e=>e.kind==='salivaMuzzle'));
      const pShot=s.shot.find(row=>row[2]==='saliva');
      assert(Math.abs(Math.atan2(Math.sin(pShot[3]-locked),Math.cos(pShot[3]-locked)))<1e-8);await shot('spitter-shot');
     }

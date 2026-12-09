@@ -109,6 +109,17 @@ step(run,1.34,{hurt:()=>assert.fail('Saliva passed through unbroken rock')});
 assert(run.planetHazardState.effects.some(e=>e.kind==='salivaImpact'&&e.surface));
 assert(!obstruction.dead);
 
+// Open flight must do real damage exactly once, with a muzzle cue separate
+// from wall splats and the visual at the slime contact.
+run=fixture([b]);run.slime.x=300;run.slime.y=239;const direct=[];
+step(run,1.08,{hurt:(x,y,d,kind)=>direct.push([d,kind])});
+assert(run.planetHazardState.effects.some(e=>e.kind==='salivaMuzzle'));
+step(run,.31,{hurt:(x,y,d,kind)=>direct.push([d,kind])});
+assert.deepEqual(direct,[[12,'saliva']]);
+assert(run.planetHazardState.effects.some(e=>e.kind==='salivaImpact'&&!e.surface));
+step(run,.55,{hurt:()=>assert.fail('Impact overlay caused repeat damage')});
+assert(!run.planetHazardState.effects.some(e=>e.kind==='salivaImpact'));
+
 b=block('weaken',70,210);run=fixture([b]);run.slime.x=105;run.slime.y=245;
 const ordinary=block(null,140,210);
 assert.equal(H.weakenedDamage(run,ordinary,1),0);

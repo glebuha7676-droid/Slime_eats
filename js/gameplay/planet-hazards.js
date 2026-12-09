@@ -32,8 +32,8 @@
   function plantMouth(block, angle=block.planetHazard?.angle||0){
     const dir=block.planetHazard?.direction===-1?-1:1;
     if(block.planetHazard?.cellPlant){
-      if(block.planetHazard.kind==='perfume')return {x:cx(block)+dir*block.w*.26,y:cy(block)-block.h*.14,dir};
-      return {x:cx(block)+Math.cos(angle)*block.w*.38,y:cy(block)-block.h*.08+Math.sin(angle)*block.h*.32,dir};
+      if(block.planetHazard.kind==='perfume')return {x:cx(block)-block.w*.02,y:cy(block)-block.h*.29,dir};
+      return {x:cx(block)+Math.cos(angle)*block.w*.36,y:cy(block)-block.h*.075+Math.sin(angle)*block.h*.30,dir};
     }
     return {x:cx(block)+dir*block.w*.69,y:cy(block)-block.h*.22,dir};
   }
@@ -281,11 +281,15 @@
       const fireAt=h.aimAt+CONFIG.spitInflate;
       if(t<fireAt-1e-8)return;
       const mouth=plantMouth(b,h.angle),vx=Math.cos(h.angle),vy=Math.sin(h.angle);
-      if(state.projectiles.length<8)state.projectiles.push({kind:'saliva',source:b,x:mouth.x,y:mouth.y,
-        vx:vx*c*CONFIG.spitSpeed,vy:vy*c*CONFIG.spitSpeed,r:c*.122,age:0,life:1.75});
-      h.phase='cooldown';h.recoil=1;h.charge=0;
+      const fired=state.projectiles.length<8;
+      if(fired){
+        state.projectiles.push({kind:'saliva',source:b,x:mouth.x,y:mouth.y,
+          vx:vx*c*CONFIG.spitSpeed,vy:vy*c*CONFIG.spitSpeed,r:c*.122,age:0,life:1.75});
+        emit(run,'salivaMuzzle',mouth.x,mouth.y,.19,{radius:c*.26,angle:h.angle});
+        hooks.cue?.('saliva',mouth.x,mouth.y);
+      }
+      h.phase='cooldown';h.recoil=fired?1:0;h.charge=0;
       h.readyAt=fireAt+CONFIG.spitPeriod-CONFIG.spitTrack-CONFIG.spitInflate;
-      hooks.cue?.('saliva',mouth.x,mouth.y);
       return;
     }
     if(h.phase==='track'){
@@ -317,7 +321,7 @@
         hooks.hurt?.(end.endX,end.endY,CONFIG.seedDamage,saliva?'saliva':'seed');
         emit(run,impact,end.endX,end.endY,.31,{radius:c*.26,surface:false,angle:Math.atan2(p.vy,p.vx)});continue;
       }
-      if(end.t<1){emit(run,impact,end.endX,end.endY,.31,{radius:c*.26,surface:true,angle:Math.atan2(p.vy,p.vx)});continue;}
+      if(end.t<1){emit(run,impact,end.endX,end.endY,saliva?.53:.31,{radius:c*(saliva?.30:.26),surface:true,angle:Math.atan2(p.vy,p.vx)});continue;}
       p.x+=dx;p.y+=dy;
       state.projectiles[n++]=p;
     }

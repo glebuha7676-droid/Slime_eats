@@ -42,7 +42,7 @@
   const setFor=run=>run.planetHazardState?.visibleBlocks||run.planetHazards||[];
   const inView=(run,y,h=60)=>y+h>=run.cameraY-24&&y<=run.cameraY+930;
   function preload(run) {
-    if(run?.worldId===1)window.SlimeFloraArt?.preload();
+    if(run?.worldId===1)window.SlimeFloraArt?.preload(run.planetHazards?.some(b=>b.planetHazard?.cellPlant));
     for(const key of perWorld[run?.worldId]||[]) {
       if(art[key]||typeof Image==='undefined') continue;
       const image=new Image();image.decoding='async';image.src=window.SlimeGameAssets?.versionedAsset(paths[key])||paths[key];art[key]=image;
@@ -340,6 +340,7 @@
     for(const e of s.effects||[]){
       const x=e.x,y=e.y-cy,t=clamp(e.age/e.duration);
       if(!Number.isFinite(t)||!inView(run,e.y-(e.h||e.radius||w),((e.h||e.radius||w)*2)))continue;
+      if(e.kind==='salivaMuzzle'){window.SlimeFloraArt?.spitMuzzle(c,e,cy,reduced);continue;}
       if(e.kind==='salivaImpact'){window.SlimeFloraArt?.spitImpact(c,e,cy,reduced);continue;}
       if(e.kind==='seedImpact'&&run.worldId===1&&window.SlimeFloraArt){
         window.SlimeFloraArt.impact(c,e,cy,reduced);continue;
@@ -385,7 +386,7 @@
     const s=run.planetHazardState;if(!s||run.evacuation||run.coreEncounter||!run.slime)return;
     const {x,y,radius}=run.slime, sy=y-run.cameraY;
     if(sy<72||sy>height-34)return;
-    const label=s.confused?'Дурман':s.weakened?'Ослабление':s.lowGravity?'Низкая гравитация':null;
+    const label=s.confused?'Дурман ↔':s.weakened?'Ослабление':s.lowGravity?'Низкая гравитация':null;
     const p=s.confused?palette.bloom:s.weakened?palette.red:palette.sky;
     if(!label)return;
     const cy=clamp(sy-(radius||22)-21,89,height-95);

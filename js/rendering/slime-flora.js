@@ -2,7 +2,10 @@
 (() => {
   'use strict';
   const paths={
-    thorns:'assets/worlds/slime/hazards/flora-thorn-block.webp',
+    thorns:'assets/worlds/slime/hazards/overgrowth-thorn.webp',
+    acid:'assets/worlds/slime/hazards/overgrowth-spitter.webp',
+    chimney:'assets/worlds/slime/hazards/overgrowth-vent.webp',
+    footing:'assets/worlds/slime/hazards/overgrowth-root.webp',
     lime:'assets/worlds/slime/hazards/flora-tendril-lime.webp',
     teal:'assets/worlds/slime/hazards/flora-tendril-teal.webp',
     root:'assets/worlds/slime/hazards/flora-snap-root.webp',
@@ -14,14 +17,16 @@
     curl:'assets/worlds/slime/hazards/flora-pollen-curl.webp'
   };
   const sprites={},silhouettes={};
-  let haze,gasShade,spitStamp;
+  let haze,gasShade,spitStamp,chargeGlow;
   const pi=Math.PI;
   const clamp=(n,lo=0,hi=1)=>Math.max(lo,Math.min(hi,n));
   const fract=n=>n-Math.floor(n);
   const tOf=run=>run.planetHazardState?.time||0;
-  function preload(){
+  function preload(grid=false){
     if(typeof Image==='undefined')return;
-    for(const [key,path] of Object.entries(paths)){
+    const keys=grid?['thorns','acid','chimney','footing','soft','curl']:Object.keys(paths);
+    for(const key of keys){
+      const path=paths[key];
       if(sprites[key])continue;
       const image=new Image();image.decoding='async';
       const url=window.SlimeGameAssets?.versionedAsset(path)||path;
@@ -75,29 +80,44 @@
     const z=b.planetHazard.zone,{x,w,h}=z,y=z.y-run.cameraY,t=tOf(run);
     const o=window.SlimePlanetHazards.plantMouth(b),oy=o.y-run.cameraY,cell=b.w;
     c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
-    c.globalAlpha=front?.79:.54;
+    // A very light tint marks the walkable boundary. Moving pink billows
+    // are the signal; opaque tiles and rewards remain readable underneath.
+    c.globalAlpha=front?.47:.56;
     c.drawImage(gasTexture(),x,y,w,h);
     if(front){
       c.globalAlpha=1;
-      const n=reduced?5:12;
+      const n=reduced?4:10;
       for(let i=0;i<n;i++){
-        const f=reduced?(i+.45)/n:fract(t*(.12+(i%3)*.035)+i*.618);
+        const f=reduced?(i+.45)/n:fract(t*(.14+(i%3)*.035)+i*.618);
         const band=(i%7+.54)*h/7;
-        const xx=x+w*(.02+.96*f), yy=y+band+Math.sin(i*2.7+t*.9)*cell*.14;
-        const wave=.45+.55*Math.sin(f*pi);
-        stamp(c,i%2?'soft':'curl',xx,yy,cell*(1.56+(i%4)*.43),cell*(.72+(i%3)*.16),
-          -.13+Math.sin(i*1.63)*.16,wave*(i%2?.25:.30));
+        const xx=(i%2===0?x+w*.06:x+w*.94)+(i%2===0?1:-1)*w*.88*f;
+        const yy=y+band+Math.sin(i*2.7+t*.91)*cell*.18;
+        const wave=.44+.56*Math.sin(f*pi);
+        stamp(c,i%2?'soft':'curl',xx,yy,cell*(2.15+(i%4)*.43),cell*(.57+(i%3)*.13),
+          -.13+Math.sin(i*1.63)*.16,wave*(i%2?.28:.34));
       }
-      // A pair of wide, soft puffs connects the emitter to the rectangular
-      // volume without painting a constant solid color over the rock.
-      const flow=reduced?.42:.42+Math.sin(t*1.35+(b.id||0)*.20)*.17;
-      stamp(c,'soft',o.x+o.dir*cell*(.54+flow),oy-cell*.38,cell*2.7,cell*.91,-o.dir*.23,.26);
-      stamp(c,'curl',o.x-o.dir*cell*(.18+flow),oy+cell*.32,cell*2.45,cell*.9,o.dir*.26,.20);
-      // A soft collar is attached to the source rather than floating halfway
-      // across the field; the source still reads through this light pass.
-      stamp(c,'curl',o.x+o.dir*cell*.32,oy-cell*.11,cell*.91,cell*.56,-o.dir*.24,.50);
+      // Never float the plume separately from the emitter. Grow it out
+      // of the current throat, with a damped rise and a fade at the lip.
+      stamp(c,'curl',o.x+cell*.028,oy-cell*.105,cell*.43,cell*.52,-.30,.48);
+      const m=reduced?2:4;
+      for(let i=0;i<m;i++){
+        const f=reduced?(i+.7)/m:fract(t*.68+i/m+(b.id||0)*.09);
+        const opacity=Math.sin(f*pi)*.61,scale=.48+f*.79;
+        const xx=o.x+Math.sin(2.7*f+i)*f*cell*.32;
+        stamp(c,i%2?'soft':'curl',xx,oy-cell*(.045+f*.96),cell*scale,cell*scale*.72,-.09+f*.25,opacity);
+      }
     }
     c.restore();
+  }
+  function glare(c,x,y,diameter,alpha){
+    if(alpha<=0)return;
+    if(!chargeGlow){
+      chargeGlow=document.createElement('canvas');chargeGlow.width=chargeGlow.height=72;
+      const ctx=chargeGlow.getContext('2d'),g=ctx.createRadialGradient(36,36,0,36,36,36);
+      for(const [a,col] of [[0,'#f9ffc5ff'],[.24,'#c7fc72da'],[.50,'#83de4480'],[.78,'#64ba172b'],[1,'#5ea80000']])g.addColorStop(a,col);
+      ctx.fillStyle=g;ctx.fillRect(0,0,72,72);
+    }
+    c.save();c.globalAlpha*=alpha;c.drawImage(chargeGlow,x-diameter/2,y-diameter/2,diameter,diameter);c.restore();
   }
   function salivaTexture(){
     if(spitStamp)return spitStamp;
@@ -118,35 +138,43 @@
     c.drawImage(salivaTexture(),-w/2,-h/2,w,h);c.restore();
   }
   function cellPlant(c,run,b,sy,reduced) {
-    const h=b.planetHazard, w=b.w,height=b.h,x=b.x+w/2,y=sy+height/2;
-    const mode=h.kind,t=tOf(run);
+    const h=b.planetHazard,w=b.w,height=b.h,x=b.x+w/2,y=sy+height/2,t=tOf(run);
+    const r=h.recoil||0,q=clamp(h.charge||0),phase=h.phase;
     c.save();c.beginPath();c.rect(b.x+.2,sy+.2,w-.4,height-.4);c.clip();
-    if(mode==='vine'){
+    if(h.kind==='vine'){
       const loaded=stamp(c,'thorns',x,y,w,height);
       if(!loaded){
         c.fillStyle='#291e44';c.beginPath();c.roundRect(b.x+1,sy+1,w-2,height-2,w*.11);c.fill();
         vine(c,run,b,sy,true);
       }
+      if(r>.02){
+        c.globalAlpha=.16*r;c.fillStyle='#ff515c';c.fillRect(b.x,sy,w,height);
+      }
+      c.restore();return;
+    }
+    const breath=reduced?0:Math.sin(t*2.7+(b.id||0)*.36);
+    c.translate(x,y);
+    // Keep the roots anchored to the same tile, including during recoil.
+    stamp(c,'footing',0,w*.294,w*.79,w*.29,0,.98);
+    if(h.kind==='perfume'){
+      const pulse=reduced?.30:(.5+.5*breath);
+      stamp(c,'chimney',-.025*w,.012*w,w*(.63+.04*pulse),w*(.78+.04*pulse),breath*.039);
     }else{
-      const perfume=mode==='perfume', r=h.recoil||0,q=clamp(h.charge||0);
-      const angle=perfume?(h.direction===-1?pi:0):h.visualAngle??h.angle??0;
-      const side=Math.cos(angle)<0?-1:1, wave=reduced?0:Math.sin(t*2.65+b.id*.34);
-      // Paint compact roots inside the square. No branch or lip crosses
-      // into the next tile, even at peak inflation or recoil.
-      c.translate(x,y);
+      const angle=h.visualAngle??h.angle??0;
       const mouth=window.SlimePlanetHazards.plantMouth(b,angle);
       const mx=mouth.x-x,my=mouth.y-(b.y+height/2);
-      c.fillStyle='#25304955';c.beginPath();
-      c.ellipse(0,w*.35,w*.35,w*.105,0,0,pi*2);c.fill();
-      c.save();c.scale(side,1);
-      stamp(c,perfume?'stem':'root',-w*.135,w*.17,w*.60,w*.49,perfume?.32:.17);
-      const pitch=perfume?-.16:Math.asin(clamp(Math.sin(angle),-.97,.97))*.78;
-      const amp=perfume?0:q, s=w*(.59+.12*amp+.018*wave), g=w*(.55+.10*amp-.095*r);
-      const hx=mx*side-s*.14-r*w*.046,hy=my+g*.14+wave*w*.013;
-      stamp(c,perfume?'bell':'snap',hx,hy,s,g,pitch);
-      if(!perfume&&q>.31){
-        const a=(q-.31)/.69;
-        gel(c,mx*side-w*.032,my,w*(.104+.119*a),w*(.08+.085*a),pitch,a*.99);
+      const expand=phase==='aim'?q*q*(3-2*q):0;
+      const setback=reduced?0:w*.081*r;
+      c.save();c.translate(mx-Math.cos(angle)*setback,my-Math.sin(angle)*setback);c.rotate(angle);
+      const pitch=Math.cos(angle)>=0?1:-1;
+      c.scale(1,pitch);
+      const bodyW=w*(.71+.102*expand+.033*r),bodyH=w*(.59+.139*expand-.14*r+.021*breath);
+      stamp(c,'acid',-bodyW*.369,0,bodyW,bodyH);
+      if(phase==='aim'){
+        // Track by silhouette, then lock and visibly inflate. All the
+        // anticipation stays in the throat, not a generic targeting beam.
+        glare(c,-w*.025,0,w*(.195+.27*expand),.26+.54*expand);
+        if(expand>.21)gel(c,-w*.017,0,w*(.100+.12*expand),w*(.077+.11*expand),0,.87);
       }
       c.restore();
     }
@@ -156,18 +184,33 @@
     const r=p.r,angle=Math.atan2(p.vy,p.vx),x=p.x,y=p.y-cy;
     const dx=Math.cos(angle)*r,dy=Math.sin(angle)*r;
     if(!reduced){
-      gel(c,x-dx*2.1,y-dy*2.1,r*2.10,r*1.25,angle,.25);
-      gel(c,x-dx*1.2,y-dy*1.2,r*2.49,r*1.55,angle,.43);
+      gel(c,x-dx*2.45,y-dy*2.45,r*1.93,r*1.21,angle,.24);
+      gel(c,x-dx*1.35,y-dy*1.35,r*2.60,r*1.61,angle,.50);
     }
-    gel(c,x,y,r*3.13,r*2.12,angle);
+    gel(c,x,y,r*3.23,r*2.26,angle);
+  }
+  function spitMuzzle(c,e,cy,reduced){
+    const q=clamp(e.age/e.duration),r=e.radius||16,a=e.angle||0;
+    const x=e.x+Math.cos(a)*r*.17,y=e.y-cy+Math.sin(a)*r*.17;
+    glare(c,x,y,r*(1.15+.81*q),(1-q)*.61);
+    if(!reduced)gel(c,x,y,r*(.69+.41*q),r*(.43+.23*q),a,(1-q)*.78);
   }
   function spitImpact(c,e,cy,reduced){
     const q=clamp(e.age/e.duration),f=1-(1-q)**2,r=e.radius||16;
-    const n=reduced?3:6,a=e.angle||0;
+    const x=e.x,y=e.y-cy,a=e.angle||0;
+    if(e.surface){
+      // A face splash persists long enough to read when the projectile
+      // only travelled to a neighbouring solid tile. It deals no damage.
+      const swell=Math.min(1,q*5);
+      glare(c,x,y,r*2.65,(1-q)*.34);
+      gel(c,x,y,r*(1.28+.28*swell),r*(.40+.25*swell),a+pi*.5,(1-q)**1.1*.89);
+    }
+    const n=reduced?3:6;
     for(let i=0;i<n;i++){
       const tilt=e.surface?a+pi+(i/(n-1)-.5)*2.65:a+i*pi*2/n;
-      const d=r*(.19+f*(.67+(i%3)*.21));
-      gel(c,e.x+Math.cos(tilt)*d,e.y-cy+Math.sin(tilt)*d,r*(.39-.17*q),r*(.27-.13*q),tilt,(1-q)*.83);
+      const d=r*(.16+f*(.81+(i%3)*.20));
+      gel(c,x+Math.cos(tilt)*d,y+Math.sin(tilt)*d+r*q*q*.27,
+        r*(.43-.13*q),r*(.25-.09*q),tilt,(1-q)*.86);
     }
   }
   function vine(c,run,b,sy,reduced) {
@@ -269,5 +312,5 @@
     }
     c.restore();
   }
-  window.SlimeFloraArt=Object.freeze({preload,vine,plant,field,projectile,impact,cellPlant,gas,spit,spitImpact});
+  window.SlimeFloraArt=Object.freeze({preload,vine,plant,field,projectile,impact,cellPlant,gas,spit,spitMuzzle,spitImpact});
 })();
