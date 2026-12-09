@@ -3,10 +3,10 @@
   'use strict';
   const base='assets/worlds/magma/hazards/';
   const paths={
-    crust:base+'skyglass-outgrowth.webp', splinter:base+'skyglass-needle.webp', eruption:base+'skyglass-caldera-ring.webp', lens:base+'skyglass-caldera-lens.webp',
-    crystalHeart:base+'skyglass-heart.webp', crystalWall:base+'skyglass-monolith.webp',
-    marker:base+'skyglass-vein.webp',
-    wedge:base+'skyglass-eruption.webp',chip:base+'skyglass-chip.webp'
+    crust:base+'topaz-outgrowth.webp', splinter:base+'topaz-needle.webp', eruption:base+'topaz-caldera-ring.webp', lens:base+'topaz-caldera-lens.webp',
+    crystalHeart:base+'topaz-heart.webp', crystalWall:base+'topaz-monolith.webp',
+    marker:base+'topaz-vein.webp',
+    wedge:base+'topaz-eruption.webp',chip:base+'topaz-chip.webp'
   };
   const sprites={},skyBlue='#6fc9fa';
   const clamp=x=>Math.max(0,Math.min(1,x));
@@ -36,7 +36,7 @@
     if(!bloom){
       bloom=document.createElement('canvas');bloom.width=bloom.height=96;
       const d=bloom.getContext('2d'),g=d.createRadialGradient(48,48,0,48,48,48);
-      for(const [n,col] of [[0,'#ecf8ff'],[.21,'#a5deffcc'],[.43,'#6dc3f67a'],[.68,'#4f99cf42'],[1,'#4f99cf00']])g.addColorStop(n,col);
+      for(const [n,col] of [[0,'#ecf8ff'],[.21,'#ace9ffcc'],[.43,'#6dc3f67a'],[.68,'#438aaa42'],[1,'#438aaa00']])g.addColorStop(n,col);
       d.fillStyle=g;d.fillRect(0,0,96,96);
     }
     const a=c.globalAlpha;c.globalAlpha=a*clamp(alpha);
