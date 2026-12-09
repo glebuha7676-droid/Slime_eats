@@ -4,7 +4,14 @@ const fs=require('node:fs');
 const {chromium}=require('playwright');
 const source=fs.readFileSync('game.js','utf8');
 const hook=`window.__planetArtQA={
- prepare(world,hp){
+ prepare(world,hp,seed=null){
+  if(seed!==null){
+   this.normalBuild??=window.SlimeWorld1Descent.build;
+   const build=this.normalBuild;
+   window.SlimeWorld1Descent={...window.SlimeWorld1Descent,build(options){
+    let n=seed;return build({...options,random:()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)});
+   }};
+  }
   if(run){cancelAnimationFrame(run.animationId);run=null;}
   closePanel();clearMenuMutationPresentation();tutorialMemoState=null;
   const id=PLANETS.forWorld(world).id;
@@ -60,7 +67,7 @@ const hook=`window.__planetArtQA={
    await p.goto(url);await p.waitForFunction(()=>window.__planetArtQA&&document.documentElement.classList.contains('app-ready'),null,{timeout:35000});
    await p.evaluate(()=>document.fonts.ready);
    for(const [world,kinds] of [[1,['vine','spitter','perfume']],[3,['mine','turret','weaken']],[4,['crust','crystalHeart','eruption']],[5,['vortex','gravPulse','lowGravity']]]){
-    await p.evaluate(id=>__planetArtQA.prepare(id,100),world);
+    await p.evaluate(([id,seed])=>__planetArtQA.prepare(id,100,seed),[world,process.env.PLANET_VISUAL_SEED==null?null:Number(process.env.PLANET_VISUAL_SEED)]);
     await p.locator('#worldStartBtn').tap();
     await p.waitForFunction(world=>__planetArtQA.info()?.world===world,world,{timeout:20000});
     const init=await p.evaluate(()=>__planetArtQA.info());

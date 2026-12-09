@@ -3,6 +3,7 @@ const source=fs.readFileSync('game.js','utf8');
 const prep=fs.readFileSync('tools/test_home_console_browser.cjs','utf8').match(/const hook=\x60([\s\S]*?)\x60;/)[1];
 const hook=prep+`window.__hazardQA={
  home(id='home') {
+   this.frameTime=null;
    __consoleQA.home(id==='candy'?'electric':'fire',2);
    const p=PLANETS.get(id);
    save.world=p.worldId;carouselWorldId=p.worldId;
@@ -27,23 +28,24 @@ const hook=prep+`window.__hazardQA={
    run.slime.vx=run.slime.vy=0;this.target=b;
    return this.draw();
  },
- draw(){renderCanvas(performance.now());return this.state();},
+ draw(){renderCanvas(this.frameTime??performance.now());return this.state();},
  advance(seconds=1,physics=false) {
-   const initial=performance.now();
-   for(let i=0;i<Math.round(seconds*60);i++) {
+   const initial=this.frameTime??performance.now(),frames=Math.round(seconds*60);
+   for(let i=0;i<frames;i++) {
       const t=initial+i*1000/60;
       const services=planetaryHazardServices(t);
       run.planetHazardServices=services;
       PLANET_HAZARDS.update(run,1/60,services);
       if(physics)updatePhysics(1/60,t);
    }
+   if(this.frameTime!=null)this.frameTime+=frames*1000/60;
    return this.draw();
  },
  contact(){
    const b=this.target;
    run.slime.x=b.x+b.w/2;run.slime.y=b.y-run.slime.radius+1;
    run.slime.vx=0;run.slime.vy=122;
-   const before=b.hp, at=performance.now()+1200;
+   const before=b.hp, at=this.frameTime??(performance.now()+1200);
    run.damageInvulnerableUntil=0;run.planetHazardServices=planetaryHazardServices(at);
    resolveBlockHit(b,{nx:0,ny:-1,penetration:1},at);
    return {...this.draw(),before,after:b.hp,dead:b.dead};
@@ -51,7 +53,7 @@ const hook=prep+`window.__hazardQA={
  electricMine(){
    const b=this.target;
    run.slime.x=b.x+b.w/2;run.slime.y=b.y-run.slime.radius+1;run.damageInvulnerableUntil=0;
-   const at=performance.now()+1200;
+   const at=this.frameTime??(performance.now()+1200);
    damageBlockByElement(b,1,'electric',at);
    return {...this.draw(),dead:b.dead};
  },
@@ -121,6 +123,29 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
   await near('weaken',{dx:36,dy:-82});await page.evaluate(()=>__hazardQA.advance(.4));await snap('candy-weaken');
   const weak=await page.evaluate(()=>__hazardQA.weakening());assert(weak.holds&&weak.breaks);
 
+  if(process.env.CANDY_CLIP==='1'){
+    const source=await go('candy');assert.equal(source.world,3);
+    const frames=await page.evaluate(()=>{
+      const view=document.getElementById('physicsCanvas'),stage=document.createElement('canvas');
+      stage.width=420;stage.height=504;
+      const ctx=stage.getContext('2d'),frames=[],qa=__hazardQA;
+      qa.frameTime=performance.now();
+      const capture=()=>{
+        ctx.drawImage(view,0,view.height*.18,view.width,view.height*.60,0,0,stage.width,stage.height);
+        frames.push(stage.toDataURL('image/jpeg',.91).split(',')[1]);
+      };
+      qa.near('mine',{dx:104,dy:-74});
+      for(let i=0;i<53;i++){if(i===18){const hit=qa.contact();if(!hit.dead||hit.energy!==80)throw Error('Contact did not trigger a twenty-point blast');}qa.advance(1/30);capture();}
+      qa.near('turret');qa.openTurretLane();
+      for(let i=0;i<73;i++){qa.advance(1/30);capture();}
+      qa.near('weaken',{dx:26,dy:-35});
+      for(let i=0;i<55;i++){if(i===26)qa.weakening();qa.advance(1/30);capture();}
+      return frames;
+    });
+    fs.mkdirSync(dir+'/candy-frames',{recursive:true});
+    frames.forEach((f,i)=>fs.writeFileSync(dir+'/candy-frames/'+String(i).padStart(3,'0')+'.jpg',Buffer.from(f,'base64')));
+  }
+
   s=await go('magma');assert.equal(s.world,4);report.magma=s.enemies;
   await near('crystalHeart');assert.deepEqual(await page.evaluate(()=>__hazardQA.wall()),[5,5,5,5,5,5]);await snap('magma-wall');
   await near('crust');await snap('magma-crust');
@@ -138,6 +163,16 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
   await page.waitForTimeout(3000);await page.keyboard.down('ArrowLeft');await page.waitForTimeout(900);await page.keyboard.up('ArrowLeft');
   await page.waitForTimeout(1300);await page.keyboard.down('ArrowRight');await page.waitForTimeout(900);await page.keyboard.up('ArrowRight');
   s=await page.evaluate(()=>__hazardQA.state());assert(s.y>launch.y+55,JSON.stringify({launch,final:s}));report.normalFall=s.depth;
+  const candyStart=await go('candy',false);
+  await page.waitForTimeout(3350);
+  for(const key of ['ArrowLeft','ArrowRight','ArrowRight','ArrowLeft']){
+    await page.keyboard.down(key);await page.waitForTimeout(540);await page.keyboard.up(key);
+    await page.waitForTimeout(2100);
+  }
+  s=await page.evaluate(()=>__hazardQA.state());
+  assert(s.y>candyStart.y+100,'Normal Candy descent advances using ordinary controls');
+  report.candyNormalFall=s.depth;await snap('candy-normal-fall');
+
   assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
   fs.writeFileSync(dir+'/report.json',JSON.stringify(report,null,2));
   console.log('Normal browser entry, feeding, launch, four planet kits, real physics, and focused layout captures passed.');

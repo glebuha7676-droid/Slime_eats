@@ -4894,7 +4894,7 @@
     if(!run||run.ended||run.evacuation||run.coreEncounter||timestamp<run.damageInvulnerableUntil)return false;
     const proxy=run.planetHazardProxy||(run.planetHazardProxy={id:-2,w:8,h:8,hp:1,maxHp:1,hazard:true,unbreakable:true,techAttack:true});
     const dx=run.slime.x-x,dy=run.slime.y-y,length=Math.hypot(dx,dy)||1;
-    Object.assign(proxy,{x:x-4,y:y-4,planetDamage:damage,softContact:kind==='vine'||kind==='crust'||kind==='vortex'||kind==='gravPulse'});
+    Object.assign(proxy,{x:x-4,y:y-4,planetDamage:damage,planetKind:kind,softContact:kind==='vine'||kind==='crust'||kind==='vortex'||kind==='gravPulse'});
     return resolveHazardHit(proxy,contact||{nx:dx/length,ny:dy/length||(!dx?-1:0),penetration:0},timestamp);
   }
 
@@ -7584,7 +7584,7 @@
     const spent=ENERGY.hazard(run,timestamp,amount);
     if(!spent&&block.techAttack)return false;
     run.lastHeartLossAt = timestamp;
-    run.hazardImpact={x:clamp(slime.x,block.x,block.x+block.w),y:clamp(slime.y,block.y,block.y+block.h),nx:collision.nx,ny:collision.ny};
+    run.hazardImpact={x:clamp(slime.x,block.x,block.x+block.w),y:clamp(slime.y,block.y,block.y+block.h),nx:collision.nx,ny:collision.ny,kind:block.planetKind};
     run.shake = Math.max(run.shake, 7.5);
     run.damageInvulnerableUntil = timestamp + ENERGY.CONFIG.hazardGraceMs;
     run.hurtSlowUntil = Math.max(run.hurtSlowUntil || 0, timestamp + 380);
@@ -9800,7 +9800,8 @@
       return true;
     }
     // The plant breaks into mist, never the material of its host cell.
-    if (!dissolvesInFog) {
+    const customPressurePad = run.worldId === 3 && block.planetHazard?.kind === 'mine' && !glitchRemoval && window.SlimeCandyTech;
+    if (!dissolvesInFog && !customPressurePad) {
       if (cause === 'infinityRed') {
         const center = run.infinity.cast?.x ?? run.slime.x;
         createDebris(block, 5, true, block.x + block.w / 2 < center ? -190 : 190);
@@ -15646,7 +15647,9 @@
   function drawSlimeDamageImpact(timestamp, x, y, radius) {
     const t = clamp((timestamp - run.lastHeartLossAt) / 440, 0, 1);
     const fade = Math.pow(1 - t, 1.5);
-    if(run.hazardImpact){
+    const ownTechImpact = run.worldId === 3 && window.SlimeCandyTech
+      && (run.hazardImpact?.kind === 'mine' || run.hazardImpact?.kind === 'beam');
+    if(run.hazardImpact&&!ownTechImpact){
       ctx.save();ctx.translate(run.hazardImpact.x,run.hazardImpact.y-run.cameraY);
       if(t<.4){
         const flash=12+t*65;ctx.globalAlpha=(1-t/.4)*.95;ctx.fillStyle='#ffe9dd';ctx.beginPath();

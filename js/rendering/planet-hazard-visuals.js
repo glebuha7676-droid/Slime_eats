@@ -43,6 +43,7 @@
   const setFor=run=>run.planetHazardState?.visibleBlocks||run.planetHazards||[];
   const inView=(run,y,h=60)=>y+h>=run.cameraY-24&&y<=run.cameraY+930;
   function preload(run) {
+    if(run?.worldId===3&&window.SlimeCandyTech){window.SlimeCandyTech.preload();return;}
     if(run?.worldId===1)window.SlimeFloraArt?.preload(run.planetHazards?.some(b=>b.planetHazard?.cellPlant));
     for(const key of perWorld[run?.worldId]||[]) {
       if(art[key]||typeof Image==='undefined') continue;
@@ -107,6 +108,7 @@
   function drawBlock(c,run,b,sy,reduced=false){
     const h=b.planetHazard,kind=h?.kind;
     if(!kind||kind==='vine'||kind==='crust'||h.wallPlant||h.cellPlant||!live(b))return false;
+    if(run.worldId===3&&window.SlimeCandyTech?.block(c,run,b,sy,reduced))return true;
     const x=b.x+b.w/2,y=sy+b.h/2,w=b.w,t=time(run),charge=h.phase==='aim'?(h.charge||0):0;
     c.save();c.translate(x,y);
     if(kind==='turret'){
@@ -176,6 +178,10 @@
       if(h.cellPlant&&kind==='perfume')continue;
       if(h.wallPlant&&kind==='perfume'){
         if(h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeFloraArt?.field(c,run,b,reduced,false);
+        continue;
+      }
+      if(run.worldId===3&&kind==='weaken'&&window.SlimeCandyTech){
+        if(h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeCandyTech.field(c,run,b,reduced,false);
         continue;
       }
       if(h.zone&&zones[kind]&&inView(run,h.zone.y,h.zone.h)){
@@ -284,6 +290,10 @@
       }
       // The deep haze sits behind tiles; the same footprint needs a light
       // foreground read, including when a full wall covers the background.
+      if(run.worldId===3&&h.kind==='weaken'&&window.SlimeCandyTech){
+        if(h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeCandyTech.field(c,run,b,reduced,true);
+        continue;
+      }
       if(h.zone&&zones[h.kind]){
         const {x,y:wy,w:zw,h:zh}=h.zone,y=wy-cy,p=zones[h.kind];
         const gate=h.kind==='perfume'&&h.cloudStrength!=null?clamp(h.cloudStrength):1;
@@ -328,6 +338,7 @@
       if(h.phase!=='aim')continue;
       if(h.kind==='turret'&&h.beam){
         const l=h.beam,q=clamp(h.charge||0);
+        if(run.worldId===3&&window.SlimeCandyTech){window.SlimeCandyTech.ray(c,run,l,q,reduced,false);continue;}
         beam(c,palette.red,l.x,l.y-cy,l.endX,l.endY-cy,1.1+q*1.45,.32+.61*q,false);
         glow(c,palette.red,l.x,l.y-cy,w*.8,w*.8,.32+q*.5);
       }else if(h.kind==='eruption'||h.kind==='gravPulse')warning(c,run,h,h.kind);
@@ -362,6 +373,10 @@
       if(e.kind==='salivaImpact'){window.SlimeFloraArt?.spitImpact(c,e,cy,reduced);continue;}
       if(e.kind==='seedImpact'&&run.worldId===1&&window.SlimeFloraArt){
         window.SlimeFloraArt.impact(c,e,cy,reduced);continue;
+      }
+      if(run.worldId===3&&window.SlimeCandyTech){
+        if(e.kind==='beam'){window.SlimeCandyTech.ray(c,run,e,t,reduced,true);continue;}
+        if(e.kind==='mineBlast'){window.SlimeCandyTech.blast(c,run,e,reduced);continue;}
       }
       if(e.kind==='beam'){
         const p=palette.red;
