@@ -39,7 +39,7 @@
   const tOf=run=>run.planetHazardState?.time||0;
   function preload(grid=false){
     if(typeof Image==='undefined')return;
-    const keys=grid?['runners','thorn','acid','vent','vapor','roots']:Object.keys(paths);
+    const keys=grid?['runners','thorn','acid','vent','vapor','roots','curl']:Object.keys(paths);
     for(const key of keys){
       const path=paths[key];
       if(sprites[key])continue;
@@ -122,14 +122,17 @@
       fogPuff(ctx,vapor,i,x,y,pw*cell*size,ph*cell*size,.22*Math.sin(phase*.55+i),opacity*(.91+.09*Math.cos(phase)));
     }
     // A denser plume begins at the mouth, grows and dissolves into the banks.
-    fogPuff(ctx,vapor,1,ox,oy-cell*.46,cell*1.18,cell*1.06,-.17,.56);
+    const breath=reduced?.5:.5+.5*Math.sin(t*2.21+(b.id||0)*.13);
+    stamp(ctx,'curl',ox+mouth.dir*cell*(.09+.05*breath),oy-cell*.43,
+      cell*(1.02+.11*breath),cell*.84,-.59-mouth.dir*.17,.68+.11*breath);
+    fogPuff(ctx,vapor,1,ox,oy-cell*.56,cell*1.29,cell*1.17,-.17,.63);
     const n=reduced?3:6;
     for(let i=0;i<n;i++){
       const f=reduced?(i+.42)/n:fract(t*.62+i/n+(b.id||0)*.09);
       const x=ox+cell*f*Math.sin(i*2.4+t*.57)*.70;
       const y=oy-cell*f*2.05;
       const size=cell*(.54+1.99*f);
-      fogPuff(ctx,vapor,i+1,x,y,size,size*(.81+.11*(i%3)),i*.52+.5*f,.60*Math.sin(f*pi)**.65);
+      fogPuff(ctx,vapor,i+1,x,y,size,size*(.81+.11*(i%3)),i*.52+.5*f,.65*Math.sin(f*pi)**.65);
     }
     ctx.save();ctx.globalCompositeOperation='destination-in';
     ctx.drawImage(mask,0,0);
