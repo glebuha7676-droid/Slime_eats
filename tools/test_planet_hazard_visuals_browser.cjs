@@ -19,7 +19,7 @@ const hook=`window.__planetArtQA={
    selectedMutation:'fire',unlockedMutations:['fire'],activeMutationPool:['fire'],mutationLevels:{fire:1},tutorialStep:'done',onboarding:{enabled:false},sound:false});
   carouselWorldId=world;session=null;newDraft();showScreen('home');renderDraft();syncInteractionLayers();
  },
- info(){return run&&{world:run.worldId,kinds:run.planetHazards?.map(b=>b.planetHazard.kind),cameraY:run.cameraY,time:run.planetHazardState?.time};},
+ info(){return run&&{world:run.worldId,coreHp:save.planetCampaign.cores[PLANETS.forWorld(run.worldId)?.id],kinds:run.planetHazards?.map(b=>b.planetHazard.kind),cameraY:run.cameraY,time:run.planetHazardState?.time};},
  focus(kind, phase='idle'){
   cancelAnimationFrame(run.animationId);
   run.launchEntryStartedAt=0;run.launchEntryUntil=0;run.portalEntry=null;
@@ -83,12 +83,17 @@ const hook=`window.__planetArtQA={
      }
     }
    }
-   await p.evaluate(()=>__planetArtQA.prepare(1,0));await p.locator('#worldStartBtn').tap();
-   await p.waitForFunction(()=>__planetArtQA.info()?.world===1);
-   assert.deepEqual((await p.evaluate(()=>__planetArtQA.info())).kinds,[]);
+   for(const [world,kinds] of [[1,['vine','spitter','perfume']],[3,['mine','turret','weaken']],[4,['crust','crystalHeart','eruption']],[5,['vortex','gravPulse','lowGravity']],[6,[]]]){
+    await p.evaluate(id=>__planetArtQA.prepare(id,0,512),world);
+    await p.locator('#worldStartBtn').tap();
+    await p.waitForFunction(id=>__planetArtQA.info()?.world===id&&Array.isArray(__planetArtQA.info()?.kinds),world);
+    const replay=await p.evaluate(()=>__planetArtQA.info());
+    assert.equal(replay.coreHp,0,'Replay must not restore lost core health');
+    assert.deepEqual([...new Set(replay.kinds.filter(x=>x!=='crystalWall'))].sort(),[...kinds].sort(),'Correct replay encounters on world '+world);
+   }
    await p.close();
   }
   assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
-  console.log('Planet anomaly visuals: real launch button, 4 worlds × 2 portrait sizes, all 12 hazards, 4 impact frames, cleared world, no app errors.');
+  console.log('Planet anomaly visuals: real launch button, 4 worlds × 2 portrait sizes, all 12 hazards, 4 impact frames, all cleared-world replays, unchanged core health, no app errors.');
  }finally{await b.close();}
 })().catch(err=>{console.error(err);process.exit(1);});

@@ -4804,7 +4804,7 @@
     runState.hazardStage=coreHp>75?1:coreHp>50?2:coreHp>25?3:4;
     const normal = window.SlimeWorld1Descent.build({
       columns:runState.columns, stage:runState.hazardStage, worldId:runState.worldId,
-      planetInfluence:runState.tutorialPhase ? 0 : coreHp
+      planetInfluence:runState.tutorialPhase ? 0 : coreHp, replayHazards:!runState.tutorialPhase
     });
     runState.terrainPlan=normal;
     const layout = runState.tutorialPhase ? window.SlimeTutorialDescent.build({ phase: runState.tutorialPhase, normal, columns: runState.columns }) : normal;

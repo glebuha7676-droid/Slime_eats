@@ -117,14 +117,17 @@
     }
     return budgets;
   }
-  function build({columns=6,random=Math.random,stage=1,worldId=1,planetInfluence=0}={}){
+  function build({columns=6,random=Math.random,stage=1,worldId=1,planetInfluence=0,replayHazards=false}={}){
     if(!Number.isInteger(columns)||columns<6)throw new Error('Descent needs at least six columns');
     const cells=Array.from({length:ROWS},(_,row)=>Array.from({length:columns},(_,col)=>({
       row,col,tier:null,dead:false,path:false,guide:false,branch:false,hazard:false,special:null,flaskTier:0,motion:null,depositId:-1
     })));
     const terrain=typeof module!=='undefined'&&module.exports?require('./biome-terrain.js'):window.SlimeBiomeTerrain;
     const plan=terrain.apply(cells.flat(),{columns,rows:ROWS,random});
-    const {hazards,encounters}=overlayPlanetAnomalies(cells,plan.guideCols,columns,random,worldId,planetInfluence);
+    // A replay of a purified world still offers its small challenge set.
+    // The generator does not change saved influence, art, or campaign progress.
+    const encounterInfluence=replayHazards && planetInfluence===0 ? 25 : planetInfluence;
+    const {hazards,encounters}=overlayPlanetAnomalies(cells,plan.guideCols,columns,random,worldId,encounterInfluence);
     const rewardBudgets=placeVeins(cells,plan.guideCols,random);
     return {rows:ROWS,zoneRows:ZONE_ROWS,cells,...plan,hazards,encounters,deposits:[],rewardBudgets,stage};
   }

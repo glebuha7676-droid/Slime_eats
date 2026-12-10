@@ -5,6 +5,10 @@ const kinds={1:['vine','spitter','perfume'],3:['mine','turret','weaken'],4:['cru
 for(const [id,expected] of Object.entries(kinds))for(let seed=1;seed<=75;seed++){
   const baseline=Terrain.build({worldId:+id,planetInfluence:0,random:rng(seed)});
   assert.equal(baseline.hazards.length,0);
+  const replay=Terrain.build({worldId:+id,planetInfluence:0,replayHazards:true,random:rng(seed)});
+  assert.equal(replay.hazards.length,4);
+  assert.deepEqual([...new Set(replay.hazards.map(h=>h.kind))].sort(),expected.slice().sort());
+  assert.equal(Terrain.build({worldId:6,planetInfluence:0,replayHazards:true,random:rng(seed)}).hazards.length,0);
   for(const [influence,count] of [[100,10],[75,8],[50,6],[25,4]]){
     const plan=Terrain.build({worldId:+id,planetInfluence:influence,random:rng(seed)});
     assert.equal(plan.hazards.length,count);
@@ -353,4 +357,4 @@ run.slime.x=415;assert(!H.inLowGravity(run));
 b=block('gravPulse',70,210);run=fixture([b]);run.slime.x=250;run.slime.y=245;hits=[];
 step(run,.65);assert.equal(b.planetHazard.phase,'aim');run.slime.x=b.planetHazard.targetX;run.slime.y=b.planetHazard.targetY;
 step(run,.40,{hurt:(x,y,a,k)=>hits.push(k)});assert.deepEqual(hits,['gravPulse']);assert(run.slime.vy>300);
-console.log('1200 active layouts, 300 clear layouts; all four kits, exact damage, beam cadence, field edges, five-HP walls, timing and vortex escape passed.');
+console.log('1200 active layouts, 300 clear + 300 replay layouts; all four kits, exact damage, beam cadence, field edges, five-HP walls, timing and vortex escape passed.');
