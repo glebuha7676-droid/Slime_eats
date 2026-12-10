@@ -162,7 +162,13 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
  const browser=await chromium.launch({executablePath:executable,args:['--no-sandbox','--disable-dev-shm-usage']});
  fs.mkdirSync(dir,{recursive:true});
  const errors=[],missing=[],report={};
- const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ const lowSpec=process.env.SLIME_PHYSICS_LOW_SPEC==='1';
+ const page=await browser.newPage({viewport:lowSpec?{width:320,height:568}:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:lowSpec?1.75:1});
+ if(lowSpec){
+  await page.addInitScript(()=>{Object.defineProperty(navigator,'deviceMemory',{value:2});Object.defineProperty(navigator,'hardwareConcurrency',{value:4});});
+  const cdp=await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+ }
  try{
   page.on('pageerror',e=>errors.push(e.message));
   page.on('response',r=>{if(r.status()>=400&&r.url().startsWith(root))missing.push(r.url());});
@@ -192,7 +198,7 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
     return page.evaluate(freeze=>freeze?__hazardQA.freeze():__hazardQA.state(),freeze);
   };
   const near=async(kind,opts={})=>{await page.evaluate(([k,o])=>__hazardQA.near(k,o),[kind,opts]);await page.waitForTimeout(200);return page.evaluate(()=>__hazardQA.draw());};
-  const snap=name=>page.screenshot({path:dir+'/'+name+'.png'});
+  const snap=async name=>{ if(!lowSpec||name.startsWith('sky')||name.startsWith('magma'))await page.screenshot({path:dir+'/'+name+'.png'}); };
   let s;
   if(!process.env.MAGMA_CRUST_ONLY){
   s=await go('home');assert.equal(s.world,1);report.home=s.enemies;
