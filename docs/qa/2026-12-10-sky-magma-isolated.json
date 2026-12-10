@@ -1,0 +1,604 @@
+{
+  "baseline": "8b4e0a90cd948d91e290be572c8cbafcf51f34ab",
+  "preview": "02971a590cca12369d3d2c76772b9678d01ed991",
+  "chrome": "131.0.6778.33",
+  "viewport": "320x568 DPR 1.75",
+  "runs": {
+    "isolated": [
+      {
+        "build": "baseline",
+        "rate": 1,
+        "world": 5,
+        "kind": "vortex",
+        "phase": "idle",
+        "frames": 103,
+        "frameP50": 16.7,
+        "frameP95": 16.8,
+        "renderP50": 0.6,
+        "renderP95": 1,
+        "framesOver50ms": 0
+      },
+      {
+        "build": "baseline",
+        "rate": 1,
+        "world": 5,
+        "kind": "gravPulse",
+        "phase": "fire",
+        "frames": 98,
+        "frameP50": 16.7,
+        "frameP95": 16.8,
+        "renderP50": 1.1,
+        "renderP95": 1.5,
+        "framesOver50ms": 0
+      },
+      {
+        "build": "baseline",
+        "rate": 1,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "frames": 102,
+        "frameP50": 16.7,
+        "frameP95": 16.8,
+        "renderP50": 1,
+        "renderP95": 1.4,
+        "framesOver50ms": 0
+      },
+      {
+        "build": "baseline",
+        "rate": 1,
+        "world": 4,
+        "kind": "eruption",
+        "phase": "fire",
+        "frames": 102,
+        "frameP50": 16.7,
+        "frameP95": 16.7,
+        "renderP50": 0.8,
+        "renderP95": 1.2,
+        "framesOver50ms": 0
+      },
+      {
+        "build": "candidate",
+        "rate": 1,
+        "world": 5,
+        "kind": "vortex",
+        "phase": "idle",
+        "frames": 99,
+        "frameP50": 16.7,
+        "frameP95": 16.8,
+        "renderP50": 0.7,
+        "renderP95": 1.1,
+        "framesOver50ms": 1
+      },
+      {
+        "build": "candidate",
+        "rate": 1,
+        "world": 5,
+        "kind": "gravPulse",
+        "phase": "fire",
+        "frames": 104,
+        "frameP50": 16.7,
+        "frameP95": 16.8,
+        "renderP50": 1.1,
+        "renderP95": 1.5,
+        "framesOver50ms": 0
+      },
+      {
+        "build": "candidate",
+        "rate": 1,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "frames": 102,
+        "frameP50": 16.7,
+        "frameP95": 16.8,
+        "renderP50": 1,
+        "renderP95": 1.3,
+        "framesOver50ms": 0
+      },
+      {
+        "build": "candidate",
+        "rate": 1,
+        "world": 4,
+        "kind": "eruption",
+        "phase": "fire",
+        "frames": 99,
+        "frameP50": 16.7,
+        "frameP95": 16.8,
+        "renderP50": 0.8,
+        "renderP95": 1.3,
+        "framesOver50ms": 0
+      },
+      {
+        "build": "candidate",
+        "rate": 4,
+        "world": 5,
+        "kind": "vortex",
+        "phase": "idle",
+        "frames": 24,
+        "frameP50": 66.7,
+        "frameP95": 100,
+        "renderP50": 3.6,
+        "renderP95": 4.6,
+        "framesOver50ms": 23
+      },
+      {
+        "build": "candidate",
+        "rate": 4,
+        "world": 5,
+        "kind": "gravPulse",
+        "phase": "fire",
+        "frames": 24,
+        "frameP50": 66.7,
+        "frameP95": 83.4,
+        "renderP50": 5.7,
+        "renderP95": 7.4,
+        "framesOver50ms": 24
+      },
+      {
+        "build": "candidate",
+        "rate": 4,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "frames": 21,
+        "frameP50": 83.4,
+        "frameP95": 116.7,
+        "renderP50": 5.6,
+        "renderP95": 8.9,
+        "framesOver50ms": 19
+      },
+      {
+        "build": "candidate",
+        "rate": 4,
+        "world": 4,
+        "kind": "eruption",
+        "phase": "fire",
+        "frames": 24,
+        "frameP50": 66.7,
+        "frameP95": 83.4,
+        "renderP50": 4.1,
+        "renderP95": 6.7,
+        "framesOver50ms": 23
+      },
+      {
+        "build": "baseline",
+        "rate": 4,
+        "world": 5,
+        "kind": "vortex",
+        "phase": "idle",
+        "frames": 24,
+        "frameP50": 66.7,
+        "frameP95": 116.7,
+        "renderP50": 3.6,
+        "renderP95": 5.1,
+        "framesOver50ms": 21
+      },
+      {
+        "build": "baseline",
+        "rate": 4,
+        "world": 5,
+        "kind": "gravPulse",
+        "phase": "fire",
+        "frames": 25,
+        "frameP50": 66.7,
+        "frameP95": 83.3,
+        "renderP50": 5.1,
+        "renderP95": 6.7,
+        "framesOver50ms": 23
+      },
+      {
+        "build": "baseline",
+        "rate": 4,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "frames": 22,
+        "frameP50": 83.3,
+        "frameP95": 100,
+        "renderP50": 5.6,
+        "renderP95": 7.1,
+        "framesOver50ms": 22
+      },
+      {
+        "build": "baseline",
+        "rate": 4,
+        "world": 4,
+        "kind": "eruption",
+        "phase": "fire",
+        "frames": 20,
+        "frameP50": 83.3,
+        "frameP95": 116.7,
+        "renderP50": 4.6,
+        "renderP95": 6.1,
+        "framesOver50ms": 20
+      }
+    ],
+    "low-spec": [
+      {
+        "build": "candidate",
+        "rate": 4,
+        "world": 5,
+        "kind": "vortex",
+        "phase": "idle",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 26,
+        "frameP50": 66.7,
+        "frameP95": 99.9,
+        "renderP50": 3.5,
+        "renderP95": 4.7,
+        "framesOver50ms": 22
+      },
+      {
+        "build": "candidate",
+        "rate": 4,
+        "world": 5,
+        "kind": "gravPulse",
+        "phase": "fire",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 34,
+        "frameP50": 50,
+        "frameP95": 66.7,
+        "renderP50": 4.6,
+        "renderP95": 6.5,
+        "framesOver50ms": 12
+      },
+      {
+        "build": "candidate",
+        "rate": 4,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 30,
+        "frameP50": 50.1,
+        "frameP95": 83.3,
+        "renderP50": 5.1,
+        "renderP95": 8.3,
+        "framesOver50ms": 16
+      },
+      {
+        "build": "candidate",
+        "rate": 4,
+        "world": 4,
+        "kind": "eruption",
+        "phase": "fire",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 32,
+        "frameP50": 50,
+        "frameP95": 66.7,
+        "renderP50": 3.7,
+        "renderP95": 5.8,
+        "framesOver50ms": 11
+      },
+      {
+        "build": "baseline",
+        "rate": 4,
+        "world": 5,
+        "kind": "vortex",
+        "phase": "idle",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 25,
+        "frameP50": 66.7,
+        "frameP95": 100.1,
+        "renderP50": 3,
+        "renderP95": 4.2,
+        "framesOver50ms": 19
+      },
+      {
+        "build": "baseline",
+        "rate": 4,
+        "world": 5,
+        "kind": "gravPulse",
+        "phase": "fire",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 33,
+        "frameP50": 50,
+        "frameP95": 66.7,
+        "renderP50": 5.1,
+        "renderP95": 8.3,
+        "framesOver50ms": 10
+      },
+      {
+        "build": "baseline",
+        "rate": 4,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 30,
+        "frameP50": 66.5,
+        "frameP95": 83.3,
+        "renderP50": 5.8,
+        "renderP95": 10.6,
+        "framesOver50ms": 19
+      },
+      {
+        "build": "baseline",
+        "rate": 4,
+        "world": 4,
+        "kind": "eruption",
+        "phase": "fire",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 33,
+        "frameP50": 50,
+        "frameP95": 66.7,
+        "renderP50": 4,
+        "renderP95": 5,
+        "framesOver50ms": 14
+      }
+    ],
+    "zone-cache-a": [
+      {
+        "build": "baseline",
+        "rate": 4,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 34,
+        "frameP50": 66.7,
+        "frameP95": 116.6,
+        "renderP50": 5.3,
+        "renderP95": 7.6,
+        "framesOver50ms": 28
+      },
+      {
+        "build": "baseline",
+        "rate": 4,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 48,
+        "frameP50": 50,
+        "frameP95": 66.8,
+        "renderP50": 5.2,
+        "renderP95": 7.4,
+        "framesOver50ms": 21
+      },
+      {
+        "build": "baseline",
+        "rate": 4,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 47,
+        "frameP50": 50,
+        "frameP95": 66.7,
+        "renderP50": 5.2,
+        "renderP95": 7.5,
+        "framesOver50ms": 19
+      },
+      {
+        "build": "candidate",
+        "rate": 4,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 40,
+        "frameP50": 66.6,
+        "frameP95": 100,
+        "renderP50": 4.8,
+        "renderP95": 6.1,
+        "framesOver50ms": 27
+      },
+      {
+        "build": "candidate",
+        "rate": 4,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 50,
+        "frameP50": 50,
+        "frameP95": 66.7,
+        "renderP50": 5.2,
+        "renderP95": 6.5,
+        "framesOver50ms": 20
+      },
+      {
+        "build": "candidate",
+        "rate": 4,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 44,
+        "frameP50": 50.1,
+        "frameP95": 83.3,
+        "renderP50": 5.2,
+        "renderP95": 7.2,
+        "framesOver50ms": 26
+      }
+    ],
+    "zone-cache-b": [
+      {
+        "build": "candidate",
+        "rate": 4,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 32,
+        "frameP50": 83.3,
+        "frameP95": 116.7,
+        "renderP50": 5.1,
+        "renderP95": 6.7,
+        "framesOver50ms": 27
+      },
+      {
+        "build": "candidate",
+        "rate": 4,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 45,
+        "frameP50": 50.1,
+        "frameP95": 83.3,
+        "renderP50": 5.7,
+        "renderP95": 14,
+        "framesOver50ms": 24
+      },
+      {
+        "build": "candidate",
+        "rate": 4,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 46,
+        "frameP50": 50,
+        "frameP95": 83.2,
+        "renderP50": 4.9,
+        "renderP95": 7,
+        "framesOver50ms": 23
+      },
+      {
+        "build": "baseline",
+        "rate": 4,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 38,
+        "frameP50": 66.6,
+        "frameP95": 116.6,
+        "renderP50": 5.5,
+        "renderP95": 7.4,
+        "framesOver50ms": 24
+      },
+      {
+        "build": "baseline",
+        "rate": 4,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 48,
+        "frameP50": 50,
+        "frameP95": 66.7,
+        "renderP50": 5.5,
+        "renderP95": 6.8,
+        "framesOver50ms": 20
+      },
+      {
+        "build": "baseline",
+        "rate": 4,
+        "world": 5,
+        "kind": "lowGravity",
+        "phase": "idle",
+        "lowSpec": true,
+        "device": {
+          "memory": 2,
+          "threads": 4,
+          "canvasWidth": 550
+        },
+        "frames": 46,
+        "frameP50": 50.1,
+        "frameP95": 66.7,
+        "renderP50": 5.7,
+        "renderP95": 7.3,
+        "framesOver50ms": 25
+      }
+    ]
+  }
+}
