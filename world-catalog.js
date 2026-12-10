@@ -8,7 +8,7 @@
     'ground-weak-liquid': 'assets/worlds/shared/ores/ore-plus-1.webp',
     'stone-liquid': 'assets/worlds/shared/ores/ore-plus-3.webp',
     'stone-reinforced-liquid': 'assets/worlds/shared/ores/ore-plus-5.webp',
-    'stone-hazard': 'assets/worlds/slime/hazards/static.webp',
+    'stone-hazard': 'assets/worlds/slime/hazards/vine-wrap.webp',
     'heal': 'assets/worlds/shared/blocks/heart-stone.webp',
     'portal': 'assets/worlds/slime/portal.webp'
   };
@@ -54,7 +54,7 @@
       block('dense', 'Облако · хрупкое', 'dense', 'sand'),
       block('hard', 'Небесная порода · обычная', 'hard', 'sandstone'),
       block('reinforced', 'Золото · прочный', 'reinforced', 'desert-bedrock'),
-      block('hazard', 'Колючая опасность · временный образ', 'hazard', 'stone-hazard'),
+      block('hazard', 'Тернии', 'hazard', 'stone-hazard'),
       block('heal', 'Восполнение силы', 'gel', 'heal')
     ];
     const ice = id === 2, candy = id === 3, volcano = id === 4;
@@ -62,7 +62,7 @@
       block('dense', 'Красный камень · хрупкий', 'dense', 'ash'),
       block('hard', 'Камень · обычный', 'hard', 'volcanic-earth'),
       block('reinforced', 'Базальт · прочный', 'reinforced', 'basalt'),
-      block('hazard', 'Колючий враг', 'hazard', 'stone-hazard'),
+      block('hazard', 'Тернии', 'hazard', 'stone-hazard'),
       block('heal', 'Восполнение силы', 'gel', 'heal', { hp: .44 })
     ];
     return [
@@ -70,7 +70,7 @@
       block('dense', ice ? 'Непрочный лёд' : candy ? 'Вафля · непрочная' : 'Мягкий слайм · хрупкий', 'dense', ice ? 'snow-packed' : candy ? 'cookie-packed' : 'ground-weak'),
       block('hard', ice ? 'Обычный лёд' : candy ? 'Шоколад · обычный' : 'Окаменелая слизь · обычная', 'hard', ice ? 'glacier' : candy ? 'candy-normal' : 'stone'),
       block('reinforced', ice ? 'Прочный лёд' : candy ? 'Ягодный леденец · прочный' : 'Слизневый кварц · прочный', 'reinforced', ice ? 'ice-reinforced' : candy ? 'candy-reinforced' : 'stone-reinforced'),
-      block('hazard', ice ? 'Ледяные шипы' : 'Колючий враг', 'hazard', ice ? 'ice-spikes' : 'stone-hazard', { hp: 1.2 }),
+      block('hazard', ice ? 'Ледяные шипы' : 'Тернии', 'hazard', ice ? 'ice-spikes' : 'stone-hazard', { hp: 1.2 }),
       block('heal', 'Лечебный блок', 'gel', 'heal', { hp: .44 }),
     ];
   };

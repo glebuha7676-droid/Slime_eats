@@ -14,11 +14,11 @@ for(let sample=0;sample<100;sample++){
  for(let row=1;row<first.rows;row++)assert.equal(first.cells[row][first.guideCols[row]].tier,'dense','Keep the fragile guiding route');
  const second=tutorial.build({phase:2,normal:original});
  assert.equal(second.rows,74);
- assert(second.cells[second.firstHazard.row][second.firstHazard.col].hazard);
+ assert.equal(second.cells[second.firstHazard.row][second.firstHazard.col].planetHazard.kind, 'vine');
  assert(second.cells.slice(0,tutorial.HAZARD.row).flat().every(c=>!c.hazard));
  assert(second.cells.slice(0,tutorial.VEIN.row).flat().every(c=>!c.flaskTier));
  assert.equal(second.cells.flat().filter(c=>c.special==='gel').length,1);
- assert.equal(second.cells.flat().filter(c=>c.hazard).length,1);
+ assert.equal(second.cells.flat().filter(c=>c.planetHazard).length,1);
  assert(second.heal.row>second.firstHazard.row+12);
  assert(second.firstVein.row>second.heal.row+12);
  assert.equal(second.cells.flat().filter(c=>c.flaskTier).length,18);

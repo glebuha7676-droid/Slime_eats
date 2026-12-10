@@ -37,6 +37,8 @@
   const tutorialEnabled = !window.SlimeHomeConsole?.tutorialSuspended;
   const defaultSave = structuredClone(CONFIG.DEFAULT_SAVE);
   const PLANETS = window.SlimePlanetCampaign;
+  const PLANET_HAZARDS = window.SlimePlanetHazards;
+  const PLANET_HAZARD_ART = window.SlimePlanetHazardVisuals;
   const CORE = window.SlimeCoreEncounter;
   const PURIFICATION = window.SlimeCorePurification;
   const ENERGY = window.SlimeAnomalyEnergy;
@@ -1463,9 +1465,9 @@
     }else if(!busy){
       const ahead=b=>b.y>run.slime.y+run.slime.radius&&tutorialObjectVisible(b);
       if(!flags.hazardLearned){
-        const spike=run.blocks.find(b=>b.hazard&&!b.dead&&ahead(b));
+        const spike=run.blocks.find(b=>b.planetHazard?.kind==='vine'&&!b.dead&&ahead(b));
         if(spike){learned('hazardLearned');run.tutorialHazardShownAt=lessonTime;
-          setTutorialRunHint('hazard','Колючка — минус сердце','Обойди сбоку.',{focus:spike,duration:3800});}
+          setTutorialRunHint('hazard','Тернии отнимают Силу','Обойди сбоку.',{focus:spike,duration:3800});}
       }else if(!flags.healLearned){
         const heart=run.blocks.find(b=>b.special==='gel'&&ahead(b));
         if(heart){learned('healLearned');run.tutorialHealShownAt=lessonTime;
@@ -4800,9 +4802,11 @@
     const planet=PLANETS.forWorld(runState.worldId);
     const coreHp=save.planetCampaign.cores[planet?.id]??100;
     runState.hazardStage=coreHp>75?1:coreHp>50?2:coreHp>25?3:4;
-    const normal = window.SlimeWorld1Descent.build({ columns: runState.columns, stage:[1,3,4,5,6].includes(runState.worldId)?runState.hazardStage:1, worldId:runState.worldId });
+    const normal = window.SlimeWorld1Descent.build({
+      columns:runState.columns, stage:runState.hazardStage, worldId:runState.worldId,
+      planetInfluence:runState.tutorialPhase ? 0 : coreHp
+    });
     runState.terrainPlan=normal;
-    if(runState.worldId===1)window.SlimeThornHazards.preload();
     const layout = runState.tutorialPhase ? window.SlimeTutorialDescent.build({ phase: runState.tutorialPhase, normal, columns: runState.columns }) : normal;
     runState.tutorialVeinRow = layout.firstVeinRow ?? null;
     runState.tutorialRoute = layout.guideCols || null;
@@ -4810,18 +4814,16 @@
     runState.tutorialHeal = layout.heal || null;
     runState.tutorialVein = layout.firstVein || null;
     const blocks = [];
-    const movingHazards = [];
     const cell = runState.cellSize;
     const originY = 285;
     for (let row = 0; row < layout.rows; row += 1) {
       for (let col = 0; col < runState.columns; col += 1) {
         const planned = layout.cells[row][col];
-        const centerOffset = planned.fungi?.kind === 'toadstool' || (planned.tech?.kind === 'slowCore' && runState.columns % 2 === 0) ? .5 : 0;
-        const x = runState.gridOffsetX + (col + centerOffset) * cell;
+        const x = runState.gridOffsetX + col * cell;
         const y = originY + row * cell;
-        const breakableHazard=Boolean(planned.fungi||planned.tech||(planned.ice&&planned.ice.kind!=='frostSpike'));
+        const breakableHazard=Boolean(planned.planetHazard);
         const baseMaxHp=blockHpForTier(planned.tier,runState.world,row/layout.rows,row,col,planned.path);
-        const maxHp = planned.fungi ? {spore:1,fungusTurret:2,toadstool:1}[planned.fungi.kind] : planned.ice ? {frostSpike:1,iceMortar:2,iceBlock:2}[planned.ice.kind] : planned.tech ? {mine:1,turret:2,laser:3,slowCore:1}[planned.tech.kind] : planned.hazard || planned.special ? 1 : baseMaxHp;
+        const maxHp = planned.planetHazard ? PLANET_HAZARDS.BLOCK_HP[planned.planetHazard.kind] ?? baseMaxHp : planned.hazard || planned.special ? 1 : baseMaxHp;
         const block = {
           id: blocks.length, row, col, x, y, w: cell, h: cell,
           hp: maxHp, maxHp, tier: planned.tier, special: planned.special,
@@ -4830,80 +4832,46 @@
               : chooseMaterial(runState.world, row / layout.rows, planned.special, planned.tier),
           dead: planned.dead, path: planned.path, segment: 'descent',
           hazard: planned.hazard, unbreakable: planned.hazard&&!breakableHazard, breakableHazard,
-          tech:planned.tech?{...planned.tech}:null,
-          ice:planned.ice?{...planned.ice}:null,
-          fungi:planned.fungi?{...planned.fungi}:null,
-          hazardKind:planned.hazardKind||'static', hazardVariant: null, frozen: false, visualId: '', environmentRemoved: planned.environment || '',
+          planetHazard:planned.planetHazard?{...planned.planetHazard}:null,
+          hazardVariant: null, frozen: false, visualId: '', environmentRemoved: planned.environment || '',
           flaskTier: planned.flaskTier, topGrass: runState.worldId === 1 && row === 0, coins: 0
         };
-        if (planned.motion) {
-          block.motion = {
-            axis: planned.motion.axis,
-            min: planned.motion.axis === 'x'
-              ? runState.gridOffsetX + planned.motion.from * cell
-              : originY + planned.motion.from * cell,
-            max: planned.motion.axis === 'x'
-              ? runState.gridOffsetX + planned.motion.to * cell
-              : originY + planned.motion.to * cell,
-            phase: planned.motion.phase,
-            period: planned.motion.period * .85
-          };
-          movingHazards.push(block);
-        }
-        if(planned.chase&&!runState.tutorialPhase){
-          block.chase={x,y,state:'idle',age:0};
-          movingHazards.push(block);
-        }
         blocks.push(block);
       }
     }
-    runState.movingHazards = movingHazards;
-    window.SlimeTechHazards.init(runState,blocks);
-    window.SlimeIceHazards.init(runState,blocks);
-    window.SlimeFungiHazards.init(runState,blocks);
+    PLANET_HAZARDS.init(runState,blocks);
+    if(runState.planetHazards.length) PLANET_HAZARD_ART?.preload?.(runState);
     return blocks;
   }
 
-  function hurtFromTechHazard(x,y,timestamp){
-    if(!run||run.evacuation||run.ended||timestamp<run.damageInvulnerableUntil)return false;
-    const proxy=run.techAttackProxy||(run.techAttackProxy={id:-1,w:8,h:8,hp:1,maxHp:1,hazard:true,unbreakable:true,techAttack:true});
-    proxy.x=x-4;proxy.y=y-4;
-    const dx=run.slime.x-x,dy=run.slime.y-y,length=Math.hypot(dx,dy)||1;
-    return resolveHazardHit(proxy,{nx:dx/length,ny:dy/length,penetration:0},timestamp);
-  }
-
-  function hurtFromIceHazard(x,y,timestamp){
-    if(waterHazardImmune(timestamp)||window.SlimeIceHazards.locked(run))return false;
-    const before=run.energy;hurtFromTechHazard(x,y,timestamp);
-    if(run.energy<before&&!run.evacuation){window.SlimeIceHazards.addFrost(run);return true;}
-    return false;
-  }
-
-  function applyFungiPoison(x,y,timestamp){
-    if(!run||run.ended||run.evacuation||run.coreEncounter||waterHazardImmune(timestamp)||timestamp<run.damageInvulnerableUntil)return false;
-    if (INFINITY.protectsDuringUltimate(run.infinity, timestamp)) return false;
-    if(run.barrier>0||run.infinity?.shield){hurtFromTechHazard(x,y,timestamp);return false;}
-    if(!window.SlimeFungiHazards.poison(run))return false;
-    run.damageInvulnerableUntil=timestamp+800;
-    run.emotion='hurt';run.emotionUntil=timestamp+450;
-    sound('hitHard');feedback([9,12]);return true;
-  }
-
-  function drainFungiPoison(amount,timestamp){
-    if(!run||run.ended||run.evacuation)return;
-    if (INFINITY.protectsDuringUltimate(run.infinity, timestamp)) return;
-    if (triggerInfinityShield({nx:0,ny:-1,penetration:0}, timestamp)) {
-      run.fungiStatus.poison = 0;
-      return;
+  function planetaryHazardCue(kind,x,y) {
+    if(y<run.cameraY-36||y>run.cameraY+VIEW_H+36)return;
+    const cue={seed:'fireRelease',saliva:'feedThrow',beam:'electricDischarge',eruption:'hit-caramel',crustFracture:'hit-caramel',gravPulse:'bounce',vortexBurst:'bounce',mineBlast:'hitHard'}[kind];
+    if(cue)sound(cue);
+    if(['beam','eruption','gravPulse','mineBlast'].includes(kind)) {
+      run.shake=Math.max(run.shake,menuReducedMotion?.75:kind==='mineBlast'?6:kind==='eruption'?4:2.6);
+      if(kind==='mineBlast')feedback([9,17,9]);
+      if(kind==='eruption')feedback([7,13,9]);
     }
-    const spent=-ENERGY.change(run,-amount,'hazard',timestamp);
-    run.energyStats.poisonSpent=(run.energyStats.poisonSpent||0)+spent;
-    updateRunUI();
-    if(run.energy<=0)endRun(false,'Сила закончилась');
   }
 
-  function updateMovingHazards(timestamp,dt=0) {
-    window.SlimeThornHazards.update(run,dt);
+  function hurtFromPlanetHazard(x,y,damage,kind,timestamp,contact) {
+    if(!run||run.ended||run.evacuation||run.coreEncounter||timestamp<run.damageInvulnerableUntil)return false;
+    const proxy=run.planetHazardProxy||(run.planetHazardProxy={id:-2,w:8,h:8,hp:1,maxHp:1,hazard:true,unbreakable:true,techAttack:true});
+    const dx=run.slime.x-x,dy=run.slime.y-y,length=Math.hypot(dx,dy)||1;
+    Object.assign(proxy,{x:x-4,y:y-4,planetDamage:damage,planetKind:kind,softContact:kind==='vine'||kind==='crust'||kind==='vortex'||kind==='gravPulse'});
+    return resolveHazardHit(proxy,contact||{nx:dx/length,ny:dy/length||(!dx?-1:0),penetration:0},timestamp);
+  }
+
+  function planetaryHazardServices(timestamp){
+    return {
+      cue:planetaryHazardCue,
+      hurt:(x,y,amount,kind,contact)=>hurtFromPlanetHazard(x,y,amount,kind,timestamp,contact),
+      consumeMine:block=>destroyBlock(block,'planetMineContact',timestamp),
+      breakRock:block=>elementalDamageable(block)&&destroyBlock(block,'planetMineBlast',timestamp),
+      crumbleCrystal:block=>destroyBlock(block,'crystalCollapse',timestamp),
+      eject:()=>{resetFallMomentum(run);run.flightDistance=0;run.bounceGraceUntil=timestamp+110;planetaryHazardCue('vortexBurst',run.slime.x,run.slime.y);}
+    };
   }
 
   function triggerInfinityShield(collision, timestamp) {
@@ -4941,35 +4909,13 @@
         && (hit.penetration > margin || slime.vx * hit.nx + slime.vy * hit.ny < 0)) near = hit;
     };
     for (const block of blocksNearY(slime.y, slime.radius + margin)) {
-      if (awake(block) && (block.hazard || block.ice || block.tech || block.fungi)) {
+      if (awake(block) && (block.hazard || PLANET_HAZARDS.awake(block) && ['vine', 'crust'].includes(block.planetHazard.kind))) {
         consider(circleRectCollision(slime, block, slime.radius + margin));
       }
     }
-    const fieldEdge = (block, halfRows) => {
-      const dy = slime.y - block.y - block.h / 2;
-      const gap = Math.abs(dy) - halfRows * cell;
-      if (gap >= -margin && gap < slime.radius + margin) {
-        consider({nx:0, ny:Math.sign(dy), penetration:slime.radius + margin - gap});
-      }
-    };
-    const technology = window.SlimeTechHazards;
-    for (const block of run.techHazards || []) {
-      if (!awake(block)) continue;
-      if (block.tech.kind === 'slowCore') fieldEdge(block, technology.FIELD_ROWS);
-      if (block.tech.kind === 'laser' && block.tech.state === 'active') {
-        const y = block.y + block.h / 2 - cell * .12;
-        if (Math.abs(slime.y - y) > slime.radius + cell * .24 + margin) continue;
-        for (const [left, right] of technology.beamRanges(run, block)) {
-          consider(circleRectCollision(slime, { x:left, y, w:right-left, h:cell*.24 }, slime.radius + margin));
-        }
-      }
-    }
-    for (const block of run.fungiHazards || []) {
-      if (block.fungi.kind === 'toadstool' && awake(block)) fieldEdge(block, window.SlimeFungiHazards.CONFIG.cloudRows / 2);
-    }
     let projectile = null;
     let source = null;
-    for (const shots of [run.techShots, run.fungiShots]) {
+    for (const shots of [run.planetHazardState?.projectiles]) {
       for (const shot of shots || []) {
         const dx = slime.x - shot.x;
         const dy = slime.y - shot.y;
@@ -5366,6 +5312,7 @@
 
   function terrainBreakSound(block) {
     if (block.elementalSnow || block.elementalSnowflake) return 'snow';
+    if (block.planetHazard?.kind === 'crystalHeart' || block.planetHazard?.kind === 'crystalWall') return 'caramel';
     const hp = blockHpForTier(block.tier);
     const tier = hp >= 3 ? 2 : hp > 1 ? 1 : 0;
     return materialRows[run.worldId - 1]?.[tier] || ['breakFragile', 'breakStone', 'breakBedrock'][tier];
@@ -5428,7 +5375,6 @@
       PURIFICATION.update(run,dt,{burst:()=>{sound('hitHard');sound('coreClean');feedback([45,35,70]);coreEncounterStatus('Заражённая оболочка разрушена. Ядро очищено!');}});
       if(run.evacuation.finished&&PURIFICATION.finished(run))finishWorld();
       if(run.ended)return;
-      updateMovingHazards(run.evacuation.worldTime);
       renderCanvas(run.evacuation.worldTime);
       trackGraphicsCost(performance.now()-workStartedAt);
       if(!run.paused&&!run.portalTransitioning)run.animationId=requestAnimationFrame(gameFrame);
@@ -5513,11 +5459,8 @@
     }
     if (renderInfinityHitStop(timestamp)) return;
     if (!run.lastTime) run.lastTime = timestamp;
-    const elapsed = Math.max(0, (timestamp - run.lastTime) / 1000);
-    const hazardDt = Math.min(.1, elapsed);
     const dt = Math.min(.034, (timestamp - run.lastTime) / 1000);
     run.lastTime = timestamp;
-    window.SlimeFungiHazards.refreshConfusion(run);
     const pressSlow = run.telekinesisPress && timestamp - run.telekinesisPress.startedAt < TELEKINESIS_PRESS_COLLIDE_MS ? .24 : 1;
     const controlTarget = tutorialMemoState?.kind === 'controls' ? .08 : 1;
     run.tutorialControlPace=(run.tutorialControlPace??1)+(controlTarget-(run.tutorialControlPace??1))*(1-Math.exp(-dt*9));
@@ -5532,21 +5475,10 @@
       run.animationId = requestAnimationFrame(gameFrame);
       return;
     }
-    updateMovingHazards(timestamp,simulationDt);
-    window.SlimeTechHazards.update(run,simulationDt,{
-      hurt:(x,y)=>hurtFromTechHazard(x,y,timestamp),
-      beep:fast=>sound(fast?'mineAlertBeep':'mineBeep'),
-      detonate:block=>{
-        destroyBlock(block,'techMine',timestamp);
-        explodeBomb(block,0,false,false);
-        run.shake=Math.max(run.shake,7);
-        if(block.y>run.cameraY-150&&block.y<run.cameraY+VIEW_H+150){sound('hitHard');feedback([12,18]);}
-      }
-    },hazardDt);
-    window.SlimeIceHazards.update(run,simulationDt,{hurt:(x,y)=>hurtFromIceHazard(x,y,timestamp)},hazardDt);
-    window.SlimeFungiHazards.update(run,simulationDt,{
-      poison:(x,y)=>applyFungiPoison(x,y,timestamp),drain:amount=>drainFungiPoison(amount,timestamp)
-    },hazardDt);
+    if(run.planetHazards?.length) {
+      run.planetHazardServices=planetaryHazardServices(timestamp);
+      PLANET_HAZARDS.update(run,simulationDt,run.planetHazardServices);
+    }
     if (renderInfinityHitStop(timestamp)) return;
     run.tutorialElapsed = (run.tutorialElapsed || 0) + simulationDt * 1000;
 
@@ -6177,7 +6109,7 @@
     block.glitchDisarming = block.glitchNeutralized = block.glitchHackedByUltimate = false;
     if (block.dead) { run.glitchDisarm = null; return; }
     recordMutationAction('glitch', block);
-    Object.assign(block, { hazard: false, unbreakable: false, hazardVariant: null, motion: null,
+    Object.assign(block, { hazard: false, unbreakable: false, hazardVariant: null, planetHazard: null,
       x: (run.gridOffsetX || 0) + block.col * run.cellSize, y: run.blockRowOrigin + block.row * run.cellSize,
       tier: effect.reward === 'heal' ? 'special' : run.sharedDescent ? 'dense' : 'soft',
       special: effect.reward === 'heal' ? 'gel' : null, visualId: '', maxHp: 1, hp: 1, path: true,
@@ -6187,7 +6119,6 @@
       elementalGolden: false, fireDamageAt: 0, sporePod: null, glitchHackingUntil: 0,
       glitchReward: true, glitchTransformUntil: 0 });
     block.material = chooseMaterial(run.world, .15, null, block.tier);
-    run.movingHazards = (run.movingHazards || []).filter(item => item !== block);
     effect.completedAt = timestamp;
     effect.finishAt = timestamp + 750;
     sound('epic'); feedback(9);
@@ -6455,7 +6386,6 @@
     const s = run.slime;
     if (run.evacuation) return;
     if (run.coreEncounter) return;
-    if(window.SlimeIceHazards.hold(run,dt)){finishElectricDash(timestamp,true);resetFallMomentum(run);return;}
     if (run.coreArena && s.y >= run.coreArena.triggerY
         && (CORE.strikeKind(run)
           || run.coreArena.surfaceY - run.cameraY <= VIEW_H - 24 || s.y >= run.coreArena.surfaceY - 350)) {
@@ -6496,14 +6426,17 @@
     updateSpeedPassive(dt, timestamp);
     const gravityDirection = 1;
     const honeyAtStart = mechSlowZoneImmune(timestamp) ? null : honeyZoneForSlime(s);
-    const techSlow=ghost||drillActive||mechSuitActive()?1:Math.min(window.SlimeTechHazards.slowFactor(run),window.SlimeIceHazards.slowFactor(run));
+    const planetMotion=!ghost&&!drillActive&&!frozen&&!mechSuitActive()&&!electricFlight;
+    const planetLowGravity=planetMotion&&PLANET_HAZARDS.inLowGravity(run);
+    const planetSlow=planetLowGravity?PLANET_HAZARDS.CONFIG.lowSpeed : planetMotion&&PLANET_HAZARDS.isWeakened(run)?PLANET_HAZARDS.CONFIG.weakenSpeed:1;
+    const techSlow=ghost||drillActive||mechSuitActive()?1:planetSlow;
     const honeyDrag = Boolean(honeyAtStart);
     const jellyAtStart = mechSlowZoneImmune(timestamp) ? null : jellyZoneForSlime(s);
     const jellyDrag = Boolean(jellyAtStart);
     const freezeWaterAtStart = mechSlowZoneImmune(timestamp) ? null : freezeZoneForSlime(s);
     const freezeWaterDrag = Boolean(freezeWaterAtStart);
     const worldGravity = drillActive ? 0 : (BALANCE.gravityBase + run.worldId * BALANCE.gravityPerWorld)
-      * (mechSuitActive() ? 1 : frozen ? 1.48 : freezeWaterDrag ? .28 : honeyDrag ? .24 : jellyDrag ? .08 : 1);
+      * (mechSuitActive() ? 1 : frozen ? 1.48 : freezeWaterDrag ? .28 : honeyDrag ? .24 : jellyDrag ? .08 : planetLowGravity ? PLANET_HAZARDS.CONFIG.lowGravity : 1);
     const previousX = s.x;
     const previousY = s.y;
     const launchArrivalActive = run.launchEntryUntil && timestamp < run.launchEntryUntil;
@@ -6574,6 +6507,10 @@
       const brake = 1 - Math.exp(-dt * 32 * infinityCharge);
       s.vy = lerp(s.vy, 12, brake);
       s.vx = lerp(s.vx, 0, brake);
+    }
+    if(planetMotion&&run.worldId===5&&run.planetHazards?.length) {
+      PLANET_HAZARDS.pressGravity(run,dt,run.planetHazardServices);
+      if(run.ended||run.evacuation)return;
     }
     s.x += s.vx * dt;
     const freeDescent = s.vy > 0 && !launchArrivalActive && !ghost && !drillActive && !mechSuitActive()
@@ -6693,14 +6630,12 @@
         if (timestamp - cooldown < 72
           || (timestamp < run.bounceGraceUntil && movingOutOfBlock) || (timestamp < run.geyserLaunchGraceUntil && movingOutOfBlock)) {
           stabilizeSlimeContact(s, collision);
-          if (releaseSlimeFromPatrol(block, collision, timestamp)) break;
           continue;
         }
         run.hitCooldowns.set(block.id, timestamp);
         const bounced = resolveBlockHit(block, collision, timestamp);
         if (run.ended) return;
-        const released = releaseSlimeFromPatrol(block, collision, timestamp);
-        if (released || bounced) {
+        if (bounced) {
           if (electricFlight) finishElectricDash(timestamp, true);
           break;
         }
@@ -6882,7 +6817,7 @@
     const right = fallDirectionHeld('right');
     const x = left && right ? (run.steer.lastDirection === 'left' ? -1 : 1) : Number(right) - Number(left);
     const input = { x, y: 0, up: 0, down: 0 };
-    return run?.steer ? window.SlimeFungiHazards.invert(run, input) : input;
+    return run?.steer ? PLANET_HAZARDS.steer(run,input) : input;
   }
 
   function applySpeedDrillSteering(slime, dt) {
@@ -7357,24 +7292,6 @@
     }
   }
 
-  function releaseSlimeFromPatrol(block, collision, timestamp) {
-    if (!block.hazard || block.dead || block.glitchNeutralized || block.motion?.axis !== 'x') return false;
-    const slime = run.slime;
-    const leftTrap = collision.nx < -.35 && block.x < slime.radius * 2 + 8;
-    const rightTrap = collision.nx > .35 && VIEW_W - block.x - block.w < slime.radius * 2 + 8;
-    if (!leftTrap && !rightTrap) return false;
-    // A wall leaves no room for sideways separation. Release above the patrol
-    // even during the contact cooldown, instead of pushing out of the shaft.
-    slime.x = clamp(slime.x, slime.radius + 4, VIEW_W - slime.radius - 4);
-    slime.y = Math.max(slime.radius + 4, Math.min(slime.y, block.y - slime.radius - 9));
-    slime.vx = leftTrap ? 65 : -65;
-    slime.vy = -Math.max(320, Math.abs(slime.vy));
-    run.bounceGraceUntil = Math.max(run.bounceGraceUntil || 0, timestamp + 260);
-    run.damageInvulnerableUntil = Math.max(run.damageInvulnerableUntil || 0, timestamp + 650);
-    run.flightDistance = 0;
-    return true;
-  }
-
   function applyBlockBounce(slime, collision, { hazard, timestamp, isolated = false, steeringEnabled = true, rock = false }) {
     const nx = collision.nx;
     const ny = collision.ny;
@@ -7531,10 +7448,11 @@
     }
     if (triggerInfinityShield(collision, timestamp)) return true;
 
-    const iceEnergyBefore=run.energy;
-    ENERGY.hazard(run, timestamp);
+    const amount=block.planetDamage??ENERGY.CONFIG.hazard;
+    const spent=ENERGY.hazard(run,timestamp,amount);
+    if(!spent&&block.techAttack)return false;
     run.lastHeartLossAt = timestamp;
-    run.hazardImpact={x:clamp(slime.x,block.x,block.x+block.w),y:clamp(slime.y,block.y,block.y+block.h),nx:collision.nx,ny:collision.ny};
+    run.hazardImpact={x:clamp(slime.x,block.x,block.x+block.w),y:clamp(slime.y,block.y,block.y+block.h),nx:collision.nx,ny:collision.ny,kind:block.planetKind};
     run.shake = Math.max(run.shake, 7.5);
     run.damageInvulnerableUntil = timestamp + ENERGY.CONFIG.hazardGraceMs;
     run.hurtSlowUntil = Math.max(run.hurtSlowUntil || 0, timestamp + 380);
@@ -7546,17 +7464,18 @@
     run.flightDistance = 0;
     resetCombo();
 
-    slime.x += collision.nx * (collision.penetration + 7);
-    slime.y += collision.ny * (collision.penetration + 7);
-    applyBlockBounce(slime, collision, { hazard: true, timestamp });
-    slime.vx += collision.nx * 58;
-    slime.vy += collision.ny * 58;
+    if(!block.softContact) {
+      slime.x += collision.nx * (collision.penetration + 7);
+      slime.y += collision.ny * (collision.penetration + 7);
+      applyBlockBounce(slime, collision, { hazard: true, timestamp });
+      slime.vx += collision.nx * 58;
+      slime.vy += collision.ny * 58;
+    }
 
-    impact(`−${ENERGY.CONFIG.hazard}% СИЛЫ`);
+    impact(`−${Math.round(spent)}% СИЛЫ`);
     sound('hitHard');
     feedback([18, 28, 12]);
     updateRunUI();
-    if(block.ice?.kind==='frostSpike'&&run.energy<iceEnergyBefore&&!run.evacuation)window.SlimeIceHazards.addFrost(run);
     if (run.energy <= 0) endRun(false, 'Сила закончилась');
     return true;
   }
@@ -7692,7 +7611,7 @@
   function elementalDamageable(block) {
     if (run?.tutorialPhase && block?.special === 'gel' && !save.onboarding.healLearned) return false;
     if (run?.tutorialPhase===2 && block?.flaskTier && !save.onboarding.veinsLearned) return false;
-    return Boolean(block && !block.dead && !block.unbreakable && (!block.hazard||block.tech||block.breakableHazard));
+    return Boolean(block && !block.dead && !block.unbreakable && (!block.hazard||block.breakableHazard));
   }
 
   const MECH_LAND_MS = TECHNO_ULTIMATES.MECH_ASSEMBLY_MS;
@@ -8955,7 +8874,7 @@
     block.fireIgnitedAt = timestamp;
     const upgradedFire = elementalLevel('fire') >= 2;
     const normalRock = (block.tier === 'hard' || block.tier === 'ore')
-      && !block.hazard && !block.special && !block.ice;
+      && !block.hazard && !block.special;
     block.fireBurnsThrough = upgradedFire && normalRock;
     block.fireIntervalMs = FIRE_BURN_INTERVAL_MS[upgradedFire ? 1 : 0];
     const fragile = !block.hazard && !block.special && (block.tier === 'dense' || block.tier === 'soft') && block.hp <= 1;
@@ -9053,11 +8972,12 @@
     if (block.dead) return false;
     const phantomBlast = cause === 'phantomBurst' || cause === 'phantomUltimateBurst';
     const fireTick = cause === 'fire' || cause === 'fireUltimate';
-    const damage = Math.max(0, block.phantomMarked && amount > 0 && !phantomBlast && !fireTick ? Math.max(2,amount) : amount);
+    const outgoing = Math.max(0, block.phantomMarked && amount > 0 && !phantomBlast && !fireTick ? Math.max(2,amount) : amount);
+    const damage = PLANET_HAZARDS.weakenedDamage(run,block,outgoing);
     if (cause !== 'glitchEcho') shareGlitchHit(block, damage, timestamp);
     const hpBefore = block.hp;
     block.hp = Math.max(0, block.hp - damage);
-    if (run.pixelAuraEnabled && block.hp > 0) recordPixelAuraDamage(hpBefore - block.hp, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
+    if (run.pixelAuraEnabled && block.hp > 0) recordPixelAuraDamage(hpBefore - block.hp, timestamp, block.special === 'boss' || block.hazard ? 'enemy' : 'terrain');
     if (cause === 'electric' || cause === 'electricStorm') {
       recordMutationAction('electric', block);
       block.electricFlashStartedAt = timestamp;
@@ -9376,21 +9296,15 @@
     spendFallMomentum(run, 1);
   }
 
-  function resolveBlockHit(block,collision,timestamp=performance.now()){
-    const chill=block.ice?.kind==='iceBlock'&&!block.dead&&!block.frozen&&!block.elementalSnow&&!block.elementalSnowflake
-      &&!waterHazardImmune(timestamp)&&!(run.barrier>0);
-    const bounced=resolveBlockHitBody(block,collision,timestamp);
-    if(chill)window.SlimeIceHazards.addFrost(run);
-    return bounced;
-  }
-
-  function resolveBlockHitBody(block, collision, timestamp = performance.now()) {
+  function resolveBlockHit(block, collision, timestamp = performance.now()) {
     if(run.evacuation)return false;
-    if(block.fungi?.kind==='spore'&&window.SlimeFungiHazards.detonate(run,block,{
-      destroy:b=>destroyBlock(b,'fungiContact',timestamp),poison:(x,y)=>applyFungiPoison(x,y,timestamp)
-    }))return false;
     const s = run.slime;
     const drillActive = speedDrillActive(timestamp);
+    const activePlanetKind=PLANET_HAZARDS.awake(block)?block.planetHazard.kind:'';
+    if(activePlanetKind){
+      const hooks=run.planetHazardServices||planetaryHazardServices(timestamp);
+      if(PLANET_HAZARDS.contact(run,block,collision,hooks)||run.ended||run.evacuation)return false;
+    }
     if (block.glitchNeutralized && block.hazard) return transformGlitchHazard(block, collision, timestamp);
     if (block.sporePod) detonateSporePod(block.sporePod, timestamp);
     if (block.dead) return false;
@@ -9404,7 +9318,7 @@
       return false;
     }
 
-    if (block.hazard&&!block.tech&&!block.breakableHazard) {
+    if (block.hazard&&!block.breakableHazard) {
       return resolveHazardHit(block, collision, timestamp);
     }
     if (mechSuitActive()) {
@@ -9445,7 +9359,9 @@
       }
     }
     prepareMassPierce(impactSpeed, isFalling);
-    const frostContact = elementalLevel('frost') >= 1 && ['hard', 'ore', 'reinforced'].includes(block.tier)
+    const crystalMasonry = block.planetHazard?.kind === 'crystalWall' || block.planetHazard?.kind === 'crystalHeart';
+    // Quartz remains solid masonry during ordinary impacts, including in Frost form.
+    const frostContact = !crystalMasonry && elementalLevel('frost') >= 1 && ['hard', 'ore', 'reinforced'].includes(block.tier)
       && !block.elementalSnowflake && frostFreezable(block);
     const goldLevel = elementalLevel('gold');
     const goldenBeforeHit = blockIsGolden(block, timestamp);
@@ -9486,8 +9402,11 @@
       createRockContactEffect(block, collision, Math.min(3, ramDamage));
       if (!cosmosImpact) spendFallMomentum(run, ramDamage, !frostContact && damage >= hpBefore);
     }
+    const weakened=PLANET_HAZARDS.weakenedDamage(run,block,damage);
+    const weakenedHit=weakened<damage;
+    damage=weakened;
     shareGlitchHit(block, damage, timestamp);
-    const destroysImmediately = !frostContact && !unbreakable && (breaksOnTouch || piercing || damage >= hpBefore);
+    const destroysImmediately = !frostContact && !unbreakable && ((!weakenedHit&&(breaksOnTouch||piercing)) || damage >= hpBefore);
     if (!frozenSlime) {run.healthFlash=1;run.healthFlashTime=.22;}
     run.shake = Math.max(run.shake, clamp(impactSpeed / 165, 1.0, destroysImmediately ? 3.8 : 5.8));
     if (!frozenSlime) {
@@ -9519,7 +9438,7 @@
       if (speedBurstPiercing) impact(speedBurstBlocksLeft > 0 ? `БУР-РЫВОК · ЕЩЁ ${speedBurstBlocksLeft}` : 'БУР-РЫВОК');
       else if (!block.special && !cosmosImpact) impact(ramDamage ? 'ТАРАН' : 'ПРОБОЙ');
       if (destroyed) {
-        sound(block.special === 'coin' ? 'coin' : block.special || block.hazard ? 'break' : terrainBreakSound(block));
+        sound(block.special === 'coin' ? 'coin' : block.special || (block.hazard&&!block.planetHazard?.kind?.startsWith('crystal')) ? 'break' : terrainBreakSound(block));
       }
       if (ramDamage) {
         run.shake = Math.max(run.shake, menuReducedMotion ? 2 : 3.8 + ramDamage * 1.3);
@@ -9535,7 +9454,7 @@
     preserveCombo(timestamp);
     if (!unbreakable) {
       block.hp = Math.max(.05, block.hp - damage);
-      if (run.pixelAuraEnabled) recordPixelAuraDamage(hpBefore - block.hp, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
+      if (run.pixelAuraEnabled) recordPixelAuraDamage(hpBefore - block.hp, timestamp, block.special === 'boss' || block.hazard ? 'enemy' : 'terrain');
     }
     const sustainedHit = damage > 0;
     if (sustainedHit) {
@@ -9560,6 +9479,14 @@
     s.x += collision.nx * (collision.penetration + (unbreakable ? 6 : 4));
     s.y += collision.ny * (collision.penetration + (unbreakable ? 6 : 4));
     applyBlockBounce(s, collision, { hazard: unbreakable, timestamp, rock: rockContact && !unbreakable });
+    if(crystalMasonry&&collision.ny<-.55){
+      // A dense slab gives a short, weighty rebound, not a long hazard launch.
+      s.vy=Math.max(s.vy,-run.cellSize*1.10);
+    }
+    if(activePlanetKind==='crust'&&collision.ny<-.55){
+      s.vy=Math.min(s.vy,-run.cellSize*2.7);
+      run.bounceControlRestoreUntil=Math.min(run.bounceControlRestoreUntil||timestamp+120,timestamp+120);
+    }
     run.flightDistance = 0;
 
     const frozeOnContact = frostContact && turnBlockToSnow(block, timestamp);
@@ -9567,6 +9494,8 @@
     const hitsLabel = hitsLeft === 1 ? 'ЕЩЁ 1 УДАР' : `ЕЩЁ ${hitsLeft} УДАРА`;
     impact(frozeOnContact
       ? 'БЛОК ЗАМОРОЖЕН'
+      : weakenedHit && damage === 0
+      ? 'ОСЛАБЛЕНИЕ · УДАР СДЕРЖАН'
       : goldTransformed
       ? 'БЛОК СТАЛ ЗОЛОТЫМ · ЕЩЁ 1 УДАР'
       : block.special === 'spring'
@@ -9576,7 +9505,7 @@
         : unbreakable
           ? 'БЛОК НЕ ПОДДАЁТСЯ'
           : `БЛОК ТРЕСНУЛ · ${hitsLabel}`);
-    sound(block.special === 'spring' ? 'bounce' : block.hazard || block.special === 'boss' ? 'hitHard' : terrainContactSound(block));
+    sound(block.special === 'spring' ? 'bounce' : (block.hazard&&!block.planetHazard?.kind?.startsWith('crystal')) || block.special === 'boss' ? 'hitHard' : terrainContactSound(block));
     if (!sustainedHit) createDebris(block, 3, false);
     if (run.energy <= 0) endRun(false, 'Сила закончилась');
     return true;
@@ -9688,7 +9617,7 @@
     if (typeof cause !== 'string') cause = 'impact';
     const glitchRemoval = cause === 'glitchDelete' || (block.glitchNeutralized && (cause === 'glitchNeutralize' || cause === 'glitchHack'));
     // Only explicit ultimate removal or disarmed contact can bypass spike protection.
-    if (block.hazard && !block.tech && !block.breakableHazard && !glitchRemoval && cause !== 'cosmosUltimate' && cause !== 'mech' && cause !== 'phantomExpress' && cause !== 'psionicBarrier'
+    if (block.hazard && !block.breakableHazard && !glitchRemoval && cause !== 'cosmosUltimate' && cause !== 'mech' && cause !== 'phantomExpress' && cause !== 'psionicBarrier'
       && cause !== 'telekinesisPress' && cause !== 'infinityPurple') return false;
     if (block.sporePod) {
       if (cause === 'sporeExplosion') {
@@ -9706,9 +9635,22 @@
     const wasGolden = blockIsGolden(block, timestamp);
     const wasSnowflake = Boolean(block.elementalSnowflake);
     const glitchBreak = block.glitchInfected || block.glitchHitUntil > timestamp || cause === 'glitchEcho';
+    const dissolvesInFog = block.planetHazard?.cellPlant && block.planetHazard.kind === 'perfume';
+    if(run.worldId===4&&block.planetHazard)PLANET_HAZARDS.breakCrust(run,block);
     block.dead = true;
-    if (run.pixelAuraEnabled && !['techMine','fungiContact','glitchHack','glitchNeutralize'].includes(cause)) {
-      recordPixelAuraDamage(hpBeforeRemoval, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
+    if(run.worldId===4&&block.planetHazard)PLANET_HAZARDS.crystalWallBroken(run,block);
+    if (dissolvesInFog && run.planetHazardState) {
+      block.planetHazard.fogDissolveAt = run.planetHazardState.time;
+    }
+    if (run.worldId === 3 && block.planetHazard?.kind === 'weaken' && run.planetHazardState) {
+      block.planetHazard.weakenDissolveAt = run.planetHazardState.time;
+      PLANET_HAZARDS.refreshFields(run);
+    }
+    if (block.planetHazard?.kind==='mine' && !glitchRemoval) {
+      PLANET_HAZARDS.detonateMine(run,block,planetaryHazardServices(timestamp));
+    }
+    if (run.pixelAuraEnabled && !['planetMineContact','planetMineBlast','glitchHack','glitchNeutralize','crystalCollapse','crystalEnvironmentalBlast'].includes(cause)) {
+      recordPixelAuraDamage(hpBeforeRemoval, timestamp, block.special === 'boss' || block.hazard ? 'enemy' : 'terrain');
     }
     run.phantomMarkedBlocks?.delete(block);
     run.glitchInfectedBlocks?.delete(block);
@@ -9725,16 +9667,27 @@
       if (block.special === 'boss') impact('СТРАЖ НЕДР ПОБЕЖДЁН!');
       return true;
     }
-    if (cause === 'infinityRed') {
-      const center = run.infinity.cast?.x ?? run.slime.x;
-      createDebris(block, 5, true, block.x + block.w / 2 < center ? -190 : 190);
-    } else if (cause === 'infinityBlue' || cause === 'infinityPurple') {
-      createDebris(block, 3, false);
-    } else if (cause === 'fire' || cause === 'fireUltimate') {
-      createBurnedBlockAsh(block, timestamp);
-    } else if (glitchBreak || cause === 'glitchDelete' || cause === 'glitchNeutralize' || cause === 'glitchHack') createGlitchDebris(block, timestamp, !glitchBreak && cause !== 'glitchDelete');
-    else if (cause === 'snowPass' || cause === 'cosmosPass') createDebris(block, 5, false);
-    else if (cause !== 'telekinesisLift' && cause !== 'electricStorm' && cause !== 'nanoDisintegrate') createDebris(block, block.special === 'geyser' ? 0 : ['sporeGiant','telekinesisStorm','psionicBarrier'].includes(cause) ? 3 : cause === 'mech' ? 5 : block.special === 'bomb' ? 8 : 9, true);
+    // The plant breaks into mist, never the material of its host cell.
+    const customPressurePad = run.worldId === 3 && block.planetHazard?.kind === 'mine' && !glitchRemoval && window.SlimeCandyTech;
+    const customMagmaGlass = run.worldId===4 && !wasSnowflake && !block.frozen && !glitchRemoval && !glitchBreak
+      && window.SlimeMagmaCrystal && ['crystalHeart','crystalWall'].includes(block.planetHazard?.kind);
+    if (!dissolvesInFog && !customPressurePad && !customMagmaGlass) {
+      if (cause === 'infinityRed') {
+        const center = run.infinity.cast?.x ?? run.slime.x;
+        createDebris(block, 5, true, block.x + block.w / 2 < center ? -190 : 190);
+      } else if (cause === 'infinityBlue' || cause === 'infinityPurple') {
+        createDebris(block, 3, false);
+      } else if (cause === 'fire' || cause === 'fireUltimate') {
+        createBurnedBlockAsh(block, timestamp);
+      } else if (glitchBreak || cause === 'glitchDelete' || cause === 'glitchNeutralize' || cause === 'glitchHack') createGlitchDebris(block, timestamp, !glitchBreak && cause !== 'glitchDelete');
+      else if (run.worldId === 3 && cause === 'planetMineBlast' && !block.hazard && !block.special) {
+        // The mine already draws its own plasma impact. Reuse the usual
+        // small terrain chips, without a separate heavy burst on each tile.
+        createDebris(block, 5, false);
+      }
+      else if (cause === 'snowPass' || cause === 'cosmosPass') createDebris(block, 5, false);
+      else if (cause !== 'telekinesisLift' && cause !== 'electricStorm' && cause !== 'nanoDisintegrate') createDebris(block, block.special === 'geyser' ? 0 : ['sporeGiant','telekinesisStorm','psionicBarrier'].includes(cause) ? 3 : cause === 'mech' ? 5 : block.special === 'bomb' ? 8 : 9, true);
+    }
 
     if (block.special === 'coin') {
       impact('БЛОК РАЗРУШЕН');
@@ -9926,8 +9879,12 @@
     const timestamp = performance.now();
     for (const block of run.blocks) {
       if (block.dead || block.unbreakable || block.hazard || Math.abs(block.row - row) > 1 || Math.abs(block.col - col) > 1) continue;
+      if (block.planetHazard?.kind === 'crystalHeart' || block.planetHazard?.kind === 'crystalWall') {
+        if (destroyBlock(block, 'meteor', timestamp)) destroyed += 1;
+        continue;
+      }
       block.dead = true;
-      if (run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
+      if (run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.hazard ? 'enemy' : 'terrain');
       run.blocksDestroyed += 1;
       registerBrokenBlock(block);
       run.coins += block.coins * .6 * run.coinMultiplier;
@@ -10005,8 +9962,13 @@
           createDebris(block, 3, false);
           continue;
         }
+        if (block.planetHazard?.kind === 'crystalHeart' || block.planetHazard?.kind === 'crystalWall') {
+          if (destroyBlock(block, bySlime ? 'blast' : 'crystalEnvironmentalBlast', timestamp)) destroyed += 1;
+          continue;
+        }
+        if(run.worldId===4&&block.planetHazard)PLANET_HAZARDS.breakCrust(run,block);
         block.dead = true;
-        if (bySlime && run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
+        if (bySlime && run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.hazard ? 'enemy' : 'terrain');
         run.blocksDestroyed += 1;
         registerBrokenBlock(block);
         run.coins += block.coins * rewardScale * run.coinMultiplier;
@@ -10026,8 +9988,12 @@
     for (const block of run.blocks) {
       if (block.dead || block === source || block.unbreakable || block.hazard) continue;
       if (Math.abs(block.row - source.row) > radiusCells || Math.abs(block.col - source.col) > radiusCells) continue;
+      if (block.planetHazard?.kind === 'crystalHeart' || block.planetHazard?.kind === 'crystalWall') {
+        if (destroyBlock(block, bySlime ? 'blast' : 'crystalEnvironmentalBlast', timestamp)) destroyed += 1;
+        continue;
+      }
       block.dead = true;
-      if (bySlime && run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.tech ? 'enemy' : 'terrain');
+      if (bySlime && run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.hazard ? 'enemy' : 'terrain');
       run.blocksDestroyed += 1;
       registerBrokenBlock(block);
       run.coins += block.coins * rewardScale * run.coinMultiplier;
@@ -10076,14 +10042,27 @@
     appendTransientEffect(ash.impact, 36, lowDetail ? 7 : 12);
   }
 
+  function terrainDebrisColor(block, world) {
+    if (block.elementalSnow || block.elementalSnowflake) return '#bdefff';
+    if (!block.special && !block.hazard) {
+      if (world.id === 1) return block.tier === 'reinforced' ? '#764b9a'
+        : block.tier === 'hard' || block.tier === 'ore' ? '#b39bd7' : '#8bc74f';
+      // Candy terrain is drawn by tier, not the legacy depth material.
+      // Keep pink/red chips for actual peppermint, not cookies/chocolate.
+      if (world.id === 3 && block.tier !== 'ore') return block.tier === 'reinforced' ? '#d34f6b'
+        : block.tier === 'hard' ? '#925233' : '#e2a04b';
+    }
+    return materialColor(block.material, world);
+  }
+
   function createRockContactEffect(block, collision, ramDamage = 0) {
     const { nx, ny } = collision;
     const x = Math.abs(nx) > Math.abs(ny) ? block.x + (nx > 0 ? block.w : 0) : clamp(run.slime.x, block.x, block.x + block.w);
     const y = Math.abs(ny) >= Math.abs(nx) ? block.y + (ny > 0 ? block.h : 0) : clamp(run.slime.y, block.y, block.y + block.h);
     const strong = block.tier === 'reinforced' || block.maxHp >= 3;
     const count = takeDecorativeParticles(ramDamage ? scaledEffectCount(11 + 3 * ramDamage, 8) : scaledEffectCount(strong ? 10 : 8, 5));
-    const metal = Boolean(block.tech);
-    const color = materialColor(block.material, run.world);
+    const metal = run.worldId === 3 && Boolean(block.planetHazard);
+    const color = run.worldId === 3 ? terrainDebrisColor(block, run.world) : materialColor(block.material, run.world);
     const contact = window.SlimeBlockBreakFeedback.emitRockContact(block, x, y, collision, count, ramDamage, {
       strong, metal, color, power: block.rockImpactPower
     });
@@ -10093,10 +10072,7 @@
 
   function createDebris(block, count, strong, pushX = 0) {
     if (!count || block.y + block.h < run.cameraY - 90 || block.y > run.cameraY + VIEW_H + 90) return;
-    const color = block.elementalSnow||block.elementalSnowflake ? '#bdefff'
-      : run.worldId===1 && !block.special && !block.hazard
-        ? block.tier==='reinforced'?'#764b9a':block.tier==='hard'||block.tier==='ore'?'#b39bd7':'#8bc74f'
-        : materialColor(block.material, run.world, 0);
+    const color = terrainDebrisColor(block, run.world);
     const density = effectDensity();
     const desired = Math.min(24, Math.max(strong ? 6 : 2, Math.round(count * (strong ? 2.1 : 1.25) * density)));
     const maxParticles = takeDecorativeParticles(desired);
@@ -10373,7 +10349,7 @@
     const type = run?.anomaly ? run.anomaly.ultimate : run?.elementalAbilityType;
     if (!type || !ELEMENTAL_ABILITY_DURATION_MS[type] || run.ended || run.paused || run.coreEncounter
       || run.evacuation || run.portalEntry || run.portalTransitioning || run.ultimateIntro
-      || run.glitchChoice || run.mechSuit || window.SlimeIceHazards.locked(run)) return false;
+      || run.glitchChoice || run.mechSuit) return false;
     if (run.anomaly) return run.ultimateStage === 3 && fallControlsAvailable()
       && !run.elementalAbilityActive && !borrowedAttackInProgress(timestamp)
       && (adminInfiniteUltimate || (ULTIMATE_COOLDOWN.remaining(run, timestamp) === 0
@@ -10413,7 +10389,7 @@
 
   function canCastActiveAttack(timestamp) {
     const type = activeAttackType(run);
-    if (!type || !fallControlsAvailable() || run.ultimateIntro || timestamp < activeAttackReadyAt(run) || window.SlimeIceHazards.locked(run)) return false;
+    if (!type || !fallControlsAvailable() || run.ultimateIntro || timestamp < activeAttackReadyAt(run)) return false;
     if (run.anomaly) return !run.elementalAbilityActive && !run.mechSuit && !borrowedAttackInProgress(timestamp)
       && (type !== 'electric' || (!run.geyserCapture && !run.waterGrab));
     if (type === 'telekinesis') return !run.psionicShot && !run.elementalAbilityActive;
@@ -11103,7 +11079,7 @@
       ctx.translate(focusX * (1 - scale), focusY * (1 - scale) + reveal * 16 - lock * 7 + lift * 8);
       ctx.scale(scale, scale);
     }
-    window.SlimeFungiHazards.applyCamera(ctx,run,VIEW_W,VIEW_H,menuReducedMotion);
+    PLANET_HAZARD_ART?.applyCamera?.(ctx,run,VIEW_W,VIEW_H,menuReducedMotion);
     CORE.applyCinematic(ctx,run);
     PURIFICATION.applyCamera(ctx,run);
 
@@ -11145,6 +11121,7 @@
     drawFinishPortal(world, timestamp);
     drawTelekinesisPressBackdrop(timestamp);
 
+    PLANET_HAZARD_ART?.drawFields?.(ctx,run,menuReducedMotion||graphicsBudget<.8||isLowPowerDevice());
     const visibleBlocks = run.visibleSeamBlocks ||= [];
     visibleBlocks.length = 0;
     const rowOrigin = run.blockRowOrigin || 285;
@@ -11168,7 +11145,6 @@
           if (block.rockBreakPose) drawRockUnderPressure(block, sy, timestamp);
           continue;
         }
-        if (block.chase&&!block.frozen&&!block.elementalSnow&&!block.elementalSnowflake) continue;
         const infinityPull = !menuReducedMotion && INFINITY.pullPose(run.infinity, block, timestamp);
         if (infinityPull) continue;
         const movingWithPress = pressMoving && activePress.targetSet.has(block);
@@ -11177,7 +11153,7 @@
           ctx.save();
           ctx.transform(pressScale,0,0,1,(VIEW_W/2-centerX)*pressSqueeze+centerX*(1-pressScale),0);
           ctx.globalAlpha = 1 - pressSqueeze * .12;
-        } else if (!block.motion) visibleBlocks.push(block);
+        } else visibleBlocks.push(block);
         const spectralShake = block.phantomDetonateAt > timestamp && block.phantomDetonateAt - timestamp < 650;
         if (spectralShake) {
           const force = 1 + (1 - (block.phantomDetonateAt - timestamp) / 650) * 1.4;
@@ -11201,7 +11177,7 @@
             1 + compression * (Math.abs(nx) * .018 - Math.abs(ny) * .045));
           ctx.translate(-x, -y);
         }
-        if (!plainTerrainSprites || movingWithPress || spectralShake || absorbsHit ||
+        if (block.planetHazard || !plainTerrainSprites || movingWithPress || spectralShake || absorbsHit ||
             !drawPlainTerrain(block, sy, timestamp, plainTerrainSprites, terrainGutter, asteroidTerrainTransform)) {
           drawBlock(block, sy, timestamp);
         }
@@ -11243,12 +11219,6 @@
         ctx.restore();
       }
     }
-    for(const block of run.movingHazards||[]){
-      if(!block.chase||block.dead||block.frozen||block.elementalSnow||block.elementalSnowflake)continue;
-      const sy=block.y-run.cameraY;if(sy<-80||sy>VIEW_H+80)continue;
-      drawBlock(block,sy,timestamp);
-      if(block.glitchNeutralized||block.glitchInfected)drawGlitchBlockOverlay(block,sy,timestamp);
-    }
     if(run.evacuation){
       drawFlasks(timestamp);
       EVAC.drawPortal(ctx,run);drawSlime(timestamp);EVAC.drawPortalFront(ctx,run);EVAC.drawFlash(ctx,run);
@@ -11265,10 +11235,7 @@
     drawGeyserCapture(timestamp);
     drawMeteorShowers(timestamp);
     drawSpecialEffects(false);
-    window.SlimeTechHazards.draw(ctx,run,menuReducedMotion);
-    window.SlimeIceHazards.draw(ctx,run,menuReducedMotion||graphicsBudget<.8||isLowPowerDevice());
-    window.SlimeFungiHazards.drawFields(ctx,run,menuReducedMotion||graphicsBudget<.8||isLowPowerDevice());
-    window.SlimeFungiHazards.draw(ctx,run,menuReducedMotion||graphicsBudget<.8||isLowPowerDevice());
+    PLANET_HAZARD_ART?.draw?.(ctx,run,menuReducedMotion||graphicsBudget<.8||isLowPowerDevice());
     drawFrostStormScene(timestamp);
     drawPhantomScene(timestamp);
     drawPhantomBursts(timestamp);
@@ -11368,7 +11335,6 @@
     drawSlime(timestamp);
     drawSporeBlasts(timestamp, true);
     INFINITY.draw(ctx, run, timestamp, menuReducedMotion || isLowPowerDevice(), false);
-    window.SlimeIceHazards.drawStatus(ctx,run,menuReducedMotion);
     drawMiniSlimes(timestamp);
     drawNanoDrones(timestamp);
     drawPhantomCompanions(timestamp);
@@ -11379,7 +11345,7 @@
     for (const bolt of run.electricStormBolts) drawElectricStormBolt(bolt, timestamp);
     drawGlitchScreenEffect(timestamp);
     ctx.restore();
-    window.SlimeFungiHazards.drawStatus(ctx,run,VIEW_W,VIEW_H);
+    PLANET_HAZARD_ART?.drawStatus?.(ctx,run,VIEW_W,VIEW_H,menuReducedMotion);
 
   }
 
@@ -12738,12 +12704,13 @@
       ctx.translate(Math.sin(shockAge / 6.5) * force * 4.35, Math.sin(shockAge / 9.2) * force * 2.45);
     }
 
-    if(block.fungi&&window.SlimeFungiHazards.drawBlock(ctx,run,block,sy,menuReducedMotion||graphicsBudget<.8||isLowPowerDevice())){drawBlockElementalOverlay(block,sy,timestamp);ctx.restore();return;}
-    if(block.ice&&window.SlimeIceHazards.drawBlock(ctx,run,block,sy)){drawBlockElementalOverlay(block,sy,timestamp);ctx.restore();return;}
-    if(block.tech&&window.SlimeTechHazards.drawBlock(ctx,run,block,sy,menuReducedMotion)){
+    const lowEffects=menuReducedMotion||graphicsBudget<.8||isLowPowerDevice();
+    if(block.planetHazard&&PLANET_HAZARD_ART?.drawBlock?.(ctx,run,block,sy,lowEffects)){
       drawBlockElementalOverlay(block,sy,timestamp);ctx.restore();return;
     }
+
     if (WORLD_SPRITES[run.worldId] && drawWorldSprite(block, sy, hpRatio, timestamp)) {
+      if(block.planetHazard)PLANET_HAZARD_ART?.drawOverlay?.(ctx,run,block,sy,lowEffects);
       drawBlockElementalOverlay(block, sy, timestamp);
       ctx.restore();
       return;
@@ -12818,6 +12785,7 @@
       }
       drawBlockElementalOverlay(block, sy, timestamp);
       ctx.restore();
+      if(block.planetHazard)PLANET_HAZARD_ART?.drawOverlay?.(ctx,run,block,sy,lowEffects);
       return;
     }
 
@@ -13079,14 +13047,15 @@
       ? clamp((timestamp - block.frostTransformStartedAt) / (block.frostTransformDuration || 470), 0, 1)
       : frostTransformed ? 1 : 0;
     const frostIsPrimary = frostTransformed && frostProgress >= .995;
-    const firstWorldSpikeEnemy = block.hazard && run.sharedDescent && !frostTransformed;
+    const hazardFace = block.hazard && !block.planetHazard?.wallPlant && !block.planetHazard?.cellPlant;
+    const firstWorldSpikeEnemy = hazardFace && run.sharedDescent && !frostTransformed;
     if (frostIsPrimary && block.elementalSnowflake) spriteName = 'snowflake';
     else if (frostIsPrimary && block.elementalSnow) spriteName = 'snow-packed';
     else if (firstWorldSpikeEnemy) spriteName = 'stone-hazard';
-    else if (block.hazard && run.worldId === 2) spriteName = 'ice-spikes';
-    else if (block.hazard && run.worldId === 3) spriteName = 'candy-hazard';
-    else if (block.hazard && run.worldId === 4) spriteName = 'lava-hazard';
-    else if (block.hazard) spriteName = 'stone-hazard';
+    else if (hazardFace && run.worldId === 2) spriteName = 'ice-spikes';
+    else if (hazardFace && run.worldId === 3) spriteName = 'candy-hazard';
+    else if (hazardFace && run.worldId === 4) spriteName = 'lava-hazard';
+    else if (hazardFace) spriteName = 'stone-hazard';
     else if (block.special === 'bomb') spriteName = 'dynamite';
     else if (block.special === 'spring') spriteName = 'spring';
     else if (block.special === 'jelly') spriteName = 'jelly-bounce';
@@ -13126,14 +13095,14 @@
     else spriteName = 'stone';
 
     // Each resource tier has its own infected face; rewards stay 1 / 3 / 5.
-    const liquidVeinName = (run.embeddedVeins || run.worldId === 2 || block.glitchReward) && block.flaskTier && !block.special && !block.hazard
+    const liquidVeinName = (run.embeddedVeins || run.worldId === 2 || block.glitchReward) && block.flaskTier && !block.special && !hazardFace
       ? block.flaskTier >= 3 ? 'stone-reinforced-liquid'
         : block.flaskTier === 2 ? 'stone-liquid' : 'ground-weak-liquid'
       : null;
 
     const contentId = block.frozen
       ? 'dense'
-      : block.visualId || (block.special === 'gel' ? 'heal' : block.special || (block.hazard ? 'hazard' : block.tier));
+      : block.visualId || (block.special === 'gel' ? 'heal' : block.special || (hazardFace ? 'hazard' : block.tier));
     const edited = frostIsPrimary ? null : contentBlock(run.worldId, contentId);
     if (!firstWorldSpikeEnemy && edited?.type === 'custom' && edited.sprite) spriteName = edited.sprite;
     const oreArtwork = !block.frozen && (block.tier === 'ore' || block.frozenOre) ? edited?.oreTextures?.[block.oreType?.id || 'coal'] : null;
@@ -13161,7 +13130,7 @@
     // Animate and decorate special, hit, discharged and transformed stones in
     // the same scoped renderer as before. This pass only paints stable faces.
     if (block.special || block.hazard || block.visualId || block.frozen || block.frozenOre ||
-        block.tech || block.ice || block.fungi || block.elementalSnow || block.elementalSnowflake ||
+        block.elementalSnow || block.elementalSnowflake ||
         block.elementalFrozen || block.elementalGolden || block.hp !== block.maxHp || block.visualCrackStage > 0 ||
         timestamp < (block.fireDamageAt || 0) || timestamp < (block.fireFlashUntil || 0) ||
         timestamp < (block.electricFlashUntil || 0) || timestamp < (block.electricFlashStartedAt ?? -Infinity) + 255 ||
@@ -13212,7 +13181,6 @@
     const {gutter, width, height, offsetX, offsetY, x: drawX, y: drawY} = worldBlockSpriteRect(block, sy, visual);
     ctx.globalAlpha = 1;
     if (firstWorldSpikeEnemy) {
-      if(run.worldId===1&&(block.motion||block.chase)&&window.SlimeThornHazards.draw(ctx,block,sy,width,timestamp,menuReducedMotion))return true;
       const hover = Math.sin(timestamp / 430 + block.id * .7) * 1.35;
       ctx.save();
       ctx.globalAlpha = 1;
@@ -15557,7 +15525,9 @@
   function drawSlimeDamageImpact(timestamp, x, y, radius) {
     const t = clamp((timestamp - run.lastHeartLossAt) / 440, 0, 1);
     const fade = Math.pow(1 - t, 1.5);
-    if(run.hazardImpact){
+    const ownTechImpact = run.worldId === 3 && window.SlimeCandyTech
+      && (run.hazardImpact?.kind === 'mine' || run.hazardImpact?.kind === 'beam');
+    if(run.hazardImpact&&!ownTechImpact){
       ctx.save();ctx.translate(run.hazardImpact.x,run.hazardImpact.y-run.cameraY);
       if(t<.4){
         const flash=12+t*65;ctx.globalAlpha=(1-t/.4)*.95;ctx.fillStyle='#ffe9dd';ctx.beginPath();
@@ -15618,9 +15588,7 @@
     const ghost = !run.coreEncounter && phantomActive(timestamp) && !run.portalEntry;
     const selected = skinById(save.selectedSkin);
     const legacyFrozen = isSlimeFrozen(timestamp);
-    const iceLocked = window.SlimeIceHazards.locked(run) && !run.coreEncounter;
-    const frozen = legacyFrozen || iceLocked;
-    const poisoned = (run.fungiStatus?.poison || 0) > 0 && !run.ended && !run.coreEncounter;
+    const frozen = legacyFrozen;
     const hurtActive = !run.mechSuit && !frozen && timestamp < (run.hurtFlashUntil || 0);
     const hurtPulse = hurtActive ? .5 + Math.sin(timestamp / 42) * .5 : 0;
     const portalProgress = run.portalEntry
@@ -15791,14 +15759,12 @@
       accessoryVitals:save.wardrobe?.accessory==='pixelHearts'
         ?{value:run.energy,max:run.maxEnergy,event:run.energyEvent}:null,
       skin: selected.id,
-      poisoned,
       backLayer: anomalyPulse ? (target, state) => window.SlimeAnomalyCast.backLight(target, state.radius, anomalyPulse) : null,
       frontLayer: anomalyPulse ? (target, state) => window.SlimeAnomalyCast.reflection(target, state.radius, anomalyPulse) : null,
       afterLayer: stormCharge > .01 && !window.SlimeReactiveAccessories?.coversEyes(save.wardrobe?.accessory,{emotion})
         ? (target, state) => drawElectricStormEyes(target, state, stormCharge, timestamp) : undefined,
       suppressElectricAccents: stormCharge > .01,
-      bodyFilter: iceLocked ? 'grayscale(.85) sepia(.52) hue-rotate(156deg) saturate(1.95) brightness(1.23)' : '',
-      colors: poisoned || iceLocked ? selected.colors : legacyFrozen
+      colors: legacyFrozen
         ? ['#ecfdff', '#69cef2', '#287caf']
         : hurtActive && hurtPulse > .32
           ? ['#fff1f0', '#ff7377', '#cf3347']
@@ -15843,7 +15809,6 @@
     }
     if (!frozen || run.cosmosUltimate) drawCosmosCometVisual(timestamp, s.x, screenY, fireRadius, false);
     if (!run.portalEntry && !launchActive) INFINITY.drawShield(ctx, run.infinity, s.x, screenY, radius, timestamp, menuReducedMotion, true);
-    if (iceLocked) window.SlimeIceHazards.drawSlimeIce(ctx,run,s.x,screenY,radius,{reduced:menuReducedMotion});
     if (run.mechSuit) drawMechSuit(timestamp, avatarOptions);
     else {
       if (run.elementalAbilityType === 'infinity') drawInfinityAvatar(ctx, avatarOptions);
@@ -15884,10 +15849,6 @@
 
     if (!run.portalEntry) {
       if (legacyFrozen) drawFrozenSlimeOverlay(s.x, screenY, radius, timestamp);
-      window.SlimeIceHazards.drawSlimeIce(ctx,run,s.x,screenY,radius,{front:true,reduced:menuReducedMotion});
-      if (!ghost && !speedDrillActive(timestamp) && !mechSuitActive()) {
-        window.SlimeTechHazards.drawAffected(ctx,run,s.x,screenY,radius,menuReducedMotion);
-      }
     }
 
     if (!run.portalEntry && speed > 260) {

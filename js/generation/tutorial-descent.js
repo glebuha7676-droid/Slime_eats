@@ -33,7 +33,7 @@
     if(phase===2){
       firstHazard={row:HAZARD.row,col:guideCols[HAZARD.row]};
       const {row,col}=firstHazard;
-      cells[row][col]={...cells[row][col],tier:'dense',dead:false,hazard:true,path:false};
+      cells[row][col]={...cells[row][col],tier:'dense',dead:false,hazard:false,planetHazard:{kind:'vine',variant:0},path:false};
       // The other lane remains a connected fragile bypass.
       const other=pathStarts[row]===col?col+1:pathStarts[row];
       for(let y=row-1;y<=row+1;y++)rock(y,other,'dense');

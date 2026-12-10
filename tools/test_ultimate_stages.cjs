@@ -7,7 +7,7 @@ vm.runInNewContext(fs.readFileSync(require.resolve('../js/abilities/techno-ultim
 vm.runInNewContext(fs.readFileSync(require.resolve('../js/abilities/spore-colossus.js'),'utf8'),moduleContext);
 const U=moduleContext.window.SlimeUltimateStages;
 function take(name){const a=source.indexOf(`  function ${name}(`);let b=source.indexOf('\n  function ',a+20);const async=source.indexOf('\n  async function ',a+20);if(async>=0&&async<b)b=async;assert.ok(a>=0&&b>a,name);return source.slice(a,b);}
-const c={window:{SlimePsionicFeedback:{preload:()=>Promise.resolve()},SlimeIceHazards:{locked:()=>false}},Math,Set,
+const c={window:{SlimePsionicFeedback:{preload:()=>Promise.resolve()}},Math,Set,
  warmRunEffectArt(){},
  playUltimateCue(name){c.lastUltimateCue=name},
  performance:{now:()=>1000},adminInfiniteUltimate:false,ULTIMATE_COOLDOWN:require('../js/gameplay/ultimate-cooldown.js'),

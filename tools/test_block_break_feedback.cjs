@@ -37,7 +37,7 @@ for(const name of ['particleLimit','takeDecorativeParticles','appendTransientEff
  const start=game.indexOf(`  function ${name}(`),end=game.indexOf('\n  function ',start+10);
  vm.runInNewContext(game.slice(start,end),context);
 }
-vm.runInNewContext(game.slice(game.indexOf('  function createDebris('),game.indexOf('  function spawnPortalBurst(')),context);
+vm.runInNewContext(game.slice(game.indexOf('  function terrainDebrisColor('),game.indexOf('  function spawnPortalBurst(')),context);
 for(let i=0;i<100;i++)context.createDebris(block,9,true);
 assert(run.particles.length<=140,'a mass break stays inside the mobile particle budget');
 assert.equal(run.specialEffects.length,8,'mass destruction has at most eight concurrent mobile flashes');
