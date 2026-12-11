@@ -11133,10 +11133,6 @@
     const pressScale=Math.max(.035,1-pressSqueeze*.965);
     const plainTerrainSprites = ctx.globalAlpha === 1 && timestamp >= (run.goldRushUntil || 0)
       ? WORLD_SPRITES[run.worldId] : null;
-    const terrainGutter = run.worldId === 1 || run.worldId === 6 ? 0 : .5;
-    // The full-size asteroid cells use a pixel-aligned backing. Their matrix is
-    // the same for every tile that isn't squeezed, shaken or hit in this pass.
-    const asteroidTerrainTransform = plainTerrainSprites && run.worldId === 6 ? ctx.getTransform() : null;
     for (let row = firstVisibleRow; row <= lastVisibleRow; row += 1) {
       for (const block of run.blocksByRow?.get(row) || []) {
         const sy = block.y - run.cameraY;
@@ -11178,7 +11174,7 @@
           ctx.translate(-x, -y);
         }
         if (block.planetHazard || !plainTerrainSprites || movingWithPress || spectralShake || absorbsHit ||
-            !drawPlainTerrain(block, sy, timestamp, plainTerrainSprites, terrainGutter, asteroidTerrainTransform)) {
+            !drawPlainTerrain(block, sy, timestamp, plainTerrainSprites)) {
           drawBlock(block, sy, timestamp);
         }
         if (absorbsHit) ctx.restore();
@@ -13116,7 +13112,8 @@
 
   function worldBlockSpriteRect(block, sy, visual) {
     const {firstWorldSpikeEnemy, artwork, customSprite} = visual;
-    const gutter = [1, 6].includes(run.worldId) && !firstWorldSpikeEnemy ? 0 : .5;
+    const isTerrain = !block.hazard && (!block.special || block.special === 'gel');
+    const gutter = isTerrain || visual.frostIsPrimary ? 0 : [1, 6].includes(run.worldId) && !firstWorldSpikeEnemy ? 0 : .5;
     const scale = firstWorldSpikeEnemy ? .92 : customSprite ? (artwork.scale || 1) : 1;
     const width = Math.max(1, block.w * scale - gutter * 2);
     const height = Math.max(1, block.h * scale - gutter * 2);
@@ -13126,7 +13123,7 @@
       y: sy + (block.h - height) / 2 + offsetY};
   }
 
-  function drawPlainTerrain(block, sy, timestamp, sprites, gutter, asteroidTransform) {
+  function drawPlainTerrain(block, sy, timestamp, sprites) {
     // Animate and decorate special, hit, discharged and transformed stones in
     // the same scoped renderer as before. This pass only paints stable faces.
     if (block.special || block.hazard || block.visualId || block.frozen || block.frozenOre ||
@@ -13138,31 +13135,15 @@
 
     const cache = run.plainTerrainPaint ||= Object.create(null);
     const tier = block.tier;
-    let face = cache[tier];
-    if (face === undefined) {
-      // The content catalog and world sprite entries are immutable after
-      // loading. Keep the actual Image, not a resampled copy of its pixels.
+    let sprite = cache[tier];
+    if (sprite === undefined) {
       const visual = worldBlockArtwork(block, timestamp);
       if (!visual?.sprite) return false;
-      face = cache[tier] = visual.customSprite ? null : {
-        sprite:visual.sprite,
-        backing:visual.spriteName === 'stone-reinforced' ? '#35264d' : visual.spriteName === 'stone' ? '#634181' : '#9c7abe'
-      };
+      sprite = cache[tier] = visual.customSprite ? null : visual.sprite;
     }
-    const sprite = face?.sprite;
     if (!sprite?.complete || !sprite.naturalWidth) return false;
 
-    const width = Math.max(1, block.w - gutter * 2), height = Math.max(1, block.h - gutter * 2);
-    const x = block.x + (block.w - width) / 2, y = sy + (block.h - height) / 2;
-    if (asteroidTransform) {
-      const t = asteroidTransform, sx = Math.abs(t.a) || 1, dy = Math.abs(t.d) || 1;
-      const left = (Math.floor(x * sx + t.e) - t.e) / sx, top = (Math.floor(y * dy + t.f) - t.f) / dy;
-      const right = (Math.ceil((x + width) * sx + t.e) - t.e) / sx, bottom = (Math.ceil((y + height) * dy + t.f) - t.f) / dy;
-      const previousFill = ctx.fillStyle;
-      ctx.fillStyle = face.backing;
-      ctx.fillRect(left, top, right - left, bottom - top);
-      ctx.fillStyle = previousFill;
-    }
+    const x = block.x, y = sy, width = block.w, height = block.h;
     ctx.drawImage(sprite, x, y, width, height);
     if (block.flaskTier && (run.embeddedVeins || run.worldId === 2 || block.glitchReward)) {
       const id = block.flaskTier >= 3 ? 'stone-reinforced-liquid' : block.flaskTier === 2 ? 'stone-liquid' : 'ground-weak-liquid';
@@ -13176,7 +13157,7 @@
   function drawWorldSprite(block, sy, hpRatio, timestamp = performance.now()) {
     const visual = worldBlockArtwork(block, timestamp);
     if (!visual?.sprite?.complete || !visual.sprite.naturalWidth) return false;
-    const {sprite, spriteName, customSprite, frostIsPrimary, frostTransformed, frostProgress,
+    const {sprite, frostIsPrimary, frostTransformed, frostProgress,
       firstWorldSpikeEnemy, liquidVeinName} = visual;
     const {gutter, width, height, offsetX, offsetY, x: drawX, y: drawY} = worldBlockSpriteRect(block, sy, visual);
     ctx.globalAlpha = 1;
@@ -13233,15 +13214,6 @@
       ctx.restore();
       char = 0;
     } else {
-      if(run.worldId===6&&!block.hazard&&!block.special&&!customSprite&&!frostIsPrimary){
-        // Asteroid sprites have rounded transparent corners. Back their entire
-        // cell with matching opaque rock so the cave never peeks through joints.
-        ctx.fillStyle=spriteName==='stone-reinforced'?'#35264d':spriteName==='stone'?'#634181':'#9c7abe';
-        const transform=ctx.getTransform(),sx=Math.abs(transform.a)||1,dy=Math.abs(transform.d)||1;
-        const left=(Math.floor(drawX*sx+transform.e)-transform.e)/sx,top=(Math.floor(drawY*dy+transform.f)-transform.f)/dy;
-        const right=(Math.ceil((drawX+width)*sx+transform.e)-transform.e)/sx,bottom=(Math.ceil((drawY+height)*dy+transform.f)-transform.f)/dy;
-        ctx.fillRect(left,top,right-left,bottom-top);
-      }
       ctx.drawImage(sprite, drawX, drawY, width, height);
     }
     if (frostTransformed && !frostIsPrimary) {
