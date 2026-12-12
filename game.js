@@ -17895,7 +17895,7 @@
     const state=window.SlimeDailyRewards.status(save.rewards);
     const available=!tutorialActive()&&(state.dailyAvailable||state.freeAvailable);
     dot.hidden=!available;button.setAttribute('aria-label',available?'Подарки: доступна бесплатная награда':'Открыть подарки');
-    const balance=$('#panelTitle .rewards-balance b');if(balance)balance.textContent=formatCompactNumber(save.researchUnits);
+    const balance=$('#panelTitle .rewards-balance b');if(balance&&!balance.hasAttribute('data-awaiting-reward'))balance.textContent=formatCompactNumber(save.researchUnits);
   }
 
   function refreshRewardsPanel(){
@@ -17929,22 +17929,7 @@
       b.addEventListener('click',()=>switchTab(b.dataset.rewardsTab));
       b.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();switchTab(e.key==='Home'?'daily':e.key==='End'?'wheel':rewardsTab==='daily'?'wheel':'daily');root.querySelector(`[data-rewards-tab="${rewardsTab}"]`).focus()});
     });
-    $('#dailyClaimBtn').addEventListener('click',()=>{
-      const state=window.SlimeDailyRewards.status(save.rewards);
-      if(!state.dailyAvailable&&state.freeAvailable){switchTab('wheel');return}
-      claimDaily();
-    });
-    const infinityButton = $('#rewardInfinityBtn');
-    infinityButton?.addEventListener('click', async () => {
-      if (!save.rewards.infinityUnlocked) return;
-      infinityButton.disabled = true;
-      const next = save.rewards.infinityEquipped ? save.activeMutationPool[0] || 'fire' : 'infinity';
-      await selectHomeMutation(next, { fromLaboratory: true });
-      const equipped = save.rewards.infinityEquipped;
-      infinityButton.setAttribute('aria-pressed', String(equipped));
-      infinityButton.querySelector('span').textContent = equipped ? 'Бесконечность выбрана' : 'Выбрать Бесконечность';
-      infinityButton.disabled = false;
-    });
+    $('#dailyClaimBtn').addEventListener('click',claimDaily);
     $('#wheelSpinBtn').addEventListener('click',spinWheel);
     window.SlimeRewardsPanel.drawWheel($('#rewardWheelDisc'),versionedAsset);
     if(save.pendingWheel?.version===2)$('#rewardWheelDisc').style.transform=`rotate(${window.SlimeDailyRewards.spinAngle(save.pendingWheel,Date.now())}deg)`;
@@ -17978,15 +17963,42 @@
     }));
   }
 
+  function revealGift(root,source,tier,items,previousBalance,originNode=source) {
+    const balance=$('#panelTitle .rewards-balance b');
+    const pendingMark=String(performance.now());
+    if(balance&&!menuReducedMotion) {
+      balance.dataset.awaitingReward=pendingMark;
+      balance.textContent=formatCompactNumber(previousBalance);
+    }
+    window.SlimeRewardsPanel.celebrate(root,source,{
+      asset:versionedAsset,tier,items,originNode,reduced:menuReducedMotion,
+      cue(event,visible) {
+        if(event==='land'&&balance?.dataset.awaitingReward===pendingMark){
+          delete balance.dataset.awaitingReward;
+          balance.textContent=formatCompactNumber(save.researchUnits);
+        }
+        if(!visible)return;
+        if(event==='open'){
+          sound(tier==='gold'?'machineReady':tier==='silver'?'uiConfirm':'uiSelect');
+          feedback(tier==='gold'?[10,24,12]:[7,13,6]);
+        } else sound('coin');
+      }
+    });
+  }
+
   function claimDaily() {
     const claim=window.SlimeDailyRewards.claim(save.rewards);if(!claim)return;
+    const newSlime=claim.day===7&&!save.rewards.infinityUnlocked;
     save.rewards={...claim.model,lastPrize:{id:`daily-${Date.now()}`,amount:claim.amount,kind:'daily',at:Date.now()}};
+    const previousBalance=save.researchUnits;
     save.researchUnits+=claim.amount;save.dailyStreak=claim.day;save.lastDailyDate=todayKey();
     persist();
     renderRewardsPanel();
-    sound('coin');feedback([6,20,6]);
-    window.SlimeRewardsPanel.celebrate(els.panelContent.querySelector('.rewards-hub'),$('.daily-feature'),versionedAsset,menuReducedMotion);
-    requestAnimationFrame(()=>{const next=$('#dailyClaimBtn');(next&&!next.disabled?next:$('#rewardDailyTab'))?.focus({preventScroll:true})});
+    const root=els.panelContent.querySelector('.rewards-hub');
+    const items=[{kind:'currency',src:'assets/worlds/shared/ores/currency.webp'}];
+    if(newSlime)items.push({kind:'slime',src:window.SlimeInfinity.EMBLEM,target:root.querySelector('[data-reward-day="7"] .reward-day-infinity')});
+    revealGift(root,root.querySelector('.daily-feature'),window.SlimeRewardsPanel.dayTier(claim.day),items,previousBalance);
+    requestAnimationFrame(()=>$('#rewardDailyTab')?.focus({preventScroll:true}));
   }
 
   const WHEEL_REWARDS=window.SlimeDailyRewards.WHEEL.map(amount=>({weight:1,text:`+${amount} осколков`,amount}));
@@ -18004,14 +18016,17 @@
     const amount=legacy?[1,2,4,1,0,2][pending.rewardIndex]:rules.WHEEL[pending.rewardIndex];
     if(!Number.isFinite(amount))return persist();
     if(legacy&&pending.rewardIndex===4)save.pendingHealthBoost+=20;
+    const previousBalance=save.researchUnits;
     save.researchUnits+=amount;
     save.rewards={...save.rewards,wheelAngle:legacy?0:rules.mod(pending.toAngle),lastPrize:amount?{id:pending.id||`legacy-${pending.startedAt}`,amount,kind:'wheel',at:Date.now()}:null};
     persist();
     refreshRewardsPanel();
     if(announce){
-      sound('epic');feedback([7,25,9]);
       const root=els.panelContent.querySelector('.rewards-hub');
-      if(root&&!els.panelOverlay.classList.contains('hidden')&&rewardsTab==='wheel')window.SlimeRewardsPanel.celebrate(root,$('#wheelPrize'),versionedAsset,menuReducedMotion);
+      if(root&&!els.panelOverlay.classList.contains('hidden')&&rewardsTab==='wheel') {
+        revealGift(root,$('#wheelPrize'),window.SlimeRewardsPanel.wheelTier(amount),
+          [{kind:'currency',src:'assets/worlds/shared/ores/currency.webp'}],previousBalance,$('.gift-wheel-pointer'));
+      }
       else showToast(amount?`Колесо подарков: +${amount} осколков`:'Бонус здоровья получен');
     }
   }

@@ -1,0 +1,64 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+const key='slime_feed_and_fall_save',base=process.env.QA_URL||'http://127.0.0.1:8786/';
+const output=process.env.QA_OUT||'outputs/gift-studio';
+fs.mkdirSync(output,{recursive:true});
+(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox']});
+ try{
+ for(const [w,h,claimed,reduced] of [[390,844,3,false],[390,844,6,false],[320,568,0,true],[1280,900,7,true],[844,390,1,true]]){
+  const c=await b.newContext({viewport:{width:w,height:h},isMobile:w<600,hasTouch:true,reducedMotion:reduced?'reduce':'no-preference',...(process.env.RECORD&&w===390?{recordVideo:{dir:output,size:{width:w,height:h}}}:{})});
+  const p=await c.newPage(); p.setDefaultTimeout(7500); let errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await c.addInitScript(({key,claimed})=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({schemaVersion:29,tutorialStep:'done',onboarding:{version:7,enabled:false},world:1,unlockedMutations:['fire'],mutationLevels:{fire:1},activeMutationPool:['fire'],researchUnits:900,sound:false,rewards:{version:2,dailyClaimed:claimed,dailyReadyAt:0,infinityUnlocked:claimed===7}}));
+    window.YaGames={init:async()=>({environment:{i18n:{lang:'ru'}},getStorage:async()=>localStorage,getPlayer:async()=>null, features:{LoadingAPI:{ready(){}},GameplayAPI:{start(){},stop(){}}}})};
+  },{key,claimed});
+  await p.goto(base,{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>document.documentElement.classList.contains('app-ready'),null,{timeout:85000});
+  const get=(s)=>p.locator(s);
+  const read=()=>p.evaluate(key=>{const x=JSON.parse(localStorage.getItem(key));const s=x.data||x;return {r:s.researchUnits,claimed:s.rewards.dailyClaimed,infinity:!!s.rewards.infinityUnlocked,wheel:s.rewards.lastPrize,pending:s.pendingWheel};},key);
+  const shot=async n=>p.screenshot({path:output+'/'+n+'-'+w+'-'+claimed+'.png'});
+   const box=await get('#slime').boundingBox();
+  await p.mouse.move(box.x+box.width*.5,box.y+box.height*.52);await p.mouse.down();
+  await p.waitForTimeout(140);assert.equal(await get('#slime').evaluate(e=>getComputedStyle(e).opacity),'1');await p.mouse.up();
+  await p.waitForTimeout(350);
+  await get('.header-rewards-btn').tap();await get('#dailyClaimBtn').waitFor();
+  await p.waitForTimeout(520);
+  assert.equal(await get('.reward-day.is-received').count(),claimed===7?0:claimed);
+  assert.equal(await get('.reward-day.is-today').count(),1);
+  assert.equal(await get('#rewardInfinityBtn').count(),0);
+  assert.doesNotMatch(await get('#rewardDailyPane').textContent(),/Без рекламы/);
+  const geometry=await get('#dailyClaimBtn').evaluate(e=>{const p=e.closest('.rewards-pane').getBoundingClientRect();return e.getBoundingClientRect().bottom<=p.bottom+1});
+  if(h>=568)assert(geometry,'Claim CTA must be in view without scrolling');
+  await shot('ready');
+  const before=await read(), day=claimed===7?1:claimed+1;
+  await get('#dailyClaimBtn').tap();
+  await p.waitForFunction(()=>document.querySelector('#dailyClaimBtn')?.disabled);
+  const after=await read();assert.equal(after.claimed,day);assert.equal(after.r-before.r,[10,15,20,25,30,40,60][day-1]);assert.equal(after.infinity,day===7||claimed===7);
+  assert.equal(await get('.reward-day.is-received').count(),day);
+  if(!reduced){
+   const burst=get('.reward-flights .reward-burst');await burst.waitFor({state:'attached'});
+   assert.equal(await burst.locator('.reward-spark').count(),day===7?12:8);
+   assert.equal(await burst.getAttribute('data-reward-tier'),day===7?'gold':'silver');
+   assert.equal(await get('.reward-fly--slime').count(),day===7?1:0);
+   assert.equal(await get('.rewards-balance b').textContent(),String(before.r),'Counter waits for the visual arrival');
+   await p.waitForTimeout(390);await shot('burst');
+   await p.waitForFunction(amount=>document.querySelector('.rewards-balance b').textContent===String(amount),after.r);
+   await p.waitForTimeout(440);
+  } else assert.equal(await get('.reward-burst').count(),0);
+  await shot('claimed');
+  await get('#rewardWheelTab').tap();await p.waitForTimeout(550);
+  await shot('wheel-ready');
+  await get('#wheelSpinBtn').tap();
+  await p.waitForFunction(()=>document.querySelector('#wheelPrizeTitle')?.textContent.includes('Твой приз'),null,{timeout:9500});
+  const spin=await read();assert.equal(spin.wheel.kind,'wheel');assert.equal(spin.wheel.amount,spin.r-after.r);assert.equal(spin.pending,null);
+  await p.waitForTimeout(390);await shot('wheel-won');
+  await p.waitForTimeout(950);
+  await get('#closePanelBtn').tap();
+  await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.documentElement.classList.contains('app-ready'));
+  const final=await read();assert.equal(final.r,spin.r);assert.equal(final.infinity,after.infinity);
+  assert.deepEqual(errors,[]);
+  console.log(w,h,claimed,'PASS day',day,'wheel',spin.wheel.amount);
+  const video=p.video();await c.close();if(video)console.log('VIDEO',claimed,await video.path());
+ }
+ } finally {await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
