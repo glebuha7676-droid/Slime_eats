@@ -19,7 +19,7 @@
       return `<div class="reward-day ${received?'is-received':isAvailable?'is-today':'is-future'} ${final?'is-final':''}" data-reward-day="${day}" data-reward-tier="${dayTier(day)}" role="group" ${isAvailable?'aria-current="true"':''}
         aria-label="День ${day}: ${amount} осколков${final&&!model.infinityUnlocked?', слайм Бесконечность':''}. ${marked}">
         <small>День ${day}</small>
-        <span class="reward-day-loot"><img src="${flask}" alt=""><b>${amount}</b>${final?`<img class="reward-day-infinity" src="${emblem}" alt="">`:''}</span>
+        <span class="reward-day-loot" data-reward-origin><img src="${flask}" alt=""><b>${amount}</b>${final?`<img class="reward-day-infinity" src="${emblem}" alt="">`:''}</span>
         <span class="reward-day-state">${received?'✓ Получено':isAvailable?'Сегодня':final?'Золотой':day===4?'Серебряный':'<span aria-label="Недоступно">•</span>'}</span>
       </div>`;
     }).join('');
@@ -29,7 +29,7 @@
         <div class="daily-feature" data-reward-tier="${tier}" data-reward-feature>
           <div class="daily-display" data-reward-origin aria-hidden="true">
             <i class="daily-display-ring"></i><i class="daily-display-platform"></i>
-            ${final?'<canvas id="rewardInfinityAvatar" width="192" height="192"></canvas>':`<img src="${gift}" alt="">`}
+            <img src="${final?emblem:gift}" alt="">
           </div>
           <div class="daily-feature-copy">
             <small>${grade[tier]}</small>
@@ -38,42 +38,87 @@
             ${final&&model.infinityUnlocked?'<span class="reward-owned">✓ Бесконечность в коллекции</span>':''}
           </div>
         </div>
-        <div class="reward-route"><div><b>Серия подарков</b><span>${claimedInCycle} из 7</span></div><div class="reward-route-track" aria-hidden="true">${rules.DAILY.map((_,i)=>`<i class="${i<claimedInCycle?'is-complete':s.dailyAvailable&&i===s.day-1?'is-next':''}"></i>`).join('')}</div></div>
         <div class="reward-week">${days}</div>
         <div class="reward-dock"><button id="dailyClaimBtn" class="reward-action" type="button" ${s.dailyAvailable?'':'disabled'}></button><p id="dailyTimer" class="reward-timer"></p></div>
       </div>
       <div class="rewards-pane" id="rewardWheelPane" role="tabpanel" aria-labelledby="rewardWheelTab" ${tab==='wheel'?'':'hidden'}>
         <div class="wheel-heading"><h3>Колесо подарков</h3><p>Один бесплатный запуск каждый день</p></div>
-        <div class="wheel-display"><div class="gift-wheel-stage"><div class="gift-wheel-frame"><canvas id="rewardWheelDisc" width="640" height="640" role="img" aria-label="Колесо: ${rules.WHEEL.join(', ')} осколков, шансы равные"></canvas><div class="gift-wheel-hub"><img src="${gift}" alt=""></div><i class="wheel-bolt bolt-a"></i><i class="wheel-bolt bolt-b"></i><i class="wheel-bolt bolt-c"></i><i class="wheel-bolt bolt-d"></i></div><span class="gift-wheel-pointer" aria-hidden="true"></span></div></div>
+        <div class="wheel-display"><div class="wheel-machine-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><i class="wheel-machine-rail is-left" aria-hidden="true"></i><i class="wheel-machine-rail is-right" aria-hidden="true"></i><div class="gift-wheel-stage"><div class="gift-wheel-frame"><canvas id="rewardWheelDisc" width="640" height="640" role="img" aria-label="Колесо: ${rules.WHEEL.join(', ')} осколков, шансы равные"></canvas><div class="gift-wheel-hub"><img src="${gift}" alt=""></div><i class="wheel-bolt bolt-a"></i><i class="wheel-bolt bolt-b"></i><i class="wheel-bolt bolt-c"></i><i class="wheel-bolt bolt-d"></i></div><span class="gift-wheel-pointer" aria-hidden="true"></span></div></div>
         <div id="wheelPrize" class="wheel-prize" role="status" aria-live="polite" data-reward-tier="mint"><img src="${flask}" alt="" data-reward-origin><div><strong id="wheelPrizeTitle">До 75 осколков</strong><small id="wheelPrizeCopy">Осколки для новых форм и сил</small></div></div>
         <div class="reward-dock">
           <button id="wheelSpinBtn" class="reward-action" type="button"></button>
           <p id="wheelTimer" class="reward-timer"></p><p id="wheelAdHint" class="reward-footnote"></p>
-          <details class="reward-odds"><summary>Что может выпасть?</summary><p>${rules.WHEEL.map(n=>`${n} осколков`).join(' · ')}.<br>8 равных секторов, по 12,5% каждый.</p></details>
         </div>
       </div>
       <div class="reward-flights" aria-hidden="true"></div>
     </section>`;
   }
-  async function drawWheel(canvas,asset){
-    if(!canvas)return;await document.fonts.ready;
-    const image=new Image();image.src=asset('assets/worlds/shared/ores/currency.webp');try{await image.decode()}catch(_){}
-    const ctx=canvas.getContext('2d'),size=640,c=size/2,r=c-3;
-    const colors=[
-      ['#80e2ef','#267baf'],['#94edc5','#368c85'],['#7cc4ff','#5267aa'],['#cdb7fb','#7954af'],
-      ['#9de9d7','#338487'],['#d9f0ff','#6288a6'],['#f1f8ff','#7aa1c7'],['#ffed9c','#d57c36']
+  let currencyImage;
+  function paintWheel(canvas,image,highlight=-1) {
+    if(!canvas)return;
+    const ctx=canvas.getContext('2d'),size=640,c=size/2,r=305;
+    const faces=[
+      ['#b0effb','#2d8ab8','#194c77'],['#a0f4d0','#31a18a','#1d645e'],
+      ['#9ed0ff','#426bc2','#344c8b'],['#e3ceff','#8865bc','#583984'],
+      ['#afece7','#479eae','#276078'],['#e5faff','#89b0ca','#476b8c'],
+      ['#edf7ff','#9cbadc','#4d6899'],['#fff2a3','#efa84d','#a4543d']
     ];
     ctx.clearRect(0,0,size,size);
-    for(let i=0;i<8;i++){
-      const mid=-Math.PI/2+i*Math.PI/4,a=mid-Math.PI/8,b=mid+Math.PI/8;
-      const g=ctx.createRadialGradient(c,c,50,c,c,r);g.addColorStop(0,colors[i][1]);g.addColorStop(1,colors[i][0]);
-      ctx.beginPath();ctx.moveTo(c,c);ctx.arc(c,c,r,a,b);ctx.closePath();ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#d8f5ec';ctx.lineWidth=3;ctx.stroke();
-      ctx.beginPath();ctx.arc(c,c,r-12,a+.016,b-.016);ctx.strokeStyle=i===7?'#fff5b4':i>=5?'#e9faff':'#d7faffab';ctx.lineWidth=i>=5?9:5;ctx.stroke();
-      ctx.save();ctx.translate(c+Math.cos(mid)*r*.66,c+Math.sin(mid)*r*.66);ctx.rotate(mid+Math.PI/2);
-      if(image.naturalWidth)ctx.drawImage(image,-31,-57,62,62);
-      ctx.font='1000 44px "Slime Nunito",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle='#e9fbfb';ctx.fillStyle='#12455c';ctx.strokeText(String(rules.WHEEL[i]),0,27);ctx.fillText(String(rules.WHEEL[i]),0,27);ctx.restore();
+    const disc=ctx.createRadialGradient(c,c,95,c,c,318);
+    disc.addColorStop(0,'#2d6279');disc.addColorStop(.85,'#113350');disc.addColorStop(1,'#09223c');
+    ctx.fillStyle=disc;ctx.beginPath();ctx.arc(c,c,319,0,Math.PI*2);ctx.fill();
+    function bay(a,b,outer,inner) {
+      ctx.beginPath();
+      ctx.arc(c,c,outer,a,b);
+      ctx.arc(c,c,inner,b-.028,a+.028,true);
+      ctx.closePath();
     }
-    ctx.beginPath();ctx.arc(c,c,r-2,0,Math.PI*2);ctx.strokeStyle='#327a91';ctx.lineWidth=7;ctx.stroke();
+    for(let i=0;i<8;i++){
+      const mid=-Math.PI/2+i*Math.PI/4,a=mid-Math.PI/8+.010,b=mid+Math.PI/8-.010,[top,base,edge]=faces[i];
+      const win=i===highlight;
+      const g=ctx.createRadialGradient(c,c,108,c,c,r);
+      g.addColorStop(0,edge);g.addColorStop(.38,base);g.addColorStop(.86,top);g.addColorStop(1,win?'#fffbd9':base);
+      bay(a,b,r,104);
+      ctx.fillStyle=g;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle=edge;ctx.stroke();
+      bay(a+.012,b-.012,r-9,112);ctx.lineWidth=2;ctx.strokeStyle=win?'#fffbd4':'#e5fdff86';ctx.stroke();
+      ctx.beginPath();ctx.arc(c,c,r-21,a+.03,b-.03);ctx.strokeStyle=win?'#fffbd4':'#e9ffff80';ctx.lineWidth=win?10:4;ctx.stroke();
+      if(win) {
+        bay(a+.018,b-.018,r-11,113);
+        ctx.fillStyle='#fffcde36';ctx.fill();
+      }
+      ctx.save();
+      ctx.translate(c+Math.cos(mid)*225,c+Math.sin(mid)*225);
+      ctx.rotate(mid+Math.PI/2);
+      const capsule=ctx.createLinearGradient(0,-29,0,38);
+      capsule.addColorStop(0, win?'#ffffee':'#e6faff');capsule.addColorStop(1,win?'#f6d984':'#afd7e4');
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(-58,-30,116,69,20);
+      else ctx.rect(-58,-30,116,69);
+      ctx.shadowColor='#1229428a';ctx.shadowOffsetY=5;ctx.fillStyle=capsule;ctx.fill();ctx.shadowColor='transparent';
+      ctx.fillStyle=capsule;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=win?'#fff3a7':'#326681';ctx.stroke();
+      if(image?.naturalWidth)ctx.drawImage(image,-52,-20,45,46);
+      ctx.font='1000 36px "Slime Nunito",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillStyle='#123b56';ctx.fillText(String(rules.WHEEL[i]),22,6);
+      ctx.restore();
+    }
+    for(const rad of [105,312]){
+      ctx.beginPath();ctx.arc(c,c,rad,0,Math.PI*2);
+      ctx.strokeStyle=rad===105?'#61b8d2':'#4c91b3';ctx.lineWidth=5;ctx.stroke();
+    }
+  }
+
+  async function drawWheel(canvas,asset) {
+    if(!canvas)return;
+    if(!currencyImage){currencyImage=new Image();currencyImage.src=asset(CURRENCY);}
+    await document.fonts.ready;
+    try{await currencyImage.decode();}catch(_){}
+    paintWheel(canvas,currencyImage,Number(canvas.dataset.highlight??-1));
+  }
+
+  function markWheelSector(canvas,index) {
+    if(!canvas||Number(canvas.dataset.highlight??-1)===index)return;
+    canvas.dataset.highlight=String(index);
+    paintWheel(canvas,currencyImage,index);
   }
   function update(root,{model,pending,busy,tab,now=Date.now()}){
     if(!root)return;const s=rules.status(model,now),q=sel=>root.querySelector(sel);
@@ -82,7 +127,8 @@
     const daily=q('#dailyClaimBtn');
     daily.disabled=!s.dailyAvailable;
     daily.textContent=s.dailyAvailable?(s.day===7&&!model.infinityUnlocked?'Забрать слайма и осколки':`Забрать ${s.amount} осколков`):'✓ Подарок получен';
-    q('#dailyTimer').textContent=s.dailyAvailable?'Пропущенные дни не сбрасывают серию':`Следующий подарок через ${rules.formatWait(s.dailyWait)}`;
+    q('#dailyTimer').hidden=s.dailyAvailable;
+    q('#dailyTimer').textContent=s.dailyAvailable?'':`Следующий подарок через ${rules.formatWait(s.dailyWait)}`;
     const button=q('#wheelSpinBtn');button.disabled=!!pending||busy||(!s.freeAvailable&&!s.adAvailable);
     button.classList.toggle('is-video',!s.freeAvailable);
     button.textContent=pending?'ВРАЩАЕТСЯ…':busy?'ОТКРЫВАЕМ ВИДЕО…':s.freeAvailable?'КРУТИТЬ БЕСПЛАТНО':s.adRemaining===0?'НА СЕГОДНЯ ВСЁ':s.adWait>0?`ПОДОЖДИ ${rules.formatWait(s.adWait)}`:'▶ ЕЩЁ ЗАПУСК ЗА ВИДЕО';
@@ -91,7 +137,10 @@
     const prize=model.lastPrize?.kind==='wheel'?model.lastPrize:null;
     q('#wheelPrize').classList.toggle('has-prize',!!prize&&!pending);
     q('#wheelPrize').dataset.rewardTier=prize&&!pending?wheelTier(prize.amount):'mint';
-    root.querySelector('.gift-wheel-stage').classList.toggle('is-spinning',!!pending);
+    const wheelStage=root.querySelector('.gift-wheel-stage');
+    wheelStage.classList.toggle('is-spinning',!!pending);
+    wheelStage.dataset.wheelTier=prize&&!pending?wheelTier(prize.amount):'mint';
+    markWheelSector(q('#rewardWheelDisc'),prize&&!pending?rules.WHEEL.indexOf(prize.amount):-1);
     const title=pending?'Выбираем подарок…':prize?`Твой приз: +${prize.amount} осколков`:'До 75 осколков';
     const copy=pending?'Указатель покажет выигрыш':prize?'Осколки уже на счёте':'Для новых форм и сил';
     // The live region announces a new prize once, not every countdown tick.
@@ -107,6 +156,15 @@
     const alive=()=>root.isConnected&&source.getClientRects().length&&!root.closest('.hidden');
     const signal=(at,event)=>setTimeout(()=>cue(event,Boolean(alive())),at);
     if(reduced){cue('land',true);return;}
+    if(originNode.classList.contains('reward-day')){
+      originNode.classList.add('is-revealing');
+      setTimeout(()=>originNode.classList.remove('is-revealing'),1400);
+    }
+    if(originNode.classList.contains('gift-wheel-pointer')){
+      const machine=originNode.closest('.wheel-display');
+      machine?.classList.add('is-winning');
+      setTimeout(()=>machine?.classList.remove('is-winning'),1450);
+    }
     const sourceArt=originNode.querySelector('[data-reward-origin]')||originNode;
     const center=node=>{const b=node.getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2};};
     const origin=center(sourceArt),layerOrigin=layer.getBoundingClientRect();

@@ -17925,11 +17925,6 @@
     els.panelTitle.innerHTML=`<span>Подарки</span><span class="rewards-balance"><img src="${versionedAsset('assets/worlds/shared/ores/currency.webp')}" alt="Осколки"><b>${formatCompactNumber(save.researchUnits)}</b></span>`;
     els.panelContent.innerHTML=window.SlimeRewardsPanel.markup({model:save.rewards,tab:rewardsTab,asset:versionedAsset});
     const root=els.panelContent.querySelector('.rewards-hub');
-    const infinityPortrait = root.querySelector('#rewardInfinityAvatar');
-    if (infinityPortrait) window.SlimeAvatarRenderer.preloadAppearance({bodyVariant:'infinity'}).then(() => {
-      if (!infinityPortrait.isConnected) return;
-      drawInfinityAvatar(infinityPortrait.getContext('2d'),{x:96,y:111,radius:72,emotion:'joy'});
-    });
     const switchTab=tab=>{
       if (rewardsTab === tab) return;
       rewardsTab=tab;
@@ -18009,7 +18004,8 @@
     const root=els.panelContent.querySelector('.rewards-hub');
     const items=[{kind:'currency',src:'assets/worlds/shared/ores/currency.webp'}];
     if(newSlime)items.push({kind:'slime',src:window.SlimeInfinity.EMBLEM,target:root.querySelector('[data-reward-day="7"] .reward-day-infinity')});
-    revealGift(root,root.querySelector('.daily-feature'),window.SlimeRewardsPanel.dayTier(claim.day),items,previousBalance);
+    const claimedTile=root.querySelector('[data-reward-day="' + claim.day + '"]');
+    revealGift(root,root.querySelector('.daily-feature'),window.SlimeRewardsPanel.dayTier(claim.day),items,previousBalance,claimedTile);
     requestAnimationFrame(()=>$('#rewardDailyTab')?.focus({preventScroll:true}));
   }
 
@@ -18061,6 +18057,8 @@
         if(sector!==lastSector&&now-lastTick>95&&!document.hidden){
           lastSector=sector;lastTick=now;
           const pointer=$('.gift-wheel-pointer');
+          const machine=pointer?.closest('.wheel-display');
+          if(machine)machine.dataset.litTick=String(sector%5);
           if(!menuReducedMotion)pointer?.animate([{transform:'translateX(-50%) rotate(-9deg)'},{transform:'translateX(-50%) rotate(0)'}],{duration:110,easing:'ease-out'});
           sound('uiPress');
         }
