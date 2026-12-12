@@ -17,13 +17,15 @@
   const thumbnailFitCache = new Map();
 
   const worldBackgroundNames = Object.freeze({ 1: 'slime', 3: 'candy', 4: 'magma', 5: 'sky' });
+  const fullyInfluencedBackgroundWorlds = new Set([1]);
   const worldBackgrounds = {};
   const worldBackgroundLayers = {};
 
-  function ensureWorldBackgroundLayers(worldId) {
+  function ensureWorldBackgroundLayers(worldId, stage = 0) {
     const name = worldBackgroundNames[worldId];
     if (!name) return [];
-    const key = worldId;
+    const influenced = Number(stage) === 100 && fullyInfluencedBackgroundWorlds.has(Number(worldId));
+    const key = influenced ? `${worldId}:100` : worldId;
     if (!worldBackgroundLayers[key]) {
       worldBackgroundLayers[key] = [
         { suffix: 'far', speed: .08, opacity: 1, scale: 1.65 },
@@ -31,10 +33,10 @@
       ].map(({ suffix, ...settings }) => {
         const image = new Image();
         image.decoding = 'async';
-        image.src = versionedAsset(`assets/worlds/${name}/background/${suffix}.webp`);
-        return Object.freeze({ image, directRepeat: true, loopBlend: name === 'slime' && suffix === 'near' ? .12 : 0, opaque: suffix === 'far', ...settings });
+        image.src = versionedAsset(`assets/worlds/${name}/background/${suffix}${influenced ? '-influence-100' : ''}.webp`);
+        return Object.freeze({ image, directRepeat: true, loopBlend: !influenced && name === 'slime' && suffix === 'near' ? .12 : 0, opaque: suffix === 'far', ...settings });
       });
-      worldBackgrounds[worldId] = worldBackgroundLayers[key][0].image;
+      if (!influenced) worldBackgrounds[worldId] = worldBackgroundLayers[key][0].image;
     }
     return worldBackgroundLayers[key];
   }
@@ -54,6 +56,8 @@
     'assets/worlds/asteroid/planet.webp': 'asteroid-shell-1',
     'assets/worlds/slime/background/far.webp': 'slime-far-seam-1',
     'assets/worlds/slime/background/near.webp': 'slime-parallax-1',
+    'assets/worlds/slime/background/far-influence-100.webp': 'slime-flora-1',
+    'assets/worlds/slime/background/near-influence-100.webp': 'slime-flora-1',
     'assets/worlds/candy/background/far.webp': 'candy-parallax-1',
     'assets/worlds/candy/background/near.webp': 'candy-parallax-1',
     'assets/worlds/magma/background/far.webp': 'magma-geology-1',
