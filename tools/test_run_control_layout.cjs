@@ -84,6 +84,12 @@ fs.mkdirSync(out,{recursive:true});
   }
   await tap(q('[data-run-layout=split]'));
   assert.equal(await q('[data-run-layout=split]').getAttribute('aria-pressed'),'true');
+  const menu=await box('#runMenuOverlay .run-menu-modal');
+  for(const sel of ['[data-run-layout=classic]','[data-run-layout=split]','#resumeRunBtn','#restartRunBtn','#finishRunBtn']){
+    const b=await box(sel);
+    assert(b.x>=menu.x+2&&b.x+b.width<=menu.x+menu.width-2,'Menu button fits: '+sel+' at '+w);
+  }
+  assert(await q('#runMenuOverlay .run-menu-modal').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'No horizontal scrolling in settings');
   await page.screenshot({path:path.join(out,'settings-'+w+'.png')});
   await tap(q('#resumeRunBtn'));
   await page.evaluate(()=>__controlsQA.stop());

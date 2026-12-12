@@ -252,7 +252,11 @@ html body[data-screen="drop"] #app #shaft[data-control-layout] #abilityBtn {
   #runMenuOverlay .run-menu-modal {padding:9px !important}
   #runMenuOverlay .run-menu-heading {margin-bottom:5px;padding-bottom:4px}
   #runMenuOverlay .run-menu-action {min-height:39px;margin-block:4px;padding-block:4px}
-  #runMenuOverlay .run-menu-danger-zone {margin-top:5px;padding-top:4px;grid-template-columns:1fr 1fr}
+  #runMenuOverlay .run-menu-danger-zone {margin-top:5px;padding-top:4px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #runMenuOverlay .run-menu-danger-zone .run-menu-action {min-width:0;padding:4px 3px;gap:3px;margin:0;min-height:41px}
+  #runMenuOverlay .run-menu-danger-zone .run-menu-action>b {font-size:clamp(8px,4cqw,11px);text-wrap:balance}
+  #runMenuOverlay .run-menu-danger-zone .run-menu-icon {width:20px;height:20px;flex-basis:20px}
+  #runMenuOverlay .run-menu-danger-zone .run-menu-icon img {width:20px;height:20px}
 }
 
 /* Until a super is unlocked the left thumb's outside key is the attack.
