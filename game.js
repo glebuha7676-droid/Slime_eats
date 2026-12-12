@@ -17939,7 +17939,8 @@
       b.addEventListener('click',()=>switchTab(b.dataset.rewardsTab));
       b.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();switchTab(e.key==='Home'?'daily':e.key==='End'?'wheel':rewardsTab==='daily'?'wheel':'daily');root.querySelector(`[data-rewards-tab="${rewardsTab}"]`).focus()});
     });
-    $('#dailyClaimBtn').addEventListener('click',claimDaily);
+    $('#dailyClaimBtn')?.addEventListener('click',claimDaily);
+    window.SlimeRewardsPanel.paintSpecial(root);
     $('#wheelSpinBtn').addEventListener('click',spinWheel);
     window.SlimeRewardsPanel.drawWheel($('#rewardWheelDisc'));
     if(save.pendingWheel?.version===2)window.SlimeRewardsPanel.moveWheel($('#rewardWheelDisc'),window.SlimeDailyRewards.spinAngle(save.pendingWheel,Date.now()));
@@ -17990,7 +17991,7 @@
         if(!visible)return;
         if(event==='press')sound('uiPress');
         else if(event==='open'){
-          sound(tier==='gold'?'machineReady':tier==='epic'||tier==='silver'?'uiConfirm':'uiSelect');
+          sound(tier==='gold'?'machineReady':['rare','epic','silver'].includes(tier)?'uiConfirm':'uiSelect');
           feedback(tier==='gold'?[10,24,12]:[7,13,6]);
         } else sound('coin');
       }
@@ -17999,7 +18000,6 @@
 
   function claimDaily() {
     const claim=window.SlimeDailyRewards.claim(save.rewards);if(!claim)return;
-    const newSlime=claim.day===7&&!save.rewards.infinityUnlocked;
     save.rewards={...claim.model,lastPrize:{id:`daily-${Date.now()}`,amount:claim.amount,kind:'daily',at:Date.now()}};
     const previousBalance=save.researchUnits;
     save.researchUnits+=claim.amount;save.dailyStreak=claim.day;save.lastDailyDate=todayKey();
@@ -18007,7 +18007,6 @@
     renderRewardsPanel();
     const root=els.panelContent.querySelector('.rewards-hub');
     const items=[{kind:'currency',src:'assets/worlds/shared/ores/currency.webp'}];
-    if(newSlime)items.push({kind:'slime',src:window.SlimeInfinity.EMBLEM,target:root.querySelector('[data-reward-day="7"] .reward-day-infinity')});
     const claimedTile=root.querySelector('[data-reward-day="' + claim.day + '"]');
     revealGift(root,claimedTile,window.SlimeRewardsPanel.dayTier(claim.day),items,previousBalance);
     requestAnimationFrame(()=>$('#rewardDailyTab')?.focus({preventScroll:true}));
