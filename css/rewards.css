@@ -570,41 +570,120 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
   .reward-gold-sheen i {width:8px}
 }
 
-/* Clean enamel lips and colored recesses. Keep the existing grid and labels. */
+/* State outranks rarity. A spent cell is gray and still, a future one retains
+   a muted clue to its rarity, and the claimable cell is brightest. */
 #rewardDailyPane .reward-day {
-  --rim:#79d4ea;--face:#348aae;--shade:#1a5879;--well:#102e4c;--light:#3a8ba6;
-  background:linear-gradient(153deg,var(--rim) 0%,var(--face) 13%,var(--shade) 77%);
-  box-shadow:inset 0 1px #efffff83,inset 0 -3px #0e304d,0 2px #092f4a;
+  --rim:#adf1f8;--face:#43b9d1;--shade:#227d9f;--well:#186385;--light:#51bad1;
+  background:linear-gradient(153deg,var(--rim) 0%,var(--face) 19%,var(--shade) 77%);
+  box-shadow:inset 0 1px #efffffa3,inset 0 -3px #154666ad,0 2px #092f4a;
 }
 #rewardDailyPane .reward-day[data-reward-tier='rare'] {
-  --rim:#b6edff;--face:#498de1;--shade:#2b5b9c;--well:#122952;--light:#3a78ca;--tone:#d9faff;
+  --rim:#b9edff;--face:#609dfc;--shade:#386ec4;--well:#294f9a;--light:#80beff;--tone:#d9faff;
 }
 #rewardDailyPane .reward-day[data-reward-tier='epic'] {
-  --rim:#dfc7ff;--face:#a079df;--shade:#6248a4;--well:#2a1b50;--light:#775bbf;--tone:#ebd9ff;
+  --rim:#eed5ff;--face:#bd83f8;--shade:#8751ce;--well:#542b86;--light:#c178ef;--tone:#f7d9ff;
 }
 #rewardDailyPane .reward-day.is-final {
-  --rim:#ffdf8a;--face:#da984e;--shade:#955a3e;--well:#3c2747;--light:#ae765a;--tone:#fff0af;
+  --rim:#ffecab;--face:#ecad5c;--shade:#ac6e43;--well:#68416d;--light:#e69c65;--tone:#fff0af;
 }
-#rewardDailyPane .reward-day:is(.is-future,.is-received):not(.is-revealing) {
-  background:linear-gradient(153deg,color-mix(in srgb,var(--rim) 56%,#275575) 0%,
-    color-mix(in srgb,var(--face) 70%,#1e5270) 27%,var(--shade) 86%);
+#rewardDailyPane .reward-day .reward-cell-stage {
+  background:radial-gradient(ellipse at 53% 81%,color-mix(in srgb,var(--light) 61%,var(--well)),var(--well) 87%);
+  box-shadow:inset 0 5px 8px #13274e68,inset 0 -6px 8px #28364d29,0 1px color-mix(in srgb,var(--rim) 72%,transparent);
 }
-#rewardDailyPane .reward-day.is-future:not(.is-final) .reward-cell-stage {
-  background:radial-gradient(ellipse at 50% 77%,color-mix(in srgb,var(--light) 44%,var(--well)),var(--well) 85%);
+#rewardDailyPane .reward-day.is-future {
+  background:linear-gradient(153deg,color-mix(in srgb,var(--rim) 52%,#294b68),
+    color-mix(in srgb,var(--face) 50%,#274660) 33%,color-mix(in srgb,var(--shade) 69%,#21395a) 90%);
 }
-#rewardDailyPane :is(.is-today,.is-revealing) {
-  box-shadow:inset 0 1px #fff9,inset 0 -3px #133956a0,0 0 0 1px #0c4060,0 2px 6px #0a2e4d;
+#rewardDailyPane .reward-day.is-future .reward-cell-stage {
+  background:radial-gradient(ellipse at 53% 81%,color-mix(in srgb,var(--light) 26%,var(--well)),
+    color-mix(in srgb,var(--well) 62%,#122d4e) 84%);
 }
-#rewardDailyPane .is-final .reward-cell-stage {
-  background:radial-gradient(ellipse at 33% 84%,#ae7659,#67435b 56%,#3b2b4c 95%);
-  border-color:#4c324a;
+#rewardDailyPane .reward-day.is-future .reward-day-loot b {color:#b4cfdf}
+#rewardDailyPane .reward-day.is-received:not(.is-revealing) {
+  --rim:#b5bec8;--face:#86919e;--shade:#626d7a;--well:#555f69;--light:#8a959f;
+  border-color:#385063;
+  background:linear-gradient(150deg,#a4adb8,#7e8996 39%,#65717e 87%);
+  box-shadow:inset 0 1px #dce5eb80,inset 0 -3px #4e5e70,0 2px #14394f;
 }
-#rewardDailyPane .is-final.is-future .reward-cell-stage {
-  background:radial-gradient(ellipse at 33% 83%,#936852,#5a4159 57%,#352f4b 95%);
+#rewardDailyPane .reward-day.is-received:not(.is-revealing) :is(.reward-day-loot img,.reward-day-infinity,.reward-infinity-pet) {
+  filter:grayscale(1) brightness(.94) drop-shadow(0 2px 2px #25344690);
 }
-#rewardDailyPane .is-final .reward-cell-prize strong {
-  color:#fff1b7;text-shadow:0 2px #4e2945;
+#rewardDailyPane .is-received:not(.is-revealing) :is(.reward-day-loot b,.reward-cell-prize strong) {
+  color:#e4e9ef;text-shadow:0 2px #4c5967;-webkit-text-stroke-color:#46515e;
 }
+#rewardDailyPane .is-received:not(.is-revealing) :is(.reward-day-state,.reward-cell-metal) {
+  background:#4d5a69;color:#f0f3f6;
+}
+#rewardDailyPane .is-received .reward-gold-sheen {display:none}
+#rewardDailyPane .reward-day.is-today {
+  z-index:1;border-color:#defdfa;
+  box-shadow:inset 0 2px #ffffffe0,inset 0 -3px #1e5170aa,0 0 0 1px #82dff191,0 2px 7px #18496f;
+}
+#rewardDailyPane .reward-day.is-final.is-today {border-color:#fff1b2}
+#rewardDailyPane .reward-day.is-today .reward-cell-stage {
+  background:radial-gradient(ellipse at 49% 77%,color-mix(in srgb,var(--light) 72%,var(--well)),var(--well) 85%);
+}
+#rewardDailyPane .is-final:not(.is-received) .reward-cell-prize strong,
+#rewardDailyPane .is-final.is-revealing .reward-cell-prize strong {
+  color:#fff1bd;text-shadow:0 2px #593555;
+}
+
+/* These lights belong to the well, not the reward image or hit target. */
+.reward-idle-fx {position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2}
+.reward-idle-fx::before,.reward-idle-fx::after {content:"";position:absolute;pointer-events:none}
+.reward-idle-fx--rare::before {
+  inset:1px;border-radius:inherit;opacity:.32;
+  background:linear-gradient(112deg,transparent 27%,#9be5ff3d 39%,#ddfbffb0 47%,#6cc7ff3a 49%,transparent 60%);
+  translate:-65% 0;
+}
+.reward-idle-fx--rare::after {
+  inset:0;border-radius:inherit;opacity:.28;
+  background:radial-gradient(ellipse at 12% 9%,#b4efffc4,transparent 52%);
+}
+@property --reward-idle-angle {syntax:'<angle>';inherits:false;initial-value:-70deg}
+.reward-idle-fx--epic::before {
+  inset:1px;border-radius:inherit;padding:clamp(2px,1.05cqw,3.5px);
+  background:conic-gradient(from var(--reward-idle-angle),transparent 0deg,#a177fb65 21deg,
+    #db96ff 48deg,#fff1ff 75deg,#e1faff 85deg,#8feaffce 102deg,transparent 125deg 360deg);
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
+}
+.reward-idle-fx--epic::after {
+  inset:0;border-radius:inherit;
+  box-shadow:inset 0 0 7px #d387faa4,inset 0 0 2px #f4e3fd;
+  opacity:.76;
+}
+.is-future .reward-idle-fx--epic::before {opacity:.80}
+.is-future .reward-idle-fx--epic::after {opacity:.4}
+.reward-idle-fx--epic i {
+  position:absolute;z-index:1;left:var(--sx);top:var(--sy);width:var(--tw,11px);aspect-ratio:1;
+  translate:-50% -50%;opacity:.58;
+  background:radial-gradient(circle,#fff 10%,#f9d8ff 47%,#a1dfff);
+  clip-path:polygon(50% 0,62% 36%,100% 50%,62% 64%,50% 100%,37% 64%,0 50%,37% 36%);
+}
+.reward-idle-fx--epic i:nth-child(1){--sx:10%;--sy:18%;--tw:11px;--period:4.7s;--phase:-1.6s}
+.reward-idle-fx--epic i:nth-child(2){--sx:91%;--sy:17%;--tw:9px;--period:5.1s;--phase:-2.7s}
+.reward-idle-fx--epic i:nth-child(3){--sx:14%;--sy:79%;--tw:10px;--period:6.3s;--phase:-3.7s}
+.reward-idle-fx--epic i:nth-child(4){--sx:89%;--sy:81%;--tw:13px;--period:4.2s;--phase:-.8s}
+@media (prefers-reduced-motion:no-preference) {
+  .reward-idle-fx--rare::before {animation:reward-rare-glass 5.3s -1.6s ease-in-out infinite}
+  .reward-idle-fx--rare::after {animation:reward-rare-corner 4.7s -2.05s ease-in-out infinite}
+  .reward-idle-fx--epic::before {animation:reward-epic-chase 4.5s -1.2s linear infinite}
+  .reward-idle-fx--epic i {animation:reward-epic-star var(--period) var(--phase) ease-in-out infinite}
+}
+@keyframes reward-rare-glass {
+  0%,11%{translate:-68% 0;opacity:0}
+  19%{opacity:.87}
+  35%{translate:82% 0;opacity:0}
+  100%{translate:82% 0;opacity:0}
+}
+@keyframes reward-rare-corner {0%,63%,100%{opacity:.12}32%{opacity:.52}42%{opacity:.31}}
+@keyframes reward-epic-chase {to{--reward-idle-angle:290deg}}
+@keyframes reward-epic-star {
+  0%,48%,100%{opacity:.12;scale:.40}
+  13%{opacity:1;scale:1.10}
+  27%{opacity:.63;scale:.73}
+}
+
 .reward-infinity-pet :is(img,canvas) {filter:drop-shadow(0 3px 2px #282044bd)}
 .reward-gold-sheen i:nth-child(1){--sx:9%;--sy:25%;--delay:-1.6s;--spark-size:10px}
 .reward-gold-sheen i:nth-child(2){--sx:33%;--sy:19%;--delay:-.35s;--spark-size:9px}

@@ -5,7 +5,7 @@ fs.mkdirSync(output,{recursive:true});
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox']});
  try{
- const cases=process.env.DAILY_ALL?Array.from({length:7},(_,i)=>[390,844,i,false]):[[390,844,3,false],[390,844,6,false],[320,568,0,true],[1280,900,7,true],[844,390,1,true]];
+ const cases=process.env.IDLE_SAMPLE?[[390,844,2,false]]:process.env.DAILY_ALL?Array.from({length:7},(_,i)=>[390,844,i,false]):[[390,844,3,false],[390,844,6,false],[320,568,0,true],[1280,900,7,true],[844,390,1,true]];
  for(const [w,h,claimed,reduced] of cases){
   const c=await b.newContext({viewport:{width:w,height:h},isMobile:w<600,hasTouch:true,reducedMotion:reduced?'reduce':'no-preference',...(process.env.RECORD&&w===390?{recordVideo:{dir:output,size:{width:w,height:h}}}:{})});
   const p=await c.newPage(); p.setDefaultTimeout(7500); let errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -46,11 +46,18 @@ fs.mkdirSync(output,{recursive:true});
   });
   assert(boxSize.width>1.9&&boxSize.height>=1,'The final bay stays wide and tall');
   const expectedLocked=claimed===7?6:6-claimed;
+  assert.equal(await get('.reward-day.is-future button,.reward-day.is-received button,.reward-day.is-received .reward-idle-fx').count(),0);
+  assert(await get('.reward-day.is-received .reward-day-loot img').evaluateAll(nodes=>nodes.every(el=>getComputedStyle(el).filter.includes('grayscale(1)'))));
+  assert.equal(await get('.reward-idle-fx--epic').count(),claimed<6||claimed===7?1:0);
+  assert.equal(await get('.reward-idle-fx--rare').count(),claimed<4||claimed===7?1:0);
+  assert(await get('.reward-idle-fx--epic').evaluateAll(nodes=>nodes.every(el=>
+    getComputedStyle(el,'::before').animationName===(matchMedia('(prefers-reduced-motion: reduce)').matches?'none':'reward-epic-chase'))));
   assert.equal(await get('.reward-day.is-future').count(),expectedLocked);
   const dailyHeight=await get('.rewards-modal').evaluate(e=>e.clientHeight);
   const lamp=await get('.rewards-tabs button[aria-selected=true] .rewards-notification').evaluate(e=>{const s=getComputedStyle(e);return [s.borderTopWidth,s.boxShadow]});
   assert.equal(lamp[0],'0px');assert.match(lamp[1],/255, 91, 86/);
   await shot('ready');
+  if(process.env.IDLE_SAMPLE)await p.waitForTimeout(5550);
   if(process.env.DAILY_ALL&&process.env.RECORD)await p.waitForTimeout(740);
   const before=await read(), day=claimed===7?1:claimed+1;
   if(reduced&&w===320)await get('#dailyClaimBtn').press('Enter');
@@ -86,7 +93,7 @@ fs.mkdirSync(output,{recursive:true});
   assert.match(await get('#dailyTimer time').textContent(),/^\d{2}:\d{2}:\d{2}$/);
   assert(await get('#dailyTimer').isVisible());
   await shot('claimed');
-  if(process.env.DAILY_ALL){
+  if(process.env.DAILY_ALL||process.env.IDLE_SAMPLE){
     assert.equal(await get('.reward-well-fx').count(),0);
     assert.deepEqual(errors,[]);
     const video=p.video();await c.close();if(video)console.log('DAILY VIDEO', day, await video.path());

@@ -57,6 +57,8 @@
             ${final?`<strong>Бесконечность</strong>`:''}
             <span class="reward-day-loot"><img src="${flask}" data-reward-origin alt=""><b>+${amount}</b></span>
           </div>
+          ${!received&&tier==='rare'?'<span class="reward-idle-fx reward-idle-fx--rare"></span>':
+            !received&&tier==='epic'?'<span class="reward-idle-fx reward-idle-fx--epic"><i></i><i></i><i></i><i></i></span>':''}
           <span class="reward-cell-fx"></span>
         </div>
         ${isAvailable?`<button id="dailyClaimBtn" type="button" class="reward-cell-claim" data-press-feedback="off" aria-label="Получить: день ${day}, ${amount} осколков${final&&!unlocked?' и сила Бесконечность':''}"><span class="reward-day-state">Получить</span></button>`:`<span class="reward-day-state"><i aria-hidden="true"></i>${marked}</span>`}
