@@ -59,6 +59,7 @@ fs.mkdirSync(out,{recursive:true});
   console.log(w,h,JSON.stringify(classic));
   await page.screenshot({path:path.join(out,'classic-'+w+'.png')});
   if(process.env.BASELINE){await context.close();continue;}
+  assert(classic.fallLeftBtn.width>=Math.min(44,classic.physicsCanvas.width*.21),'Larger movement key');
   const classicOrder=[classic.fallLeftBtn,classic.fallAttackBtn,classic.abilityBtn,classic.fallRightBtn];
   assert(classicOrder.every((b,i)=>!i||b.x>=classicOrder[i-1].x+classicOrder[i-1].width-1),'Classic: left, attack, ultimate, right');
   assert(classicOrder.every(b=>Math.abs(b.y-classic.fallLeftBtn.y)<2),'Classic keys share a baseline');
@@ -74,6 +75,13 @@ fs.mkdirSync(out,{recursive:true});
   const tap=el=>touch?el.tap():el.click();
   await tap(q('#endRunBtn'));
   assert((await state()).paused);
+  assert.equal(await q('[data-run-layout=classic] b').textContent(),'Две руки');
+  assert.equal(await q('[data-run-layout=split] b').textContent(),'Стрелки справа');
+  for(const name of ['classic','split']){
+    const map=await box('[data-run-layout='+name+'] .run-control-map');
+    const glyph=await box('[data-run-layout='+name+'] .map-attack');
+    assert(map.width>=64&&glyph.width>=12,'Readable scheme at '+w);
+  }
   await tap(q('[data-run-layout=split]'));
   assert.equal(await q('[data-run-layout=split]').getAttribute('aria-pressed'),'true');
   await page.screenshot({path:path.join(out,'settings-'+w+'.png')});
@@ -87,8 +95,9 @@ fs.mkdirSync(out,{recursive:true});
   assert(order.every(b=>Math.abs(b.y+b.height-left.y-left.height)<2),'Both docks sit on the same baseline');
   assert(ult.x+ult.width<field.x+field.width/2&&left.x>field.x+field.width/2,'Movement and combat have distinct sides');
   assert.equal(await q('#fallRightBtn').evaluate(e=>e.previousElementSibling.id),'fallLeftBtn');
-  assert((await q('#abilityBtn > img').getAttribute('src')).includes('ultimate-surge.svg?v=enamel-1'));
-  assert(await q('#abilityBtn > img').evaluate(img=>img.complete&&img.naturalWidth>0),'New burst emblem loaded');
+  assert((await q('#abilityBtn > img').getAttribute('src')).endsWith('/ultimate.webp'));
+  assert(await q('#abilityBtn > img').evaluate(img=>img.complete&&img.naturalWidth>0),'Ultimate star loads');
+  assert(await q('#fallAttackBtn .fall-attack-sword').evaluate(img=>img.complete&&img.naturalWidth>0),'Attack sword loads');
   const reactor=await q('#abilityBtn').evaluate(el=>{
     const shell=el.querySelector('.ultimate-housing'),meter=el.querySelector('.ultimate-meter'),cap=el.getBoundingClientRect();
     const box=shell.getBoundingClientRect(),attack=document.querySelector('#fallAttackBtn .fall-button-face'),neighbor=attack.getBoundingClientRect();
@@ -135,11 +144,15 @@ fs.mkdirSync(out,{recursive:true});
     assert(Math.abs((await box('#fallAttackBtn')).x-attack.x)<1.1,'Attack stays at the outer slot before the ultimate unlocks');
     assert((await box('#infinitySwapBtn')).x>(await box('#fallAttackBtn')).x);
     assert(await q('#fallControls').getAttribute('data-infinity')==='blue');
+    assert(await q('#fallAttackBtn .fall-attack-sword').isVisible());
+    assert(await q('#fallAttackBtn .infinity-control-orb').isVisible());
     await tap(q('#infinitySwapBtn'));
     assert.equal(await q('#fallControls').getAttribute('data-infinity'),'red');
     await page.evaluate(()=>__controlsQA.start('infinity',5,3));
     await q('#infinitySwapBtn').waitFor();
     assert((await box('#infinitySwapBtn')).y+(await box('#infinitySwapBtn')).height<(await box('#fallAttackBtn')).y-2,'Sphere switch stays clear of both combat buttons');
+    assert(await q('#abilityBtn > img').isVisible(),'Ultimate star remains visible with Infinity');
+    assert(await q('#abilityBtn .infinity-ultimate-orb').isVisible(),'Infinity retains its mode marker');
   }
   if(w===390){
     // Fresh layout preference survives a real local-save reload.
