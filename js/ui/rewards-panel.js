@@ -96,7 +96,7 @@
                 return `<div class="wheel-token" data-sector="${i}" data-tier="${prize.tier}" style="--token-x:${x.toFixed(2)}%;--token-y:${y.toFixed(2)}%;--token-delay:${-i*241}ms"><span class="wheel-token-prize"><img src="${icon}" alt=""><b>${prize.amount}</b></span></div>${jewel}`;
               }).join('')}
             </div><div class="gift-wheel-hub"><img src="${gift}" alt=""></div>
-            <i class="wheel-bolt bolt-a"></i><i class="wheel-bolt bolt-b"></i><i class="wheel-bolt bolt-c"></i><i class="wheel-bolt bolt-d"></i></div>
+            ${[30,90,150,210,270,330].map(a=>`<i class="wheel-inlay" style="--inlay-angle:${a}deg"></i>`).join('')}</div>
             <span class="gift-wheel-pointer" aria-hidden="true"></span>
             <div class="wheel-reveal" aria-hidden="true"></div>
           </div>
@@ -117,6 +117,7 @@
   const wheelArt=new WeakMap();
   const enamel={
     common:['#226b79','#54bdb0','#b9f1d7','#ebfff2','#7efbdd'],
+    rare:['#1b528e','#358dd1','#a2e3ff','#e0f9ff','#80d7ff'],
     epic:['#542d8e','#9b58df','#e3adfa','#ffebff','#e7a2ff'],
     legendary:['#8f441d','#d68624','#ffda67','#fff7cc','#ffd55e'],
     prismatic:['#4b5498','#7499d6','#bdf3fb','#f2fdff','#9befff']
@@ -551,6 +552,7 @@
   // The pointer locks first. The prize travels off its own sector into the
   // center lens; only there does each tier reveal its distinct light pattern.
   const WHEEL_SCENES={common:{open:172,launch:325,land:1000,count:3},
+    rare:{open:282,launch:455,land:1160,count:3},
     epic:{open:400,launch:680,land:1390,count:4},
     legendary:{open:550,launch:910,land:1690,count:5},
     prismatic:{open:685,launch:1080,land:1870,count:6}};
@@ -564,7 +566,7 @@
     machine.classList.add('is-winning');
     overlay.dataset.scene=tier;
     const snap=wheel.querySelector('.wheel-disc-wash'),alloy=wheel.querySelector('.wheel-rim-alloy');
-    const lightOn={common:125,epic:192,legendary:245,prismatic:283}[tier];
+    const lightOn={common:125,rare:160,epic:192,legendary:245,prismatic:283}[tier];
     const pulse=[{opacity:0},{opacity:1,offset:.21},{opacity:.93,offset:.69},{opacity:0}];
     play(snap,pulse,{delay:lightOn,duration:land-lightOn+110,fill:'both'});
     play(alloy,pulse,{delay:lightOn,duration:land-lightOn+150,fill:'both'});
@@ -576,15 +578,15 @@
       const part=document.createElement(element);part.className='wheel-scene-'+name;overlay.append(part);return part;
     };
     const effect=(name,frames,options)=>play(add(name),frames,{fill:'both',...options});
-    const badge=add('medal'),img=document.createElement('img');img.src=icon;img.alt='';badge.append(img);
-    const scale={common:.86,epic:1,legendary:1.10,prismatic:1.18}[tier];
-    const displayMs=launch+230,floatEnd={common:155,epic:310,legendary:450,prismatic:627}[tier];
+    const badge=add('medal','span'),img=document.createElement('img');img.src=icon;img.alt='';badge.append(img);
+    const scale={common:.86,rare:.94,epic:1,legendary:1.06,prismatic:1.13}[tier];
+    const displayMs=launch+230,floatEnd={common:155,rare:236,epic:310,legendary:450,prismatic:627}[tier];
     const windup=tier==='prismatic'?.22:.10;
     const revealFrames=[
       {translate:`${dx}px ${dy}px`,scale:.34,opacity:0,easing:'ease-out'},
       {translate:`${dx*.90}px ${dy*.76}px`,scale:.56,rotate:tier==='prismatic'?'y 55deg':'0deg',opacity:1,offset:windup,easing:'cubic-bezier(.14,.66,.23,1)'},
-      {translate:'0 0',scale:scale*1.14,opacity:1,offset:floatEnd/displayMs,easing:'ease-out'},
-      {translate:'0 0',scale,opacity:1,offset:(floatEnd+100)/displayMs},
+      {translate:'0 0',scale:scale*1.09,rotate:'0deg',opacity:1,offset:floatEnd/displayMs,easing:'ease-out'},
+      {translate:'0 0',scale,rotate:'0deg',opacity:1,offset:(floatEnd+100)/displayMs},
       {translate:'0 0',scale,opacity:1,offset:(launch+65)/displayMs,easing:'ease-in'},
       {translate:'0 0',scale:.84,opacity:0}
     ];
@@ -596,6 +598,14 @@
     const burst=[{scale:.55,opacity:0},{scale:1,opacity:1,offset:.3},{scale:1.45,opacity:0}];
     if(tier==='common'){
       effect('bubble',burst,{delay:open,duration:410,easing:'ease-out'});
+    } else if(tier==='rare'){
+      for(const dir of [-1,1]){
+        effect('lens wheel-scene-lens--'+(dir<0?'left':'right'),[
+          {translate:'0 0',scale:.59,opacity:0},
+          {translate:`${dir*15}% 0`,scale:1,opacity:1,offset:.34},
+          {translate:`${dir*32}% 0`,scale:1.14,opacity:0}
+        ],{delay:open-42,duration:575,easing:'ease-out'});
+      }
     } else if(tier==='epic'){
       effect('iris',[
         {scale:.49,opacity:0},{scale:.82,opacity:.8,offset:.20},

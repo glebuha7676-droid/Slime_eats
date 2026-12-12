@@ -34,7 +34,6 @@ html body #panelOverlay .rewards-modal .panel-content{padding:0!important;flex:1
 .gift-wheel-hub{position:absolute;display:grid;place-items:center;left:50%;top:50%;transform:translate(-50%,-50%);width:25%;height:25%;padding:10px;border:3px solid #4a8398;border-radius:50%;background:linear-gradient(#efffff,#b1d8df);box-shadow:inset 0 2px #fff,0 3px 0 #27556e}.gift-wheel-hub img{width:100%;height:100%;object-fit:contain}
 .gift-wheel-pointer{position:absolute;z-index:3;left:50%;top:-13px;transform:translateX(-50%);transform-origin:50% 15%;width:31px;height:42px;filter:drop-shadow(0 2px 0 #123c50)}
 .gift-wheel-pointer::before,.gift-wheel-pointer::after{content:'';position:absolute;clip-path:polygon(8% 0,92% 0,100% 30%,50% 100%,0 30%);inset:0;background:#755d31}.gift-wheel-pointer::after{inset:3px 4px 6px;background:#ffe197}
-.wheel-bolt{position:absolute;width:8px;height:8px;border:1px solid #49778a;border-radius:50%;background:#c8e6e9;box-shadow:inset 0 1px #fff}.bolt-a{left:16%;top:16%}.bolt-b{right:16%;top:16%}.bolt-c{left:16%;bottom:16%}.bolt-d{right:16%;bottom:16%}
 .wheel-prize{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:8px 10px;border:2px solid #508b9c;border-radius:15px;background:#19465b;text-align:left}
 .wheel-prize>img:first-child{width:34px;height:38px;object-fit:contain}.wheel-prize>div{min-width:0}.wheel-prize strong{display:block;color:#f4fdff;font-size:19px;font-weight:1000;line-height:1.1}.wheel-prize small{display:block;margin-top:4px;color:#bcdfe7;font-size:11px;font-weight:700;line-height:1.2}.wheel-prize.has-prize{border-color:#e7ce84;background:#28575a}.wheel-prize.has-prize strong{color:#ffe29a}
 .header-rewards-btn{position:relative}
@@ -192,9 +191,6 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   background:radial-gradient(ellipse at 37% 21%,#a8f4fa 0%,#44c4df 32%,#2788b0 64%,#195476);
 }
 .gift-wheel-hub img {width:61%;height:61%;object-fit:contain;transform:translateY(-1px)}
-.gift-wheel-stage .wheel-bolt {width:7px;height:7px;z-index:2}
-.gift-wheel-stage .bolt-a {left:15%;top:15%}.gift-wheel-stage .bolt-b {right:15%;top:15%}
-.gift-wheel-stage .bolt-c {left:15%;bottom:15%}.gift-wheel-stage .bolt-d {right:15%;bottom:15%}
 .gift-wheel-stage .gift-wheel-pointer {z-index:3;top:-7px;width:clamp(27px,14cqw,39px);height:clamp(25px,12cqw,34px)}
 .wheel-display .wheel-prize {
   justify-content:flex-start;gap:8px;min-height:44px;padding:5px 9px;
@@ -627,6 +623,11 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   border-color:#33868e;background:linear-gradient(#e9fffa,#9be4d7 64%,#80d0c8);
   box-shadow:inset 0 1px #fff,inset 0 -2px #52a9a9,0 2px 2px #1a5b6d84;
 }
+#rewardWheelPane .wheel-token[data-tier='rare'] {
+  border-color:#397eab;background:linear-gradient(#ecfbff,#a6ddff 61%,#72bdf1);
+  box-shadow:inset 0 1px #fff,inset 0 -2px #529dde,0 2px 2px #204a7ca1;
+}
+#rewardWheelPane .wheel-token[data-tier='rare'] b {color:#143e6e}
 #rewardWheelPane .wheel-token[data-tier='epic'] {
   border-color:#8255b0;background:linear-gradient(#fff0ff,#ddbbff 59%,#c29df6);
   box-shadow:inset 0 1px #fff,inset 0 -2px #a880db,0 2px 2px #3b216e90;
@@ -637,6 +638,9 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
 }
 #rewardWheelPane .gift-wheel-stage,#rewardWheelPane .wheel-prize {
   --win-bright:#caffdf;--win-light:#62f3c4;--win-shadow:#2eab99;--win-bed:#164c63;
+}
+#rewardWheelPane [data-wheel-tier='rare'],#rewardWheelPane #wheelPrize[data-reward-tier='rare'] {
+  --win-bright:#e6fcff;--win-light:#78d5ff;--win-shadow:#478ee2;--win-bed:#1d548d;
 }
 #rewardWheelPane [data-wheel-tier='epic'],#rewardWheelPane #wheelPrize[data-reward-tier='epic'] {
   --win-bright:#fbe2ff;--win-light:#ed9bff;--win-shadow:#9a53ee;--win-bed:#492a84;
@@ -656,15 +660,33 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
 #rewardWheelPane .wheel-prize.has-prize small {color:var(--win-bright)}
 #rewardWheelPane .wheel-prize>img:first-child {filter:drop-shadow(0 2px 1px #122942)}
 .wheel-reveal {position:absolute;inset:0;z-index:2;border-radius:50%;pointer-events:none;isolation:isolate}
-.wheel-reveal>i,.wheel-scene-medal {
+.wheel-reveal>i {
   position:absolute;display:block;inset:0;margin:auto;pointer-events:none;
 }
-.wheel-scene-medal {
-  z-index:3;display:grid;place-items:center;width:34%;height:34%;border:2px solid var(--win-bright);
-  border-radius:50%;background:radial-gradient(at 35% 20%,var(--win-bright),var(--win-light) 38%,var(--win-shadow) 80%);
-  box-shadow:inset 0 2px #fff,inset 0 -4px #262a8270,0 0 0 2px var(--win-shadow),0 3px 5px #140b48a3;
+/* Anchor the round lens and its sprite to the axle, independently of
+   the motion of the prize and the animated optics behind it. */
+.wheel-reveal>.wheel-scene-medal {
+  position:absolute;inset:0;margin:auto;
+  z-index:3;display:grid;place-items:center;isolation:isolate;
+  width:34%;height:34%;border:2px solid var(--win-shadow);border-radius:50%;
+  background:radial-gradient(ellipse at 38% 20%,var(--win-bright),var(--win-light) 44%,var(--win-shadow) 91%);
+  box-shadow:inset 0 2px #fff,inset 0 -4px 3px #262a8265,0 0 0 1px var(--win-bright),0 4px 6px #140b48a3;
 }
-.wheel-scene-medal>img {width:75%;height:75%;object-fit:contain;filter:drop-shadow(0 2px 1px #302052b8)}
+.wheel-scene-medal::before {
+  content:"";position:absolute;inset:7%;border-radius:50%;z-index:-1;
+  background:radial-gradient(ellipse at 43% 35%,#fff8,transparent 58%),linear-gradient(180deg,#1c3c683d,#ffffff50);
+  box-shadow:inset 0 2px 3px #1c3c685f,0 1px #ffffffac;
+}
+.wheel-scene-medal>img {
+  display:block;width:68%;height:68%;min-height:0;object-fit:contain;object-position:center;
+  filter:drop-shadow(0 2px 1px #302052b8);
+}
+.wheel-scene-lens {
+  width:62%;height:62%;border-radius:50%;
+  background:radial-gradient(ellipse at 61% 50%,transparent 42%,#c2f6ff99 56%,#f0fcff 62%,#7bc6ff88 68%,transparent 72%);
+  clip-path:inset(5% 48% 5% 2% round 16%);
+}
+.wheel-scene-lens--right {rotate:180deg}
 .wheel-scene-bubble,.wheel-scene-trace {width:48%;height:48%;border-radius:50%;border:2px solid var(--win-bright);box-shadow:0 0 6px var(--win-light)}
 .wheel-scene-bubble::before,.wheel-scene-bubble::after {
   content:"";position:absolute;display:block;top:52%;left:-9%;width:13%;height:13%;border-radius:50%;
@@ -1076,16 +1098,32 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   background:radial-gradient(ellipse at 35% 18%,#e0ffff 0%,#87e4f4 31%,#2ba3c4 58%,#185379 88%);
   box-shadow:0 0 0 1px #abeaf5,0 4px 4px #0e365e,inset 0 2px #e0fbff,inset 0 -4px #164c758a;
 }
-#rewardWheelPane .wheel-bolt {
-  --pin:16%;width:clamp(4px,2.4cqw,8px);height:clamp(4px,2.4cqw,8px);
-  border-color:#31648a;background:radial-gradient(at 39% 25%,#e3ffff,#61b4cf 70%);
+#rewardWheelPane .wheel-inlay {
+  position:absolute;z-index:2;left:50%;top:50%;pointer-events:none;
+  width:clamp(12px,9cqw,30px);height:clamp(5px,3.8cqw,13px);
+  transform:translate(-50%,-50%) rotate(var(--inlay-angle)) translateY(calc(-46.6cqw + 1px));
+  border:1px solid #164667;border-radius:28% / 65%;
+  background:linear-gradient(180deg,#9ae6f3,#429aba 37%,#236990 80%);
+  box-shadow:inset 0 1px #c5f7fb,inset 0 -2px #184d70,0 1px 2px #103d65c7;
 }
-#rewardWheelPane :is(.bolt-a,.bolt-c){left:var(--pin)}
-#rewardWheelPane :is(.bolt-b,.bolt-d){right:var(--pin)}
-#rewardWheelPane :is(.bolt-a,.bolt-b){top:var(--pin)}
-#rewardWheelPane :is(.bolt-c,.bolt-d){bottom:var(--pin)}
+#rewardWheelPane .wheel-inlay::before {
+  content:"";position:absolute;inset:23% 17% 23%;border-radius:8px;
+  background:linear-gradient(#164258,#2a738b);
+  box-shadow:0 1px #abe6ed7e;
+}
+#rewardWheelPane .wheel-inlay::after {
+  content:"";position:absolute;inset:34% 24%;border-radius:8px;
+  background:linear-gradient(#ceffff,#69cfed);box-shadow:0 0 3px #79dfff94;
+}
+#rewardWheelPane .wheel-display.is-winning .wheel-inlay::after {
+  background:linear-gradient(var(--win-bright),var(--win-light));
+  box-shadow:0 0 5px var(--win-light);
+}
 #rewardWheelPane .gift-wheel-stage {
   --needle-light:#e4ffef;--needle-mid:#89f4c8;--needle-dark:#31ae94;
+}
+#rewardWheelPane .gift-wheel-stage[data-pointer-tier='rare'] {
+  --needle-light:#effcff;--needle-mid:#92d8ff;--needle-dark:#3a8ee0;
 }
 #rewardWheelPane .gift-wheel-stage[data-pointer-tier='epic'] {
   --needle-light:#fff1ff;--needle-mid:#db9cff;--needle-dark:#9b50e2;

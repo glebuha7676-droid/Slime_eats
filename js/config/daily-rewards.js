@@ -8,7 +8,7 @@
     shards:Object.freeze({icon:'assets/worlds/shared/ores/currency.webp',label:'осколков'}),
     health:Object.freeze({icon:'assets/ui/heart-jelly.webp',label:'к запасу в спуске'})
   });
-  const wheelTiers=['common','epic','legendary','prismatic'];
+  const wheelTiers=['common','rare','epic','legendary','prismatic'];
   const legacyWheelPrize=amount=>WHEEL_PRIZES.find(p=>p.type==='shards'&&p.amount===amount)||null;
   // Equal-sized sectors have equal odds. Replace or append entries here without editing the UI.
   const WHEEL_PRIZES = Object.freeze([
@@ -17,7 +17,7 @@
     {id:'shards-20',type:'shards',amount:20,tier:'common'},
     {id:'shards-25',type:'shards',amount:25,tier:'common'},
     {id:'shards-30',type:'shards',amount:30,tier:'common'},
-    {id:'shards-40',type:'shards',amount:40,tier:'common'},
+    {id:'shards-40',type:'shards',amount:40,tier:'rare'},
     {id:'shards-50',type:'shards',amount:50,tier:'epic'},
     {id:'shards-75',type:'shards',amount:75,tier:'legendary'},
     {id:'shards-100',type:'shards',amount:100,tier:'prismatic'}
@@ -28,7 +28,7 @@
     if(!p||typeof p.id!=='string'||!/^[a-z0-9-]{1,48}$/.test(p.id)||!Object.hasOwn(WHEEL_TYPES,p.type)
       ||!Number.isInteger(p.amount)||p.amount<1||p.amount>(p.type==='health'?100:999))return null;
     const samePrize=WHEEL_PRIZES.find(q=>q.id===p.id&&q.type===p.type&&q.amount===p.amount);
-    const tier=samePrize?.tier||({mint:'common',rare:'epic',gold:'prismatic'}[p.tier]||p.tier);
+    const tier=samePrize?.tier||({mint:'common',gold:'prismatic'}[p.tier]||p.tier);
     return wheelTiers.includes(tier)?{id:p.id,type:p.type,tier,amount:p.amount}:null;
   };
   function prizeTitle(p) {
@@ -92,8 +92,8 @@
   function createSpin(index,{now=Date.now(),from=0,random=Math.random}={}){
     index=clamp(integer(index),0,WHEEL_PRIZES.length-1);
     const prize=WHEEL_PRIZES[index],arc=sectorArc();
-    const jitter=(clamp(random(),0,1)-.5)*Math.min(14,arc*.31);
-    const to=from+6*360+mod(-index*arc+jitter-mod(from));
+    // Settle directly on the sector center, so pointer, prize and axle line up.
+    const to=from+6*360+mod(-index*arc-mod(from));
     return {version:2,id:`wheel-${now}-${index}-${Math.floor(random()*1e6)}`,rewardIndex:index,
       amount:prize.amount,prize,startedAt:now,endsAt:now+SPIN_MS,fromAngle:from,toAngle:to};
   }

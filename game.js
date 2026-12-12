@@ -17995,8 +17995,8 @@
         else if(newPower&&event==='unlocked')sound('wardrobeSpectrum');
         else if(event==='open'){
           if(newPower){playUltimateCue('infinityFusion');return;}
-          if(tier==='rare')return;
-          sound(({common:'wardrobeMint',epic:'wardrobeViolet',legendary:'wardrobeGold',prismatic:'wardrobeSpectrum'})[tier]||'uiSelect');
+          if(tier==='rare'&&!wheelPrize)return;
+          sound(({common:'wardrobeMint',rare:'wardrobePrism',epic:'wardrobeViolet',legendary:'wardrobeGold',prismatic:'wardrobeSpectrum'})[tier]||'uiSelect');
           feedback(tier==='prismatic'||tier==='legendary'?[10,24,12]:[7,13,6]);
         } else if(items.some(item=>item.kind==='currency'))sound('coin');
       }

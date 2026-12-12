@@ -21,6 +21,7 @@ assert.equal(R.status(model,noon(22)).adRemaining,2);
 for(let index=0;index<R.WHEEL_PRIZES.length;index++)for(const jitter of [0,.2,.5,.8,1])for(const from of [0,83,275,359]){
  const spin=R.createSpin(index,{now:noon(21),from,random:()=>jitter});
  assert.equal(R.indexAtAngle(spin.toAngle),index,'Pointer agrees with the issued reward');
+ assert(Math.abs(R.mod(spin.toAngle+R.sectorArc()*index+180)-180)<1e-8,'Win settles directly under the needle');
  assert.equal(R.spinAngle(spin,spin.startedAt),from);assert.equal(R.spinAngle(spin,spin.endsAt),spin.toAngle);
  const normalized=R.normalizePending(JSON.parse(JSON.stringify(spin)));assert.equal(normalized.toAngle,spin.toAngle);assert.equal(normalized.amount,R.WHEEL_PRIZES[index].amount);
 }
@@ -51,4 +52,7 @@ assert.equal(R.indexAtAngle(oldReceipt.wheelAngle),7);
 const oldPrism=R.normalizePending({...nine,prize:{...nine.prize,tier:'gold'}});
 assert.equal(oldPrism.prize.tier,'prismatic');
 assert.equal(oldPrism.prize.amount,100);
-assert.deepEqual(R.WHEEL_PRIZES.map(p=>p.tier),['common','common','common','common','common','common','epic','legendary','prismatic']);
+assert.deepEqual(R.WHEEL_PRIZES.map(p=>p.tier),['common','common','common','common','common','rare','epic','legendary','prismatic']);
+const blue=R.createSpin(5,{now:noon(21),random:()=>.5});
+assert.deepEqual(blue.prize,{id:'shards-40',type:'shards',amount:40,tier:'rare'});
+assert.deepEqual(R.normalizePending({...blue,prize:{...blue.prize,tier:'common'}}).prize,blue.prize);

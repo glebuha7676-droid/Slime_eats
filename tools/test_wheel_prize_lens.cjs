@@ -7,6 +7,7 @@ const out=process.env.QA_OUT||'outputs/wheel-prize-lens';
 fs.mkdirSync(out,{recursive:true});
 const cases=[
  {w:390,h:844,index:0,tier:'common',parts:['bubble']},
+ {w:390,h:844,index:5,tier:'rare',parts:['lens']},
  {w:390,h:844,index:6,tier:'epic',parts:['iris','orbit','star']},
  {w:390,h:844,index:7,tier:'legendary',parts:['charge','suncrest','star']},
  {w:390,h:844,index:8,tier:'prismatic',parts:['spectral-ring','spectrum-fan','mote']},
@@ -67,9 +68,12 @@ const cases=[
     return b.bottom<=m.bottom&&b.top>=m.top;
   }),'Spin is above the fold');
   assert.equal(await get('.wheel-token').count(),health?10:R.WHEEL_PRIZES.length);
-  assert.deepEqual((await get('.wheel-token').evaluateAll(nodes=>[...new Set(nodes.map(el=>el.dataset.tier))])),['common','epic','legendary','prismatic']);
+  assert.deepEqual((await get('.wheel-token').evaluateAll(nodes=>[...new Set(nodes.map(el=>el.dataset.tier))])),['common','rare','epic','legendary','prismatic']);
   assert.equal(await get('.wheel-yoke,.wheel-cradle,.wheel-machine-lights').count(),0);
   assert(await get('.wheel-socket').isVisible());
+  assert.equal(await get('.wheel-inlay').count(),6);
+  assert.equal(await get('.wheel-bolt').count(),0);
+  assert(await get('.wheel-inlay').first().evaluate(el=>getComputedStyle(el,'::after').backgroundImage!=='none'));
   assert(await get('.wheel-display').evaluate(el=>getComputedStyle(el).borderTopWidth==='0px'&&getComputedStyle(el,'::before').content==='none'));
 
   const centered=await get('.gift-wheel-stage').evaluate(el=>{
@@ -131,8 +135,8 @@ const cases=[
       const b=el.getBoundingClientRect(),r=stage.getBoundingClientRect();
       return {upright:Math.abs(m.b)<.00001&&m.a>.999, offset:Math.abs(b.x+b.width/2-r.x-r.width/2), width:r.width, above:b.y+b.height/2<r.y+r.height*.30};
     });
-    assert(alignment.upright&&alignment.above&&alignment.offset<alignment.width*.065,JSON.stringify(alignment));
-    assert.match(await get('#wheelPrizeCopy').textContent(),{common:/Обычная/,epic:/Эпическая/,legendary:/Легендарная/,prismatic:/Призматическая/}[tier]);
+    assert(alignment.upright&&alignment.above&&alignment.offset<1,JSON.stringify(alignment));
+    assert.match(await get('#wheelPrizeCopy').textContent(),{common:/Обычная/,rare:/Редкая/,epic:/Эпическая/,legendary:/Легендарная/,prismatic:/Призматическая/}[tier]);
     const gem=await get('.wheel-tier-stamp').getAttribute('src');
     assert(gem.includes(`mote-${tier}.webp`));
     assert(await get('.wheel-tier-stamp').evaluate(el=>el.complete&&el.naturalWidth>0));
@@ -141,9 +145,15 @@ const cases=[
       assert.equal(await get('.wheel-reveal').getAttribute('data-scene'),tier);
       for(const part of parts)assert(await get('.wheel-scene-'+part).count()>0,part);
       assert.equal(await get('.rewards-balance b').textContent(),'850');
-      await p.waitForTimeout({common:250,epic:480,legendary:620,prismatic:770}[tier]);
+      await p.waitForTimeout({common:250,rare:360,epic:480,legendary:620,prismatic:770}[tier]);
       const tint=await get('.wheel-disc-wash').evaluate(el=>+getComputedStyle(el).opacity);
       assert(tint>.5,`The full disc takes the prize color: ${tint}`);
+      const lens=await get('.wheel-scene-medal').evaluate(el=>{
+        const mid=r=>[r.x+r.width/2,r.y+r.height/2],box=e=>e.getBoundingClientRect();
+        const b=box(el),picture=box(el.querySelector('img')),center=mid(b),source=mid(box(el.closest('.gift-wheel-stage').querySelector('.gift-wheel-hub')));
+        return {round:Math.abs(b.width-b.height),center:Math.hypot(center[0]-source[0],center[1]-source[1]),sprite:Math.hypot(...mid(picture).map((v,i)=>v-center[i]))};
+      });
+      assert(lens.round<1&&lens.center<1&&lens.sprite<1,JSON.stringify(lens));
       await p.screenshot({path:out+'/reveal-'+suffix+'.png'});
       await p.waitForFunction(v=>document.querySelector('.rewards-balance b').textContent===String(v),win.r);
       await p.waitForFunction(()=>!document.querySelector('.wheel-reveal').hasChildNodes());
