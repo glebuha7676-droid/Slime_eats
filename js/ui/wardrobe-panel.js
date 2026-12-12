@@ -101,7 +101,20 @@
       if(item.bottom>list.bottom-3)scroller.scrollTop+=item.bottom-list.bottom+3;
       else if(item.top<list.top+3)scroller.scrollTop+=item.top-list.top-3;
     }
-    function updateScrollHint(){hint.hidden=scroller.scrollTop+scroller.clientHeight>=scroller.scrollHeight-3;}
+    let hintCenter=-1;
+    function updateScrollHint(){
+      const hidden=!scroller.clientHeight||scroller.scrollTop+scroller.clientHeight>=scroller.scrollHeight-3;
+      hint.hidden=hidden;
+      if(hidden)return;
+      // The hint and scroller share an offset parent. Use the actual browser
+      // gutter when present, and the 9px overlay track on touch browsers.
+      const gutter=scroller.offsetWidth-scroller.clientWidth;
+      const center=scroller.offsetLeft+scroller.offsetWidth-(gutter||9)/2;
+      if(center!==hintCenter){
+        hintCenter=center;
+        hint.style.setProperty('--wardrobe-hint-center',center+'px');
+      }
+    }
     const currentItem=()=>catalog.find(entry=>entry.id===viewId);
     function animateCard(card){
       cardMotion?.stop();if(reduce.matches||!card)return;
