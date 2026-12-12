@@ -54,7 +54,10 @@ fs.mkdirSync(output,{recursive:true});
   if(process.env.DAILY_ALL&&process.env.RECORD)await p.waitForTimeout(740);
   const before=await read(), day=claimed===7?1:claimed+1;
   if(reduced&&w===320)await get('#dailyClaimBtn').press('Enter');
-  else await get('#dailyClaimBtn').tap();
+  else if(day===7){
+    const prize=await get('.reward-day.is-today .reward-day-infinity').boundingBox();
+    await p.touchscreen.tap(prize.x+prize.width/2,prize.y+prize.height/2);
+  } else await get('#dailyClaimBtn').tap();
   await get('#dailyClaimBtn').waitFor({state:'detached'});
   const after=await read();assert.equal(after.claimed,day);assert.equal(after.r-before.r,[10,15,20,25,30,40,60][day-1]);assert.equal(after.infinity,day===7||claimed===7);
   assert.equal(await get('.reward-day.is-received').count(),day);

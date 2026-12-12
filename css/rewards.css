@@ -522,14 +522,17 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
 
 /* The button lives in the same slot as the locked/claimed stamp. Its
    transparent hit layer covers the cell without pushing the layout around. */
+.reward-day.is-today {grid-template-rows:auto minmax(0,1fr) 13px}
 .reward-day .reward-cell-claim {
-  justify-self:center;align-self:center;display:grid;place-items:center;
-  padding:0;border:0;border-radius:20px;box-shadow:none;background:none;min-height:0;
+  position:absolute!important;inset:0;display:grid;place-items:end center;
+  padding:0 0 6px;border:0;border-radius:inherit;box-shadow:none;background:none;min-height:0;
   color:inherit;z-index:3;touch-action:manipulation;
 }
-.reward-cell-claim::after {content:"";position:absolute;inset:0;border-radius:inherit}
-.reward-cell-claim:focus-visible {outline:0}
-.reward-cell-claim:focus-visible::after {outline:2px solid #fff9b4;outline-offset:2px}
+.reward-cell-claim:focus-visible {outline:2px solid #fff9b4;outline-offset:2px}
+@container reward-window (max-height:600px) {
+  .reward-day.is-today {grid-template-rows:auto minmax(0,1fr) 11px}
+  .reward-day .reward-cell-claim {padding-bottom:2px}
+}
 .is-today .reward-cell-claim .reward-day-state {
   color:#183e31;background:linear-gradient(#eaffbc,#97df69 64%,#71bf50);
   box-shadow:inset 0 1px #efffd3,inset 0 -1px #4e9850,0 1px #143b49;
