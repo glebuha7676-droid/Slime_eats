@@ -1,4 +1,4 @@
-"""Generate the original Slime Eats interface set, mono PCM with no noise layer."""
+"""Generate the original Slime Eats interface set, mono PCM with layered laboratory foley."""
 from pathlib import Path
 import math, wave, json, os
 import numpy as np
@@ -61,13 +61,72 @@ put('start',.292,.262,[K(0,333,.16,.159,.010,.18,'wood'),K(.060,N(74),.14,.176,.
 # Laboratory: two toy-reed layers, then a short glass resolution, narrower than reward.
 put('food-beam',.409,.158,[K(0,493,.18,.334,.067,-.47,'pulse'),K(.078,650,.11,.265,.036,-.32,'gel'),K(.241,798,.10,.146,.039,-.26,'glass')],.075)
 put('food-made',.365,.266,[K(0,N(69),.17,.164,.015,.10,'wood'),K(.061,N(76),.16,.221,.018,-.08,'gel'),K(.140,N(81),.17,.208,.016,.05,'glass')],.083)
-put('lab-start',.386,.247,[K(0,306,.21,.183,.022,.16,'rubber'),K(.096,N(69),.17,.219,.034,-.20,'pulse'),K(.184,N(76),.13,.185,.025,-.13,'gel')],.076)
-# 0.8 s periodic amplitude and phase. Integer cycles at each partial = same first/last slope.
-t=np.arange(round(RATE*.8))/RATE
-theta=2*np.pi*t/.8
-bed=(.34+.23*np.sin(theta-.7)**2)*(.72*np.sin(2*np.pi*330*t+.25*np.sin(theta))+.17*np.sin(2*np.pi*495*t-.31*np.sin(2*theta))+.09*np.sin(2*np.pi*660*t))
-sounds['lab-bed']=(.098*bed/np.max(np.abs(bed))).astype('float32')
-put('lab-ready',.508,.293,[K(0,N(69),.12,.261,.012,-.04,'wood'),K(.066,N(73),.16,.280,.015,-.05),K(.137,N(76),.16,.295,.015,-.04,'glass'),K(.219,N(81),.20,.269,.019,.05,'glass')],.10)
+# The beam begins at 30% of the 2.16 s reveal in lab-synthesis-animation.js.
+def build_synthesis():
+    def track(seconds):
+        return np.zeros(round(RATE*seconds))
+
+    def layer(bus, name, at, speed, gain, reverse=False, segment=None):
+        path = ROOT/'assets/audio'/(name+'.wav')
+        with wave.open(str(path), 'rb') as src:
+            rate = src.getframerate()
+            assert src.getsampwidth() == 2
+            data = np.frombuffer(src.readframes(src.getnframes()), '<i2')
+            sample = data.reshape(-1, src.getnchannels()).mean(axis=1)
+        if segment:
+            sample = sample[round(rate*segment[0]):round(rate*segment[1])]
+        if reverse:
+            sample = sample[::-1]
+        sample = signal.resample(sample, round(len(sample)*RATE/(rate*speed)))
+        start = round(at*RATE)
+        sample = sample[:len(bus)-start]
+        fade = min(len(sample)//3, 480)
+        sample[:48] *= np.linspace(0,1,48)
+        sample[-fade:] *= np.linspace(1,0,fade)
+        bus[start:start+len(sample)] += gain*sample/max(1,np.max(np.abs(sample)))
+
+    def finish(name, bus, peak):
+        dry = bus.copy()
+        for delay,gain in [(.021,.11),(.037,.08),(.061,.05),(.097,.03)]:
+            lag = round(RATE*delay)
+            bus[lag:] += dry[:-lag]*gain
+        eq = signal.butter(2,[108,4900],fs=RATE,btype='bandpass',output='sos')
+        bus = np.tanh(1.45*signal.sosfilt(eq,bus))
+        bus[-960:] *= np.linspace(1,0,960)**2
+        sounds[name] = (peak*bus/np.max(np.abs(bus))).astype('float32')
+
+    controls = 'lab-controls/'
+    start = track(.88)
+    layer(start, controls+'pad-press', 0, .74, .52)
+    layer(start, controls+'panel-seat', .008, .85, .68)
+    layer(start, controls+'panel-lift', .118, .81, .23)
+    layer(start, 'materials/cloud-1', .15, .55, .46)
+    layer(start, controls+'meal-beam', .295, .76, .35, reverse=True)
+    layer(start, 'materials/cloud-2', .52, .55, .26)
+    finish('lab-start', start, .29)
+
+    beam = track(1.69)
+    layer(beam, controls+'reactor-field', 0, 1.64, .48, segment=(1.34,4.10))
+    layer(beam, controls+'meal-beam', 0, .86, .32)
+    for i, at in enumerate([.09,.39,.66,.89,1.08,1.23,1.35]):
+        layer(beam, 'materials/cloud-'+str(i%3), at, .65+i*.07, .19)
+        layer(beam, controls+'food', at+.018, .75+i*.086, .12)
+    layer(beam, controls+'portal-pass', 1.03, .76, .53, reverse=True)
+    t = np.arange(len(beam))/RATE
+    beam *= np.interp(t,[0,.04,.45,1.35,1.48,1.56,1.69],[0,.66,.48,.96,1,.12,0])
+    finish('lab-bed', beam, .31)
+
+    reveal = track(.84)
+    layer(reveal, controls+'light-burst', 0, .82, .7, segment=(0,.13))
+    layer(reveal, 'materials/cloud-0', 0, .8, .51)
+    layer(reveal, controls+'home-reward-burst', .018, .72, .6)
+    layer(reveal, controls+'panel-lift', .063, 1.14, .2)
+    layer(reveal, controls+'home-reward-collect', .09, 1.04, .25)
+    layer(reveal, controls+'home-reward-burst', .19, 1.38, .14)
+    layer(reveal, 'materials/cloud-2', .18, .42, .13)
+    finish('lab-ready', reveal, .34)
+
+build_synthesis()
 put('upgrade-rise',.515,.212,[K(0,N(66),.15,.272,.058,-.30,'pulse'),K(.100,N(73),.11,.277,.047,-.27,'gel'),K(.218,N(76),.17,.281,.039,-.18,'glass')],.10)
 put('upgrade-done',.566,.301,[K(0,N(69),.16,.275,.013,.12,'wood'),K(.056,N(76),.16,.273,.020,-.04),K(.139,N(78),.18,.278,.021,.02,'glass'),K(.225,N(85),.17,.294,.023,-.04,'glass'),K(.232,N(69),.080,.268,.025,-.03,'gel')],.115)
 put('reward',.534,.290,[K(0,N(74),.13,.252,.016,.10,'wood'),K(.066,N(78),.12,.260,.016,-.05,'glass'),K(.139,N(81),.16,.280,.017,0,'glass'),K(.215,N(86),.14,.290,.020,-.06,'glass')],.108)
@@ -92,7 +151,7 @@ if PREVIEW:
         for name,g in group:
             y=sounds[name].copy()*g
             if name=='lab-bed':
-                y=np.tile(y,2);r=np.sin(np.linspace(0,np.pi/2,1200))**2;y[:1200]*=r;y[-1200:]*=r[::-1]
+                r=np.sin(np.linspace(0,np.pi/2,1200))**2;y[:1200]*=r;y[-1200:]*=r[::-1]
             take=np.concatenate((take,y,s(.31)))
         playlist.append(take)
     wave_file(PREVIEW/'ui-demo.wav',np.concatenate(playlist))

@@ -559,14 +559,14 @@
       const config = ultimate ? (LAYERED_VFX && ULTIMATE_VFX[kind]) || { file: ultimate, volume: ELEMENTAL_CUE_LEVELS[kind] ?? 1, size: 1 }
         : mine ? { file: mineFile, volume: mine.volume, size: MINE_RATES.length } : trialCue || SOUND_ASSETS[kind];
       if (!config || typeof Audio === 'undefined') return null;
-      const version = config.file.startsWith(VFX_BANK) ? 'layered-vfx-1' : config.file.startsWith(UI_BANK) ? 'soft-interface-1' : config.file.startsWith(BANK) ? 'slime-sound-trial-1' : ultimate ? ULTIMATE_ASSET_VERSION : ACTIVE_ABILITY_CUES.includes(kind) ? 'elemental-cartoon-4' : directory === 'materials' ? 'material-field-8' : SOUND_ASSET_VERSION;
+      const version = config.file.startsWith(UI_BANK + 'lab-') ? 'synthesis-2' : config.file.startsWith(VFX_BANK) ? 'layered-vfx-1' : config.file.startsWith(UI_BANK) ? 'soft-interface-1' : config.file.startsWith(BANK) ? 'slime-sound-trial-1' : ultimate ? ULTIMATE_ASSET_VERSION : ACTIVE_ABILITY_CUES.includes(kind) ? 'elemental-cartoon-4' : directory === 'materials' ? 'material-field-8' : SOUND_ASSET_VERSION;
       const pool = Array.from({ length: config.size }, () => {
         const source = resolveSound(config.file);
         const audio = new Audio();
         audio.preload = SEEKABLE_ULTIMATE_CUES.has(kind) && location.protocol !== 'file:' ? 'none' : 'auto';
         audio.src = new URL(`${source}?v=${version}`, document.baseURI).href;
         audio.volume = config.volume;
-        audio.loop = kind === 'machineProcess';
+        audio.loop = kind === 'machineProcess' && !SOFT_UI;
         return audio;
       });
       pool.cursor = 0;
