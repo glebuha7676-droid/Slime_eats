@@ -77,8 +77,8 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
   inset: auto;
   left: 50%;
   top: 50%;
-  width: var(--dock-art-size,18.65cqw);
-  height: var(--dock-art-size,18.65cqw);
+  width: var(--dock-art-size,20.5cqw);
+  height: var(--dock-art-size,20.5cqw);
   translate: -50% var(--dock-art-y,-50%);
   object-fit: contain;
   filter: grayscale(1) brightness(.78) sepia(.24) hue-rotate(155deg);
@@ -87,11 +87,11 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
 }
 /* These sprites use different amounts of transparent canvas around the medallion. */
 .lab-synth-socket:is([data-emblem='fire'],[data-emblem='frost'],[data-emblem='electric']) {
-  --dock-art-size: 20.6cqw;
+  --dock-art-size: 22.7cqw;
   --dock-art-y: -48.65%;
 }
-.lab-synth-socket:is([data-emblem='nano'],[data-emblem='anomaly']) { --dock-art-size: 19cqw; }
-.lab-synth-socket[data-emblem='cloning'] { --dock-art-size: 18.8cqw; --dock-art-y: -49.3%; }
+.lab-synth-socket:is([data-emblem='nano'],[data-emblem='anomaly']) { --dock-art-size: 20.9cqw; }
+.lab-synth-socket[data-emblem='cloning'] { --dock-art-size: 20.7cqw; --dock-art-y: -49.3%; }
 .lab-synthesis-machine[data-refit] .lab-synth-lock {
   inset: auto; left: 50%; top: 50%; translate: -50% -50%;
   width: clamp(13px,5.25cqw,20px); height: clamp(13px,5.25cqw,20px);
@@ -100,7 +100,7 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
   filter: none; opacity: 1;
 }
 .lab-refit .lab-synthesis-machine[data-refit] .lab-synth-change {
-  top: 29%;
+  top: 30%;
   left: 74%;
   translate: -50% -50%;
   width: 44px;
@@ -112,8 +112,8 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
 .lab-synthesis-machine[data-refit] .lab-dock-lamp {
   left: 79.12%;
   top: 14.56%;
-  width: 11.35%;
-  height: 3.43%;
+  width: 12.75%;
+  height: 4%;
   border-radius: 20px;
   transition: filter .2s ease;
 }
@@ -127,13 +127,18 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
 [data-synthesis-revealed] .lab-synthesis-machine[data-refit] .lab-dock-lamp { --lamp-face: #62e27e; --lamp-highlight: #c9ffd5; }
 [data-synthesis-phase='ready'] .lab-synthesis-machine[data-refit] .lab-dock-lamp::before { opacity: .42; animation: none; }
 .lab-synthesis-machine[data-refit] .lab-tray-food {
-  left: 56.5%;
-  bottom: 28%;
-  width: 48%;
-  height: 27%;
+  left: 58%;
+  bottom: 24.7%;
+  width: 43%;
+  height: 26.5%;
 }
 .lab-synthesis-machine[data-refit] .lab-chamber-node { display: none; }
-.lab-synthesis-machine[data-refit] .lab-synthesis-nozzle { left: 55.4%; top: 36.7%; width: 9.5%; height: 2.05%; }
+/* The core sprite has 5 transparent pixels on every side of its 120px canvas. */
+.lab-synthesis-machine[data-refit] [data-food-id^="anomalyCore"] {
+  --food-width: min(100cqw, 103cqh);
+  --food-center-y: -95.833%;
+}
+.lab-synthesis-machine[data-refit] .lab-synthesis-nozzle { left: 56.6%; top: 37.4%; width: 11.6%; height: 2.6%; }
 .lab-refit .lab-synthesis-station > .lab-synthesis-status {
   position: relative;
   left: auto;

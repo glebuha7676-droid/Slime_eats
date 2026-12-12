@@ -96,7 +96,7 @@
     const refit = machine?.hasAttribute('data-refit');
     const halo = lightTexture();
     const violet = refit ? conduitLight(halo) : null;
-    const mainBeam = beamTexture(.20, .96);
+    const mainBeam = beamTexture(.29, .96);
     const nozzleElement = tray.querySelector('.lab-synthesis-nozzle');
     if (!nozzleElement) return Promise.resolve();
     const reactor = machine?.querySelector('.lab-core-reactor');
@@ -153,8 +153,8 @@
       geometry = {
         width, height, density, dishWidth, dishHeight, visibleTop, visibleBottom, nozzle, core,
         dishX: (rect.left - frame.left) * sx, dishY: (rect.top - frame.top) * sy,
-        center: art ? art.x + .565 * art.width : width / 2,
-        plate: art ? art.y + .726 * art.height : height - .265 * width,
+        center: art ? art.x + .58 * art.width : width / 2,
+        plate: art ? art.y + .753 * art.height : height - .265 * width,
         conduit: art && conduitGeometry(art.x, art.y, art.width, art.height),
       };
       needsLayout = false;

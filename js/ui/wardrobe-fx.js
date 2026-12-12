@@ -292,7 +292,7 @@
         const shoulder=x+side*Math.min(w*.36,r*(.79+Math.abs(level)*.18));
         const hover=y-r*level;
         const flightX=mix(mix(sx,shoulder,rise),x+side*r*.105,pull);
-        const py=mix(mix(sy-r*.07,hover,rise),y+r*.12,pull)-Math.sin(pass*Math.PI)*r*.115;
+        const py=mix(mix(sy-r*.07,hover,rise),y,pull)-Math.sin(pass*Math.PI)*r*.115;
         if(q<1){
           const a=smooth(q/.18)*(1-smooth((q-.84)/.16));
           const width=size*(.35+.65*smooth(q/.34))*(1-.82*pull);
@@ -315,7 +315,7 @@
           edgeSpark(sx,sy,width*.35,-1.3,white,a*far*.72);
         }
         const caught=pulse(q,.86,1.01,1.16);
-        const cx=x+side*r*.105,cy=y+r*.12;
+        const cx=x+side*r*.105,cy=y;
         glassLight(cx,cy,r*.23,.49,neutral,caught*.49);
         edgeSpark(cx,cy,r*.23,side*.09,white,caught*.87);
         for(let j=0;j<3;j++){
@@ -330,7 +330,7 @@
         if(q<=0||q>=1)continue;
         const u=smooth(q),a=pulse(q,0,.33,1);
         const px=mix(sx,x,u)+side*Math.sin(q*Math.PI)*r*.05;
-        const py=mix(sy-r*.12,y+r*.10,u)-Math.sin(q*Math.PI)*r*(.25+(i%3)*.10);
+        const py=mix(sy-r*.12,y,u)-Math.sin(q*Math.PI)*r*(.25+(i%3)*.10);
         star(i%3===0?'rare':'common',px,py,(7+i%3*3)*(1-.55*u),q*.37*side,a*.82);
       }
     }
@@ -698,8 +698,14 @@
           const activate=pulse(t,72+j*195,214+j*260,1740);
           halo(...point,r*.075,.40,'201,247,255',activate*.76);
         }
-        flyBlueprints(t,x,yBuild+r*.04,r,sockets,w);
-        glassLight(x,yBuild+r*.08,r*.78,.69,neutral,pulse(t,420,751,1210)*.62);
+        // Painted lips of the animated lid and base, in canvas CSS coordinates.
+        const view=canvas.getBoundingClientRect(),lid=cap.getBoundingClientRect(),bin=base.getBoundingClientRect();
+        if(view.height && view.width){
+          const gapX=(bin.left+bin.width*.5-view.left)*w/view.width;
+          const gapY=((lid.top+lid.height*.633+bin.top+bin.height*.68)*.5-view.top)*h/view.height;
+          flyBlueprints(t,gapX,gapY,r,sockets,w);
+          glassLight(gapX,gapY,r*.78,.69,neutral,pulse(t,420,751,1210)*.62);
+        }
         glassLight(x,floor,r*.78,.25,neutral,hot*.43);
         // A single short registration glow, not a fully white duplicate.
         halo(x,edgeY,r*.72,.16,neutral,beam*.31);

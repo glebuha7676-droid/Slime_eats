@@ -252,10 +252,15 @@ html body #panelOverlay .wardrobe-modal .wardrobe { min-height:0 !important; }
   .wardrobe * { animation:none !important; transition:none !important; }
 }
 .wardrobe-scroll-hint {
-  position:absolute; bottom:4px; right:6px; z-index:3; pointer-events:none; display:grid;
-  place-items:center; width:17px; height:17px; border:1px solid #78b9d1; border-radius:50%;
-  color:#153d51; background:#d3f0f8; box-shadow:0 1px 3px #0e3c56ad;
-  font-size:14px; font-weight:1000; line-height:1;
+  position:absolute; bottom:5px; right:12px; z-index:3; pointer-events:none;
+  width:22px; height:22px; border:1px solid #084766; border-radius:50%;
+  background:linear-gradient(#bdfaff,#39d1ec); font-size:0;
+  box-shadow:inset 0 2px #fff9,inset 0 -2px #1688af,0 1px 3px #08293799;
+}
+.wardrobe-scroll-hint::after {
+  content:''; position:absolute; top:42%; left:50%; width:7px; height:7px;
+  transform:translate(-50%,-50%) rotate(45deg); border:solid #074363;
+  border-width:0 3px 3px 0; border-radius:1px;
 }
 /* A framed workbay makes room for the tall cabinet without floating the controls. */
 .wardrobe-synthesis { padding:0 1px 5px; gap:9px; }
