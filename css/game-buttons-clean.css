@@ -97,7 +97,7 @@ html body :is(#app,#panelOverlay,#runMenuOverlay,#adminToolsOverlay,.tutorial-di
   .ad-btn,.secondary,.tutorial-next,.boot-retry,.admin-unlock-all,.admin-infinite-flasks,.admin-reset-progress,
   .admin-restart-btn,.admin-tutorial-skip,.glitch-choice-option,.home-mode-tab,.home-world-picker,
   #tutorialGiftClaimBtn,#adCancelBtn):is(:enabled,:disabled),
-html body #panelOverlay button:is(#mutationChooseBtn,#mutationSynthesizeBtn,.slime-stage-open,.evolution-prompt-actions button):is(:enabled,:disabled),
+html body #panelOverlay button:is(#mutationSynthesizeBtn,.slime-stage-open,.evolution-prompt-actions button):is(:enabled,:disabled),
 html body #panelOverlay .panel-modal:has(.mutation-lab-v2) #closePanelBtn,
 html body[data-screen="home"] #app #homeScreen .world-terminal-shell .terminal-launch:is(.ready,.hungry)::before{
   background-image:var(--button-shine,url("../assets/ui/button-oval-highlight.svg"))!important;
