@@ -34,7 +34,7 @@ fs.mkdirSync(output,{recursive:true});
   if(h>=568)assert(geometry,'Claim CTA must be in view without scrolling');
   assert.equal(await get('.reward-cell-stage').count(),7);
   assert.deepEqual(await get('.reward-day').evaluateAll(nodes=>nodes.map(el=>el.dataset.rewardTier)),
-    ['mint','mint','mint','mint','mint','epic','gold']);
+    ['mint','mint','mint','rare','mint','epic','gold']);
   assert.equal(await get('.reward-cell-stage svg,.reward-cell-shutter').count(),0,'The prize sits in the CSS recess, not on a graphic');
   const boxSize=await get('.reward-day.is-final').evaluate(e=>{
     const a=e.getBoundingClientRect(),b=e.previousElementSibling.getBoundingClientRect();
@@ -61,7 +61,7 @@ fs.mkdirSync(output,{recursive:true});
    assert.equal(await get('.reward-day:not(.is-revealing) .reward-well-fx').count(),0);
    assert.equal(await get('.reward-flights .reward-spark').count(),0);
    assert.equal(await get('.reward-day.is-revealing').getAttribute('data-reward-day'),String(day));
-   assert.equal(await get('.reward-day.is-revealing').getAttribute('data-reward-tier'),day===7?'gold':day===6?'epic':'mint');
+   assert.equal(await get('.reward-day.is-revealing').getAttribute('data-reward-tier'),day===7?'gold':day===6?'epic':day===4?'rare':'mint');
    assert.equal(await get('.reward-fly--slime').count(),day===7?1:0);
    assert.equal(await get('.rewards-balance b').textContent(),String(before.r),'Counter waits for the visual arrival');
    await p.waitForTimeout(390);await shot('burst');

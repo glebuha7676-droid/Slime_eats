@@ -3,9 +3,9 @@
   const rules=window.SlimeDailyRewards;
   const CURRENCY='assets/worlds/shared/ores/currency.webp';
   const GIFT='assets/ui/gift.webp';
-  const dayTier=day=>day===7?'gold':day===6?'epic':'mint';
+  const dayTier=day=>day===7?'gold':day===6?'epic':day===4?'rare':'mint';
   const wheelTier=amount=>amount===75?'gold':amount>=40?'silver':'mint';
-  const tiers={mint:'',epic:'Эпическая',gold:'Особая'};
+  const tiers={mint:'',rare:'Редкая',epic:'Эпическая',gold:'Особая'};
   function clock(id,title) {
     return `<div id="${id}" class="reward-clock" role="timer" aria-label="${title}" hidden>
       <i class="reward-clock-face" aria-hidden="true"></i><span>${title}</span>

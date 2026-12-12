@@ -277,6 +277,8 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   box-shadow:inset 0 1px #efffff80,inset 0 -3px #102e4c96,0 2px #092f4a;
   color:#e4faff;text-align:center;isolation:isolate;
 }
+.reward-day[data-reward-tier='rare'] {--rim:#a9eaff;--face:#478bd6;--shade:#2b5693;--well:#162e57;--light:#3e7ec6;--tone:#d1f6ff}
+.reward-day[data-reward-tier='rare'] .reward-cell-metal {background:#15375d;color:#dcf6ff}
 .reward-day[data-reward-tier='epic'] {--rim:#d9bdff;--face:#a17cdb;--shade:#534081;--well:#302654;--light:#8361be;--tone:#ebd5ff}
 .reward-day[data-reward-tier='epic'] .reward-cell-metal {background:#433067;color:#f6e5ff}
 .reward-day[data-reward-tier='gold'] {--rim:#ffe193;--face:#bc814d;--shade:#7b4c46;--well:#482f44;--light:#bd764e;--tone:#ffe197}
