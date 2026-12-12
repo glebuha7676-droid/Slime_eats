@@ -20,7 +20,7 @@
         aria-label="День ${day}: ${amount} осколков${final&&!model.infinityUnlocked?', слайм Бесконечность':''}. ${marked}">
         <small>День ${day}</small>
         <span class="reward-day-loot" data-reward-origin><img src="${flask}" alt=""><b>${amount}</b>${final?`<img class="reward-day-infinity" src="${emblem}" alt="">`:''}</span>
-        <span class="reward-day-state">${received?'✓ Получено':isAvailable?'Сегодня':final?'Золотой':day===4?'Серебряный':'<span aria-label="Недоступно">•</span>'}</span>
+        <span class="reward-day-state">${received?'✓ Получено':isAvailable?'Сегодня':final?'Золотой':day===4?'Серебряный':'Позже'}</span>
       </div>`;
     }).join('');
     return `<section class="rewards-hub" aria-label="Ежедневные подарки и колесо">
@@ -42,9 +42,23 @@
         <div class="reward-dock"><button id="dailyClaimBtn" class="reward-action" type="button" ${s.dailyAvailable?'':'disabled'}></button><p id="dailyTimer" class="reward-timer"></p></div>
       </div>
       <div class="rewards-pane" id="rewardWheelPane" role="tabpanel" aria-labelledby="rewardWheelTab" ${tab==='wheel'?'':'hidden'}>
-        <div class="wheel-heading"><h3>Колесо подарков</h3><p>Один бесплатный запуск каждый день</p></div>
-        <div class="wheel-display"><div class="wheel-machine-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><i class="wheel-machine-rail is-left" aria-hidden="true"></i><i class="wheel-machine-rail is-right" aria-hidden="true"></i><div class="gift-wheel-stage"><div class="gift-wheel-frame"><canvas id="rewardWheelDisc" width="640" height="640" role="img" aria-label="Колесо: ${rules.WHEEL.join(', ')} осколков, шансы равные"></canvas><div class="gift-wheel-hub"><img src="${gift}" alt=""></div><i class="wheel-bolt bolt-a"></i><i class="wheel-bolt bolt-b"></i><i class="wheel-bolt bolt-c"></i><i class="wheel-bolt bolt-d"></i></div><span class="gift-wheel-pointer" aria-hidden="true"></span></div></div>
-        <div id="wheelPrize" class="wheel-prize" role="status" aria-live="polite" data-reward-tier="mint"><img src="${flask}" alt="" data-reward-origin><div><strong id="wheelPrizeTitle">До 75 осколков</strong><small id="wheelPrizeCopy">Осколки для новых форм и сил</small></div></div>
+        <div class="wheel-display">
+          <div class="wheel-machine-header"><h3>Колесо подарков</h3><span class="wheel-machine-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
+          <div class="gift-wheel-stage" role="img" aria-label="Колесо подарков">
+            <div class="gift-wheel-frame" aria-hidden="true"><div class="gift-wheel-rotor">
+              <canvas id="rewardWheelDisc" width="640" height="640"></canvas>
+              ${rules.WHEEL.map((amount,i)=>{
+                const a=(-Math.PI/2+i*Math.PI/4), x=50+34.0*Math.cos(a), y=50+34.0*Math.sin(a);
+                return '<div class="wheel-token" data-sector="'+i+'" data-tier="'+wheelTier(amount)+'" style="--token-x:'+x.toFixed(2)+'%;--token-y:'+y.toFixed(2)+'%;--token-delay:'+-i*241+'ms"><span class="wheel-token-prize"><img src="'+flask+'" alt=""><b>'+amount+'</b></span></div>';
+              }).join('')}
+            </div><div class="gift-wheel-hub"><img src="${gift}" alt=""></div>
+            <i class="wheel-bolt bolt-a"></i><i class="wheel-bolt bolt-b"></i><i class="wheel-bolt bolt-c"></i><i class="wheel-bolt bolt-d"></i></div>
+            <span class="gift-wheel-pointer" aria-hidden="true"></span>
+          </div>
+          <div id="wheelPrize" class="wheel-prize" role="status" aria-live="polite" data-reward-tier="mint">
+            <img src="${flask}" alt=""><div><strong id="wheelPrizeTitle">До 75 осколков</strong><small id="wheelPrizeCopy">Один бесплатный запуск каждый день</small></div>
+          </div>
+        </div>
         <div class="reward-dock">
           <button id="wheelSpinBtn" class="reward-action" type="button"></button>
           <p id="wheelTimer" class="reward-timer"></p><p id="wheelAdHint" class="reward-footnote"></p>
@@ -53,19 +67,18 @@
       <div class="reward-flights" aria-hidden="true"></div>
     </section>`;
   }
-  let currencyImage;
-  function paintWheel(canvas,image,highlight=-1) {
+  function paintWheel(canvas,highlight=-1) {
     if(!canvas)return;
-    const ctx=canvas.getContext('2d'),size=640,c=size/2,r=305;
+    const ctx=canvas.getContext('2d'),c=320,r=306;
     const faces=[
-      ['#b0effb','#2d8ab8','#194c77'],['#a0f4d0','#31a18a','#1d645e'],
-      ['#9ed0ff','#426bc2','#344c8b'],['#e3ceff','#8865bc','#583984'],
-      ['#afece7','#479eae','#276078'],['#e5faff','#89b0ca','#476b8c'],
-      ['#edf7ff','#9cbadc','#4d6899'],['#fff2a3','#efa84d','#a4543d']
+      ['#b2f6ec','#42a9be','#235878'],['#cdf5ac','#65b995','#307b76'],
+      ['#b3e4ff','#6ba3e2','#3f61a5'],['#edceff','#b68adc','#7755a6'],
+      ['#a4f0e2','#51b5b4','#2e7998'],['#ddf5ff','#9dc6df','#5579a0'],
+      ['#eff8ff','#a8c9e8','#5a76a2'],['#fff2a1','#f6ba65','#ae6b48']
     ];
-    ctx.clearRect(0,0,size,size);
+    ctx.clearRect(0,0,640,640);
     const disc=ctx.createRadialGradient(c,c,95,c,c,318);
-    disc.addColorStop(0,'#2d6279');disc.addColorStop(.85,'#113350');disc.addColorStop(1,'#09223c');
+    disc.addColorStop(0,'#2d6c86');disc.addColorStop(.85,'#153f63');disc.addColorStop(1,'#0c294d');
     ctx.fillStyle=disc;ctx.beginPath();ctx.arc(c,c,319,0,Math.PI*2);ctx.fill();
     function bay(a,b,outer,inner) {
       ctx.beginPath();
@@ -74,51 +87,47 @@
       ctx.closePath();
     }
     for(let i=0;i<8;i++){
-      const mid=-Math.PI/2+i*Math.PI/4,a=mid-Math.PI/8+.010,b=mid+Math.PI/8-.010,[top,base,edge]=faces[i];
+      const mid=-Math.PI/2+i*Math.PI/4,a=mid-Math.PI/8+.013,b=mid+Math.PI/8-.013,[top,base,edge]=faces[i];
       const win=i===highlight;
-      const g=ctx.createRadialGradient(c,c,108,c,c,r);
-      g.addColorStop(0,edge);g.addColorStop(.38,base);g.addColorStop(.86,top);g.addColorStop(1,win?'#fffbd9':base);
-      bay(a,b,r,104);
+      const g=ctx.createRadialGradient(c,c,100,c,c,r);
+      g.addColorStop(0,edge);g.addColorStop(.36,base);g.addColorStop(.90,top);g.addColorStop(1,win?'#fffbd9':base);
+      bay(a,b,r,102);
       ctx.fillStyle=g;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle=edge;ctx.stroke();
-      bay(a+.012,b-.012,r-9,112);ctx.lineWidth=2;ctx.strokeStyle=win?'#fffbd4':'#e5fdff86';ctx.stroke();
+      bay(a+.012,b-.012,r-9,110);ctx.lineWidth=2;ctx.strokeStyle=win?'#fff9ca':'#e5fdff87';ctx.stroke();
       ctx.beginPath();ctx.arc(c,c,r-21,a+.03,b-.03);ctx.strokeStyle=win?'#fffbd4':'#e9ffff80';ctx.lineWidth=win?10:4;ctx.stroke();
       if(win) {
-        bay(a+.018,b-.018,r-11,113);
+        bay(a+.018,b-.018,r-11,110);
         ctx.fillStyle='#fffcde36';ctx.fill();
+        ctx.beginPath();ctx.arc(c,c,r-7,a+.06,b-.06);
+        ctx.strokeStyle='#ffffdb';ctx.lineWidth=5;ctx.stroke();
       }
-      ctx.save();
-      ctx.translate(c+Math.cos(mid)*225,c+Math.sin(mid)*225);
-      ctx.rotate(mid+Math.PI/2);
-      const capsule=ctx.createLinearGradient(0,-29,0,38);
-      capsule.addColorStop(0, win?'#ffffee':'#e6faff');capsule.addColorStop(1,win?'#f6d984':'#afd7e4');
-      ctx.beginPath();
-      if(ctx.roundRect) ctx.roundRect(-58,-30,116,69,20);
-      else ctx.rect(-58,-30,116,69);
-      ctx.shadowColor='#1229428a';ctx.shadowOffsetY=5;ctx.fillStyle=capsule;ctx.fill();ctx.shadowColor='transparent';
-      ctx.fillStyle=capsule;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=win?'#fff3a7':'#326681';ctx.stroke();
-      if(image?.naturalWidth)ctx.drawImage(image,-52,-20,45,46);
-      ctx.font='1000 36px "Slime Nunito",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillStyle='#123b56';ctx.fillText(String(rules.WHEEL[i]),22,6);
-      ctx.restore();
     }
-    for(const rad of [105,312]){
+    for(const rad of [101,312]){
       ctx.beginPath();ctx.arc(c,c,rad,0,Math.PI*2);
-      ctx.strokeStyle=rad===105?'#61b8d2':'#4c91b3';ctx.lineWidth=5;ctx.stroke();
+      ctx.strokeStyle=rad===101?'#61b8d2':'#4c91b3';ctx.lineWidth=5;ctx.stroke();
     }
   }
 
-  async function drawWheel(canvas,asset) {
+  function drawWheel(canvas) {
     if(!canvas)return;
-    if(!currencyImage){currencyImage=new Image();currencyImage.src=asset(CURRENCY);}
-    await document.fonts.ready;
-    try{await currencyImage.decode();}catch(_){}
-    paintWheel(canvas,currencyImage,Number(canvas.dataset.highlight??-1));
+    paintWheel(canvas,Number(canvas.dataset.highlight??-1));
+  }
+
+  function moveWheel(canvas,angle) {
+    if(!canvas||!Number.isFinite(angle))return;
+    // The textured rotor turns; its badges counter-rotate around their own centers.
+    canvas.parentElement.style.setProperty('--wheel-angle', angle+'deg');
   }
 
   function markWheelSector(canvas,index) {
     if(!canvas||Number(canvas.dataset.highlight??-1)===index)return;
     canvas.dataset.highlight=String(index);
-    paintWheel(canvas,currencyImage,index);
+    paintWheel(canvas,index);
+    canvas.parentElement.querySelectorAll('.wheel-token').forEach((el,i)=>el.classList.toggle('is-winner',i===index));
+  }
+
+  function wheelPrizeOrigin(canvas,index) {
+    return canvas?.parentElement.querySelector('[data-sector="'+index+'"] .wheel-token-prize');
   }
   function update(root,{model,pending,busy,tab,now=Date.now()}){
     if(!root)return;const s=rules.status(model,now),q=sel=>root.querySelector(sel);
@@ -132,8 +141,10 @@
     const button=q('#wheelSpinBtn');button.disabled=!!pending||busy||(!s.freeAvailable&&!s.adAvailable);
     button.classList.toggle('is-video',!s.freeAvailable);
     button.textContent=pending?'ВРАЩАЕТСЯ…':busy?'ОТКРЫВАЕМ ВИДЕО…':s.freeAvailable?'КРУТИТЬ БЕСПЛАТНО':s.adRemaining===0?'НА СЕГОДНЯ ВСЁ':s.adWait>0?`ПОДОЖДИ ${rules.formatWait(s.adWait)}`:'▶ ЕЩЁ ЗАПУСК ЗА ВИДЕО';
-    q('#wheelTimer').textContent=s.freeAvailable?'Бесплатный запуск доступен':`Бесплатно через ${rules.formatWait(s.wheelWait)}`;
-    q('#wheelAdHint').textContent=s.freeAvailable?'Каждый запуск приносит осколки.':s.adRemaining>0?`По желанию: ещё ${s.adRemaining} ${s.adRemaining===1?'запуск':'запуска'} за видео сегодня`:'Дополнительные запуски обновятся завтра';
+    q('#wheelTimer').hidden=s.freeAvailable;
+    q('#wheelTimer').textContent=s.freeAvailable?'':'Бесплатный запуск через '+rules.formatWait(s.wheelWait);
+    q('#wheelAdHint').hidden=s.freeAvailable;
+    q('#wheelAdHint').textContent=s.freeAvailable?'':s.adRemaining>0?`По желанию: ещё ${s.adRemaining} ${s.adRemaining===1?'запуск':'запуска'} за видео сегодня`:'Дополнительные запуски обновятся завтра';
     const prize=model.lastPrize?.kind==='wheel'?model.lastPrize:null;
     q('#wheelPrize').classList.toggle('has-prize',!!prize&&!pending);
     q('#wheelPrize').dataset.rewardTier=prize&&!pending?wheelTier(prize.amount):'mint';
@@ -142,11 +153,11 @@
     wheelStage.dataset.wheelTier=prize&&!pending?wheelTier(prize.amount):'mint';
     markWheelSector(q('#rewardWheelDisc'),prize&&!pending?rules.WHEEL.indexOf(prize.amount):-1);
     const title=pending?'Выбираем подарок…':prize?`Твой приз: +${prize.amount} осколков`:'До 75 осколков';
-    const copy=pending?'Указатель покажет выигрыш':prize?'Осколки уже на счёте':'Для новых форм и сил';
+    const copy=pending?'Указатель покажет выигрыш':prize?(wheelTier(prize.amount)==='gold'?'Золотой приз':wheelTier(prize.amount)==='silver'?'Серебряный приз':'Осколки начислены'):'Один бесплатный запуск каждый день';
     // The live region announces a new prize once, not every countdown tick.
     if(q('#wheelPrizeTitle').textContent!==title)q('#wheelPrizeTitle').textContent=title;
     if(q('#wheelPrizeCopy').textContent!==copy)q('#wheelPrizeCopy').textContent=copy;
-    if(!pending)q('#rewardWheelDisc').style.transform=`rotate(${model.wheelAngle}deg)`;
+    if(!pending)moveWheel(q('#rewardWheelDisc'),model.wheelAngle);
   }
   // The animation consumes a receipt from the committed reward, never awards anything.
   // Non-currency payloads can use the same reveal, with a different icon and landing tile.
@@ -160,7 +171,7 @@
       originNode.classList.add('is-revealing');
       setTimeout(()=>originNode.classList.remove('is-revealing'),1400);
     }
-    if(originNode.classList.contains('gift-wheel-pointer')){
+    if(originNode.closest('.wheel-display')){
       const machine=originNode.closest('.wheel-display');
       machine?.classList.add('is-winning');
       setTimeout(()=>machine?.classList.remove('is-winning'),1450);
@@ -211,6 +222,8 @@
     for(const item of items) {
       const coin=item.kind==='currency',count=coin?(tier==='gold'?7:tier==='silver'?5:4):1;
       const endpoint=item.target?.getClientRects().length?item.target:coin?target:sourceArt;
+      const arriveCell=coin?null:endpoint.closest('.reward-day');
+      arriveCell?.classList.add('is-presenting-emblem');
       for(let i=0;i<count;i++){
         const img=document.createElement('img');img.src=asset(item.src);img.className=`reward-fly reward-fly--${item.kind}`;
         spot(img,origin.x,origin.y);layer.append(img);
@@ -219,13 +232,23 @@
         const delay=reveal+i*37,flight=duration-reveal+i*5-(coin?0:30);
         firstArrival=Math.min(firstArrival,delay+flight);
         if(coin)firstCurrency=Math.min(firstCurrency,delay+flight);
-        const spread=coin?dir*(tier==='gold'?18:tier==='silver'?21:13):0;
-        const lift=coin?-31-Math.max(0,15-Math.abs(dir)*5):-49;
-        const deviate=i%2===0?-1:1;
-        play(img,[{transform:pose(0,0,.4,0),opacity:0},{transform:pose(spread,lift,coin?1.06:1.42,dir*11),opacity:1,offset:.28},
-          {transform:pose(dx*.42+spread*.55+deviate*12,dy*.36-25,coin?.86:1.10,dir*4),opacity:1,offset:.65},
-          {transform:pose(dx,dy,coin?.36:.52,0),opacity:.94,offset:.95},{transform:pose(dx,dy,.28,0),opacity:0}],
-          {duration:flight,delay,easing:'cubic-bezier(.39,.20,.27,1)',fill:'both'}).then(()=>img.remove());
+        const spread=coin?dir*(tier==='gold'?16:tier==='silver'?19:12):0;
+        const lift=coin?-33-Math.max(0,16-Math.abs(dir)*4):-46;
+        const deviate=i%2===0?-1:1, bend=deviate*12+spread*.21;
+        play(img,[
+          {transform:pose(0,0,.4,0),opacity:0,easing:'cubic-bezier(.15,.55,.3,1)'},
+          {transform:pose(spread,lift,coin?1.06:1.35,dir*11),opacity:1,offset:.26,easing:'ease-in-out'},
+          {transform:pose(spread+bend*.28,lift-7,coin?1.02:1.29,dir*8),opacity:1,offset:.41,easing:'cubic-bezier(.42,0,.21,1)'},
+          {transform:pose(dx*.56+bend,dy*.54-18,coin?.78:1.07,dir*4),opacity:1,offset:.71,easing:'ease-in'},
+          {transform:pose(dx,dy,coin?.38:.63,0),opacity:.94,offset:.95},
+          {transform:pose(dx,dy,.31,0),opacity:0}
+        ],{duration:flight,delay,fill:'both'}).then(()=>{
+          img.remove();
+          if(arriveCell?.isConnected){
+            arriveCell.classList.remove('is-presenting-emblem');
+            if(alive())play(endpoint,[{scale:.86,filter:'brightness(1.37)'},{scale:1.14,offset:.45},{scale:1,filter:'none'}],{duration:280,easing:'ease-out'});
+          }
+        });
       }
     }
     if(Number.isFinite(firstArrival)){
@@ -234,10 +257,16 @@
       setTimeout(()=>{
         if(!alive())return;
         if(items.some(item=>item.kind==='currency'))play(target,[{scale:1},{scale:1.10,filter:'brightness(1.16)',offset:.33},{scale:1}],{duration:280,easing:'ease-out'});
-        for(const item of items) if(item.kind!=='currency'&&item.target?.isConnected)play(item.target,[{filter:'brightness(1.3)'},{filter:'none'}],{duration:440,easing:'ease-out'});
       },arrival);
     }
     setTimeout(()=>stage.remove(),duration+440);
   }
-  window.SlimeRewardsPanel=Object.freeze({markup,drawWheel,update,celebrate,dayTier,wheelTier});
+  function settle(root) {
+    const layer=root?.querySelector('.reward-flights');
+    layer?.getAnimations({subtree:true}).forEach(fx=>fx.cancel());
+    layer?.replaceChildren();
+    root?.querySelectorAll('.is-winning,.is-revealing,.is-presenting-emblem').forEach(el=>el.classList.remove('is-winning','is-revealing','is-presenting-emblem'));
+  }
+
+  window.SlimeRewardsPanel=Object.freeze({markup,drawWheel,moveWheel,wheelPrizeOrigin,update,celebrate,settle,dayTier,wheelTier});
 })();

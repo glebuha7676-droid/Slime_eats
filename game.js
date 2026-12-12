@@ -17927,6 +17927,9 @@
     const root=els.panelContent.querySelector('.rewards-hub');
     const switchTab=tab=>{
       if (rewardsTab === tab) return;
+      window.SlimeRewardsPanel.settle(root);
+      const balance=$('#panelTitle .rewards-balance b');
+      balance?.removeAttribute('data-awaiting-reward');
       rewardsTab=tab;
       root.querySelectorAll('[data-rewards-tab]').forEach(b=>{const selected=b.dataset.rewardsTab===tab;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1});
       $('#rewardDailyPane').hidden=tab!=='daily';$('#rewardWheelPane').hidden=tab!=='wheel';
@@ -17938,8 +17941,8 @@
     });
     $('#dailyClaimBtn').addEventListener('click',claimDaily);
     $('#wheelSpinBtn').addEventListener('click',spinWheel);
-    window.SlimeRewardsPanel.drawWheel($('#rewardWheelDisc'),versionedAsset);
-    if(save.pendingWheel?.version===2)$('#rewardWheelDisc').style.transform=`rotate(${window.SlimeDailyRewards.spinAngle(save.pendingWheel,Date.now())}deg)`;
+    window.SlimeRewardsPanel.drawWheel($('#rewardWheelDisc'));
+    if(save.pendingWheel?.version===2)window.SlimeRewardsPanel.moveWheel($('#rewardWheelDisc'),window.SlimeDailyRewards.spinAngle(save.pendingWheel,Date.now()));
     root.dataset.dailyState='';
     refreshRewardsPanel();
     if(save.pendingWheel)animateRewardWheel();
@@ -18033,7 +18036,7 @@
       const root=els.panelContent.querySelector('.rewards-hub');
       if(root&&!els.panelOverlay.classList.contains('hidden')&&rewardsTab==='wheel') {
         revealGift(root,$('#wheelPrize'),window.SlimeRewardsPanel.wheelTier(amount),
-          [{kind:'currency',src:'assets/worlds/shared/ores/currency.webp'}],previousBalance,$('.gift-wheel-pointer'));
+          [{kind:'currency',src:'assets/worlds/shared/ores/currency.webp'}],previousBalance,window.SlimeRewardsPanel.wheelPrizeOrigin($('#rewardWheelDisc'),rules.WHEEL.indexOf(amount))||$('.gift-wheel-pointer'));
       }
       else showToast(amount?`Колесо подарков: +${amount} осколков`:'Бонус здоровья получен');
     }
@@ -18053,7 +18056,7 @@
       if(!canvas||rewardsTab!=='wheel'||!window.SlimeUIActivity.isActive(canvas))return;
       if(canvas&&!els.panelOverlay.classList.contains('hidden')&&rewardsTab==='wheel'){
         const angle=rules.spinAngle(pending,now),sector=rules.indexAtAngle(angle);
-        canvas.style.transform=`rotate(${angle}deg)`;
+        window.SlimeRewardsPanel.moveWheel(canvas,angle);
         if(sector!==lastSector&&now-lastTick>95&&!document.hidden){
           lastSector=sector;lastTick=now;
           const pointer=$('.gift-wheel-pointer');

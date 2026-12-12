@@ -55,6 +55,15 @@ fs.mkdirSync(output,{recursive:true});
   await p.waitForFunction(()=>document.querySelector('#wheelPrizeTitle')?.textContent.includes('Твой приз'),null,{timeout:9500});
   const spin=await read();
   assert.equal(await get('#rewardWheelDisc').getAttribute('data-highlight'),String([10,15,20,25,30,40,50,75].indexOf(spin.wheel.amount)));
+  assert.equal(await get('.wheel-token').count(),8);
+  assert.equal(await get('.wheel-token.is-winner').count(),1);
+  const alignment=await get('.wheel-token.is-winner').evaluate(el=>{
+    const rotor=el.closest('.gift-wheel-rotor'), stage=el.closest('.gift-wheel-stage');
+    const m=new DOMMatrix(getComputedStyle(rotor).transform).multiply(new DOMMatrix(getComputedStyle(el).transform));
+    const b=el.getBoundingClientRect(),r=stage.getBoundingClientRect();
+    return {upright:Math.abs(m.b)<.00001&&m.a>.999, offset:Math.abs(b.x+b.width/2-r.x-r.width/2), width:r.width, above:b.y+b.height/2<r.y+r.height*.30};
+  });
+  assert(alignment.upright&&alignment.above&&alignment.offset<alignment.width*.065,JSON.stringify(alignment));
   assert.equal(spin.wheel.kind,'wheel');assert.equal(spin.wheel.amount,spin.r-after.r);assert.equal(spin.pending,null);
   await p.waitForTimeout(390);await shot('wheel-won');
   await p.waitForTimeout(950);
