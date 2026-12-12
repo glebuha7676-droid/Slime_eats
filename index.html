@@ -66,6 +66,7 @@
   <link rel="stylesheet" href="css/tactile-buttons.css?v=slime-wardrobe-collection-2" />
   <link rel="stylesheet" href="css/laboratory-synth-deck.css?v=power-drawer-2" />
   <link rel="stylesheet" href="css/close-controls.css?v=carousel-console-1" />
+  <link rel="stylesheet" href="css/run-control-layout.css?v=mine-control-dock-1" />
   <link rel="preload" as="image" href="assets/ui/home/laboratory-soft.webp" />
   <link rel="preload" as="image" href="assets/ui/home/console-soft.webp" />
   <link rel="preload" as="image" href="assets/ui/home/play-active.webp" />
@@ -272,7 +273,7 @@
       </section>
 
       <section id="dropScreen" class="screen" aria-label="Забег">
-        <div class="shaft" id="shaft">
+        <div class="shaft" id="shaft" data-control-layout="classic">
           <canvas id="physicsCanvas" aria-label="Слайм падает через блоки"></canvas>
           <div class="run-top-hud" aria-label="Состояние забега">
             <div id="runResearchHud" class="run-research-hud" aria-label="Осколки за забег: 0">
@@ -298,10 +299,11 @@
           <aside id="tutorialRunHint" class="tutorial-run-hint" role="status" hidden><img src="assets/ui/tutorial/narrator-explain.webp" alt=""><span><strong></strong><p></p></span></aside>
           <div id="impactText" class="impact-text" aria-live="polite"></div>
           <div class="barrier-control" aria-label="Суперспособность" hidden>
-            <button id="abilityBtn" class="ability-btn barrier-btn ultimate-control" type="button" aria-label="Активировать суперспособность" disabled>
+            <button id="abilityBtn" class="ability-btn barrier-btn ultimate-control" type="button" aria-label="Активировать суперспособность" aria-keyshortcuts="E" disabled>
               <img src="assets/ui/run-controls/ultimate.webp" alt="" draggable="false">
               <span class="anomaly-ability-slot" aria-hidden="true"><span class="anomaly-ability-emblem"><img alt="" draggable="false"><i></i></span><b class="anomaly-ability-name"></b></span>
               <span class="infinity-ultimate-orb" aria-hidden="true"></span>
+              <span class="ultimate-control-label" aria-hidden="true">УЛЬТА</span>
               <span id="abilityPercent" aria-hidden="true" hidden></span>
             </button>
             <span class="ability-state" aria-hidden="true">−20% СИЛЫ</span>
@@ -405,6 +407,17 @@
       </div>
       <button id="resumeRunBtn" class="run-menu-action run-menu-resume" type="button"><span class="run-menu-icon" aria-hidden="true"><img src="assets/ui/run-menu/continue.webp?v=20261008-optimized-v1" alt=""></span><b>ПРОДОЛЖИТЬ</b></button>
       <button id="toggleRunSoundBtn" class="run-menu-action run-menu-sound" type="button"><span id="runSoundIcon" class="run-menu-icon" aria-hidden="true"><img src="assets/ui/run-menu/sound.webp?v=20261008-optimized-v1" alt=""></span><b id="runSoundLabel">ЗВУК ВКЛЮЧЁН</b></button>
+      <div class="run-control-picker" role="group" aria-labelledby="runControlPickerTitle">
+        <strong id="runControlPickerTitle">Управление</strong>
+        <div class="run-control-options">
+          <button type="button" data-run-layout="classic" aria-pressed="true" aria-label="Классика: стрелки по краям, ульта сверху">
+            <span class="run-control-map" aria-hidden="true"><i>←</i><i>•</i><i>✦</i><i>→</i></span><b>Классика</b>
+          </button>
+          <button type="button" data-run-layout="split" aria-pressed="false" aria-label="Две руки: движение слева, атака и ульта справа">
+            <span class="run-control-map" aria-hidden="true"><i>←</i><i>→</i><i>•</i><i>✦</i></span><b>Две руки</b>
+          </button>
+        </div>
+      </div>
       <button id="tutorialRunSkipBtn" class="run-menu-action run-menu-tutorial-skip" type="button" hidden><b>ПРОПУСТИТЬ ОБУЧЕНИЕ</b></button>
       <div class="run-menu-danger-zone">
         <button id="restartRunBtn" class="run-menu-action run-menu-restart" type="button"><span class="run-menu-icon" aria-hidden="true"><img src="assets/ui/run-menu/restart.webp?v=20261008-optimized-v1" alt=""></span><b>НАЧАТЬ ЗАНОВО</b></button>
@@ -665,6 +678,6 @@
   <script src="js/gameplay/core-encounter.js?v=asset-layout-1"></script>
   <script src="js/ui/core-preview.js?v=slime-forces-1"></script>
   <script src="js/ui/press-feedback.js?v=slime-tactile-controls-1"></script>
-  <script src="game.js?v=wheel-lens-2"></script>
+  <script src="game.js?v=mine-control-dock-1"></script>
 </body>
 </html>

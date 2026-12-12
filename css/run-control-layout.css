@@ -1,0 +1,202 @@
+/* Fit desktop glass to the actual 440×840 mine, not a second aspect ratio.
+   Keep the outer bezel, field shape and physics coordinates unchanged. */
+@media (min-width:700px) and (hover:hover) and (pointer:fine) {
+  html body[data-screen="drop"] #phoneViewport {
+    --mine-frame-height: min(832px,calc(var(--safe-game-height) - 20px));
+    height:var(--mine-frame-height);
+    width:calc((var(--mine-frame-height) - 10px) * 440 / 840 + 10px) !important;
+    aspect-ratio:auto;
+  }
+  html body[data-screen="drop"] #app #dropScreen #shaft {
+    width:100% !important;
+    height:100% !important;
+  }
+}
+
+/* The four main keys share a baseline and don't move as abilities unlock.
+   Split and classic use the same nodes, hit targets and steering state. */
+#dropScreen #shaft[data-control-layout] {
+  --run-key-edge:clamp(5px,3.8cqw,17px);
+  --run-key-gap:clamp(4px,1.7cqw,8px);
+  --run-key:min(clamp(43px,17.4cqw,78px),calc((100cqw - 2 * var(--run-key-edge) - 4 * var(--run-key-gap)) / 4));
+  --run-aux-key:clamp(34px,11.8cqw,51px);
+  --run-ultimate-size:clamp(51px,16.3cqw,70px);
+}
+#dropScreen #shaft[data-control-layout] .fall-controls {
+  width:calc(100% - 2 * var(--run-key-edge));
+  grid-template-columns:repeat(2,var(--run-key)) minmax(0,1fr) repeat(2,var(--run-key));
+  grid-template-rows:var(--run-key);
+  align-items:end;
+  gap:var(--run-key-gap);
+}
+#dropScreen #shaft[data-control-layout] .fall-button {height:var(--run-key);border-radius:clamp(11px,3.7cqw,18px)}
+#dropScreen #shaft[data-control-layout] #fallLeftBtn {grid-area:1 / 1}
+#dropScreen #shaft[data-control-layout] #fallAttackBtn {grid-area:1 / 2}
+#dropScreen #shaft[data-control-layout] :is(.fall-button-defense,.infinity-swap) {grid-area:1 / 4}
+#dropScreen #shaft[data-control-layout] #fallRightBtn {grid-area:1 / 5}
+
+#dropScreen #shaft[data-control-layout="split"] #fallRightBtn {grid-column:2}
+#dropScreen #shaft[data-control-layout="split"] #fallAttackBtn {grid-column:4}
+#dropScreen #shaft[data-control-layout="split"] :is(.fall-button-defense,.infinity-swap) {
+  position:absolute;grid-area:auto;
+  right:calc(var(--run-key) + var(--run-key-gap) + (var(--run-key) - var(--run-aux-key)) / 2);
+  bottom:calc(var(--run-key) + 10px);
+  width:var(--run-aux-key);height:var(--run-aux-key);
+}
+#dropScreen #shaft[data-control-layout] .barrier-control {
+  bottom:calc(var(--run-button-bottom) + var(--run-key) + 12px);
+}
+#dropScreen #shaft[data-control-layout="split"] .barrier-control {
+  left:auto;right:var(--run-key-edge);bottom:var(--run-button-bottom);
+  width:var(--run-key);transform:none;
+}
+#dropScreen #shaft[data-control-layout="split"] .barrier-control .ability-state {
+  position:absolute;bottom:calc(100% + 6px);right:0;
+}
+#dropScreen #shaft[data-control-layout="split"] #abilityBtn[data-anomaly] .anomaly-ability-name {
+  left:auto;right:0;transform:none;
+}
+#dropScreen #shaft[data-control-layout="split"] .barrier-control:has(#abilityBtn[data-anomaly]) .ability-state {
+  bottom:calc(100% + 28px);
+}
+
+/* Toy-lab enamel. The controls remain readable on both pastel sky and lava. */
+#dropScreen #shaft[data-control-layout] :is(#fallLeftBtn,#fallRightBtn) {
+  --button-rim:#a6f2fff0;
+  --button-edge:#164364;
+  --button-top:#78daef;
+  --button-mid:#36a4cfe9;
+  --button-bottom:#1d6291e8;
+  --button-pressed:#2380af;
+}
+#dropScreen #shaft[data-control-layout] .fall-button-face {
+  overflow:visible;
+  background:
+    linear-gradient(173deg,#eaffff73,transparent 37%),
+    linear-gradient(155deg,var(--button-top),var(--button-mid) 53%,var(--button-bottom));
+  box-shadow:inset 0 2px #efffff83,inset 0 -4px 1px #13365369,
+    0 0 0 1px #143f61da,0 4px #133e63c7,0 5px 7px #07294a54;
+}
+#dropScreen #shaft[data-control-layout] .fall-button-face::before {
+  content:"";position:absolute;inset:3px 21% auto 13%;height:14%;
+  border-radius:60%;background:linear-gradient(180deg,#f8ffffb3,transparent);
+}
+#dropScreen #shaft[data-control-layout] :is(#fallLeftBtn,#fallRightBtn) img {
+  width:64%;height:64%;
+  filter:drop-shadow(0 2px 1px #112c59aa);
+}
+#dropScreen #shaft[data-control-layout] .fall-button-attack .fall-button-face {border-color:var(--button-rim)}
+#dropScreen #shaft[data-control-layout] .fall-button[data-recharging] .fall-button-face {
+  box-shadow:inset 0 1px #dce8f477,inset 0 -3px #142b54a0,0 0 0 1px #233254;
+}
+#dropScreen #shaft[data-control-layout] .fall-button:is([data-pressed],:active):not(:disabled) .fall-button-face {
+  transform:translateY(3px) scale(.96);
+  box-shadow:inset 0 2px 5px #122d577a,0 1px #133e63c1;
+  filter:brightness(1.13);
+}
+html body[data-screen="drop"] #app #shaft[data-control-layout] #abilityBtn {
+  width:var(--run-ultimate-size);height:var(--run-ultimate-size);
+}
+html body[data-screen="drop"] #app #shaft[data-control-layout="split"] #abilityBtn {
+  width:var(--run-key);height:var(--run-key);
+}
+#dropScreen #shaft[data-control-layout] #abilityBtn {
+  --ultimate-fill:#d9b8ff;--ultimate-shadow:#2e235d;--ultimate-line:#ba98f4;
+  --ultimate-shoulder:#9378de;--ultimate-mid:#674fbc;
+  border:2px solid var(--ultimate-line);
+  background:radial-gradient(ellipse at 33% 10%,#f0dcff85,transparent 55%),
+    linear-gradient(160deg,var(--ultimate-shoulder),var(--ultimate-mid) 54%,var(--ultimate-shadow));
+  box-shadow:inset 0 2px #fff6ff97,inset 0 -4px #2517478f,0 0 0 1px #2b204f,0 4px #291b50,0 5px 8px #170f4469;
+  touch-action:none;
+}
+#dropScreen #shaft[data-control-layout] #abilityBtn::before {
+  content:"";position:absolute;
+  inset:4px;
+  background:conic-gradient(var(--ultimate-fill) var(--ability,0%),#25194f91 0);
+  mask:radial-gradient(farthest-side,#0000 calc(100% - 3px),#000 calc(100% - 2.5px));
+}
+#dropScreen #shaft[data-control-layout] #abilityBtn::after {
+  content:"";position:absolute;inset:4px 22% auto;height:14%;
+  border-radius:50%;background:linear-gradient(#fff8ffb5,transparent);pointer-events:none;
+}
+#dropScreen #shaft[data-control-layout] #abilityBtn > img {
+  width:54%;height:54%;translate:0 -7%;filter:drop-shadow(0 2px 1px #251448);
+}
+#dropScreen #shaft[data-control-layout] #abilityBtn[data-infinity] .infinity-ultimate-orb {width:48%;translate:0 -8%}
+#dropScreen #shaft[data-control-layout] #abilityBtn[data-anomaly] .anomaly-ability-emblem {inset:16% 18% 25%}
+#dropScreen #shaft[data-control-layout] :is(.ultimate-control-label,#abilityPercent):not([hidden]) {
+  position:absolute;z-index:3;inset:auto 50% 6% auto;translate:50% 0;transform:none;
+  width:max-content;max-width:90%;padding:2px 5px;border-radius:20px;
+  background:#2d235bf0;color:#ffedf9;text-align:center;pointer-events:none;
+  font:1000 clamp(7px,2.4cqw,11px)/1 var(--run-button-font);
+  white-space:nowrap;box-shadow:inset 0 1px #e4caff54;
+}
+#dropScreen #shaft[data-control-layout] #abilityBtn:has(#abilityPercent:not([hidden])) .ultimate-control-label {visibility:hidden}
+#dropScreen #shaft[data-control-layout] .barrier-control[data-state="ready"] #abilityBtn {
+  --ultimate-fill:#fff3af;--ultimate-line:#ffe6a1;--ultimate-shoulder:#b88cf8;--ultimate-mid:#8452c6;
+  box-shadow:inset 0 2px #fff7e69e,inset 0 -4px #3a1c698b,0 0 0 1px #4e346d,0 4px #3e285c,0 0 10px #ffe99556;
+}
+#dropScreen #shaft[data-control-layout] #abilityBtn:is(:active,[data-pressed]):not(:disabled) {
+  box-shadow:inset 0 4px 5px #2314499e,0 2px #291b50;
+  filter:brightness(1.16);
+}
+#dropScreen #shaft[data-control-layout] .ability-state {font-size:clamp(7px,2.3cqw,10px)}
+@container game-frame (max-width:245px) {
+  #dropScreen #shaft[data-control-layout] {--run-key-edge:5px;--run-key-gap:4px}
+}
+@container game-shaft (max-width:245px) {
+  #dropScreen #shaft[data-control-layout] #abilityBtn::before {inset:3px}
+  #dropScreen #shaft[data-control-layout] :is(.ultimate-control-label,#abilityPercent):not([hidden]) {padding:1px 3px}
+  #dropScreen #shaft[data-control-layout] .fall-button-face::before {inset-block-start:2px}
+}
+
+.run-control-picker {
+  margin:9px 0 0;padding:7px;
+  border:1px solid #769cad;border-radius:13px;
+  background:linear-gradient(#d5e8f0,#e9f8fd);
+  box-shadow:inset 0 2px 3px #18496c20,0 1px #fff;
+}
+.run-control-picker>strong {
+  display:block;margin:0 2px 5px;color:#234c63;
+  font:1000 13px/1 'Slime Nunito',sans-serif;
+}
+.run-control-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.run-control-options>button {
+  min-width:0;min-height:44px;display:grid;place-items:center;gap:3px;
+  padding:4px 3px;border:1px solid #6894a9;border-radius:9px;
+  color:#153b53;background:linear-gradient(#f6feff,#abd1e3);
+  box-shadow:inset 0 1px #fff,inset 0 -2px #538bab60,0 1px #62879d;
+  font:950 11px/1 'Slime Nunito',sans-serif;
+}
+.run-control-options>button[aria-pressed="true"] {
+  border-color:#227597;background:linear-gradient(#a7f8ff,#46bad8);color:#123955;
+}
+.run-control-options>button:active {box-shadow:inset 0 2px 4px #164e697a;translate:0 1px}
+.run-control-options>button:focus-visible {outline:2px solid #ffd36b;outline-offset:1px}
+.run-control-map {display:flex;align-items:center;justify-content:center;gap:2px}
+.run-control-map i {
+  border-radius:4px;display:grid;place-items:center;width:13px;height:12px;
+  background:#3988a9;color:#efffff;font:950 10px/1 'Slime Nunito',sans-serif;
+}
+.run-control-options [data-run-layout="classic"] .run-control-map i:nth-child(3),
+.run-control-options [data-run-layout="split"] .run-control-map i:nth-child(4) {background:#7254aa;color:#fff4bb}
+.run-control-options [data-run-layout="classic"] .run-control-map i:nth-child(2),
+.run-control-options [data-run-layout="split"] .run-control-map i:nth-child(3) {background:#b77861;color:#fff1df}
+.run-control-options [data-run-layout="split"] .run-control-map i:nth-child(3) {margin-inline-start:5px}
+
+@container game-frame (max-height:465px) {
+  #runMenuOverlay .run-menu-modal {padding:9px !important}
+  #runMenuOverlay .run-menu-heading {margin-bottom:5px;padding-bottom:4px}
+  #runMenuOverlay .run-menu-action {min-height:39px;margin-block:4px;padding-block:4px}
+  #runMenuOverlay .run-menu-danger-zone {margin-top:5px;padding-top:4px;grid-template-columns:1fr 1fr}
+}
+
+/* Until a super is unlocked the right thumb's outside key is the attack.
+   A secondary ability (Infinity's sphere switch) takes the inner slot. */
+#dropScreen #shaft[data-control-layout="split"]:has(>.barrier-control[hidden]) #fallAttackBtn {
+  grid-column:5;
+}
+#dropScreen #shaft[data-control-layout="split"]:has(>.barrier-control[hidden]) :is(.fall-button-defense,.infinity-swap) {
+  position:relative;grid-area:1 / 4;inset:auto;
+  width:var(--run-key);height:var(--run-key);
+}

@@ -36,6 +36,7 @@
   const flaskSprites = new Map();
   const tutorialEnabled = !window.SlimeHomeConsole?.tutorialSuspended;
   const defaultSave = structuredClone(CONFIG.DEFAULT_SAVE);
+  defaultSave.runControlLayout = 'classic';
   const PLANETS = window.SlimePlanetCampaign;
   const PLANET_HAZARDS = window.SlimePlanetHazards;
   const PLANET_HAZARD_ART = window.SlimePlanetHazardVisuals;
@@ -519,6 +520,7 @@
     const merged = { ...structuredClone(defaultSave), ...value };
     merged.planetCampaign = PLANETS.normalize(value.planetCampaign, value);
     merged.schemaVersion = defaultSave.schemaVersion;
+    merged.runControlLayout = value.runControlLayout === 'split' ? 'split' : 'classic';
     for (const obsoleteKey of ['conveyorLevel', 'rerollLevel', 'discoveredFoods', 'revealedSecretFoods', 'pendingEpicBoost', 'foodPity']) {
       delete merged[obsoleteKey];
     }
@@ -2787,6 +2789,7 @@
     }
     if (name !== 'home') settleHomeRewardFlight();
     document.body.dataset.screen = name;
+    if (name === 'drop') syncRunControlLayout();
     syncBackgroundMusic({restart:name === 'drop'});
     if (name !== 'drop') { $('#tutorialRunHint').hidden = true; $('#tutorialRunGoal').hidden = true; $('#tutorialSteeringDemo').hidden=true; }
     if (name !== 'home') renderPlayerExperience(slimeTaskCount());
@@ -4340,6 +4343,28 @@
     }
   }
 
+  function syncRunControlLayout() {
+    const layout = save.runControlLayout === 'split' ? 'split' : 'classic';
+    const shaft = els.canvas.parentElement;
+    if (shaft.dataset.controlLayout !== layout) {
+      shaft.dataset.controlLayout = layout;
+      // Preserve button identity/capture and keep Tab order consistent with the chosen dock.
+      if (layout === 'split') els.fallLeftBtn.after(els.fallRightBtn);
+      else els.fallControls.append(els.fallRightBtn);
+    }
+    for (const button of $$('[data-run-layout]')) setRunAttribute(button, 'aria-pressed', String(button.dataset.runLayout === layout));
+  }
+
+  function chooseRunControlLayout(layout) {
+    if (!run?.paused || !['classic','split'].includes(layout) || save.runControlLayout === layout) return;
+    clearFallSteering();
+    save.runControlLayout = layout;
+    syncRunControlLayout();
+    persist({refreshUI:false,captureDraft:false});
+    sound('uiPress');
+    feedback(5);
+  }
+
   function updateRunSoundControl() {
     if (!els.toggleRunSoundBtn) return;
     els.toggleRunSoundBtn.classList.toggle('is-muted', !save.sound);
@@ -4399,6 +4424,7 @@
     if (!run?.paused && !pauseRun()) return;
     stopAllSounds();
     updateRunSoundControl();
+    syncRunControlLayout();
     els.runMenuOverlay.classList.remove('hidden');
     sound('uiOpen');
     els.endRunBtn.setAttribute('aria-expanded', 'true');
@@ -10775,8 +10801,9 @@
   }
 
   function activateAbility() {
-    if (!activateElementalAbility()) return;
+    if (!activateElementalAbility()) return false;
     learnRunAbility();
+    return true;
   }
 
   function learnRunAbility() {
@@ -18366,13 +18393,16 @@
     }
   }
 
-  function bindFallButton(button, direction = '') {
+  function bindFallButton(button, direction = '', action = null) {
+    let touchOwnsClick = false;
     button.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || !fallControlsAvailable() || run.steer.pointers.has(button)) return;
-      if (button === els.fallAttackBtn && event.pointerType !== 'mouse' && activeAttackType(run) === 'electric') {
-        // A second finger can trigger the dash while the first holds a direction.
+      if (event.button !== 0 || !fallControlsAvailable() || run.steer.pointers.has(button) || button.disabled) return;
+      touchOwnsClick = event.pointerType === 'touch';
+      if (action && touchOwnsClick) {
+        // Secondary touch pointers may never emit a click while the movement thumb is held.
+        // Momentary actions don't capture: the cast may disable this very button.
         event.preventDefault();
-        activateActiveAttack();
+        action();
         return;
       }
       button.setPointerCapture(event.pointerId);
@@ -18385,6 +18415,10 @@
         if (run.geyserCapture) launchFromGeyser(direction === 'left' ? -1 : 1);
       }
       syncFallControls();
+    });
+    if (action) button.addEventListener('click', event => {
+      if (event.detail > 0 && (event.pointerType === 'touch' || (touchOwnsClick && !event.pointerType))) return;
+      action();
     });
     const release = event => {
       const pointers = run?.steer?.pointers;
@@ -18517,14 +18551,12 @@
     els.adminInfiniteFlasksBtn?.addEventListener('click', toggleAdminInfiniteFlasks);
     els.adminInfiniteUltimateBtn?.addEventListener('click', toggleAdminInfiniteUltimate);
     els.adminResetProgressBtn?.addEventListener('click', resetProgressFromAdmin);
-    els.abilityBtn.addEventListener('click', activateAbility);
+    bindFallButton(els.abilityBtn, '', activateAbility);
     bindFallButton(els.fallLeftBtn, 'left');
     bindFallButton(els.fallRightBtn, 'right');
-    bindFallButton(els.fallAttackBtn);
+    bindFallButton(els.fallAttackBtn, '', () => activateActiveAttack());
     bindFallButton($('#fallControls .fall-button-defense'));
-    bindFallButton(els.infinitySwapBtn);
-    els.infinitySwapBtn.addEventListener('click', swapInfinityAttack);
-    els.fallAttackBtn.addEventListener('click', () => activateActiveAttack());
+    bindFallButton(els.infinitySwapBtn, '', swapInfinityAttack);
     els.glitchUltimateOverlay?.addEventListener('click', event => {
       const option = event.target.closest?.('[data-glitch-bug]');
       if (option) selectGlitchBug(option.dataset.glitchBug);
@@ -18571,6 +18603,7 @@
     els.endRunBtn.addEventListener('click', openRunMenu);
     els.resumeRunBtn?.addEventListener('click', continueRunFromMenu);
     els.toggleRunSoundBtn?.addEventListener('click', toggleRunSound);
+    $$('[data-run-layout]').forEach(button => button.addEventListener('click', () => chooseRunControlLayout(button.dataset.runLayout)));
     els.restartRunBtn?.addEventListener('click', restartCurrentRun);
     els.finishRunBtn?.addEventListener('click', finishRunFromMenu);
     els.runMenuOverlay?.addEventListener('click', event => { if (event.target === els.runMenuOverlay) continueRunFromMenu(); });
@@ -18620,6 +18653,10 @@
       const steerCode = event.code || event.key;
       if(run?.coreEncounter?.cinematic&&!run.paused&&['Space','Enter'].includes(steerCode)){event.preventDefault();if(!event.repeat)CORE.requestStrike(run);return;}
       if (setKeyboardSteering(steerCode, true)) {
+        event.preventDefault();
+        return;
+      }
+      if (steerCode === 'KeyE' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey && activateAbility()) {
         event.preventDefault();
         return;
       }
