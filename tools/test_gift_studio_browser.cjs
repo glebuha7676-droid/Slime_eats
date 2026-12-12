@@ -5,7 +5,8 @@ fs.mkdirSync(output,{recursive:true});
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox']});
  try{
- for(const [w,h,claimed,reduced] of [[390,844,3,false],[390,844,6,false],[320,568,0,true],[1280,900,7,true],[844,390,1,true]]){
+ const cases=process.env.DAILY_ALL?Array.from({length:7},(_,i)=>[390,844,i,false]):[[390,844,3,false],[390,844,6,false],[320,568,0,true],[1280,900,7,true],[844,390,1,true]];
+ for(const [w,h,claimed,reduced] of cases){
   const c=await b.newContext({viewport:{width:w,height:h},isMobile:w<600,hasTouch:true,reducedMotion:reduced?'reduce':'no-preference',...(process.env.RECORD&&w===390?{recordVideo:{dir:output,size:{width:w,height:h}}}:{})});
   const p=await c.newPage(); p.setDefaultTimeout(7500); let errors=[];p.on('pageerror',e=>errors.push(e.message));
   await c.addInitScript(({key,claimed})=>{
@@ -31,36 +32,52 @@ fs.mkdirSync(output,{recursive:true});
   assert.doesNotMatch(await get('#rewardDailyPane').textContent(),/Без рекламы/);
   const geometry=await get('#dailyClaimBtn').evaluate(e=>{const p=e.closest('.rewards-pane').getBoundingClientRect();return e.getBoundingClientRect().bottom<=p.bottom+1});
   if(h>=568)assert(geometry,'Claim CTA must be in view without scrolling');
-  assert.equal(await get('.reward-bay-art').count(),7);
-  assert.equal(await get('.reward-cell-shutter').count(),0,'The display bays are open');
-  assert(await get('.reward-bay-art').evaluateAll(nodes=>new Set(nodes.map(x=>x.querySelector('rect').getAttribute('width'))).size>4),'Distinct prize decks');
+  assert.equal(await get('.reward-cell-stage').count(),7);
+  assert.deepEqual(await get('.reward-day').evaluateAll(nodes=>nodes.map(el=>el.dataset.rewardTier)),
+    ['mint','mint','mint','mint','mint','epic','gold']);
+  assert.equal(await get('.reward-cell-stage svg,.reward-cell-shutter').count(),0,'The prize sits in the CSS recess, not on a graphic');
+  const boxSize=await get('.reward-day.is-final').evaluate(e=>{
+    const a=e.getBoundingClientRect(),b=e.previousElementSibling.getBoundingClientRect();
+    return {width:a.width/b.width,height:a.height/b.height};
+  });
+  assert(boxSize.width>1.9&&boxSize.height>=1,'The final bay stays wide and tall');
   const expectedLocked=claimed===7?6:6-claimed;
   assert.equal(await get('.reward-day.is-future').count(),expectedLocked);
   const dailyHeight=await get('.rewards-modal').evaluate(e=>e.clientHeight);
   const lamp=await get('.rewards-tabs button[aria-selected=true] .rewards-notification').evaluate(e=>{const s=getComputedStyle(e);return [s.borderTopWidth,s.boxShadow]});
   assert.equal(lamp[0],'0px');assert.match(lamp[1],/255, 91, 86/);
   await shot('ready');
+  if(process.env.DAILY_ALL&&process.env.RECORD)await p.waitForTimeout(740);
   const before=await read(), day=claimed===7?1:claimed+1;
   await get('#dailyClaimBtn').tap();
   await p.waitForFunction(()=>document.querySelector('#dailyClaimBtn')?.disabled);
   const after=await read();assert.equal(after.claimed,day);assert.equal(after.r-before.r,[10,15,20,25,30,40,60][day-1]);assert.equal(after.infinity,day===7||claimed===7);
   assert.equal(await get('.reward-day.is-received').count(),day);
   if(!reduced){
-   await get('.is-revealing .reward-bay-pulse').waitFor({state:'attached'});
-   assert.equal(await get('.is-revealing .reward-bay-particle').count(),day===7?12:8);
+   const fx=get('.is-revealing .reward-cell-fx');
+   await fx.waitFor({state:'attached'});
+   assert.equal(await fx.getAttribute('data-scene'),['bubbles','ripples','sparks','frost','jelly','orbit','crown'][day-1]);
+   assert.equal(await fx.locator('.reward-well-fx').count(),[6,5,5,11,7,8,15][day-1]);
+   assert.equal(await get('.reward-day:not(.is-revealing) .reward-well-fx').count(),0);
    assert.equal(await get('.reward-flights .reward-spark').count(),0);
    assert.equal(await get('.reward-day.is-revealing').getAttribute('data-reward-day'),String(day));
-   assert.equal(await get('.reward-day.is-revealing').getAttribute('data-reward-tier'),day===7?'gold':'silver');
+   assert.equal(await get('.reward-day.is-revealing').getAttribute('data-reward-tier'),day===7?'gold':day===6?'epic':'mint');
    assert.equal(await get('.reward-fly--slime').count(),day===7?1:0);
    assert.equal(await get('.rewards-balance b').textContent(),String(before.r),'Counter waits for the visual arrival');
    await p.waitForTimeout(390);await shot('burst');
    await p.waitForFunction(amount=>document.querySelector('.rewards-balance b').textContent===String(amount),after.r);
    await p.waitForTimeout(440);
-  } else assert.equal(await get('.reward-burst').count(),0);
+  } else assert.equal(await get('.reward-burst,.reward-well-fx').count(),0);
   assert.equal(await get('.daily-feature').count(),0);
   assert.match(await get('#dailyTimer time').textContent(),/^\d{2}:\d{2}:\d{2}$/);
   assert(await get('#dailyTimer').isVisible());
   await shot('claimed');
+  if(process.env.DAILY_ALL){
+    assert.equal(await get('.reward-well-fx').count(),0);
+    assert.deepEqual(errors,[]);
+    const video=p.video();await c.close();if(video)console.log('DAILY VIDEO', day, await video.path());
+    continue;
+  }
   await get('#rewardWheelTab').tap();await p.waitForTimeout(550);
   await shot('wheel-ready');
   if(h>=700)assert((await get('.rewards-modal').evaluate(e=>e.clientHeight))<dailyHeight-120,'Tall screens should get a much shorter wheel window');

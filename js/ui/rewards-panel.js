@@ -3,9 +3,9 @@
   const rules=window.SlimeDailyRewards;
   const CURRENCY='assets/worlds/shared/ores/currency.webp';
   const GIFT='assets/ui/gift.webp';
-  const dayTier=day=>day===7?'gold':day===4?'silver':'mint';
+  const dayTier=day=>day===7?'gold':day===6?'epic':'mint';
   const wheelTier=amount=>amount===75?'gold':amount>=40?'silver':'mint';
-  const tiers={mint:'',silver:'Серебро',gold:'Золото'};
+  const tiers={mint:'',epic:'Эпическая',gold:'Особая'};
   function clock(id,title) {
     return `<div id="${id}" class="reward-clock" role="timer" aria-label="${title}" hidden>
       <i class="reward-clock-face" aria-hidden="true"></i><span>${title}</span>
@@ -21,66 +21,6 @@
     time.dateTime=`PT${Math.ceil(ms/1000)}S`;
     time.querySelectorAll('b').forEach((part,i)=>part.textContent=value[i]);
   }
-  // The wall is one machine, but each dock is cut differently. Highlights,
-  // fasteners and physical load LEDs are drawn into the face, not over the loot.
-  const BAY_SKINS=[
-    ['#93e7e8','#328faa','#195272','#092c49','#62e9e3'],
-    ['#a0f5eb','#3eaeae','#1c627d','#0d3854','#9dffe7'],
-    ['#a3eeff','#549fd3','#255b92','#122f58','#86dfff'],
-    ['#f2fcff','#8eb1cd','#415f91','#172e57','#d0f9ff'],
-    ['#b2f3be','#5aaf94','#2b6879','#113c55','#aafdc4'],
-    ['#d3bdff','#8971cb','#4b4d99','#212d5b','#e2c6ff'],
-    ['#fff0ad','#db9d56','#92553d','#462c48','#ffda7c']
-  ];
-  const BAY_WIDTHS=[30,33,38,43,43,49,76];
-  function bayArt(day) {
-    const [rim,face,low,channel,lamp]=BAY_SKINS[day-1],wide=day===7,large=day>=4;
-    const h=BAY_WIDTHS[day-1],a=80-h,b=80+h,x=wide?326:160,center=wide?83:80;
-    const id=`bay${day}`,u=part=>`url(#${id}-${part})`;
-    const side=wide?24:large?16:21;
-    const lipRight=wide?118:b,lipLeft=wide?29:a;
-    const lipY=large?71:75;
-    const shapes=[
-      'M27 81V46Q27 29 44 24H116Q133 30 133 46V81Q127 92 116 93H44Q32 92 27 81Z',
-      'M21 79V43Q25 23 43 21H116Q136 25 139 43V79Q131 91 119 92H41Q29 91 21 79Z',
-      'M18 77V42L31 28Q38 18 47 17H113Q122 18 129 28L142 42V77L130 91H30Z',
-      'M16 79V37L31 21L40 13H120L129 21L144 37V79L132 92H28Z',
-      'M14 79V33Q14 24 31 16L38 19Q80 13 122 19L129 16Q146 24 146 33V79 Q135 94 118 94H42Q25 94 14 79Z',
-      'M13 68V35L35 13L48 24H112L125 13L147 35V68L136 86L108 94H52L24 86Z',
-      'M15 75V34L39 15H124L147 26H285L310 38V75L297 91H29Z'
-    ];
-    const shape=shapes[day-1];
-    const backing=wide
-      ? 'M23 74V38L43 22H121L145 33H283L302 42V73L294 82H31Z'
-      : day===6 ? 'M21 68V39L36 24L48 32H112L124 24L139 39V68L130 82L105 88H55L30 82Z'
-      : day===5 ? 'M21 75V35Q25 28 36 25Q80 19 124 25Q135 28 139 35V75L123 87H37Z'
-      : day===1 ? 'M34 79V48Q34 34 49 30H111Q126 34 126 48V79L116 85H44Z'
-      : `M${side+7} 76V39L42 25H118L${153-side} 39V76L125 84H35Z`;
-    const brackets=wide
-      ? `<path d="M22 37 L39 19 52 21 28 44Z M127 22 L147 30 157 39 143 37Z M287 32 L305 41 302 51 292 44Z" fill="${face}" stroke="${channel}" stroke-width="2"/><path d="M27 37L43 23M133 27L146 34M289 35L302 43" fill="none" stroke="${rim}" stroke-width="2.4" stroke-linecap="round"/>`
-      : day===6 ? `<path d="M22 35L35 19 43 26 30 40Z M138 35L125 19 117 26 130 40Z" fill="${face}" stroke="${channel}" stroke-width="2"/><path d="M29 33L35 27M131 33L125 27" stroke="${lamp}" stroke-width="3" stroke-linecap="round"/>`
-      : day===5 ? `<circle cx="23" cy="33" r="6" fill="${face}" stroke="${channel}" stroke-width="2"/><circle cx="137" cy="33" r="6" fill="${face}" stroke="${channel}" stroke-width="2"/><path d="M22 32l2 -1M136 32l2 -1" stroke="${lamp}" stroke-width="3" stroke-linecap="round"/>`
-      : large ? `<path d="M13 57L14 40 29 32 34 39 22 58Z M147 57L146 40 131 32 126 39 138 58Z" fill="${u('metal')}" stroke="${channel}" stroke-width="2.5"/><path d="M18 45L27 38M142 45L133 38" stroke="${rim}" stroke-width="3" stroke-linecap="round"/>` : '';
-    const n=wide?5:day===4?2:day>=5?4:day;
-    const leds=Array.from({length:n},(_,i)=>`<rect x="${center-(n*9-3)/2+i*9}" y="84" width="6" height="3" rx="1.5" fill="${lamp}"/>`).join('');
-    return `<svg class="reward-bay-art" aria-hidden="true" viewBox="0 0 ${x} 100" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="${id}-metal" x2="0" y2="100%"><stop stop-color="${rim}"/><stop offset=".29" stop-color="${face}"/><stop offset=".90" stop-color="${low}"/></linearGradient>
-        <radialGradient id="${id}-well" cx="48%" cy="91%" r="73%"><stop stop-color="${low}"/><stop offset="1" stop-color="${channel}"/></radialGradient>
-        <linearGradient id="${id}-deck" x2="0" y2="100%"><stop stop-color="${rim}"/><stop offset=".63" stop-color="${face}"/><stop offset="1" stop-color="${low}"/></linearGradient>
-      </defs>
-      <path d="${shape}" stroke="#062b44" stroke-width="4" fill="${u('metal')}"/>
-      <path d="${backing}" fill="${u('well')}" stroke="${low}" stroke-width="2"/>
-      <path d="${['M46 26H114','M47 22H113','M45 19H115','M42 15H118','M40 22Q80 16 120 22','M51 26H109','M39 17H124L149 28H281'][day-1]}" fill="none" stroke="${rim}" stroke-width="2.4" opacity=".84" stroke-linecap="round"/>
-      ${brackets}
-      <ellipse cx="${center}" cy="89" rx="${wide?65:h+9}" ry="8" fill="#051c34" opacity=".44"/>
-      <path d="M${lipLeft-9} ${lipY}Q${center} ${lipY-15} ${lipRight+9} ${lipY}L${lipRight+8} 83Q${center} 101 ${lipLeft-8} 83Z" fill="${u('metal')}" stroke="${channel}" stroke-width="2.5"/>
-      <ellipse cx="${center}" cy="${lipY+1}" rx="${wide?55:h+9}" ry="${wide?10:9}" fill="${u('deck')}" stroke="${rim}" stroke-width="1.4"/>
-      <path d="M${center-(wide?34:h*.63)} ${lipY-2}Q${center} ${lipY-11} ${center+(wide?34:h*.63)} ${lipY-2}" fill="none" stroke="#f8ffff" stroke-width="1.45" stroke-linecap="round" opacity=".65"/>
-      <rect x="${center-n*4.5-2}" y="81" width="${n*9+4}" height="9" rx="4" fill="${channel}"/>
-      ${leds}
-    </svg>`;
-  }
   function markup({model,tab,asset}) {
     const s=rules.status(model),flask=asset(CURRENCY),gift=asset(GIFT),emblem=asset(window.SlimeInfinity.EMBLEM);
     const claimedInCycle=s.dailyAvailable&&model.dailyClaimed===7?0:model.dailyClaimed;
@@ -92,8 +32,7 @@
         aria-label="День ${day}: ${amount} осколков${final?(unlocked?', Бесконечность уже открыта':', сила Бесконечность'):''}. ${marked}">
         <div class="reward-cell-label"><small>День ${day}</small>${tiers[tier]?`<small class="reward-cell-metal">${tiers[tier]}</small>`:''}</div>
         <div class="reward-cell-stage" aria-hidden="true">
-          <i class="reward-platform-light"></i>
-          ${bayArt(day)}
+          <i class="reward-prize-shadow"></i>
           ${final?`<img class="reward-day-infinity" src="${emblem}" alt="">`:''}
           <div class="reward-cell-prize">
             ${final?`<strong>Бесконечность</strong>`:''}
@@ -231,41 +170,81 @@
     if(q('#wheelPrizeCopy').textContent!==copy)q('#wheelPrizeCopy').textContent=copy;
     if(!pending)moveWheel(q('#rewardWheelDisc'),model.wheelAngle);
   }
-  function animateBay(tile,tier,play,delay) {
-    const bay=tile.querySelector('.reward-cell-stage'),fx=bay.querySelector('.reward-cell-fx');
-    const light=bay.querySelector('.reward-platform-light');
-    const featured=bay.querySelector('.reward-day-infinity')||bay.querySelector('[data-reward-origin]');
-    const left=tile.classList.contains('is-final')?27:50;
-    // The prize starts in an open dock. The seat compresses without ever
-    // putting a lid or a screen over the object.
-    const art=bay.querySelector('.reward-bay-art');
-    play(art,[{scale:1,filter:'brightness(1)'},{scale:'.97 .93',filter:'brightness(.97)',offset:.22},
-      {scale:'1.01 1.035',filter:'brightness(1.29)',offset:.55},{scale:1,filter:'brightness(1)'}],
-      {duration:530,easing:'ease-out'});
-    play(light,[{opacity:.40},{opacity:1,offset:.34},{opacity:.68,offset:.68},{opacity:.35}],{duration:830,delay,fill:'backwards'});
-    const emblem=featured.classList.contains('reward-day-infinity');
-    const rise=(y)=>`${emblem?'-50%':'0'} ${y}px`;
-    play(featured,[{translate:rise(0),scale:1},{translate:rise(3),scale:.95,offset:.23},
-      {translate:rise(tier==='gold'?-11:-7),scale:1.14,offset:.54},
-      {translate:rise(-3),scale:1.06,offset:.76},{translate:rise(0),scale:1}],
-      {duration:tier==='gold'?770:620,easing:'cubic-bezier(.3,.57,.36,1)'});
-    const add=(name,keyframes,options)=>{
-      const node=document.createElement('i');node.className=name;fx.append(node);
-      play(node,keyframes,options).then(()=>node.remove());return node;
-    };
-    add('reward-bay-pulse',[{scale:.56,opacity:0},{scale:1,opacity:.88,offset:.27},{scale:1.32,opacity:0}],
-      {duration:485,delay,fill:'both',easing:'ease-out'});
-    const n=tier==='gold'?12:tier==='silver'?8:5;
-    for(let i=0;i<n;i++){
-      const side=i%2===0?-1:1,j=Math.floor(i/2),range=bay.clientWidth;
-      const x=side*Math.min(range*.24,15+j*11),up=-Math.min(bay.clientHeight*.61,20+(j%3)*12);
-      let path=tier==='gold'?[x,up-5]:tier==='silver'?[x*1.1,up+3]:[x*.66,up];
-      if(tier==='gold'&&left===27&&side<0)path[0]*=.74;
-      const node=add('reward-bay-particle',[{transform:'translate(0,0) scale(.35)',opacity:0},
-        {transform:`translate(${path[0]*.63}px,${path[1]*.83}px) rotate(${side*18}deg) scale(1)`,opacity:1,offset:.36},
-        {transform:`translate(${path[0]}px,${path[1]}px) rotate(${side*48}deg) scale(.43)`,opacity:0}],
-        {delay:delay+j*28,duration:tier==='gold'?650:475,fill:'both',easing:'cubic-bezier(.21,.62,.34,1)'});
-      node.style.left=left+'%';node.style.top='69%';
+  // Visual routines are tied to the day, not its rarity or its payout. All
+  // positions are fractions of the real inset so the effect survives reflow.
+  const WELL_SCENES=[
+    ['bubbles',315,1025,3],['ripples',355,1070,3],['sparks',342,1050,3],
+    ['frost',398,1115,4],['jelly',390,1130,4],['orbit',445,1190,4],['crown',490,1310,5]
+  ];
+  function animateBay(tile,scene,play) {
+    const [mode,reveal]=scene;
+    const well=tile.querySelector('.reward-cell-stage'),fx=well.querySelector('.reward-cell-fx');
+    const shadow=well.querySelector('.reward-prize-shadow'),prize=well.querySelector('.reward-day-infinity')||well.querySelector('[data-reward-origin]');
+    const w=well.clientWidth,h=well.clientHeight,cx=mode==='crown'?.27:.5;
+    fx.dataset.scene=mode;
+    const lift=(y,scale,rotate,offset)=>({translate:`${mode==='crown'?'-50%':'0'} ${y}px`,scale:String(scale),rotate:rotate+'deg',offset});
+    const bump={
+      bubbles:[1,-5,0],ripples:[2,-6,-5],sparks:[0,-8,7],frost:[1,-7,-3],
+      jelly:[3,-7,4],orbit:[1,-8,-10],crown:[1,-10,0]
+    }[mode];
+    play(prize,[lift(0,1,0,0),lift(bump[0],.94,0,.24),lift(bump[1],1.13,bump[2],.59),
+      lift(-2,1.04,-bump[2]*.23,.81),lift(0,1,0,1)],{duration:reveal+200,easing:'ease-out'});
+    play(shadow,[{opacity:.9,scale:1},{opacity:.43,scale:.75,offset:.60},{opacity:.95,scale:1}],{duration:reveal+190});
+    play(well,[{filter:'brightness(1)'},{filter:'brightness(.93)',offset:.18},{filter:'brightness(1.16)',offset:.53},{filter:'brightness(1)'}],
+      {duration:reveal+280,easing:'ease-out'});
+    function draw(shape,x,y,knots,delay,duration,easing='cubic-bezier(.15,.55,.3,1)') {
+      const part=document.createElement('i');part.className='reward-well-fx fx-'+shape;
+      part.style.left=x*100+'%';part.style.top=y*100+'%';
+      const last=knots.length-1,frames=knots.map(([dx,dy,k,r,o,t],i)=>({
+        transform:`translate(-50%,-50%) translate(${dx*w}px,${dy*h}px) rotate(${r}deg) scale(${k})`,opacity:o,offset:t??i/last
+      }));
+      fx.append(part);
+      play(part,frames,{delay,duration,easing,fill:'both'}).then(()=>part.remove());
+    }
+    const start=reveal-180;
+    if(mode==='bubbles'){
+      [-1,1,-1,1,-1,1].forEach((side,i)=>draw('bubble',.5+side*(.08+(i%3)*.07),.74,
+        [[0,0,.24,0,0],[side*.05,-.21,1,0,.98],[side*.02,-.50,.82,0,0]],start+i*35,480+(i%3)*50));
+    } else if(mode==='ripples'){
+      for(let i=0;i<3;i++)draw('ripple',.50,.72,[[0,0,.36,0,0],[0,0,.78,0,.92,.32],[0,0,1.42,0,0]],start+i*94,530);
+      [-1,1].forEach(side=>draw('gleam',.5+side*.24,.44,
+        [[0,.09,.22,0,0],[0,0,.87,10,1],[side*.06,-.12,.25,28,0]],start+155,375));
+    } else if(mode==='sparks'){
+      for(let i=0;i<5;i++){
+        const side=i%2?-1:1;
+        draw('bolt',.5+side*(.20+(i%3)*.04),.62-(i%3)*.08,
+          [[side*.02,.10,.46,side*-28,0],[0,0,1.03,side*-19,1,.29],[side*.02,-.16,.60,side*3,0]],start+i*42,260);
+      }
+    } else if(mode==='frost'){
+      for(let i=0;i<10;i++){
+        const side=i%2?-1:1,j=i>>1;
+        draw('ice',.5+side*(.12+j*.027),.67,
+          [[0,.05,.22,side*20,0],[side*.10,-.27-j*.015,1.12,side*25,1,.38],[side*.15,-.43-j*.016,.48,side*88,0]],start+j*30,490+j*15);
+      }
+      draw('shimmer',.20,.50,[[0,0,.76,22,0],[.30,0,1,22,.86],[.61,0,.8,22,0]],start+56,390,'ease-out');
+    } else if(mode==='jelly'){
+      for(let i=0;i<7;i++){
+        const offset=(i-3),side=offset<0?-1:1;
+        draw('jelly',.50+offset*.063,.78,
+          [[0,.04,.32,0,0],[0,-.40+Math.abs(offset)*.056,1,side*16,.95,.37],[side*.061,.025,.75,side*28,.8,.66],
+            [side*.07,-.10,.62,side*30,.65,.82],[side*.09,0,.19,side*31,0]],start+i*22,620,'ease-in-out');
+      }
+    } else if(mode==='orbit'){
+      for(let i=0;i<8;i++){
+        const angle=i*Math.PI/4;
+        const p=(turn,radius,k,o,t)=>[Math.cos(angle+turn)*radius,Math.sin(angle+turn)*radius*1.72,k,turn*120,o,t];
+        draw('star',.50,.53,[p(0,.35,.32,0,0),p(.58,.29,.88,.97,.27),
+          p(1.8,.22,1,1,.57),p(2.42,.34,.56,0,1)],start+i*12,560,'ease-in-out');
+      }
+    } else {
+      for(let i=0;i<11;i++){
+        const j=i-5,side=j<0?-1:1,span=Math.abs(j);
+        draw(i%3===0?'star':'ray',cx+j*.022,.73,
+          [[0,.02,.28,side*span*7,0],[j*.027,-.47+span*.046,1.15,side*span*10,1,.40],
+            [j*.040,-.59+span*.04,.49,side*span*16,0]],start+span*32,590);
+      }
+      draw('ripple',cx,.76,[[0,0,.45,0,0],[0,0,.88,0,.82,.29],[0,0,1.42,0,0]],start+83,560);
+      for(const x of [.63,.77,.89])draw('gleam',x,.50,[[0,.13,.31,0,0],[0,0,1,0,1],[0,-.16,.45,24,0]],start+157+x*95,410);
     }
   }
 
@@ -297,9 +276,10 @@
     spot(stage,origin.x,origin.y);
     if(!isBay)layer.append(stage);
     const play=(el,keyframes,options)=>el.animate(keyframes,options).finished.catch(()=>{});
-    const reveal=isBay?(tier==='gold'?325:tier==='silver'?272:230):(tier==='gold'?185:tier==='silver'?150:110);
-    const duration=isBay?(tier==='gold'?1280:tier==='silver'?1100:960):(tier==='gold'?1140:tier==='silver'?960:845);
-    if(isBay){animateBay(originNode,tier,play,reveal-38);cue('press',true);}
+    const scene=isBay?WELL_SCENES[Number(originNode.dataset.rewardDay)-1]:null;
+    const reveal=scene?.[1]??(tier==='gold'?185:tier==='silver'?150:110);
+    const duration=scene?.[2]??(tier==='gold'?1140:tier==='silver'?960:845);
+    if(scene){animateBay(originNode,scene,play);cue('press',true);}
     const featured=sourceArt.querySelector('img,canvas')||sourceArt;
     if(originNode.classList.contains('gift-wheel-pointer')) play(originNode,[{rotate:'0deg'},{rotate:'-11deg',offset:.27},{rotate:'4deg',offset:.58},{rotate:'0deg'}],{duration:360,easing:'ease-out'});
     if(!isBay)play(featured,[{scale:1},{scale:.87,offset:.21},{scale:1.13,offset:.55},{scale:.98,offset:.81},{scale:1}],{duration:420,easing:'ease-out'});
@@ -336,14 +316,14 @@
 
     let firstArrival=Infinity,firstCurrency=Infinity;
     for(const item of items) {
-      const coin=item.kind==='currency',count=coin?(isBay?(tier==='gold'?5:tier==='silver'?4:3):(tier==='gold'?7:tier==='silver'?5:4)):1;
+      const coin=item.kind==='currency',count=coin?(scene?.[3]??(tier==='gold'?7:tier==='silver'?5:4)):1;
       const endpoint=item.target?.getClientRects().length?item.target:coin?target:sourceArt;
       const arriveCell=coin?null:endpoint.closest('.reward-day');
-      arriveCell?.classList.add('is-presenting-emblem');
       const launch=isBay&&!coin?center(endpoint):origin;
       for(let i=0;i<count;i++){
         const img=document.createElement('img');img.src=asset(item.src);img.className=`reward-fly reward-fly--${item.kind}`;
         spot(img,launch.x,launch.y);layer.append(img);
+        if(arriveCell)setTimeout(()=>{if(alive()&&layer.contains(img))arriveCell.classList.add('is-presenting-emblem')},reveal+42);
         const dir=i-(count-1)/2,destination=center(endpoint),dx=destination.x-launch.x,dy=destination.y-launch.y;
         const pose=(x,y,k,r)=>`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(${r}deg) scale(${k})`;
         const delay=reveal+i*37,flight=duration-reveal+i*5-(coin?0:30);

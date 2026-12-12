@@ -17990,7 +17990,7 @@
         if(!visible)return;
         if(event==='press')sound('uiPress');
         else if(event==='open'){
-          sound(tier==='gold'?'machineReady':tier==='silver'?'uiConfirm':'uiSelect');
+          sound(tier==='gold'?'machineReady':tier==='epic'||tier==='silver'?'uiConfirm':'uiSelect');
           feedback(tier==='gold'?[10,24,12]:[7,13,6]);
         } else sound('coin');
       }
