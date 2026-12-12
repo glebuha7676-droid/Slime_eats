@@ -9,28 +9,30 @@ const cases=[
  {w:390,h:844,index:0,tier:'mint',parts:['bubble']},
  {w:390,h:844,index:5,tier:'rare',parts:['glass','trace']},
  {w:390,h:844,index:7,tier:'epic',parts:['iris','orbit','star']},
- {w:320,h:568,index:7,tier:'epic',parts:['iris','orbit','star']},
+ {w:390,h:844,index:8,tier:'gold',parts:['charge','suncrest','star']},
+ {w:320,h:568,index:8,tier:'gold',parts:['charge','suncrest','star']},
  {w:320,h:568,index:5,tier:'rare',reduced:true},
- {w:1280,h:900,index:7,tier:'epic',reduced:true},
- {w:390,h:844,index:8,tier:'rare',health:true,reduced:true},
- {w:390,h:844,index:7,tier:'epic',hide:true}
+ {w:1280,h:900,index:8,tier:'gold',reduced:true},
+ {w:390,h:844,index:9,tier:'rare',health:true,reduced:true},
+ {w:390,h:844,index:8,tier:'gold',hide:true},
+ {w:844,h:390,index:8,tier:'gold',reduced:true}
 ];
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox']});
  try{
- for(const {w,h,index,tier,reduced,parts,health,hide} of cases.filter(c=>!process.env.PROD||!(c.health||c.hide))){
+ for(const {w,h,index,tier,reduced,parts,health,hide} of cases.filter(c=>(!process.env.PROD||!(c.health||c.hide))&&(!process.env.TIER||c.tier===process.env.TIER))){
   const suffix=[tier,w,reduced?'reduce':'normal',health?'health':'shards',hide?'hide':'view'].join('-');
   const c=await b.newContext({viewport:{width:w,height:h},isMobile:w<600,hasTouch:true,reducedMotion:reduced?'reduce':'no-preference',
     ...(process.env.RECORD&&w===390&&!reduced&&!hide?{recordVideo:{dir:out,size:{width:w,height:h}}}:{})});
   if(health)await c.route(/\/js\/config\/daily-rewards.js\?/,async route=>{
     const f=await route.fetch();
-    const body=(await f.text()).replace("{id:'shards-75',type:'shards',amount:75,tier:'epic'}",
-      "{id:'shards-75',type:'shards',amount:75,tier:'epic'},\n{id:'health-20',type:'health',amount:20,tier:'rare'}");
+    const body=(await f.text()).replace("{id:'shards-100',type:'shards',amount:100,tier:'gold'}",
+      "{id:'shards-100',type:'shards',amount:100,tier:'gold'},\n{id:'health-20',type:'health',amount:20,tier:'rare'}");
     await route.fulfill({response:f,body});
   });
   const p=await c.newPage();p.setDefaultTimeout(7500);const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await c.addInitScript(({key,index,size})=>{
-    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({schemaVersion:29,tutorialStep:'done',onboarding:{version:7,enabled:false},world:1,unlockedMutations:['fire'],mutationLevels:{fire:1},activeMutationPool:['fire'],researchUnits:900,sound:false,rewards:{version:2,dailyClaimed:0,dailyReadyAt:0}}));
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({schemaVersion:29,tutorialStep:'done',onboarding:{version:7,enabled:false},world:1,unlockedMutations:['fire'],mutationLevels:{fire:1},activeMutationPool:['fire'],researchUnits:850,sound:false,rewards:{version:2,dailyClaimed:0,dailyReadyAt:0}}));
     window.YaGames={init:async()=>({environment:{i18n:{lang:'ru'}},getStorage:async()=>localStorage,getPlayer:async()=>null, features:{LoadingAPI:{ready(){}},GameplayAPI:{start(){},stop(){}}}})};
     // Fix only the RNG used during this actual click. The live spin and payout paths are untouched.
     document.addEventListener('click',e=>{
@@ -38,7 +40,7 @@ const cases=[
       const real=Math.random;Math.random=()=> (index+.5)/size;
       setTimeout(()=>Math.random=real,0);
     },true);
-  },{key,index,size:health?9:R.WHEEL_PRIZES.length});
+  },{key,index,size:health?10:R.WHEEL_PRIZES.length});
   await p.goto(base,{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>document.documentElement.classList.contains('app-ready'),null,{timeout:85000});
   const get=(s)=>p.locator(s);
@@ -51,8 +53,21 @@ const cases=[
     const b=e.getBoundingClientRect(),m=e.closest('.rewards-modal').getBoundingClientRect();
     return b.bottom<=m.bottom&&b.top>=m.top;
   }),'Spin is above the fold');
-  assert.equal(await get('.wheel-token').count(),health?9:R.WHEEL_PRIZES.length);
-  assert.deepEqual((await get('.wheel-token').evaluateAll(nodes=>[...new Set(nodes.map(el=>el.dataset.tier))])),['mint','rare','epic']);
+  assert.equal(await get('.wheel-token').count(),health?10:R.WHEEL_PRIZES.length);
+  assert.deepEqual((await get('.wheel-token').evaluateAll(nodes=>[...new Set(nodes.map(el=>el.dataset.tier))])),['mint','rare','epic','gold']);
+  assert.equal(await get('.wheel-cradle,.wheel-machine-lights').count(),0);
+  assert(await get('.wheel-yoke').isVisible());
+  assert(await get('.wheel-display').evaluate(el=>getComputedStyle(el).borderTopWidth==='0px'&&getComputedStyle(el,'::before').content==='none'));
+
+  const centered=await get('.gift-wheel-stage').evaluate(el=>{
+    const mid=r=>r.left+r.width/2,wheel=el.getBoundingClientRect();
+    const frame=el.querySelector('.gift-wheel-frame').getBoundingClientRect();
+    const yoke=el.parentElement.querySelector('.wheel-yoke').getBoundingClientRect();
+    const title=el.closest('.wheel-display').querySelector('h3').getBoundingClientRect();
+    const pointer=el.querySelector('.gift-wheel-pointer').getBoundingClientRect();
+    return [frame,yoke,pointer,...(innerHeight>=480?[title]:[])].every(b=>Math.abs(mid(wheel)-mid(b))<=.75);
+  });
+  assert(centered,'Title, pointer, axle and disc share one centerline');
   assert.doesNotMatch(await get('#rewardWheelPane').textContent(),/Что может выпасть/);
   const before=await read();
   await p.screenshot({path:out+'/ready-'+suffix+'.png'});
@@ -82,13 +97,16 @@ const cases=[
       return {upright:Math.abs(m.b)<.00001&&m.a>.999, offset:Math.abs(b.x+b.width/2-r.x-r.width/2), width:r.width, above:b.y+b.height/2<r.y+r.height*.30};
     });
     assert(alignment.upright&&alignment.above&&alignment.offset<alignment.width*.065,JSON.stringify(alignment));
-    assert.match(await get('#wheelPrizeCopy').textContent(),{mint:/Обычный/,rare:/Редкий/,epic:/Эпический/}[tier]);
+    assert.match(await get('#wheelPrizeCopy').textContent(),{mint:/Обычный/,rare:/Редкий/,epic:/Эпический/,gold:/Особый/}[tier]);
     if(health)assert.match(await get('#wheelPrize img').getAttribute('src'),/heart-jelly/);
     if(!reduced){
       assert.equal(await get('.wheel-reveal').getAttribute('data-scene'),tier);
       for(const part of parts)assert(await get('.wheel-scene-'+part).count()>0,part);
-      assert.equal(await get('.rewards-balance b').textContent(),'900');
-      await p.waitForTimeout(tier==='epic'?540:tier==='rare'?360:235);
+      assert.equal(await get('.rewards-balance b').textContent(),'850');
+      if(tier==='gold')await p.waitForTimeout(665);
+      else await p.waitForTimeout(tier==='epic'?545:tier==='rare'?375:250);
+      const tint=await get('.wheel-disc-wash').evaluate(el=>+getComputedStyle(el).opacity);
+      assert(tint>.5,`The full disc takes the prize color: ${tint}`);
       await p.screenshot({path:out+'/reveal-'+suffix+'.png'});
       await p.waitForFunction(v=>document.querySelector('.rewards-balance b').textContent===String(v),win.r);
       await p.waitForFunction(()=>!document.querySelector('.wheel-reveal').hasChildNodes());

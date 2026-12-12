@@ -121,8 +121,8 @@ fs.mkdirSync(output,{recursive:true});
   } else await get('#wheelSpinBtn').tap();
   await p.waitForFunction(()=>document.querySelector('#wheelPrize.has-prize')?.querySelector('#wheelPrizeTitle')?.textContent.startsWith('+'),null,{timeout:9500});
   const spin=await read();
-  assert.equal(await get('#rewardWheelDisc').getAttribute('data-highlight'),String([10,15,20,25,30,40,50,75].indexOf(spin.wheel.amount)));
-  assert.equal(await get('.wheel-token').count(),8);
+  assert.equal(await get('#rewardWheelDisc').getAttribute('data-highlight'),String([10,15,20,25,30,40,50,75,100].indexOf(spin.wheel.amount)));
+  assert.equal(await get('.wheel-token').count(),9);
   assert.equal(await get('.wheel-token.is-winner').count(),1);
   const alignment=await get('.wheel-token.is-winner').evaluate(el=>{
     const rotor=el.closest('.gift-wheel-rotor'), stage=el.closest('.gift-wheel-stage');

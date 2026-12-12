@@ -111,17 +111,6 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   content:"";position:absolute;inset:5px;border:1px solid #86e7fa40;border-radius:25px;z-index:-1;
   background:repeating-linear-gradient(138deg,transparent 0 11px,#a2e3ff0b 11px 12px,transparent 12px 17px);
 }
-.wheel-machine-lights {position:absolute;z-index:1;left:50%;top:9px;translate:-50% 0;display:flex;gap:4px;padding:3px 7px;border-radius:10px;background:#102e48;box-shadow:inset 0 2px #09223e,0 1px #8bd1e7}
-.wheel-machine-lights i {width:12px;height:5px;border-radius:8px;background:linear-gradient(#2c6986,#1b4967);box-shadow:inset 0 1px #649ab0}
-.wheel-display:has(.is-spinning)[data-lit-tick="0"] .wheel-machine-lights i:nth-child(1),
-.wheel-display:has(.is-spinning)[data-lit-tick="1"] .wheel-machine-lights i:nth-child(2),
-.wheel-display:has(.is-spinning)[data-lit-tick="2"] .wheel-machine-lights i:nth-child(3),
-.wheel-display:has(.is-spinning)[data-lit-tick="3"] .wheel-machine-lights i:nth-child(4),
-.wheel-display:has(.is-spinning)[data-lit-tick="4"] .wheel-machine-lights i:nth-child(5),
-.wheel-display.is-winning .wheel-machine-lights i {
-  background:linear-gradient(#d5fffa,#56eddf);
-  box-shadow:0 0 7px #57eee496;
-}
 .gift-wheel-stage {width:min(94%,277px);margin:0 auto}
 .gift-wheel-frame {
   padding:12px;
@@ -165,8 +154,6 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   margin:0;color:#effdff;font-size:clamp(14px,5.25cqw,20px);line-height:1.04;font-weight:1000;
   text-shadow:0 2px #0e3456;
 }
-.wheel-machine-lights {position:static;translate:none;flex:none;gap:3px;padding:3px 4px}
-.wheel-machine-lights i {width:clamp(6px,3cqw,12px)}
 .gift-wheel-stage {width:min(94%,269px);margin:7px auto 10px;container-type:inline-size}
 .gift-wheel-frame {padding:0}
 .gift-wheel-rotor {
@@ -413,11 +400,6 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
   border-radius:13px;border:1px solid #66b2c8;
   box-shadow:inset 0 2px 6px #0a2b44a8;
 }
-.wheel-cradle {
-  position:absolute;z-index:-1;bottom:2px;left:8%;width:84%;height:28%;
-  background:url('../assets/ui/wardrobe/workbench/platform.webp') center bottom/100% 100% no-repeat;
-  filter:drop-shadow(0 3px 1px #092a41a0);
-}
 .gift-wheel-stage {width:min(90%,253px);margin:7px auto 8px}
 .gift-wheel-frame {
   background:
@@ -448,7 +430,7 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
   .gift-wheel-stage {width:min(90%,160px)}
 }
 @media (min-height:651px) {
-  html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {height:min(100%,656px)!important}
+  html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {height:min(100%,633px)!important}
 }
 #rewardWheelPane .reward-dock {gap:4px}
 #rewardWheelPane .reward-dock .reward-action {min-height:42px}
@@ -855,9 +837,142 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
   #rewardWheelPane .wheel-display.is-winning .wheel-token:not(.is-winner) {filter:saturate(.75) brightness(.89)}
   #rewardWheelPane .wheel-token {transition:filter 210ms}
 }
-#rewardWheelPane .wheel-display.is-winning:has([data-wheel-tier='rare']) .wheel-machine-lights i {
-  background:linear-gradient(#e9fcff,#65d0ff);box-shadow:0 0 7px #65cfff;
+
+/* Coaxial wheel housing. Its shell and twin axle caps replace the borrowed
+   capsule platform; the inset is a soft material shadow, not another frame. */
+#rewardWheelPane .wheel-display {
+  padding:0 6px 6px;
+  border:0;border-radius:17px;
+  background:linear-gradient(180deg,#236b8d,#184968 66%,#15425c);
+  box-shadow:0 3px 4px #0e345184;
 }
-#rewardWheelPane .wheel-display.is-winning:has([data-wheel-tier='epic']) .wheel-machine-lights i {
-  background:linear-gradient(#fff0ff,#d990ff);box-shadow:0 0 8px #da78ff;
+#rewardWheelPane .wheel-display::before {content:none}
+#rewardWheelPane .wheel-machine-header {
+  justify-content:center;
+  min-height:28px;margin:3px 0 0;padding:2px 6px;
+  border:0;background:none;box-shadow:none;
+}
+#rewardWheelPane .wheel-machine-header h3 {
+  flex:none;width:auto;margin:0;text-align:center;padding:0;
+}
+#rewardWheelPane .wheel-playfield {
+  padding:6px 0;border:0;border-radius:11px;
+  background:radial-gradient(ellipse at 50% 49%,#3b9bbb55 31%,#173b5b28 65%,transparent 79%);
+  box-shadow:none;
+}
+#rewardWheelPane .gift-wheel-stage {width:min(88%,253px);margin:8px auto}
+.wheel-yoke {
+  position:absolute;z-index:-1;inset:50% 2.8% auto;translate:0 -50%;
+  display:block;height:38px;border-radius:16px;
+  border:2px solid #163b56;
+  background:linear-gradient(#8ed6e7 1%,#3d9fc0 18%,#317a9e 38%,#205478 70%,#1b4367);
+  box-shadow:inset 0 1px #bbf7fe,0 3px 3px #102e4c96;
+}
+.wheel-yoke::before,.wheel-yoke::after {
+  content:"";position:absolute;inset:6px auto 6px 3px;width:13px;border-radius:7px;
+  border:1px solid #164266;
+  background:radial-gradient(circle at 50% 47%,#c6f4fb 0 13%,#409abe 21%,#246489 44%,#6bb8ce 57%,#3d91b5 76%);
+  box-shadow:0 1px #89d3e2,inset 0 1px #e1fbff;
+}
+.wheel-yoke::after {left:auto;right:3px}
+#rewardWheelPane .gift-wheel-frame {isolation:isolate}
+#rewardWheelPane .gift-wheel-rotor {isolation:isolate}
+#rewardWheelPane .gift-wheel-pointer {top:-8px}
+#rewardWheelPane .wheel-token {z-index:1}
+#rewardWheelPane .wheel-token[data-tier='gold'] {
+  border-color:#a96d37;background:linear-gradient(#fff7d1,#ffdd80 62%,#f4b740);
+  box-shadow:inset 0 1px #fffdf0,inset 0 -2px #df9d32,0 2px 2px #6c3e258f;
+}
+#rewardWheelPane .wheel-token[data-tier='gold'] b {
+  color:#643419;text-shadow:0 1px #fff3be;
+}
+#rewardWheelPane .wheel-token.is-winner {
+  border-color:#fff;box-shadow:0 0 0 2px var(--win-bright),0 0 14px var(--win-light),inset 0 1px #fff;
+}
+#rewardWheelPane [data-wheel-tier='gold'],#rewardWheelPane #wheelPrize[data-reward-tier='gold'] {
+  --win-bright:#fff2bc;--win-light:#ffc845;--win-shadow:#dc7a29;--win-bed:#774321;
+}
+.wheel-rim-alloy,.wheel-disc-wash {
+  position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;
+}
+.wheel-rim-alloy {
+  background:
+    repeating-conic-gradient(from 6deg,#462a391f 0 2.5deg,transparent 2.5deg 16deg,#fff8eb71 16deg 18deg),
+    linear-gradient(149deg,#fff 0%,var(--win-bright) 19%,var(--win-light) 44%,var(--win-shadow) 83%,var(--win-bright) 98%);
+  box-shadow:inset 0 3px #ffffffd6,inset 0 -4px 2px #152b5666;
+}
+.wheel-disc-wash {
+  background:radial-gradient(circle at 47% 32%,var(--win-bright),var(--win-light) 37%,var(--win-shadow) 92%);
+  mix-blend-mode:color;
+}
+#rewardWheelPane .wheel-display.is-winning:has([data-wheel-tier='gold']) .gift-wheel-hub {
+  background:radial-gradient(at 36% 23%,#fff5cd,#ffc54b 38%,#c68025 77%,#955129);
+  box-shadow:0 0 0 1px #fff0ba,0 3px 4px #a35431,inset 0 2px #fff6cf;
+  border-color:#9c572c;
+}
+.wheel-scene-charge {
+  width:98%;height:98%;
+  background:conic-gradient(from -22deg,transparent 0deg,#ffed9d 13deg,#fffdf0 22deg,transparent 32deg);
+  mask:radial-gradient(circle,#0000 66%,#000 67% 69%,transparent 70.7%);
+}
+.wheel-scene-charge--left {
+  background:conic-gradient(from -11deg,transparent 0deg,#fffdf0 11deg,#ffed9d 16deg,transparent 30deg);
+}
+.wheel-scene-suncrest {
+  width:83%;height:83%;
+  background:conic-gradient(from 0deg,#fff5c3 0deg,#ffbd55 25deg,transparent 44deg,#fff9d6 63deg,transparent 85deg,#ffe98a 109deg,transparent 132deg,#fff9db 155deg,transparent 175deg,#ffd580 205deg,transparent 230deg,#ffe59d 260deg,transparent 285deg,#fff4bf 313deg,transparent 353deg);
+  mask:radial-gradient(circle,transparent 30%,#0007 33%,#000 48%,transparent 70%);
+}
+.wheel-scene-star--gold::before {background:radial-gradient(circle,#fff 20%,#fff6bc 44%,#ffc259 83%)}
+#rewardWheelPane .wheel-scene-medal {backface-visibility:hidden}
+@media (max-height:650px) {
+  #rewardWheelPane .gift-wheel-stage {width:min(86%,187px);margin-block:5px}
+  .wheel-yoke {height:29px;inset-inline:11%}
+  .wheel-yoke::before,.wheel-yoke::after {inset-block:4px;width:11px}
+}
+@media (max-height:480px) and (min-width:450px) {
+  #rewardWheelPane .gift-wheel-stage {width:min(88%,160px)}
+  .wheel-yoke {width:207px;inset-inline:0;margin-inline:auto}
+}
+@media (prefers-reduced-motion:reduce) {
+  #rewardWheelPane .gift-wheel-stage:has(.is-winner) :is(.wheel-rim-alloy,.wheel-disc-wash) {opacity:.52}
+}
+/* The game stays in its portrait frame on short landscape screens. */
+@media (max-height:480px) and (min-width:450px) {
+  html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
+    border-width:15px!important;border-image-width:34px!important;padding:5px!important;
+  }
+  html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) #panelTitle {
+    font-size:17px;gap:4px;
+  }
+  html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) #panelTitle>.rewards-balance {
+    height:26px!important;padding-right:4px!important;gap:1px!important;
+  }
+  html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) #panelTitle>.rewards-balance img {
+    width:24px!important;height:26px!important;
+  }
+  html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) #panelTitle>.rewards-balance b {font-size:13px!important}
+  html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) #closePanelBtn {
+    width:31px;height:31px;min-height:31px;
+  }
+  html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) .modal-head {min-height:31px!important;height:31px!important;margin-bottom:5px!important}
+  .rewards-modal:has(#rewardWheelPane:not([hidden])) .rewards-tabs {height:29px}
+  #rewardWheelPane .wheel-machine-header {display:none}
+  #rewardWheelPane .wheel-playfield {padding-block:3px}
+  #rewardWheelPane .gift-wheel-stage {width:min(82%,135px);margin-block:5px}
+  #rewardWheelPane .gift-wheel-pointer {width:23px;height:23px;top:-5px}
+  #rewardWheelPane .wheel-token {width:27px;height:21px;padding:1px}
+  #rewardWheelPane .wheel-token-prize {font-size:8px;gap:0}
+  #rewardWheelPane .wheel-token-prize img {width:9px;height:11px}
+  #rewardWheelPane .wheel-prize {min-height:34px;margin-top:3px;padding-block:4px}
+  html body #panelOverlay #rewardWheelPane .wheel-prize>img {width:23px;height:24px}
+  #rewardWheelPane .wheel-prize strong {font-size:12px}
+  #rewardWheelPane .wheel-prize small {font-size:9px;margin-top:2px}
+  #rewardWheelPane .wheel-tier-stamp {width:18px;height:18px;font-size:12px}
+  #rewardWheelPane .reward-dock #wheelSpinBtn.reward-action {min-height:34px!important;font-size:11px!important;padding:4px!important}
+  #rewardWheelPane .reward-clock {min-height:24px;padding:3px 4px;gap:3px;font-size:8px}
+  #rewardWheelPane .reward-clock-face {width:13px;height:13px}
+  #rewardWheelPane .reward-clock-digits {font-size:9px}
+  #rewardWheelPane .reward-clock-digits b {padding:2px 3px}
+  .wheel-yoke {width:min(175px,92%);height:24px}
 }

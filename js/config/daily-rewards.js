@@ -8,7 +8,7 @@
     shards:Object.freeze({icon:'assets/worlds/shared/ores/currency.webp',label:'осколков'}),
     health:Object.freeze({icon:'assets/ui/heart-jelly.webp',label:'к запасу в спуске'})
   });
-  const wheelTiers=['mint','rare','epic'];
+  const wheelTiers=['mint','rare','epic','gold'];
   const legacyWheelPrize=amount=>WHEEL.includes(amount)?{id:`shards-${amount}`,type:'shards',amount,
     tier:amount===75?'epic':amount>=40?'rare':'mint'}:null;
   // Equal-sized sectors have equal odds. Replace or append entries here without editing the UI.
@@ -20,7 +20,8 @@
     {id:'shards-30',type:'shards',amount:30,tier:'mint'},
     {id:'shards-40',type:'shards',amount:40,tier:'rare'},
     {id:'shards-50',type:'shards',amount:50,tier:'rare'},
-    {id:'shards-75',type:'shards',amount:75,tier:'epic'}
+    {id:'shards-75',type:'shards',amount:75,tier:'epic'},
+    {id:'shards-100',type:'shards',amount:100,tier:'gold'}
   ].map(p=>Object.freeze(p)));
   const sectorArc=()=>360/WHEEL_PRIZES.length;
   const wheelIndex=prize=>prize?WHEEL_PRIZES.findIndex(p=>p.id===prize.id):-1;
@@ -58,9 +59,12 @@
   };
   function normalize(value,legacy={}){
     if(!value||value.version!==2)return {version:2,dailyClaimed:clamp(integer(legacy.dailyStreak),0,7),dailyReadyAt:legacyReady(legacy.lastDailyDate),wheelReadyAt:legacyReady(legacy.lastWheelDate),adDay:legacy.wheelAdDate||'',adSpins:clamp(integer(legacy.wheelAdSpins),0,2),adResetAt:legacyReady(legacy.wheelAdDate),adReadyAt:0,wheelAngle:0,lastPrize:null};
-    return {version:2,dailyClaimed:clamp(integer(value.dailyClaimed),0,7),dailyReadyAt:integer(value.dailyReadyAt),wheelReadyAt:integer(value.wheelReadyAt),adDay:/^\d{4}-\d{2}-\d{2}$/.test(value.adDay||'')?value.adDay:'',adSpins:clamp(integer(value.adSpins),0,2),adResetAt:integer(value.adResetAt)||legacyReady(value.adDay),adReadyAt:integer(value.adReadyAt),wheelAngle:((+value.wheelAngle||0)%360+360)%360,
+    const lastPrize=normalizeLastPrize(value.lastPrize),slot=wheelIndex(lastPrize?.prize);
+    const oldAngle=Number.isFinite(+value.wheelAngle)?mod(+value.wheelAngle):0;
+    const wheelAngle=slot>=0&&!centeredAt(oldAngle,slot)?mod(-slot*sectorArc()):oldAngle;
+    return {version:2,dailyClaimed:clamp(integer(value.dailyClaimed),0,7),dailyReadyAt:integer(value.dailyReadyAt),wheelReadyAt:integer(value.wheelReadyAt),adDay:/^\d{4}-\d{2}-\d{2}$/.test(value.adDay||'')?value.adDay:'',adSpins:clamp(integer(value.adSpins),0,2),adResetAt:integer(value.adResetAt)||legacyReady(value.adDay),adReadyAt:integer(value.adReadyAt),wheelAngle,
       ...(value.infinityUnlocked === true ? {infinityUnlocked:true,infinityEquipped:value.infinityEquipped===true} : {}),
-      lastPrize:normalizeLastPrize(value.lastPrize)};
+      lastPrize};
   }
   function status(model,now=Date.now()){
     const dailyAvailable=now>=model.dailyReadyAt,freeAvailable=now>=model.wheelReadyAt;
@@ -100,11 +104,12 @@
     const fromAngle=Number.isFinite(+value.fromAngle)?+value.fromAngle:0;
     let toAngle=Number.isFinite(+value.toAngle)?+value.toAngle:fromAngle;
     // Keep an earned prize even if a future catalog reorders or removes its sector.
-    if(rewardIndex>=0&&indexAtAngle(toAngle)!==rewardIndex)
+    if(rewardIndex>=0&&!centeredAt(toAngle,rewardIndex))
       toAngle=createSpin(rewardIndex,{from:fromAngle,random:()=>.5}).toAngle;
     return {version:2,id:String(value.id||`wheel-${startedAt}`),rewardIndex,prize,amount:prize.amount,
       fromAngle,toAngle,startedAt,endsAt:startedAt+SPIN_MS};
   }
+  const centeredAt=(angle,slot)=>Math.abs(mod(angle+slot*sectorArc()+180)-180)<=7.001;
   const indexAtAngle=angle=>Math.floor(mod(-angle+sectorArc()/2)/sectorArc())%WHEEL_PRIZES.length;
   const spinAngle=(pending,now)=>{const t=clamp((now-pending.startedAt)/SPIN_MS,0,1);return pending.fromAngle+(pending.toAngle-pending.fromAngle)*(1-Math.pow(1-t,4))};
   const formatWait=ms=>{const seconds=Math.max(0,Math.ceil(ms/1000));return [Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60].map(v=>String(v).padStart(2,'0')).join(':')};

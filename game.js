@@ -18068,8 +18068,6 @@
         if(sector!==lastSector&&now-lastTick>95&&!document.hidden){
           lastSector=sector;lastTick=now;
           const pointer=$('.gift-wheel-pointer');
-          const machine=pointer?.closest('.wheel-display');
-          if(machine)machine.dataset.litTick=String(sector%5);
           if(!menuReducedMotion)pointer?.animate([{transform:'translateX(-50%) rotate(-9deg)'},{transform:'translateX(-50%) rotate(0)'}],{duration:110,easing:'ease-out'});
           sound('uiPress');
         }

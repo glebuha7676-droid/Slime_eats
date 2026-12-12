@@ -18,18 +18,18 @@ assert.equal(R.status(model,noon(21)+R.AD_COOLDOWN*2).adRemaining,0);
 assert.equal(R.status(model,noon(20)).adRemaining,0,'Rewinding the date does not reset the daily ad quota');
 assert.equal(R.reserve(model,'ad',noon(21)+R.AD_COOLDOWN*3),null);
 assert.equal(R.status(model,noon(22)).adRemaining,2);
-for(let index=0;index<8;index++)for(const jitter of [0,.2,.5,.8,1])for(const from of [0,83,275,359]){
+for(let index=0;index<R.WHEEL_PRIZES.length;index++)for(const jitter of [0,.2,.5,.8,1])for(const from of [0,83,275,359]){
  const spin=R.createSpin(index,{now:noon(21),from,random:()=>jitter});
  assert.equal(R.indexAtAngle(spin.toAngle),index,'Pointer agrees with the issued reward');
  assert.equal(R.spinAngle(spin,spin.startedAt),from);assert.equal(R.spinAngle(spin,spin.endsAt),spin.toAngle);
- const normalized=R.normalizePending(JSON.parse(JSON.stringify(spin)));assert.equal(normalized.toAngle,spin.toAngle);assert.equal(normalized.amount,R.WHEEL[index]);
+ const normalized=R.normalizePending(JSON.parse(JSON.stringify(spin)));assert.equal(normalized.toAngle,spin.toAngle);assert.equal(normalized.amount,R.WHEEL_PRIZES[index].amount);
 }
 model=R.normalize(null,{dailyStreak:6,lastDailyDate:'2026-10-21',lastWheelDate:'2026-10-21',wheelAdDate:'2026-10-21',wheelAdSpins:2});
 assert.equal(R.status(model,noon(21)).dailyAvailable,false);assert.equal(R.status(model,noon(21)).freeAvailable,false);assert.equal(R.status(model,noon(22)).day,7);
 assert.equal(R.status(model,noon(21)).adRemaining,0);
 assert.equal(R.normalizePending({rewardIndex:99}),null);assert.equal(R.normalizePending({rewardIndex:4}).version,undefined);
 assert.equal(R.formatWait(3600001),'01:00:01');
-console.log('Seven-day cycle without missed-day resets, midnight timers, ad limits/cooldown, migration and 160 exact wheel landings passed.');
+console.log('Seven-day cycle without missed-day resets, midnight timers, ad limits/cooldown, migration and 180 exact wheel landings passed.');
 const award=R.createSpin(7,{now:noon(21),random:()=>.5});
 assert.equal(award.prize.tier,'epic');
 assert.deepEqual(R.normalizePending({...award,prize:undefined}).prize,award.prize);
@@ -41,3 +41,10 @@ assert.equal(R.applyWheelPrize(save,carried.prize),true);
 assert.deepEqual(save,{researchUnits:900,pendingHealthBoost:20});
 assert.equal(R.applyWheelPrize(save,{...earned,type:'__proto__'}),false);
 assert.deepEqual(R.normalize({...R.normalize(null),lastPrize:{kind:'wheel',amount:20,prize:earned}}).lastPrize.prize,earned);
+const nine=R.createSpin(8,{now:noon(21),random:()=>.5});
+assert.equal(nine.prize.tier,'gold');assert.equal(nine.amount,100);
+assert.equal(R.indexAtAngle(nine.toAngle),8);
+const oldSpin=R.normalizePending({version:2,rewardIndex:7,startedAt:noon(21),fromAngle:0,toAngle:2205});
+assert.equal(R.indexAtAngle(oldSpin.toAngle),7);assert.equal(oldSpin.prize.amount,75);
+const oldReceipt=R.normalize({...R.normalize(null),wheelAngle:45,lastPrize:{kind:'wheel',amount:75}});
+assert.equal(R.indexAtAngle(oldReceipt.wheelAngle),7);
