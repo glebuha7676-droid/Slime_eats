@@ -20,7 +20,6 @@
   --run-key-gap:clamp(4px,1.7cqw,8px);
   --run-key:min(clamp(43px,17.4cqw,78px),calc((100cqw - 2 * var(--run-key-edge) - 4 * var(--run-key-gap)) / 4));
   --run-aux-key:clamp(34px,11.8cqw,51px);
-  --run-ultimate-size:clamp(51px,16.3cqw,70px);
 }
 #dropScreen #shaft[data-control-layout] .fall-controls {
   width:calc(100% - 2 * var(--run-key-edge));
@@ -37,28 +36,40 @@
 
 #dropScreen #shaft[data-control-layout="split"] #fallLeftBtn {grid-column:4}
 #dropScreen #shaft[data-control-layout="split"] #fallRightBtn {grid-column:5}
-#dropScreen #shaft[data-control-layout="split"] #fallAttackBtn {grid-column:2}
-#dropScreen #shaft[data-control-layout="split"] :is(.fall-button-defense,.infinity-swap) {
+#dropScreen #shaft[data-control-layout="split"] #fallAttackBtn {grid-column:1}
+
+/* The split dock uses the inner left slot for the ultimate. The classic
+   dock mirrors that slot to the right, with an arrow at each outside edge. */
+#dropScreen #shaft[data-control-layout] .barrier-control {
+  left:auto;right:calc(var(--run-key-edge) + var(--run-key) + var(--run-key-gap));
+  bottom:var(--run-button-bottom);width:var(--run-key);transform:none;
+}
+#dropScreen #shaft[data-control-layout="split"] .barrier-control {
+  left:calc(var(--run-key-edge) + var(--run-key) + var(--run-key-gap));right:auto;
+}
+#dropScreen #shaft[data-control-layout] .barrier-control .ability-state {
+  position:absolute;bottom:calc(100% + 6px);right:0;
+}
+#dropScreen #shaft[data-control-layout="split"] .barrier-control .ability-state {
+  left:0;right:auto;
+}
+#dropScreen #shaft[data-control-layout] #abilityBtn[data-anomaly] .anomaly-ability-name {
+  top:auto;bottom:calc(100% + 4px);left:auto;right:0;transform:none;
+}
+#dropScreen #shaft[data-control-layout="split"] #abilityBtn[data-anomaly] .anomaly-ability-name {
+  left:0;right:auto;
+}
+#dropScreen #shaft[data-control-layout] .barrier-control:has(#abilityBtn[data-anomaly]) .ability-state {
+  bottom:calc(100% + 22px);
+}
+#dropScreen #shaft[data-control-layout]:has(>.barrier-control:not([hidden])) :is(.fall-button-defense,.infinity-swap) {
   position:absolute;grid-area:auto;
   left:calc(var(--run-key) + var(--run-key-gap) + (var(--run-key) - var(--run-aux-key)) / 2);
   bottom:calc(var(--run-key) + 10px);
   width:var(--run-aux-key);height:var(--run-aux-key);
 }
-#dropScreen #shaft[data-control-layout] .barrier-control {
-  bottom:calc(var(--run-button-bottom) + var(--run-key) + 12px);
-}
-#dropScreen #shaft[data-control-layout="split"] .barrier-control {
-  left:var(--run-key-edge);right:auto;bottom:var(--run-button-bottom);
-  width:var(--run-key);transform:none;
-}
-#dropScreen #shaft[data-control-layout="split"] .barrier-control .ability-state {
-  position:absolute;bottom:calc(100% + 6px);left:0;
-}
-#dropScreen #shaft[data-control-layout="split"] #abilityBtn[data-anomaly] .anomaly-ability-name {
-  left:0;right:auto;transform:none;
-}
-#dropScreen #shaft[data-control-layout="split"] .barrier-control:has(#abilityBtn[data-anomaly]) .ability-state {
-  bottom:calc(100% + 28px);
+#dropScreen #shaft[data-control-layout="split"]:has(>.barrier-control:not([hidden])) :is(.fall-button-defense,.infinity-swap) {
+  left:calc((var(--run-key) - var(--run-aux-key)) / 2);
 }
 
 /* Toy-lab enamel. The controls remain readable on both pastel sky and lava. */
@@ -96,16 +107,14 @@
   filter:brightness(1.13);
 }
 html body[data-screen="drop"] #app #shaft[data-control-layout] #abilityBtn {
-  width:var(--run-ultimate-size);height:var(--run-ultimate-size);
-}
-html body[data-screen="drop"] #app #shaft[data-control-layout="split"] #abilityBtn {
   width:var(--run-key);height:var(--run-key);
 }
 
 /* Reactor switch: cast metal shell, raised glass and a separate charge strip.
    The same HUD state drives the color, fill and native accessible feedback. */
 #dropScreen #shaft[data-control-layout] #abilityBtn {
-  --reactor-edge:#8f9bca;--reactor-glass:#7668a1;--reactor-depth:#262954;--reactor-light:#d9b8ff;
+  --reactor-edge:#5da6bd;--reactor-glass:#1d6e91;--reactor-depth:#142e50;--reactor-light:#69e8fa;
+  --reactor-face:#d0f9ff;--reactor-mid:#2b6887;--reactor-foot:#173e60;--reactor-seam:#10304b;
   position:relative;isolation:isolate;overflow:visible;display:grid;place-items:center;
   border:0;border-radius:26%;background:none;box-shadow:none;
   padding:0;touch-action:none;filter:none;opacity:1;
@@ -116,9 +125,9 @@ html body[data-screen="drop"] #app #shaft[data-control-layout="split"] #abilityB
   position:absolute;display:block;pointer-events:none;transform:none;padding:0;
 }
 #dropScreen #shaft[data-control-layout] #abilityBtn .ultimate-housing {
-  inset:1px 3px 4px;z-index:-1;border:1px solid #14264a;border-radius:32% 32% 26% 26% / 29% 29% 25% 25%;
-  background:linear-gradient(151deg,#ecf5ff,var(--reactor-edge) 31%,#394876 72%,#28365e);
-  box-shadow:inset 0 2px #fff9,inset 0 -3px #142340a6,0 3px #172441,0 5px 8px #1322547d;
+  inset:1px 2px 3px;z-index:-1;border:1px solid var(--reactor-seam);border-radius:29% 29% 23% 23%;
+  background:linear-gradient(153deg,var(--reactor-face),var(--reactor-edge) 32%,var(--reactor-mid) 69%,var(--reactor-foot));
+  box-shadow:inset 0 2px #fff9,inset 0 -3px #15233b83,0 3px var(--reactor-seam),0 5px 8px #13225465;
 }
 .ultimate-housing::before,.ultimate-housing::after {
   content:"";position:absolute;inset:43% auto auto 2px;width:7%;height:13%;border-radius:3px;
@@ -126,18 +135,21 @@ html body[data-screen="drop"] #app #shaft[data-control-layout="split"] #abilityB
 }
 .ultimate-housing::after {left:auto;right:2px}
 #dropScreen #shaft[data-control-layout] #abilityBtn .ultimate-lens {
-  z-index:0;inset:9% 15% 23%;border-radius:46% 46% 37% 37% / 40% 40% 36% 36%;
-  border:1px solid #211a4f;background:
-  radial-gradient(ellipse at 38% 10%,#f7eaffad,transparent 54%),
+  z-index:0;inset:8% 12% 24%;border-radius:32% 32% 23% 23%;
+  border:1px solid var(--reactor-seam);background:
+  radial-gradient(ellipse at 38% 10%,#fff8,transparent 52%),
   linear-gradient(160deg,var(--reactor-glass),var(--reactor-depth));
-  box-shadow:inset 0 1px #fff8,inset 0 -2px #1e174d90,0 0 0 1px #f6e8ff48;
+  box-shadow:inset 0 1px #fff8,inset 0 -2px #1417358a,0 0 0 1px #fff4;
 }
 .ultimate-lens::after {
   content:"";position:absolute;inset:5% 23% auto 13%;height:22%;border-radius:50%;
   background:linear-gradient(#fff9,transparent);transform:rotate(-9deg);
 }
 #dropScreen #shaft[data-control-layout] #abilityBtn > img {
-  position:absolute;z-index:1;left:50%;top:43%;transform:translate(-50%,-50%);width:47%;height:47%;translate:none;filter:drop-shadow(0 2px 1px #1b1645);
+  position:absolute;z-index:1;left:50%;top:37%;transform:translate(-50%,-50%);width:61%;height:61%;translate:none;filter:drop-shadow(0 2px 1px #141c36);
+}
+#dropScreen #shaft[data-control-layout] .barrier-control:not([data-state="ready"]) #abilityBtn:not(.is-active) > img {
+  filter:grayscale(.85) drop-shadow(0 1px 1px #141c36);
 }
 #dropScreen #shaft[data-control-layout] #abilityBtn[data-infinity] .infinity-ultimate-orb {width:45%;translate:0 -16%}
 #dropScreen #shaft[data-control-layout] #abilityBtn[data-anomaly] .anomaly-ability-emblem {inset:13% 22% 30%}
@@ -152,19 +164,21 @@ html body[data-screen="drop"] #app #shaft[data-control-layout="split"] #abilityB
 #dropScreen #shaft[data-control-layout] :is(.ultimate-control-label,#abilityPercent):not([hidden]) {
   position:absolute;z-index:3;inset:auto 50% 24% auto;translate:50% 0;transform:none;
   width:max-content;max-width:90%;padding:2px 4px;border-radius:10px;
-  background:#202955;color:#f5f4ff;text-align:center;pointer-events:none;
+  background:#17334b;color:#f6fbff;text-align:center;pointer-events:none;
   font:1000 clamp(7px,2.1cqw,10px)/1 var(--run-button-font);
   white-space:nowrap;letter-spacing:0;-webkit-text-stroke:0;text-shadow:none;box-shadow:inset 0 1px #fff4;
 }
 #dropScreen #shaft[data-control-layout] #abilityBtn:has(#abilityPercent:not([hidden])) .ultimate-control-label {visibility:hidden}
 #dropScreen #shaft[data-control-layout] .barrier-control[data-state="ready"] #abilityBtn {
-  box-shadow:none;--reactor-edge:#f3be5b;--reactor-glass:#ad77ff;--reactor-depth:#4c2092;--reactor-light:#ffe395;
+  box-shadow:none;--reactor-edge:#ffc04a;--reactor-glass:#ac502c;--reactor-depth:#67243a;--reactor-light:#fff1a4;
+  --reactor-face:#fff7d3;--reactor-mid:#db7525;--reactor-foot:#ae431b;--reactor-seam:#693125;
 }
 #dropScreen #shaft[data-control-layout] .barrier-control[data-state="ready"] #abilityBtn .ultimate-housing {
-  box-shadow:inset 0 2px #fff9,inset 0 -3px #592d964c,0 3px #532f63,0 0 9px #ffe29a75;
+  box-shadow:inset 0 2px #fff9,inset 0 -3px #812f234c,0 3px var(--reactor-seam),0 0 9px #ffe29a91;
 }
 #dropScreen #shaft[data-control-layout] #abilityBtn.is-active {
-  --reactor-edge:#bfb5fc;--reactor-glass:#905afa;--reactor-depth:#40188a;--reactor-light:#edd8ff;
+  --reactor-edge:#ffc661;--reactor-glass:#e87b34;--reactor-depth:#803320;--reactor-light:#fff1a4;
+  --reactor-face:#fffae7;--reactor-mid:#d77d33;--reactor-foot:#a84224;--reactor-seam:#683125;
 }
 #dropScreen #shaft[data-control-layout] #abilityBtn:is(:active,[data-pressed]):not(:disabled) {
   transform:translateY(2px) scale(.96);filter:brightness(1.13);box-shadow:none;
@@ -224,8 +238,7 @@ html body[data-screen="drop"] #app #shaft[data-control-layout="split"] #abilityB
 .run-control-map .map-left,.run-control-map .map-right {background-image:url(../assets/ui/run-controls/right.webp)}
 .run-control-map .map-left {transform:scaleX(-1)}
 .run-control-map .map-attack {background-color:#b97450;border-color:#ffc894;background-image:url(../assets/ui/run-controls/attack.webp)}
-.run-control-map .map-ultimate {background-color:#7353a5;border-color:#ffdc94;background-image:url(../assets/ui/run-controls/ultimate.webp)}
-[data-run-layout="classic"] .map-ultimate {transform:translate(-23%,-68%)}
+.run-control-map .map-ultimate {background-color:#a95329;border-color:#ffdc94;background-image:url(../assets/ui/run-controls/ultimate-surge.svg)}
 [data-run-layout="split"] .run-control-map {grid-template-columns:repeat(2,minmax(0,1fr)) 5px repeat(2,minmax(0,1fr))}
 [data-run-layout="split"] .map-left {grid-column:4}
 @container game-frame (max-height:465px) {
@@ -243,9 +256,6 @@ html body[data-screen="drop"] #app #shaft[data-control-layout="split"] #abilityB
 
 /* Until a super is unlocked the left thumb's outside key is the attack.
    A secondary ability (Infinity's sphere switch) takes the inner slot. */
-#dropScreen #shaft[data-control-layout="split"]:has(>.barrier-control[hidden]) #fallAttackBtn {
-  grid-column:1;
-}
 #dropScreen #shaft[data-control-layout="split"]:has(>.barrier-control[hidden]) :is(.fall-button-defense,.infinity-swap) {
   position:relative;grid-area:1 / 2;inset:auto;
   width:var(--run-key);height:var(--run-key);

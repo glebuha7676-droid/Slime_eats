@@ -59,8 +59,9 @@ fs.mkdirSync(out,{recursive:true});
   console.log(w,h,JSON.stringify(classic));
   await page.screenshot({path:path.join(out,'classic-'+w+'.png')});
   if(process.env.BASELINE){await context.close();continue;}
-  assert(classic.abilityBtn.y<classic.fallAttackBtn.y,'Classic retains the high central ultimate');
-  assert(classic.fallLeftBtn.x<classic.fallAttackBtn.x&&classic.fallAttackBtn.x<classic.fallRightBtn.x);
+  const classicOrder=[classic.fallLeftBtn,classic.fallAttackBtn,classic.abilityBtn,classic.fallRightBtn];
+  assert(classicOrder.every((b,i)=>!i||b.x>=classicOrder[i-1].x+classicOrder[i-1].width-1),'Classic: left, attack, ultimate, right');
+  assert(classicOrder.every(b=>Math.abs(b.y-classic.fallLeftBtn.y)<2),'Classic keys share a baseline');
   const assertFit=async()=>{
     const bounds=await page.evaluate(()=>{
       const vp=document.querySelector('#phoneViewport'),can=document.querySelector('#physicsCanvas').getBoundingClientRect(),frame=vp.getBoundingClientRect();
@@ -81,11 +82,13 @@ fs.mkdirSync(out,{recursive:true});
   await page.waitForTimeout(320);
   const split=await geo(), {fallLeftBtn:left,fallRightBtn:right,fallAttackBtn:attack,abilityBtn:ult,physicsCanvas:field}=split;
   assert([left,right,attack,ult].every(b=>b&&b.width>=38&&b.x>=field.x-1&&b.x+b.width<=field.x+field.width+1));
-  const order=[ult,attack,left,right];
+  const order=[attack,ult,left,right];
   assert(order.every((b,i)=>!i||b.x>=order[i-1].x+order[i-1].width-1),'Buttons land in order without overlap');
   assert(order.every(b=>Math.abs(b.y+b.height-left.y-left.height)<2),'Both docks sit on the same baseline');
-  assert(attack.x+attack.width<field.x+field.width/2&&left.x>field.x+field.width/2,'Movement and combat have distinct sides');
+  assert(ult.x+ult.width<field.x+field.width/2&&left.x>field.x+field.width/2,'Movement and combat have distinct sides');
   assert.equal(await q('#fallRightBtn').evaluate(e=>e.previousElementSibling.id),'fallLeftBtn');
+  assert((await q('#abilityBtn > img').getAttribute('src')).endsWith('ultimate-surge.svg'));
+  assert(await q('#abilityBtn > img').evaluate(img=>img.complete&&img.naturalWidth>0),'New burst emblem loaded');
   const reactor=await q('#abilityBtn').evaluate(el=>{
     const shell=el.querySelector('.ultimate-housing'),meter=el.querySelector('.ultimate-meter'),cap=el.getBoundingClientRect();
     const box=shell.getBoundingClientRect();
@@ -128,7 +131,7 @@ fs.mkdirSync(out,{recursive:true});
     await page.evaluate(()=>__controlsQA.start('infinity',5,2));
     await q('#infinitySwapBtn').waitFor();
     assert(await q('#abilityBtn').isHidden());
-    assert(Math.abs((await box('#fallAttackBtn')).x-ult.x)<1.1,'The attack moves to the outer thumb slot without an ultimate');
+    assert(Math.abs((await box('#fallAttackBtn')).x-attack.x)<1.1,'Attack stays at the outer slot before the ultimate unlocks');
     assert((await box('#infinitySwapBtn')).x>(await box('#fallAttackBtn')).x);
     assert(await q('#fallControls').getAttribute('data-infinity')==='blue');
     await tap(q('#infinitySwapBtn'));
