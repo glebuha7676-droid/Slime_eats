@@ -234,7 +234,10 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
 }
 .reward-day[data-reward-tier='epic'] {--rim:#d9bdff;--face:#a17cdb;--shade:#534081;--well:#302654;--light:#8361be;--tone:#ebd5ff}
 .reward-day[data-reward-tier='prismatic'] {--rim:#ffe193;--face:#bc814d;--shade:#7b4c46;--well:#482f44;--light:#bd764e;--tone:#ffe197}
-.reward-cell-label {display:flex;align-items:center;justify-content:space-between;gap:4px;padding-inline:3px;white-space:nowrap;line-height:1}
+.reward-cell-label {
+  display:flex;align-items:center;justify-content:space-between;gap:4px;
+  min-height:21px;padding-inline:4px 2px;white-space:nowrap;line-height:1;
+}
 .reward-cell-label small {
   color:#fff;font-size:clamp(10px,4cqw,15px);font-weight:1000;
   text-shadow:0 1px #163650;-webkit-text-stroke:1.75px #294358;paint-order:stroke fill
@@ -319,6 +322,7 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   .reward-week {gap:5px;grid-template-rows:repeat(3,minmax(66px,1fr)) minmax(74px,1.08fr)}
   .reward-day,.reward-day.is-final {border-radius:13px;padding:3px 4px 2px;gap:2px}
   .reward-cell-stage {border-radius:9px}
+  .reward-cell-label {min-height:16px;padding-inline:3px 1px}
   .reward-cell-label small {font-size:10px}
   .reward-day-state {min-height:11px;font-size:8px}
   .reward-day-loot img {height:29px;width:28px}
@@ -823,9 +827,22 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
   flex:none;display:block;width:var(--gem-size,18px);height:var(--gem-size,18px);
   object-fit:contain;filter:drop-shadow(0 1px 2px #112745b3);pointer-events:none;
 }
-.reward-cell-medallion {display:flex;align-items:center;gap:3px;min-width:0;margin-inline-start:auto;height:0;align-self:center}
+
+.reward-cell-medallion {
+  position:relative;isolation:isolate;
+  flex:0 0 29px;height:20px;margin-inline-start:auto;
+}
+.reward-cell-medallion::before {
+  content:"";position:absolute;inset:auto 16% -1px;height:5px;border-radius:50%;z-index:-1;
+  background:radial-gradient(ellipse,#061b4b99 2%,#11264e55 41%,transparent 73%);
+}
+.reward-day.is-final .reward-cell-label {min-height:24px;padding-inline:8px 3px}
+.reward-day.is-final .reward-cell-medallion {flex-basis:34px;height:23px}
+.reward-day.is-final .reward-cell-medallion .reward-rarity-gem {--gem-size:28px}
+
 .reward-cell-medallion .reward-rarity-gem {
-  --gem-size:clamp(15px,5.7cqw,24px);
+  --gem-size:clamp(17px,5.8cqw,22px);
+  position:absolute;left:50%;top:50%;translate:-50% -50%;
   filter:saturate(1.13) contrast(1.13) drop-shadow(0 1px 1px #0f2445);
 }
 .reward-day.is-future .reward-cell-medallion .reward-rarity-gem {
@@ -835,7 +852,11 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
   filter:grayscale(1) contrast(1.12) brightness(.93) drop-shadow(0 1px 1px #3a4659);
 }
 @container reward-window (max-height:600px) {
+  .reward-cell-medallion {flex-basis:22px;height:15px}
   .reward-cell-medallion .reward-rarity-gem {--gem-size:15px}
+  .reward-day.is-final .reward-cell-label {min-height:17px;padding-inline:5px 1px}
+  .reward-day.is-final .reward-cell-medallion {flex-basis:25px;height:16px}
+  .reward-day.is-final .reward-cell-medallion .reward-rarity-gem {--gem-size:19px}
 }
 #rewardWheelPane .wheel-tier-stamp {
   --gem-size:30px;margin-inline-start:auto;margin-inline-end:3px;
@@ -951,29 +972,21 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
 }
 .reward-day.is-final .reward-prize-shadow {left:4%;bottom:8%;width:46%;height:15%}
 .is-final .reward-cell-prize {inset:0 1.5% 0 55%}
+/* Thumbnails use the same charged shells as the close-up. The optical
+   center, not the transparent canvas edges, is placed beside the slime. */
 .reward-infinity-orb {
-  position:absolute;display:block;aspect-ratio:1;border-radius:50%;pointer-events:none;
+  position:absolute;display:block;z-index:3;top:56%;margin-top:calc(var(--orb-size)/-2);
+  width:var(--orb-size);height:var(--orb-size);pointer-events:none;
+  --orb-size:clamp(33px,13.7cqw,52px);
 }
-.reward-infinity-orb {
-  z-index:3;top:52%;width:clamp(10px,4.65cqw,20px);
-  background:radial-gradient(ellipse at 32% 28%,#fff 0%,#fff 8%,var(--orb-glint) 20%,var(--orb-fill) 42%,var(--orb-tone) 68%,var(--orb-shade) 77%,var(--orb-tone) 88%);
-  box-shadow:inset 0 0 0 1px var(--orb-edge),0 0 3px var(--orb-glint),0 2px 4px #0e153fb8;
-}
-.reward-infinity-orb::after {
-  content:"";position:absolute;inset:10%;border-radius:50%;border:1px solid transparent;
-  border-bottom-color:var(--orb-glint);rotate:-24deg;opacity:.74;
-}
-.reward-infinity-orb.orb-blue {
-  left:var(--orb-inset,9%);--orb-glint:#bafaff;--orb-fill:#39d8ff;--orb-tone:#266cfa;--orb-edge:#76d3ff;--orb-shade:#1b306e;
-}
-.reward-infinity-orb.orb-red {
-  right:var(--orb-inset,9%);top:48%;--orb-glint:#ffe1d9;--orb-fill:#ff817f;--orb-tone:#f33462;--orb-edge:#ffa3a7;--orb-shade:#852758;
-}
+.reward-infinity-orb.orb-blue {left:var(--orb-center,15%);margin-left:calc(var(--orb-size)/-2)}
+.reward-infinity-orb.orb-red {right:var(--orb-center,15%);margin-right:calc(var(--orb-size)/-2);top:52%}
 @container reward-window (max-height:600px) {
-  .reward-infinity-pair {--orb-inset:16%}
+  .reward-infinity-pair {--orb-center:17.5%}
+  .reward-infinity-orb {--orb-size:clamp(28px,13cqw,35px)}
 }
-.is-future .reward-infinity-orb {filter:saturate(.81) brightness(.86)}
-.is-received:not(.is-revealing) .reward-infinity-orb {filter:grayscale(1) brightness(.82);box-shadow:inset 0 0 0 1px #cbd9ec,0 1px 3px #16283a}
+.is-future .reward-infinity-orb {filter:saturate(.89) brightness(.92)}
+.is-received:not(.is-revealing) .reward-infinity-orb {filter:grayscale(1) brightness(.82)}
 @media (prefers-reduced-motion:no-preference) {
   .reward-day:not(.is-received) .reward-infinity-orb {animation:reward-pole-float 2.85s ease-in-out infinite}
   .reward-day:not(.is-received) .reward-infinity-orb.orb-red {animation-delay:-1.22s;animation-duration:3.1s}
@@ -1018,4 +1031,58 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
   }
   #rewardDailyPane .is-final .reward-cell-prize {inset-inline-start:50%;padding-inline:1px}
   #rewardDailyPane .is-final .reward-cell-prize strong {font-size:10px}
+}
+
+/* The prism's cut is in the well itself: four broad chamfers and a
+   dichroic face rather than a second illustrated card laid over the frame. */
+#rewardDailyPane .reward-day.is-final {
+  --outer-cut:clamp(12px,5.5cqw,21px);--inner-cut:clamp(7px,3.8cqw,14px);
+  --prism-cool:#94fff6;--prism-blue:#6299ec;--prism-violet:#9b7beb;--prism-rose:#f7acd8;
+  --prism-cut:#ceb3ff;--prism-edge:#313472;
+  --prism-glass:#28366c;--prism-center:#4c4288;--prism-end:#292a57;
+  clip-path:polygon(var(--outer-cut) 0,calc(100% - var(--outer-cut)) 0,100% var(--outer-cut),
+    100% calc(100% - var(--outer-cut)),calc(100% - var(--outer-cut)) 100%,var(--outer-cut) 100%,
+    0 calc(100% - var(--outer-cut)),0 var(--outer-cut));
+  border-radius:0;padding-inline:8px;
+  background:
+    linear-gradient(132deg,var(--prism-cool) 0 7%,transparent 7.4%),
+    linear-gradient(312deg,var(--prism-edge) 0 9%,transparent 9.4%),
+    linear-gradient(111deg,var(--prism-blue),var(--prism-violet) 50%,var(--prism-rose) 88%,var(--prism-cut));
+  box-shadow:inset 0 2px var(--prism-cut),inset 0 -3px var(--prism-edge);
+}
+#rewardDailyPane .reward-day.is-final.is-future {
+  --prism-cool:#83c1cc;--prism-blue:#4c7bac;--prism-violet:#626196;--prism-rose:#a16d9b;
+  --prism-cut:#a292c5;--prism-edge:#26345b;
+  --prism-glass:#24375d;--prism-center:#343663;--prism-end:#292746;
+}
+#rewardDailyPane .reward-day.is-final.is-received:not(.is-revealing) {
+  --prism-cool:#aab8c5;--prism-blue:#788d9d;--prism-violet:#7a8497;--prism-rose:#929cae;
+  --prism-cut:#a5b3c2;--prism-edge:#465468;
+  --prism-glass:#586570;--prism-center:#535b69;--prism-end:#444e5c;
+}
+#rewardDailyPane .reward-day.is-final:has(.reward-cell-claim:focus-visible) {
+  --prism-cut:#fff7c0;
+  box-shadow:inset 0 3px #fff7c0,inset 0 -3px #fff7c0,inset 3px 0 #fff7c0,inset -3px 0 #fff7c0;
+}
+#rewardDailyPane .reward-day.is-final .reward-cell-stage {
+  border-radius:0;clip-path:polygon(var(--inner-cut) 0,calc(100% - var(--inner-cut)) 0,100% var(--inner-cut),
+    100% calc(100% - var(--inner-cut)),calc(100% - var(--inner-cut)) 100%,var(--inner-cut) 100%,
+    0 calc(100% - var(--inner-cut)),0 var(--inner-cut));
+  background:radial-gradient(ellipse at 56% 50%,var(--prism-center),transparent 80%),
+    linear-gradient(108deg,var(--prism-glass),var(--prism-end));
+  box-shadow:inset 0 4px 8px #1117359e,inset 0 -4px 9px #0f244652;
+}
+#rewardDailyPane .is-final .reward-cell-stage::after {display:none}
+#rewardDailyPane .is-final .reward-spectrum-neon {inset:0;border-radius:0;box-shadow:none}
+#rewardDailyPane .is-final .reward-spectrum-neon::before {
+  --i:var(--inner-cut);--ii:calc(var(--inner-cut) + 1px);
+  inset:0;padding:0;mask:none;
+  clip-path:polygon(evenodd,var(--i) 0,calc(100% - var(--i)) 0,100% var(--i),
+    100% calc(100% - var(--i)),calc(100% - var(--i)) 100%,var(--i) 100%,0 calc(100% - var(--i)),0 var(--i),var(--i) 0,
+    var(--ii) 2px,2px var(--ii),2px calc(100% - var(--ii)),var(--ii) calc(100% - 2px),
+    calc(100% - var(--ii)) calc(100% - 2px),calc(100% - 2px) calc(100% - var(--ii)),
+    calc(100% - 2px) var(--ii),calc(100% - var(--ii)) 2px,var(--ii) 2px);
+}
+@container reward-window (max-height:600px) {
+  #rewardDailyPane .reward-day.is-final {--outer-cut:10px;--inner-cut:7px;padding-inline:5px}
 }

@@ -55,6 +55,23 @@ fs.mkdirSync(output,{recursive:true});
 
   assert.deepEqual(await get('.reward-day').evaluateAll(nodes=>nodes.map(el=>el.dataset.rewardTier)),
     ['common','common','rare','epic','common','legendary','prismatic']);
+  assert(await get('.reward-cell-medallion .reward-rarity-gem').evaluateAll(nodes=>nodes.every(gem=>{
+    const seat=gem.parentElement.getBoundingClientRect(),label=gem.closest('.reward-cell-label').getBoundingClientRect();
+    const g=gem.getBoundingClientRect(),left=gem.closest('.reward-cell-label').querySelector('small').getBoundingClientRect();
+    return g.left>=left.right+8&&g.right<=label.right-1&&
+      Math.abs((g.left+g.width/2)-(seat.left+seat.width/2))<.75&&
+      Math.abs((g.top+g.height/2)-(left.top+left.height/2))<1.5;
+  })),'All wardrobe gems sit centered in their corner rail');
+  assert(await get('.reward-day.is-final').evaluate(e=>{
+    const stage=e.querySelector('.reward-cell-stage'),neon=e.querySelector('.reward-spectrum-neon');
+    return [getComputedStyle(e).clipPath,getComputedStyle(stage).clipPath,getComputedStyle(neon,'::before').clipPath]
+      .every(clip=>clip.startsWith('polygon('));
+  }),'Prism shell, recess and light follow the faceted outline');
+  assert.equal(await get('.reward-day:not(.is-final)').evaluateAll(els=>els.every(e=>getComputedStyle(e).clipPath==='none')),true);
+  assert(await get('canvas[data-reward-orb]').evaluateAll(orbs=>orbs.every(e=>{
+    const pixel=e.getContext('2d').getImageData(e.width/2,e.height/2,1,1).data;
+    return pixel[3]>245&&(e.dataset.rewardOrb==='blue'?pixel[2]>pixel[0]+45:pixel[0]>pixel[2]+38);
+  })),'The preview shows the two actual charged colors');
   assert.equal(await get('.reward-cell-stage svg,.reward-cell-shutter').count(),0,'The prize sits in the CSS recess, not on a graphic');
   const boxSize=await get('.reward-day.is-final').evaluate(e=>{
     const a=e.getBoundingClientRect(),b=e.previousElementSibling.getBoundingClientRect();

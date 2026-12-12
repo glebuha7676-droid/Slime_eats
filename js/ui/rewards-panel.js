@@ -29,6 +29,13 @@
       bodyVariant:'infinity',emotion,emotionTime:.35,gazeX,faceColor:'#092d53',faceOffsetY:-radius*.075});
   }
   function paintSpecial(root){
+    // Share the cast's exact energy material. Rasterize the two small
+    // portraits once; their idle motion is only a compositor transform.
+    for(const orb of root?.querySelectorAll('canvas[data-reward-orb]')||[]){
+      const ctx=orb.getContext('2d'),kind=orb.dataset.rewardOrb;
+      ctx.clearRect(0,0,orb.width,orb.height);
+      poleField(ctx,orb.width/2,orb.height/2,25,kind,kind==='blue'?168:460,1);
+    }
     const canvas=root?.querySelector('.reward-infinity-pet canvas');
     const renderer=window.SlimeAvatarRenderer;
     if(!canvas||!renderer)return;
@@ -53,7 +60,8 @@
           ${final?`<div class="reward-infinity-pair">
               <img class="reward-day-infinity" src="${emblem}" alt="">
               <span class="reward-infinity-pet"><img src="${asset(GOLD_PET)}" alt=""><canvas width="192" height="192"></canvas></span>
-              <i class="reward-infinity-orb orb-blue"></i><i class="reward-infinity-orb orb-red"></i>
+              <canvas class="reward-infinity-orb orb-blue" data-reward-orb="blue" width="116" height="116"></canvas>
+              <canvas class="reward-infinity-orb orb-red" data-reward-orb="red" width="116" height="116"></canvas>
             </div>
             ${received?'':'<span class="reward-spectrum-neon"></span>'}`:''}
           <div class="reward-cell-prize">
