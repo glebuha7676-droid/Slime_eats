@@ -17916,7 +17916,7 @@
     const state=window.SlimeDailyRewards.status(save.rewards),stamp=`${state.day}/${state.dailyAvailable}/${save.rewards.dailyClaimed}`;
     if(root.dataset.dailyState&&root.dataset.dailyState!==stamp){renderRewardsPanel();return}
     root.dataset.dailyState=stamp;
-    window.SlimeRewardsPanel.update(root,{model:save.rewards,pending:save.pendingWheel,busy:rewardWheelBusy,tab:rewardsTab});
+    window.SlimeRewardsPanel.update(root,{model:save.rewards,pending:save.pendingWheel,busy:rewardWheelBusy,asset:versionedAsset});
     updateRewardsBadge();
     if(save.pendingWheel&&rewardsTab==='wheel'&&!rewardWheelFrame)animateRewardWheel();
   }
@@ -17974,15 +17974,15 @@
     }));
   }
 
-  function revealGift(root,source,tier,items,previousBalance,originNode=source) {
+  function revealGift(root,source,tier,items,previousBalance,originNode=source,wheelPrize=null) {
     const balance=$('#panelTitle .rewards-balance b');
     const pendingMark=String(performance.now());
-    if(balance&&!menuReducedMotion) {
+    if(balance&&!menuReducedMotion&&items.some(item=>item.kind==='currency')) {
       balance.dataset.awaitingReward=pendingMark;
       balance.textContent=formatCompactNumber(previousBalance);
     }
     window.SlimeRewardsPanel.celebrate(root,source,{
-      asset:versionedAsset,tier,items,originNode,reduced:menuReducedMotion,
+      asset:versionedAsset,tier,items,originNode,wheelPrize,reduced:menuReducedMotion,
       cue(event,visible) {
         if(event==='land'&&balance?.dataset.awaitingReward===pendingMark){
           delete balance.dataset.awaitingReward;
@@ -17991,9 +17991,9 @@
         if(!visible)return;
         if(event==='press')sound('uiPress');
         else if(event==='open'){
-          sound(tier==='gold'?'machineReady':['rare','epic','silver'].includes(tier)?'uiConfirm':'uiSelect');
-          feedback(tier==='gold'?[10,24,12]:[7,13,6]);
-        } else sound('coin');
+          sound(tier==='gold'||(wheelPrize&&tier==='epic')?'machineReady':['rare','epic'].includes(tier)?'uiConfirm':'uiSelect');
+          feedback(tier==='gold'||(wheelPrize&&tier==='epic')?[10,24,12]:[7,13,6]);
+        } else if(items.some(item=>item.kind==='currency'))sound('coin');
       }
     });
   }
@@ -18012,7 +18012,7 @@
     requestAnimationFrame(()=>$('#rewardDailyTab')?.focus({preventScroll:true}));
   }
 
-  const WHEEL_REWARDS=window.SlimeDailyRewards.WHEEL.map(amount=>({weight:1,text:`+${amount} осколков`,amount}));
+  const WHEEL_REWARDS=window.SlimeDailyRewards.WHEEL_PRIZES;
 
   function chooseWheelReward() {
     return Math.min(WHEEL_REWARDS.length-1,Math.floor(Math.random()*WHEEL_REWARDS.length));
@@ -18022,23 +18022,31 @@
     if (!save.pendingWheel) return;
     const pending=save.pendingWheel,rules=window.SlimeDailyRewards;
     save.pendingWheel = null;
-    cancelAnimationFrame(rewardWheelFrame);clearTimeout(rewardWheelTimeout);rewardWheelBusy=false;
+    cancelAnimationFrame(rewardWheelFrame);rewardWheelFrame=0;
+    clearTimeout(rewardWheelTimeout);rewardWheelBusy=false;
     const legacy=pending.version!==2;
-    const amount=legacy?[1,2,4,1,0,2][pending.rewardIndex]:rules.WHEEL[pending.rewardIndex];
-    if(!Number.isFinite(amount))return persist();
-    if(legacy&&pending.rewardIndex===4)save.pendingHealthBoost+=20;
     const previousBalance=save.researchUnits;
-    save.researchUnits+=amount;
-    save.rewards={...save.rewards,wheelAngle:legacy?0:rules.mod(pending.toAngle),lastPrize:amount?{id:pending.id||`legacy-${pending.startedAt}`,amount,kind:'wheel',at:Date.now()}:null};
+    if(legacy){
+      save.researchUnits+=[1,2,4,1,0,2][pending.rewardIndex]||0;
+      if(pending.rewardIndex===4)save.pendingHealthBoost+=20;
+      save.rewards={...save.rewards,wheelAngle:0,lastPrize:null};
+      persist();refreshRewardsPanel();return;
+    }
+    const prize=pending.prize;
+    if(!rules.applyWheelPrize(save,prize)){persist();refreshRewardsPanel();return}
+    const slot=rules.wheelIndex(prize);
+    save.rewards={...save.rewards,wheelAngle:rules.mod(pending.toAngle),
+      lastPrize:{id:pending.id,amount:prize.amount,prize,kind:'wheel',at:Date.now()}};
     persist();
     refreshRewardsPanel();
     if(announce){
       const root=els.panelContent.querySelector('.rewards-hub');
       if(root&&!els.panelOverlay.classList.contains('hidden')&&rewardsTab==='wheel') {
-        revealGift(root,$('#wheelPrize'),window.SlimeRewardsPanel.wheelTier(amount),
-          [{kind:'currency',src:'assets/worlds/shared/ores/currency.webp'}],previousBalance,window.SlimeRewardsPanel.wheelPrizeOrigin($('#rewardWheelDisc'),rules.WHEEL.indexOf(amount))||$('.gift-wheel-pointer'));
+        const items=prize.type==='shards'?[{kind:'currency',src:rules.WHEEL_TYPES.shards.icon}]:[];
+        revealGift(root,$('#wheelPrize'),prize.tier,items,previousBalance,
+          window.SlimeRewardsPanel.wheelPrizeOrigin($('#rewardWheelDisc'),slot)||$('.gift-wheel-pointer'),prize);
       }
-      else showToast(amount?`Колесо подарков: +${amount} осколков`:'Бонус здоровья получен');
+      else showToast(`Колесо подарков: ${rules.prizeTitle(prize)}`);
     }
   }
 
@@ -18075,6 +18083,8 @@
     if(save.pendingWheel||rewardWheelBusy||adInFlight)return;
     const rules=window.SlimeDailyRewards,state=rules.status(save.rewards),source=state.freeAvailable?'free':'ad';
     if(source==='ad'&&!state.adAvailable)return;
+    window.SlimeRewardsPanel.settle(els.panelContent.querySelector('.rewards-hub'));
+    $('#panelTitle .rewards-balance b')?.removeAttribute('data-awaiting-reward');
     rewardWheelBusy=true;refreshRewardsPanel();
     try{
       if(source==='ad'&&!await showRewardedAd('Ещё один запуск колеса подарков.'))return;

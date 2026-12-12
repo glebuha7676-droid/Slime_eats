@@ -56,10 +56,6 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   --metal-top:#d3fbf9;--metal-mid:#6acdc6;--metal-edge:#246f81;
   --award-dark:#143e5f;--award-deep:#102f51;--award-light:#bdfff1;--award-shine:#8af9e1;
 }
-.rewards-hub [data-reward-tier='silver'] {
-  --metal-top:#f4fdff;--metal-mid:#a5d6ef;--metal-edge:#507799;
-  --award-dark:#28577a;--award-deep:#152f54;--award-light:#e4faff;--award-shine:#b7ecff;
-}
 .rewards-hub [data-reward-tier='gold'] {
   --metal-top:#fff2b0;--metal-mid:#efb25f;--metal-edge:#9e5e3a;
   --award-dark:#5c4650;--award-deep:#2c2947;--award-light:#fff1b6;--award-shine:#ffda8b;
@@ -87,14 +83,7 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
 .wheel-prize.has-prize {border-color:var(--metal-mid);background:linear-gradient(140deg,var(--award-dark),var(--award-deep))}
 .wheel-prize.has-prize strong {color:var(--award-light)}
 .reward-flights {pointer-events:none;position:fixed;inset:0;z-index:1200}
-.reward-fly,.reward-burst {position:absolute;pointer-events:none}
-.reward-fly {width:30px;height:35px;object-fit:contain;filter:drop-shadow(0 2px 1px #0d3659c9)}
-.reward-fly--slime,.reward-fly--accessory,.reward-fly--booster {width:42px;height:42px}
-.reward-burst {width:0;height:0;z-index:0}
-.reward-spark,.reward-wave {position:absolute;display:block;opacity:0}
-.reward-spark {width:13px;height:13px;margin:-6.5px;clip-path:polygon(50% 0,62% 35%,100% 50%,62% 64%,50% 100%,36% 63%,0 50%,36% 36%);background:var(--spark-color)}
-.reward-wave {width:73px;height:73px;margin:-36.5px;border:2px solid var(--award-shine);border-radius:50%;box-shadow:inset 0 0 12px color-mix(in srgb,var(--award-shine) 50%,transparent)}
-.reward-burst[data-reward-tier='gold'] .reward-wave {border:3px double var(--award-shine)}
+.reward-fly {position:absolute;pointer-events:none;width:30px;height:35px;object-fit:contain;filter:drop-shadow(0 2px 1px #0d3659c9)}
 @container reward-window (max-width:300px) {
   html body #panelOverlay .rewards-modal #panelTitle {font-size:22px}
   .rewards-balance {padding:3px 5px;gap:2px}
@@ -110,18 +99,6 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   .wheel-prize strong {font-size:16px}
 }
 @media (prefers-reduced-motion:reduce) {.rewards-hub *{animation:none!important;transition:none!important}#rewardWheelDisc{will-change:auto}}
-.reward-crest {position:absolute;width:136px;height:104px;left:-68px;top:-59px;opacity:0;pointer-events:none}
-.reward-burst[data-reward-tier='gold'] .reward-crest {
-  background:conic-gradient(from -84deg at 50% 88%,transparent 0deg,#ffcf754a 10deg,transparent 19deg,#ffe38796 38deg,transparent 54deg,#fff1aaa8 83deg,transparent 113deg,#ffe38796 134deg,transparent 149deg,#ffcf754a 160deg,transparent 176deg);
-  clip-path:polygon(5% 78%,1% 35%,29% 56%,25% 14%,46% 41%,50% 1%,55% 41%,75% 14%,71% 56%,99% 35%,95% 78%,65% 95%,35% 95%);
-  mask-image:radial-gradient(ellipse at 50% 77%,#000 29%,#000b 57%,transparent 83%);
-}
-.reward-burst[data-reward-tier='silver'] .reward-crest {
-  background:linear-gradient(116deg,#bcecff22 12%,#c9eeffba 27%,transparent 38% 63%,#c9eeffba 75%,#bcecff33 90%);
-  clip-path:polygon(0 26%,16% 24%,44% 64%,56% 64%,84% 24%,100% 26%,74% 77%,57% 91%,43% 91%,26% 77%);
-  filter:drop-shadow(0 2px 6px #9ae9ff);
-}
-
 /* Prize reactor: a motor housing surrounding a train of recessed, cast bays.
    The tray is the only rotating surface. The scanner and set screws are fixed. */
 .wheel-display {
@@ -145,7 +122,6 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   background:linear-gradient(#d5fffa,#56eddf);
   box-shadow:0 0 7px #57eee496;
 }
-.wheel-display.is-winning:has([data-wheel-tier="gold"]) .wheel-machine-lights i {background:linear-gradient(#fffdcc,#ffd46c);box-shadow:0 0 10px #ffd477b6}
 .gift-wheel-stage {width:min(94%,277px);margin:0 auto}
 .gift-wheel-frame {
   padding:12px;
@@ -168,12 +144,6 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
 .gift-wheel-pointer::after {inset:3px 5px 5px;background:linear-gradient(#d8ffff,#6bd3e5 42%,#31a7bc)}
 .wheel-display.is-winning .gift-wheel-pointer::after {background:linear-gradient(#fffcd6,#ffd36a 60%,#d98739)}
 .wheel-display.is-winning {border-color:#eefdff}
-@media (prefers-reduced-motion:no-preference) {
-  .wheel-display.is-winning .gift-wheel-frame {animation:prize-scanner-lock 760ms ease-out both}
-  .wheel-display.is-winning .gift-wheel-hub {animation:prize-scanner-hub 490ms ease-out both}
-}
-@keyframes prize-scanner-lock {0%{filter:none;scale:1}24%{filter:brightness(1.30);scale:1.022}52%{filter:brightness(1.09);scale:.995}100%{filter:none;scale:1}}
-@keyframes prize-scanner-hub {30%{filter:brightness(1.28);scale:.91}63%{scale:1.04}100%{filter:none;scale:1}}
 @container reward-window (max-height:600px) {
   #rewardDailyPane .reward-week {grid-auto-rows:minmax(63px,1fr);gap:5px}
   .gift-wheel-stage {width:min(88%,178px)}
@@ -218,8 +188,6 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   background:linear-gradient(#d7f9ff,#9acfdf 95%);
   box-shadow:inset 0 1px #fbffff,inset 0 -2px #77b1c9,0 2px 1px #173a5690;
 }
-.wheel-token[data-tier='silver'] {border-color:#557fa6;background:linear-gradient(#f4fcff,#a6cde9);box-shadow:inset 0 1px #fff,inset 0 -2px #85afca,0 2px 1px #173a5680}
-.wheel-token[data-tier='gold'] {border-color:#a96d44;background:linear-gradient(#fff8c0,#f6bd63);box-shadow:inset 0 1px #fff9da,inset 0 -2px #dc994d,0 2px 1px #67473685}
 .wheel-token.is-winner {border-color:#fffdf0;box-shadow:0 0 0 1px #ffe48c,0 0 11px #ffec8790,inset 0 1px #fff}
 .wheel-token-prize {
   display:flex;align-items:center;justify-content:center;gap:1px;
@@ -765,4 +733,131 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
 #rewardDailyPane .is-final.is-received:not(.is-revealing) .reward-infinity-pair {background:none}
 @media (prefers-reduced-motion:no-preference) {
   .reward-gold-neon::before {animation:reward-epic-chase 5.2s -1.05s linear infinite}
+}
+
+/* Prize wheel: enamel trays, an illuminated ratchet and a central reveal lens. */
+#rewardWheelPane .wheel-playfield {
+  background:
+    radial-gradient(ellipse at 50% 62%,#7efcff46,transparent 65%),
+    radial-gradient(ellipse at 50% 62%,#297d9f,#102f52 79%);
+  border-color:#4aafcc;
+  box-shadow:inset 0 2px 6px #092645,0 1px #6cc5db;
+}
+#rewardWheelPane .gift-wheel-frame {
+  background:
+    repeating-conic-gradient(from 6deg,#17486970 0 2.5deg,transparent 2.5deg 16deg,#bffcff83 16deg 18deg),
+    linear-gradient(146deg,#e1ffff 0%,#8ce9f5 14%,#3fb9dc 31%,#21638c 66%,#389abb 87%,#79d7ea 100%);
+  border-color:#123a5a;
+  box-shadow:inset 0 2px #e0fcff,inset 0 -3px #174c73,0 5px 0 #092943,0 6px 12px #082a45b0;
+}
+#rewardWheelPane .gift-wheel-hub {
+  background:radial-gradient(at 36% 23%,#ddffff 0%,#66dff4 27%,#2c97c1 57%,#143f68 89%);
+  border-color:#185b85;box-shadow:0 0 0 1px #a0f4fd,0 3px 4px #0e3c66,inset 0 2px #d8fdff;
+}
+#rewardWheelPane .gift-wheel-pointer {
+  top:-5px;
+  filter:drop-shadow(0 2px 1px #082746) drop-shadow(0 0 2px #112c41);
+}
+#rewardWheelPane .gift-wheel-pointer::before {
+  background:#193d61;clip-path:polygon(5% 0,95% 0,100% 33%,80% 75%,50% 100%,20% 75%,0 33%);
+}
+#rewardWheelPane .gift-wheel-pointer::after {
+  inset:2px 4px 5px;
+  background:linear-gradient(#fffbc6 0%,#ffe687 22%,#ffc554 49%,#e39630 100%);
+}
+#rewardWheelPane .wheel-token {
+  border-color:#33868e;background:linear-gradient(#e9fffa,#9be4d7 64%,#80d0c8);
+  box-shadow:inset 0 1px #fff,inset 0 -2px #52a9a9,0 2px 2px #1a5b6d84;
+}
+#rewardWheelPane .wheel-token[data-tier='rare'] {
+  border-color:#3c7db6;background:linear-gradient(#f0fcff,#a7dcff 60%,#8fc9fa);
+  box-shadow:inset 0 1px #fff,inset 0 -2px #6da9e4,0 2px 2px #173a5690;
+}
+#rewardWheelPane .wheel-token[data-tier='epic'] {
+  border-color:#8255b0;background:linear-gradient(#fff0ff,#ddbbff 59%,#c29df6);
+  box-shadow:inset 0 1px #fff,inset 0 -2px #a880db,0 2px 2px #3b216e90;
+}
+#rewardWheelPane .wheel-token[data-tier='epic'] b {color:#45235e}
+#rewardWheelPane .wheel-token.is-winner {
+  border-color:#fff;box-shadow:0 0 0 2px var(--win-bright),0 0 14px var(--win-light),inset 0 1px #fff;
+}
+#rewardWheelPane .gift-wheel-stage,#rewardWheelPane .wheel-prize {
+  --win-bright:#caffdf;--win-light:#62f3c4;--win-shadow:#2eab99;--win-bed:#164c63;
+}
+#rewardWheelPane [data-wheel-tier='rare'],#rewardWheelPane #wheelPrize[data-reward-tier='rare'] {
+  --win-bright:#c4f4ff;--win-light:#5bddff;--win-shadow:#319de9;--win-bed:#175384;
+}
+#rewardWheelPane [data-wheel-tier='epic'],#rewardWheelPane #wheelPrize[data-reward-tier='epic'] {
+  --win-bright:#fbe2ff;--win-light:#ed9bff;--win-shadow:#9a53ee;--win-bed:#492a84;
+}
+#rewardWheelPane .wheel-display.is-winning .gift-wheel-pointer::after {
+  background:linear-gradient(#fff,var(--win-bright) 33%,var(--win-light) 73%,var(--win-shadow));
+}
+#rewardWheelPane .wheel-display .wheel-prize {
+  position:relative;gap:8px;
+  background:linear-gradient(140deg,#1b506b,#123451);
+  border-color:#66bed5;box-shadow:inset 0 1px #bdefff5c,inset 0 -3px #0e2b4d;
+}
+#rewardWheelPane .wheel-display .wheel-prize.has-prize {
+  border-color:var(--win-light);background:linear-gradient(110deg,var(--win-bed),#142e52 94%);
+}
+#rewardWheelPane .wheel-prize strong {color:#f3fdff;line-height:1.04}
+#rewardWheelPane .wheel-prize.has-prize small {color:var(--win-bright)}
+#rewardWheelPane .wheel-prize>img {filter:drop-shadow(0 2px 1px #122942)}
+.wheel-tier-stamp {
+  display:none;flex:none;margin-left:auto;width:24px;height:24px;
+  place-items:center;border-radius:8px;color:var(--win-bright);font-size:17px;
+  text-shadow:0 1px #151c49;background:#142e57;
+  box-shadow:inset 0 1px #ffffff57,inset 0 0 0 1px var(--win-shadow);
+}
+.wheel-prize.has-prize .wheel-tier-stamp {display:grid}
+.wheel-reveal {position:absolute;inset:0;z-index:2;border-radius:50%;pointer-events:none;isolation:isolate}
+.wheel-reveal>i,.wheel-scene-medal {
+  position:absolute;display:block;inset:0;margin:auto;pointer-events:none;
+}
+.wheel-scene-medal {
+  z-index:3;display:grid;place-items:center;width:34%;height:34%;border:2px solid var(--win-bright);
+  border-radius:50%;background:radial-gradient(at 35% 20%,var(--win-bright),var(--win-light) 38%,var(--win-shadow) 80%);
+  box-shadow:inset 0 2px #fff,inset 0 -4px #262a8270,0 0 0 2px var(--win-shadow),0 3px 5px #140b48a3;
+}
+.wheel-scene-medal>img {width:75%;height:75%;object-fit:contain;filter:drop-shadow(0 2px 1px #302052b8)}
+.wheel-scene-bubble,.wheel-scene-trace {width:48%;height:48%;border-radius:50%;border:2px solid var(--win-bright);box-shadow:0 0 6px var(--win-light)}
+.wheel-scene-bubble::before,.wheel-scene-bubble::after {
+  content:"";position:absolute;display:block;top:52%;left:-9%;width:13%;height:13%;border-radius:50%;
+  background:radial-gradient(at 33% 24%,white,#a4f5dc 40%,#5dcdb3);
+}
+.wheel-scene-bubble::after {top:18%;left:98%;width:9%;height:9%}
+.wheel-scene-trace {width:53%;height:53%;border-width:1.5px;border-style:dashed}
+.wheel-scene-glass {
+  width:59%;height:39%;background:linear-gradient(120deg,#5ecaff00 16%,#c0f1ffa8 66%,#f0fcff);
+  clip-path:polygon(2% 73%,38% 27%,68% 8%,96% 0,79% 23%,91% 55%,56% 44%,25% 94%);
+  right:29%;top:12%;
+}
+.wheel-scene-glass--right {left:29%;right:0;top:0;bottom:12%;rotate:180deg}
+.wheel-scene-iris {
+  width:61%;height:61%;border-radius:50%;
+  background:radial-gradient(circle,#fff6ff 3%,#eec7ffb0 32%,#af6dff73 51%,#e4adff27 65%,transparent 73%);
+}
+.wheel-scene-orbit {
+  width:87%;height:72%;border-radius:50%;background:conic-gradient(from 12deg,transparent 14deg,#fbd0ff 74deg,#d891ff 95deg,transparent 127deg,transparent 183deg,#f6d2ff 247deg,#bfaaff 273deg,transparent 312deg);
+  -webkit-mask:radial-gradient(ellipse at center,transparent 64%,#000 67% 69%,transparent 71%);
+  mask:radial-gradient(ellipse at center,transparent 64%,#000 67% 69%,transparent 71%);
+}
+.wheel-scene-star {
+  width:100%;height:100%;
+}
+.wheel-scene-star::before {
+  content:"";width:13%;height:13%;position:absolute;left:50%;top:50%;translate:-50% -50%;
+  background:radial-gradient(circle,#fff 20%,#fbe4ff 42%,#f0b1ff 80%);
+  clip-path:polygon(50% 0,60% 37%,100% 50%,60% 61%,50% 100%,39% 61%,0 50%,39% 37%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  #rewardWheelPane .wheel-display.is-winning .wheel-token:not(.is-winner) {filter:saturate(.75) brightness(.89)}
+  #rewardWheelPane .wheel-token {transition:filter 210ms}
+}
+#rewardWheelPane .wheel-display.is-winning:has([data-wheel-tier='rare']) .wheel-machine-lights i {
+  background:linear-gradient(#e9fcff,#65d0ff);box-shadow:0 0 7px #65cfff;
+}
+#rewardWheelPane .wheel-display.is-winning:has([data-wheel-tier='epic']) .wheel-machine-lights i {
+  background:linear-gradient(#fff0ff,#d990ff);box-shadow:0 0 8px #da78ff;
 }

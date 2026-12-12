@@ -119,7 +119,7 @@ fs.mkdirSync(output,{recursive:true});
     assert(await button.evaluate(e=>new DOMMatrix(getComputedStyle(e).transform).f>=2),'Spin button has tactile depth');
     await p.mouse.up();
   } else await get('#wheelSpinBtn').tap();
-  await p.waitForFunction(()=>document.querySelector('#wheelPrizeTitle')?.textContent.includes('Твой приз'),null,{timeout:9500});
+  await p.waitForFunction(()=>document.querySelector('#wheelPrize.has-prize')?.querySelector('#wheelPrizeTitle')?.textContent.startsWith('+'),null,{timeout:9500});
   const spin=await read();
   assert.equal(await get('#rewardWheelDisc').getAttribute('data-highlight'),String([10,15,20,25,30,40,50,75].indexOf(spin.wheel.amount)));
   assert.equal(await get('.wheel-token').count(),8);
