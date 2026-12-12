@@ -23,7 +23,7 @@
   }
   const GOLD_PET='assets/powers/infinity/slime/body.webp';
   function paintPetPose(canvas,emotion='happy',gazeX=0){
-    const ctx=canvas.getContext('2d'),radius=63;
+    const ctx=canvas.getContext('2d'),radius=74;
     ctx.clearRect(0,0,canvas.width,canvas.height);
     window.SlimeAvatarRenderer.drawSlimeAvatar(ctx,{x:96,y:105,radius,skin:'classic',appearance:'cute-v2',
       bodyVariant:'infinity',emotion,emotionTime:.35,gazeX,faceColor:'#092d53',faceOffsetY:-radius*.075});
@@ -50,8 +50,11 @@
         <div class="reward-cell-label"><small>День ${day}</small>${tiers[tier]?`<small class="reward-cell-metal">${tiers[tier]}</small>`:''}</div>
         <div class="reward-cell-stage" aria-hidden="true">
           <i class="reward-prize-shadow"></i>
-          ${final?`<span class="reward-infinity-pet"><img src="${asset(GOLD_PET)}" alt=""><canvas width="192" height="192"></canvas></span>
-            <img class="reward-day-infinity" src="${emblem}" alt="">
+          ${final?`<div class="reward-infinity-pair">
+              <span class="reward-infinity-pet"><img src="${asset(GOLD_PET)}" alt=""><canvas width="192" height="192"></canvas></span>
+              <img class="reward-day-infinity" src="${emblem}" alt="">
+            </div>
+            ${received?'':'<span class="reward-gold-neon"></span>'}
             <span class="reward-gold-sheen"><i></i><i></i><i></i><i></i></span>`:''}
           <div class="reward-cell-prize">
             ${final?`<strong>Бесконечность</strong>`:''}
@@ -241,7 +244,7 @@
       // Match the distance to the medal on every screen. Neither asset
       // leaves its cell, and the medal pivots around its own center.
       const petCenter=p.x+p.width/2,medalCenter=m.x+m.width/2;
-      const travel=Math.max(10,Math.min(well.clientWidth*.087,medalCenter-petCenter-(p.width*.32+m.width*.42)));
+      const travel=Math.max(4,Math.min(well.clientWidth*.072,medalCenter-petCenter-(Math.min(p.width,p.height)*.37+m.width*.42)));
       const tx=(x,y)=>`calc(-50% + ${x}px) ${y}px`;
       play(pet,[
         {translate:tx(0,0),scale:'1',rotate:'0deg',offset:0},

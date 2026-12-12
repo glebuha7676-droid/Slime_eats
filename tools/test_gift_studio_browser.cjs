@@ -27,6 +27,15 @@ fs.mkdirSync(output,{recursive:true});
   assert.equal(await get('#dailyClaimBtn').evaluate(e=>e.closest('.reward-day.is-today')!==null),true);
   assert.equal(await get('#dailyReadyNote').isVisible(),true);
   await get('.reward-infinity-pet.is-painted canvas').waitFor({state:'visible'});
+  assert.equal(await get('.reward-gold-neon').count(),1);
+  assert.equal(await get('.reward-gold-neon').evaluate(el=>getComputedStyle(el,'::before').animationName),
+    reduced?'none':'reward-epic-chase');
+  const pair=await get('.reward-infinity-pair').evaluate(el=>{
+    const a=el.querySelector('canvas').getBoundingClientRect(),b=el.querySelector('.reward-day-infinity').getBoundingClientRect();
+    const text=el.parentElement.querySelector('.reward-cell-prize').getBoundingClientRect();
+    return {gap:b.x+b.width/2-(a.x+a.width/2),medal:Math.min(b.width,b.height),overflow:b.right-text.x};
+  });
+  assert(pair.gap>=12&&pair.gap<=68&&pair.medal>=20&&pair.overflow<=9,JSON.stringify(pair));
   await p.waitForTimeout(520);
   assert.equal(await get('.reward-day.is-received').count(),claimed===7?0:claimed);
   assert.equal(await get('.reward-day.is-today').count(),1);
@@ -92,6 +101,7 @@ fs.mkdirSync(output,{recursive:true});
   assert.equal(await get('.daily-feature').count(),0);
   assert.match(await get('#dailyTimer time').textContent(),/^\d{2}:\d{2}:\d{2}$/);
   assert(await get('#dailyTimer').isVisible());
+  if(day===7)assert.equal(await get('.reward-gold-neon').count(),0);
   await shot('claimed');
   if(process.env.DAILY_ALL||process.env.IDLE_SAMPLE){
     assert.equal(await get('.reward-well-fx').count(),0);

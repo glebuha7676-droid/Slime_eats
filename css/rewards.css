@@ -734,3 +734,35 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
   animation:reward-relay-orbit 1.18s linear forwards;
 }
 @keyframes reward-relay-orbit {0%,30%{--reward-relay-angle:-98deg}100%{--reward-relay-angle:264deg}}
+
+/* The final reward reads as one hero pair: the medal sits just off the
+   slime's lower shoulder, with the amount on a separate quiet axis. */
+.reward-infinity-pair {
+  position:absolute;z-index:1;inset:0 auto 0 max(1%,calc(28.5% - 91px));width:min(55%,182px);
+  background:radial-gradient(ellipse at 42% 65%,#ffcf813a 3%,#eb9e6d13 49%,transparent 73%);
+}
+.reward-infinity-pair .reward-infinity-pet {
+  top:-1%;bottom:auto;left:40%;width:81%;height:100%;max-width:none;max-height:none;z-index:1;
+}
+.is-final .reward-infinity-pair .reward-day-infinity {
+  left:77%;bottom:16%;width:38%;height:63%;max-width:none;max-height:none;object-fit:contain;z-index:2;
+  filter:drop-shadow(0 3px 1px #311b42d4) drop-shadow(0 0 3px #ffd6393d);
+}
+.reward-day.is-final .reward-prize-shadow {left:4%;bottom:9%;width:46%;height:12%}
+.is-final .reward-cell-prize {inset:0 1.5% 0 56%}
+.reward-gold-neon {
+  position:absolute;inset:1px;border-radius:inherit;z-index:2;pointer-events:none;
+  box-shadow:inset 0 0 2px #ffe9a7,inset 0 0 7px #ffae5180;
+  opacity:.88;
+}
+.is-final.is-future .reward-gold-neon {opacity:.62}
+.reward-gold-neon::before {
+  content:"";position:absolute;inset:0;padding:clamp(2px,1cqw,3.5px);border-radius:inherit;
+  background:conic-gradient(from var(--reward-idle-angle),#ffac5538 0deg,#ffad6259 24deg,
+    #ffc770 66deg,#fff1ad 96deg,#fff8e4 122deg,#ffac74 149deg,#fda9ff71 183deg,#ffac5538 230deg 360deg);
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
+}
+#rewardDailyPane .is-final.is-received:not(.is-revealing) .reward-infinity-pair {background:none}
+@media (prefers-reduced-motion:no-preference) {
+  .reward-gold-neon::before {animation:reward-epic-chase 5.2s -1.05s linear infinite}
+}
