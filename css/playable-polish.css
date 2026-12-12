@@ -132,10 +132,10 @@ html body :is(.mutation-lab-badge,.form-index-badge,.rewards-notification),
 html body #homeScreen .world-terminal-arrow.has-new-world::before,
 html body #homeScreen .world-carousel-dot.new-world {
   box-sizing:border-box;
-  background:radial-gradient(ellipse at 34% 24%,#ffd1cc 0 15%,transparent 42%),linear-gradient(#ff827b,#ed4b62 62%,#bd2b55)!important;
-  border:1.5px solid #fff3e1!important;
+  background:radial-gradient(ellipse at 34% 23%,#ffd1b6 0 11%,transparent 44%),linear-gradient(155deg,#ff8062 2%,#ff4449 48%,#de1848 86%)!important;
+  border:0!important;
   border-radius:50%;
-  box-shadow:inset 0 -1px #a6214a88,0 1px 2px #123451;
+  box-shadow:inset 0 -1px 2px #bc173973,0 0 4px #ff5b56d4,0 0 7px #ff344267;
 }
 html body :is(.mutation-lab-badge,.form-index-badge,.rewards-notification),
 html body #homeScreen .world-terminal-arrow.has-new-world::before {

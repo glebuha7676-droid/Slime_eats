@@ -354,8 +354,9 @@
     $('conveyor').append(info);
     const picker = document.createElement('section'); picker.id = 'homeMonitorPicker'; picker.hidden = true; picker.inert = true;
     picker.setAttribute('aria-label', 'Выбор силы');
-    picker.innerHTML = '<div class="console-picker-heading"><b>Выбери силу</b></div><div class="console-mutation-grid" role="group" aria-label="Силы"></div>';
+    picker.innerHTML = '<div class="console-picker-heading"><b>Выбери силу</b><button type="button" class="console-picker-close" aria-label="Закрыть выбор силы"><i aria-hidden="true"></i></button></div><div class="console-mutation-grid" role="group" aria-label="Силы"></div>';
     $('conveyor').append(picker);
+    picker.querySelector('.console-picker-close').addEventListener('click', () => setPicker(false, true, true));
     $('homeMutationSelector').addEventListener('click', () => !state.busy && setPicker(!pickerOpen, false, true));
     const outsidePicker = target => !picker.contains(target) && !$('conveyorDispensers').contains(target);
     document.addEventListener('pointerdown', event => { if (pickerOpen && outsidePicker(event.target)) dismissPicker(); }, true);

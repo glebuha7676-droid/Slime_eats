@@ -5,7 +5,6 @@
   const GIFT='assets/ui/gift.webp';
   const dayTier=day=>day===7?'gold':day===4?'silver':'mint';
   const wheelTier=amount=>amount===75?'gold':amount>=40?'silver':'mint';
-  const PLATFORM='assets/ui/wardrobe/workbench/platform.webp';
   const tiers={mint:'',silver:'Серебро',gold:'Золото'};
   function clock(id,title) {
     return `<div id="${id}" class="reward-clock" role="timer" aria-label="${title}" hidden>
@@ -22,8 +21,68 @@
     time.dateTime=`PT${Math.ceil(ms/1000)}S`;
     time.querySelectorAll('b').forEach((part,i)=>part.textContent=value[i]);
   }
+  // The wall is one machine, but each dock is cut differently. Highlights,
+  // fasteners and physical load LEDs are drawn into the face, not over the loot.
+  const BAY_SKINS=[
+    ['#93e7e8','#328faa','#195272','#092c49','#62e9e3'],
+    ['#a0f5eb','#3eaeae','#1c627d','#0d3854','#9dffe7'],
+    ['#a3eeff','#549fd3','#255b92','#122f58','#86dfff'],
+    ['#f2fcff','#8eb1cd','#415f91','#172e57','#d0f9ff'],
+    ['#b2f3be','#5aaf94','#2b6879','#113c55','#aafdc4'],
+    ['#d3bdff','#8971cb','#4b4d99','#212d5b','#e2c6ff'],
+    ['#fff0ad','#db9d56','#92553d','#462c48','#ffda7c']
+  ];
+  const BAY_WIDTHS=[30,33,38,43,43,49,76];
+  function bayArt(day) {
+    const [rim,face,low,channel,lamp]=BAY_SKINS[day-1],wide=day===7,large=day>=4;
+    const h=BAY_WIDTHS[day-1],a=80-h,b=80+h,x=wide?326:160,center=wide?83:80;
+    const id=`bay${day}`,u=part=>`url(#${id}-${part})`;
+    const side=wide?24:large?16:21;
+    const lipRight=wide?118:b,lipLeft=wide?29:a;
+    const lipY=large?71:75;
+    const shapes=[
+      'M27 81V46Q27 29 44 24H116Q133 30 133 46V81Q127 92 116 93H44Q32 92 27 81Z',
+      'M21 79V43Q25 23 43 21H116Q136 25 139 43V79Q131 91 119 92H41Q29 91 21 79Z',
+      'M18 77V42L31 28Q38 18 47 17H113Q122 18 129 28L142 42V77L130 91H30Z',
+      'M16 79V37L31 21L40 13H120L129 21L144 37V79L132 92H28Z',
+      'M14 79V33Q14 24 31 16L38 19Q80 13 122 19L129 16Q146 24 146 33V79 Q135 94 118 94H42Q25 94 14 79Z',
+      'M13 68V35L35 13L48 24H112L125 13L147 35V68L136 86L108 94H52L24 86Z',
+      'M15 75V34L39 15H124L147 26H285L310 38V75L297 91H29Z'
+    ];
+    const shape=shapes[day-1];
+    const backing=wide
+      ? 'M23 74V38L43 22H121L145 33H283L302 42V73L294 82H31Z'
+      : day===6 ? 'M21 68V39L36 24L48 32H112L124 24L139 39V68L130 82L105 88H55L30 82Z'
+      : day===5 ? 'M21 75V35Q25 28 36 25Q80 19 124 25Q135 28 139 35V75L123 87H37Z'
+      : day===1 ? 'M34 79V48Q34 34 49 30H111Q126 34 126 48V79L116 85H44Z'
+      : `M${side+7} 76V39L42 25H118L${153-side} 39V76L125 84H35Z`;
+    const brackets=wide
+      ? `<path d="M22 37 L39 19 52 21 28 44Z M127 22 L147 30 157 39 143 37Z M287 32 L305 41 302 51 292 44Z" fill="${face}" stroke="${channel}" stroke-width="2"/><path d="M27 37L43 23M133 27L146 34M289 35L302 43" fill="none" stroke="${rim}" stroke-width="2.4" stroke-linecap="round"/>`
+      : day===6 ? `<path d="M22 35L35 19 43 26 30 40Z M138 35L125 19 117 26 130 40Z" fill="${face}" stroke="${channel}" stroke-width="2"/><path d="M29 33L35 27M131 33L125 27" stroke="${lamp}" stroke-width="3" stroke-linecap="round"/>`
+      : day===5 ? `<circle cx="23" cy="33" r="6" fill="${face}" stroke="${channel}" stroke-width="2"/><circle cx="137" cy="33" r="6" fill="${face}" stroke="${channel}" stroke-width="2"/><path d="M22 32l2 -1M136 32l2 -1" stroke="${lamp}" stroke-width="3" stroke-linecap="round"/>`
+      : large ? `<path d="M13 57L14 40 29 32 34 39 22 58Z M147 57L146 40 131 32 126 39 138 58Z" fill="${u('metal')}" stroke="${channel}" stroke-width="2.5"/><path d="M18 45L27 38M142 45L133 38" stroke="${rim}" stroke-width="3" stroke-linecap="round"/>` : '';
+    const n=wide?5:day===4?2:day>=5?4:day;
+    const leds=Array.from({length:n},(_,i)=>`<rect x="${center-(n*9-3)/2+i*9}" y="84" width="6" height="3" rx="1.5" fill="${lamp}"/>`).join('');
+    return `<svg class="reward-bay-art" aria-hidden="true" viewBox="0 0 ${x} 100" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="${id}-metal" x2="0" y2="100%"><stop stop-color="${rim}"/><stop offset=".29" stop-color="${face}"/><stop offset=".90" stop-color="${low}"/></linearGradient>
+        <radialGradient id="${id}-well" cx="48%" cy="91%" r="73%"><stop stop-color="${low}"/><stop offset="1" stop-color="${channel}"/></radialGradient>
+        <linearGradient id="${id}-deck" x2="0" y2="100%"><stop stop-color="${rim}"/><stop offset=".63" stop-color="${face}"/><stop offset="1" stop-color="${low}"/></linearGradient>
+      </defs>
+      <path d="${shape}" stroke="#062b44" stroke-width="4" fill="${u('metal')}"/>
+      <path d="${backing}" fill="${u('well')}" stroke="${low}" stroke-width="2"/>
+      <path d="${['M46 26H114','M47 22H113','M45 19H115','M42 15H118','M40 22Q80 16 120 22','M51 26H109','M39 17H124L149 28H281'][day-1]}" fill="none" stroke="${rim}" stroke-width="2.4" opacity=".84" stroke-linecap="round"/>
+      ${brackets}
+      <ellipse cx="${center}" cy="89" rx="${wide?65:h+9}" ry="8" fill="#051c34" opacity=".44"/>
+      <path d="M${lipLeft-9} ${lipY}Q${center} ${lipY-15} ${lipRight+9} ${lipY}L${lipRight+8} 83Q${center} 101 ${lipLeft-8} 83Z" fill="${u('metal')}" stroke="${channel}" stroke-width="2.5"/>
+      <ellipse cx="${center}" cy="${lipY+1}" rx="${wide?55:h+9}" ry="${wide?10:9}" fill="${u('deck')}" stroke="${rim}" stroke-width="1.4"/>
+      <path d="M${center-(wide?34:h*.63)} ${lipY-2}Q${center} ${lipY-11} ${center+(wide?34:h*.63)} ${lipY-2}" fill="none" stroke="#f8ffff" stroke-width="1.45" stroke-linecap="round" opacity=".65"/>
+      <rect x="${center-n*4.5-2}" y="81" width="${n*9+4}" height="9" rx="4" fill="${channel}"/>
+      ${leds}
+    </svg>`;
+  }
   function markup({model,tab,asset}) {
-    const s=rules.status(model),flask=asset(CURRENCY),gift=asset(GIFT),emblem=asset(window.SlimeInfinity.EMBLEM),platform=asset(PLATFORM);
+    const s=rules.status(model),flask=asset(CURRENCY),gift=asset(GIFT),emblem=asset(window.SlimeInfinity.EMBLEM);
     const claimedInCycle=s.dailyAvailable&&model.dailyClaimed===7?0:model.dailyClaimed;
     const days=rules.DAILY.map((amount,i)=>{
       const day=i+1,received=day<=claimedInCycle,current=day===s.day,final=day===7;
@@ -34,13 +93,12 @@
         <div class="reward-cell-label"><small>День ${day}</small>${tiers[tier]?`<small class="reward-cell-metal">${tiers[tier]}</small>`:''}</div>
         <div class="reward-cell-stage" aria-hidden="true">
           <i class="reward-platform-light"></i>
-          <img class="reward-platform" src="${platform}" alt="">
+          ${bayArt(day)}
           ${final?`<img class="reward-day-infinity" src="${emblem}" alt="">`:''}
           <div class="reward-cell-prize">
             ${final?`<strong>Бесконечность</strong>`:''}
             <span class="reward-day-loot"><img src="${flask}" data-reward-origin alt=""><b>+${amount}</b></span>
           </div>
-          <i class="reward-cell-shutter"></i><i class="reward-cell-shutter"></i>
           <span class="reward-cell-fx"></span>
         </div>
         <span class="reward-day-state"><i aria-hidden="true"></i>${marked}</span>
@@ -50,11 +108,13 @@
       <div class="rewards-tabs" role="tablist" aria-label="Подарки"><button id="rewardDailyTab" role="tab" aria-controls="rewardDailyPane" aria-selected="${tab==='daily'}" tabindex="${tab==='daily'?0:-1}" data-rewards-tab="daily">Подарки <i class="rewards-notification" data-daily-dot aria-hidden="true" ${s.dailyAvailable?'':'hidden'}></i></button><button id="rewardWheelTab" role="tab" aria-controls="rewardWheelPane" aria-selected="${tab==='wheel'}" tabindex="${tab==='wheel'?0:-1}" data-rewards-tab="wheel">Колесо <i class="rewards-notification" data-wheel-dot aria-hidden="true" ${s.freeAvailable?'':'hidden'}></i></button></div>
       <div class="rewards-pane" id="rewardDailyPane" role="tabpanel" aria-labelledby="rewardDailyTab" ${tab==='daily'?'':'hidden'}>
         <div class="reward-week">${days}</div>
-        <div class="reward-dock daily-dock"><button id="dailyClaimBtn" class="reward-action" type="button" ${s.dailyAvailable?'':'disabled hidden'}></button>${clock('dailyTimer','До следующего подарка')}</div>
+        <div class="reward-dock daily-dock"><button id="dailyClaimBtn" class="reward-action" type="button" ${s.dailyAvailable?'':'disabled hidden'}><span></span></button>${clock('dailyTimer','До следующего подарка')}</div>
       </div>
       <div class="rewards-pane" id="rewardWheelPane" role="tabpanel" aria-labelledby="rewardWheelTab" ${tab==='wheel'?'':'hidden'}>
         <div class="wheel-display">
           <div class="wheel-machine-header"><h3>Колесо подарков</h3><span class="wheel-machine-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
+          <div class="wheel-playfield">
+          <i class="wheel-cradle" aria-hidden="true"></i>
           <div class="gift-wheel-stage" role="img" aria-label="Колесо подарков">
             <div class="gift-wheel-frame" aria-hidden="true"><div class="gift-wheel-rotor">
               <canvas id="rewardWheelDisc" width="640" height="640"></canvas>
@@ -66,12 +126,13 @@
             <i class="wheel-bolt bolt-a"></i><i class="wheel-bolt bolt-b"></i><i class="wheel-bolt bolt-c"></i><i class="wheel-bolt bolt-d"></i></div>
             <span class="gift-wheel-pointer" aria-hidden="true"></span>
           </div>
+          </div>
           <div id="wheelPrize" class="wheel-prize" role="status" aria-live="polite" data-reward-tier="mint">
-            <img src="${flask}" alt=""><div><strong id="wheelPrizeTitle">До 75 осколков</strong><small id="wheelPrizeCopy">Один бесплатный запуск каждый день</small></div>
+            <img src="${flask}" alt=""><div><strong id="wheelPrizeTitle">До 75 осколков</strong><small id="wheelPrizeCopy">Один бесплатный запуск в день</small></div>
           </div>
         </div>
         <div class="reward-dock">
-          <button id="wheelSpinBtn" class="reward-action" type="button"></button>
+          <button id="wheelSpinBtn" class="reward-action" type="button"><span></span></button>
           ${clock('wheelTimer','До бесплатного запуска')}<p id="wheelAdHint" class="reward-footnote"></p>
         </div>
       </div>
@@ -147,11 +208,12 @@
     const daily=q('#dailyClaimBtn');
     daily.hidden=daily.disabled=!s.dailyAvailable;
     const claimText=s.day===7&&!model.infinityUnlocked?'Забрать Бесконечность':`Забрать: +${s.amount} осколков`;
-    if(daily.textContent!==claimText)daily.textContent=claimText;
+    if(daily.firstElementChild.textContent!==claimText)daily.firstElementChild.textContent=claimText;
     tickClock(q('#dailyTimer'),s.dailyWait);
     const button=q('#wheelSpinBtn');button.disabled=!!pending||busy||(!s.freeAvailable&&!s.adAvailable);
     button.classList.toggle('is-video',!s.freeAvailable);
-    button.textContent=pending?'ВРАЩАЕТСЯ…':busy?'ОТКРЫВАЕМ ВИДЕО…':s.freeAvailable?'КРУТИТЬ БЕСПЛАТНО':s.adRemaining===0?'НА СЕГОДНЯ ВСЁ':s.adWait>0?`ПОДОЖДИ ${rules.formatWait(s.adWait)}`:'▶ ЕЩЁ ЗАПУСК ЗА ВИДЕО';
+    const spinText=pending?'ВРАЩАЕТСЯ…':busy?'ОТКРЫВАЕМ ВИДЕО…':s.freeAvailable?'КРУТИТЬ БЕСПЛАТНО':s.adRemaining===0?'НА СЕГОДНЯ ВСЁ':s.adWait>0?`ПОДОЖДИ ${rules.formatWait(s.adWait)}`:'▶ ЕЩЁ ЗАПУСК ЗА ВИДЕО';
+    if(button.firstElementChild.textContent!==spinText)button.firstElementChild.textContent=spinText;
     tickClock(q('#wheelTimer'),s.wheelWait);
     q('#wheelAdHint').hidden=s.freeAvailable;
     q('#wheelAdHint').textContent=s.freeAvailable?'':s.adRemaining>0?`По желанию: ещё ${s.adRemaining} ${s.adRemaining===1?'запуск':'запуска'} за видео сегодня`:'Дополнительные запуски обновятся завтра';
@@ -163,7 +225,7 @@
     wheelStage.dataset.wheelTier=prize&&!pending?wheelTier(prize.amount):'mint';
     markWheelSector(q('#rewardWheelDisc'),prize&&!pending?rules.WHEEL.indexOf(prize.amount):-1);
     const title=pending?'Выбираем подарок…':prize?`Твой приз: +${prize.amount} осколков`:'До 75 осколков';
-    const copy=pending?'Указатель покажет выигрыш':prize?(wheelTier(prize.amount)==='gold'?'Золотой приз':wheelTier(prize.amount)==='silver'?'Серебряный приз':'Осколки начислены'):'Один бесплатный запуск каждый день';
+    const copy=pending?'Указатель покажет выигрыш':prize?(wheelTier(prize.amount)==='gold'?'Золотой приз':wheelTier(prize.amount)==='silver'?'Серебряный приз':'Осколки начислены'):'Один бесплатный запуск в день';
     // The live region announces a new prize once, not every countdown tick.
     if(q('#wheelPrizeTitle').textContent!==title)q('#wheelPrizeTitle').textContent=title;
     if(q('#wheelPrizeCopy').textContent!==copy)q('#wheelPrizeCopy').textContent=copy;
@@ -171,17 +233,15 @@
   }
   function animateBay(tile,tier,play,delay) {
     const bay=tile.querySelector('.reward-cell-stage'),fx=bay.querySelector('.reward-cell-fx');
-    const platform=bay.querySelector('.reward-platform'),light=bay.querySelector('.reward-platform-light');
+    const light=bay.querySelector('.reward-platform-light');
     const featured=bay.querySelector('.reward-day-infinity')||bay.querySelector('[data-reward-origin]');
     const left=tile.classList.contains('is-final')?27:50;
-    bay.querySelectorAll('.reward-cell-shutter').forEach((shutter,i)=>{
-      const pose=x=>`translateX(${i?x:-x}%) scaleX(${i?-1:1})`;
-      play(shutter,[{transform:pose(104)},{transform:pose(23),offset:.36},{transform:pose(27),offset:.49},{transform:pose(104)}],{
-        duration:360,easing:'cubic-bezier(.27,.76,.32,1)'
-      });
-    });
-    play(platform,[{translate:'-50% 0',scale:1},{translate:'-50% 3px',scale:.965,offset:.21},
-      {translate:'-50% -2px',scale:1.04,offset:.52},{translate:'-50% 0',scale:1}],{duration:540,easing:'ease-out'});
+    // The prize starts in an open dock. The seat compresses without ever
+    // putting a lid or a screen over the object.
+    const art=bay.querySelector('.reward-bay-art');
+    play(art,[{scale:1,filter:'brightness(1)'},{scale:'.97 .93',filter:'brightness(.97)',offset:.22},
+      {scale:'1.01 1.035',filter:'brightness(1.29)',offset:.55},{scale:1,filter:'brightness(1)'}],
+      {duration:530,easing:'ease-out'});
     play(light,[{opacity:.40},{opacity:1,offset:.34},{opacity:.68,offset:.68},{opacity:.35}],{duration:830,delay,fill:'backwards'});
     const emblem=featured.classList.contains('reward-day-infinity');
     const rise=(y)=>`${emblem?'-50%':'0'} ${y}px`;

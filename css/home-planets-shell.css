@@ -67,11 +67,28 @@ body.home-shell-live #homeMonitorPicker .console-picker-heading {
   font-size:clamp(15px,4.2vw,19px);
   text-shadow:0 2px #0e324c;
 }
-body.home-shell-live #homeMonitorPicker .console-picker-heading::after {
-  content:"";width:31px;height:7px;flex:none;border-radius:20px;
-  background:radial-gradient(ellipse at 34% 0%,#d1fbff 0%,transparent 68%),linear-gradient(#9be9f5 0%,#5ccde2 58%,#42acc6 100%);
-  box-shadow:inset 0 1px #caf8ff,inset 0 -1px #318fa9,0 2px 2px #0a354caa;
+body.home-shell-live #homeMonitorPicker .console-picker-heading {padding-right:3px}
+body.home-shell-live #homeMonitorPicker .console-picker-close {
+  display:grid;place-items:center;flex:none;width:43px;height:31px;min-height:0;
+  padding:0;border-radius:8px;cursor:pointer;touch-action:manipulation;
+}
+body.home-shell-live #homeMonitorPicker .console-picker-close i {
+  display:block;position:relative;width:34px;height:16px;border:1px solid #84334f;border-radius:10px;
+  background:linear-gradient(#ffb1ac 2%,#fa7f87 48%,#ea596c 78%,#c93b5a);
+  box-shadow:inset 0 1px #ffded0,inset 0 -2px #bb3b58,0 2px #082c48;
+  transition:transform 130ms cubic-bezier(.15,.7,.25,1.3),box-shadow 130ms;
   pointer-events:none;
+}
+body.home-shell-live #homeMonitorPicker .console-picker-close i::after {
+  content:"";position:absolute;inset:5px 8px 6px;border-radius:20px;background:#fff5ee;
+  box-shadow:0 1px #bc4762;min-height:2px;
+}
+body.home-shell-live #homeMonitorPicker .console-picker-close:active i {
+  transform:translateY(2px) scale(.93,.88);box-shadow:inset 0 1px #ffcabf,inset 0 -1px #bb3b58;
+}
+body.home-shell-live #homeMonitorPicker .console-picker-close:focus-visible {outline:2px solid #ffe4a3;outline-offset:-1px}
+@media (prefers-reduced-motion:reduce) {
+  body.home-shell-live #homeMonitorPicker .console-picker-close i {transition:none}
 }
 body.home-shell-live #homeMonitorPicker .console-mutation-grid {
   grid-template-columns:repeat(8,minmax(0,1fr));
