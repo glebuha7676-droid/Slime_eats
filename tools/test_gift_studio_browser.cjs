@@ -64,8 +64,8 @@ fs.mkdirSync(output,{recursive:true});
   if(!reduced){
    const fx=get('.is-revealing .reward-cell-fx');
    await fx.waitFor({state:'attached'});
-   assert.equal(await fx.getAttribute('data-scene'),['plain','plain','plain','frost','plain','orbit','crown'][day-1]);
-   assert.equal(await fx.locator('.reward-well-fx').count(),[0,0,0,11,0,8,15][day-1]);
+   assert.equal(await fx.getAttribute('data-scene'),['plain','plain','plain','prism','plain','foil','relay'][day-1]);
+   assert.equal(await fx.locator('.reward-well-fx').count(),[0,0,0,3,0,4,3][day-1]);
    assert.equal(await get('.reward-day:not(.is-revealing) .reward-well-fx').count(),0);
    assert.equal(await get('.reward-flights .reward-spark').count(),0);
    assert.equal(await get('.reward-day.is-revealing').getAttribute('data-reward-day'),String(day));
@@ -73,6 +73,10 @@ fs.mkdirSync(output,{recursive:true});
    assert.equal(await get('.reward-fly:not(.reward-fly--currency)').count(),0);
    assert(await get('.reward-day-infinity').isVisible());
    assert(await get('.reward-infinity-pet canvas').isVisible());
+   if(day===7){
+     assert.equal(await get('.fx-relay-rim').count(),1);
+     assert(await get('.reward-day.is-revealing .reward-infinity-pet').evaluate(e=>e.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.translate?.includes('calc')))));
+   }
    assert.equal(await get('.rewards-balance b').textContent(),String(before.r),'Counter waits for the visual arrival');
    await p.waitForTimeout(390);await shot('burst');
    await p.waitForFunction(amount=>document.querySelector('.rewards-balance b').textContent===String(amount),after.r);

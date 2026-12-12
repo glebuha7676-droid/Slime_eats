@@ -22,16 +22,19 @@
     time.querySelectorAll('b').forEach((part,i)=>part.textContent=value[i]);
   }
   const GOLD_PET='assets/powers/infinity/slime/body.webp';
+  function paintPetPose(canvas,emotion='happy',gazeX=0){
+    const ctx=canvas.getContext('2d'),radius=63;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    window.SlimeAvatarRenderer.drawSlimeAvatar(ctx,{x:96,y:105,radius,skin:'classic',appearance:'cute-v2',
+      bodyVariant:'infinity',emotion,emotionTime:.35,gazeX,faceColor:'#092d53',faceOffsetY:-radius*.075});
+  }
   function paintSpecial(root){
     const canvas=root?.querySelector('.reward-infinity-pet canvas');
     const renderer=window.SlimeAvatarRenderer;
     if(!canvas||!renderer)return;
     renderer.preloadAppearance({bodyVariant:'infinity'}).then(()=>{
       if(!canvas.isConnected)return;
-      const ctx=canvas.getContext('2d');
-      const radius=63;
-      renderer.drawSlimeAvatar(ctx,{x:96,y:105,radius,skin:'classic',appearance:'cute-v2',
-        bodyVariant:'infinity',emotion:'happy',emotionTime:.35,faceColor:'#092d53',faceOffsetY:-radius*.075});
+      paintPetPose(canvas);
       canvas.parentElement.classList.add('is-painted');
     }).catch(()=>{});
   }
@@ -183,54 +186,98 @@
     if(q('#wheelPrizeCopy').textContent!==copy)q('#wheelPrizeCopy').textContent=copy;
     if(!pending)moveWheel(q('#rewardWheelDisc'),model.wheelAngle);
   }
-  // Every cell has the same physical press. Only named rarity tiers have
-  // a local flourish, independent of how much currency is credited.
+  // One common tactile press. The rarity changes what the cell does back.
   const WELL_SCENES={
-    mint:['plain',224,895,3],rare:['frost',316,1010,4],epic:['orbit',367,1080,4],gold:['crown',404,1160,5]
+    mint:['plain',224,895,3],rare:['prism',325,1010,3],
+    epic:['foil',400,1110,3],gold:['relay',430,1260,3]
   };
   function animateBay(tile,scene,play) {
-    const [mode,reveal]=scene;
+    const [mode,impact]=scene;
     const well=tile.querySelector('.reward-cell-stage'),fx=well.querySelector('.reward-cell-fx');
-    const gold=tile.querySelector('.reward-gold-sheen'),w=well.clientWidth,h=well.clientHeight,cx=.24;
     fx.dataset.scene=mode;
-    play(well,[{scale:1,filter:'brightness(1)'},{scale:'.977 .958',filter:'brightness(.94)',offset:.23},
-      {scale:'1.006 1.014',filter:'brightness(1.13)',offset:.54},{scale:1,filter:'brightness(1)'}],
-      {duration:420,easing:'cubic-bezier(.27,.64,.27,1)'});
-    if(gold)play(gold,[{opacity:.42},{opacity:1,offset:.46},{opacity:.70,offset:.74},{opacity:1}],{duration:760,easing:'ease-out'});
+    play(well,[{scale:1},{scale:'.977 .958',offset:.27},{scale:'1.006 1.014',offset:.62},{scale:1}],
+      {duration:255,easing:'cubic-bezier(.27,.64,.27,1)'});
     if(mode==='plain')return;
-    function draw(shape,x,y,knots,delay,duration,easing='cubic-bezier(.15,.55,.3,1)') {
-      const part=document.createElement('i');part.className='reward-well-fx fx-'+shape;
-      part.style.left=x*100+'%';part.style.top=y*100+'%';
-      const last=knots.length-1,frames=knots.map(([dx,dy,k,r,o,t],i)=>({
-        transform:`translate(-50%,-50%) translate(${dx*w}px,${dy*h}px) rotate(${r}deg) scale(${k})`,opacity:o,offset:t??i/last
-      }));
-      fx.append(part);
-      play(part,frames,{delay,duration,easing,fill:'both'}).then(()=>part.remove());
-    }
-    const start=reveal-180;
-    if(mode==='frost'){
-      for(let i=0;i<10;i++){
-        const side=i%2?-1:1,j=i>>1;
-        draw('ice',.5+side*(.12+j*.027),.67,
-          [[0,.05,.22,side*20,0],[side*.10,-.27-j*.015,1.12,side*25,1,.38],[side*.15,-.43-j*.016,.48,side*88,0]],start+j*30,490+j*15);
+    const put=(kind,frames,options)=>{
+      const part=document.createElement('i');part.className='reward-well-fx fx-'+kind;
+      fx.append(part);play(part,frames,{fill:'both',...options}).then(()=>part.remove());
+      return part;
+    };
+    const position=(node,x,y)=>{node.style.left=x+'%';node.style.top=y+'%';};
+    const shot=(scale,opacity)=>({scale:String(scale),opacity});
+    if(mode==='prism'){
+      // A clean glass reflection on the face, then a pair of facets at the edge.
+      put('prism-scan',[
+        {opacity:0,translate:'-50% 0'},{opacity:.83,translate:'-10% 0',offset:.32},
+        {opacity:.76,translate:'53% 0',offset:.67},{opacity:0,translate:'110% 0'}
+      ],{delay:impact-150,duration:505,easing:'ease-in-out'});
+      for(const [x,y,a] of [[15,68,-31],[86,27,31]]){
+        const part=put('prism-facet',[{...shot(.24,0),rotate:a+'deg'},{...shot(1.12,.97),offset:.31},{...shot(.41,0),rotate:-a+'deg'}],
+          {delay:impact,duration:445,easing:'ease-out'});
+        position(part,x,y);
       }
-      draw('shimmer',.20,.50,[[0,0,.76,22,0],[.30,0,1,22,.86],[.61,0,.8,22,0]],start+56,390,'ease-out');
-    } else if(mode==='orbit'){
-      for(let i=0;i<8;i++){
-        const angle=i*Math.PI/4;
-        const p=(turn,radius,k,o,t)=>[Math.cos(angle+turn)*radius,Math.sin(angle+turn)*radius*1.72,k,turn*120,o,t];
-        draw('star',.50,.53,[p(0,.35,.32,0,0),p(.58,.29,.88,.97,.27),
-          p(1.8,.22,1,1,.57),p(2.42,.34,.56,0,1)],start+i*12,560,'ease-in-out');
+    } else if(mode==='foil'){
+      // Iridescent foil stays behind the prize. Only two little reflections
+      // catch the lip of the housing; there is no screen full of stars.
+      put('foil-arc',[{opacity:0,rotate:'-28deg',scale:'.8'},
+        {opacity:.98,rotate:'-5deg',scale:'1',offset:.4},
+        {opacity:.56,rotate:'13deg',scale:'1.06',offset:.72},
+        {opacity:0,rotate:'20deg',scale:'1.1'}
+      ],{delay:impact-105,duration:670,easing:'ease-out'});
+      put('foil-sweep',[
+        {opacity:0,translate:'-72% 0'},{opacity:.75,translate:'8% 0',offset:.4},
+        {opacity:0,translate:'102% 0'}
+      ],{delay:impact-115,duration:590,easing:'ease-in-out'});
+      for(const [x,y,delay] of [[14,20,0],[84,79,105]]){
+        const part=put('foil-glint',[shot(.24,0),{...shot(1.3,1),offset:.34},shot(.42,0)],
+          {delay:impact+delay,duration:440,easing:'ease-out'});
+        position(part,x,y);
       }
     } else {
-      for(let i=0;i<11;i++){
-        const j=i-5,side=j<0?-1:1,span=Math.abs(j);
-        draw(i%3===0?'star':'ray',cx+j*.022,.73,
-          [[0,.02,.28,side*span*7,0],[j*.027,-.47+span*.046,1.15,side*span*10,1,.40],
-            [j*.040,-.59+span*.04,.49,side*span*16,0]],start+span*32,590);
-      }
-      draw('ripple',cx,.76,[[0,0,.45,0,0],[0,0,.88,0,.82,.29],[0,0,1.42,0,0]],start+83,560);
-      for(const x of [.63,.77,.89])draw('gleam',x,.50,[[0,.13,.31,0,0],[0,0,1,0,1],[0,-.16,.45,24,0]],start+157+x*95,410);
+      const pet=tile.querySelector('.reward-infinity-pet'),emblem=tile.querySelector('.reward-day-infinity');
+      const p=pet.getBoundingClientRect(),m=emblem.getBoundingClientRect(),b=well.getBoundingClientRect();
+      // Match the distance to the medal on every screen. Neither asset
+      // leaves its cell, and the medal pivots around its own center.
+      const petCenter=p.x+p.width/2,medalCenter=m.x+m.width/2;
+      const travel=Math.max(10,Math.min(well.clientWidth*.087,medalCenter-petCenter-(p.width*.32+m.width*.42)));
+      const tx=(x,y)=>`calc(-50% + ${x}px) ${y}px`;
+      play(pet,[
+        {translate:tx(0,0),scale:'1',rotate:'0deg',offset:0},
+        {translate:tx(-3,2),scale:'1.08 .89',rotate:'-5deg',offset:.20},
+        {translate:tx(travel*.64,-4),scale:'.96 1.09',rotate:'6deg',offset:.39},
+        {translate:tx(travel,-2),scale:'1.09 .95',rotate:'5deg',offset:.49},
+        {translate:tx(travel*.36,2),scale:'1.045 .93',rotate:'-3deg',offset:.64},
+        {translate:tx(-2,-1),scale:'.99 1.04',rotate:'1deg',offset:.82},
+        {translate:tx(0,0),scale:'1',rotate:'0deg',offset:1}
+      ],{duration:880,easing:'linear'});
+      play(emblem,[
+        {rotate:'0deg',scale:'1'},{rotate:'7deg',scale:'.94 1.03',offset:.23},
+        {rotate:'-4deg',scale:'1.12',offset:.51},{rotate:'1.5deg',scale:'.98',offset:.78},
+        {rotate:'0deg',scale:'1'}
+      ],{delay:impact,duration:435,easing:'ease-out'});
+      play(tile,[
+        {translate:'0 0'},{translate:'1.6px 0',offset:.16},{translate:'-1.6px 0',offset:.36},
+        {translate:'.65px 0',offset:.61},{translate:'0 0'}
+      ],{delay:impact,duration:270,easing:'ease-out'});
+      const canvas=pet.querySelector('canvas');
+      const face=(time,emotion,gaze)=>setTimeout(()=>{
+        if(tile.isConnected&&tile.classList.contains('is-revealing')&&pet.classList.contains('is-painted'))
+          paintPetPose(canvas,emotion,gaze);
+      },time);
+      face(105,'anticipating',.31);face(295,'surprised',.36);face(493,'joy',.05);face(850,'happy',0);
+
+      const spark=put('relay-flare',[shot(.25,0),{...shot(1.26,1),offset:.24},{...shot(.74,.58),offset:.56},shot(.32,0)],
+        {delay:impact-12,duration:485,easing:'ease-out'});
+      const contactX=(m.x-b.x+m.width*.07)/b.width*100;
+      const contactY=(m.y-b.y+m.height*.43)/b.height*100;
+      position(spark,contactX,contactY);
+      put('relay-rim',[
+        {opacity:0,filter:'brightness(.9)'},{opacity:1,filter:'brightness(1.38)',offset:.21},
+        {opacity:.72,filter:'brightness(1.13)',offset:.55},{opacity:0,filter:'brightness(1)'}
+      ],{delay:impact,duration:740,easing:'ease-out'});
+      const wake=put('relay-wake',[shot(.65,0),{...shot(1,1),offset:.24},shot(1.18,0)],
+        {delay:impact+30,duration:590,easing:'ease-out'});
+      position(wake,(medalCenter-b.x)/b.width*100,contactY+8);
     }
   }
 
@@ -310,10 +357,11 @@
         spot(img,launch.x,launch.y);layer.append(img);
         const dir=i-(count-1)/2,destination=center(endpoint),dx=destination.x-launch.x,dy=destination.y-launch.y;
         const pose=(x,y,k,r)=>`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(${r}deg) scale(${k})`;
-        const delay=reveal+i*37,flight=duration-reveal+i*5;
+        const hold=isBay&&tier==='gold'?185:0;
+        const delay=reveal+hold+i*50,flight=duration-reveal-hold+i*5;
         firstArrival=Math.min(firstArrival,delay+flight);
-        const spread=dir*(tier==='gold'?16:tier==='silver'?19:12);
-        const lift=-33-Math.max(0,16-Math.abs(dir)*4);
+        const spread=dir*(isBay?10:tier==='gold'?16:tier==='silver'?19:12);
+        const lift=(isBay?-25:-33)-Math.max(0,11-Math.abs(dir)*4);
         const deviate=i%2===0?-1:1, bend=deviate*12+spread*.21;
         play(img,[
           {transform:pose(0,0,.4,0),opacity:0,easing:'cubic-bezier(.15,.55,.3,1)'},
@@ -339,7 +387,7 @@
     const layer=root?.querySelector('.reward-flights');
     layer?.getAnimations({subtree:true}).forEach(fx=>fx.cancel());
     layer?.replaceChildren();
-    root?.querySelectorAll('.reward-cell-stage').forEach(bay=>{bay.getAnimations({subtree:true}).filter(a=>!(a instanceof CSSAnimation)).forEach(a=>a.cancel());bay.querySelector('.reward-cell-fx').replaceChildren()});
+    root?.querySelectorAll('.reward-cell-stage').forEach(bay=>{bay.getAnimations({subtree:true}).filter(a=>!(a instanceof CSSAnimation)).forEach(a=>a.cancel());bay.querySelector('.reward-cell-fx').replaceChildren();const canvas=bay.querySelector('.reward-infinity-pet.is-painted canvas');if(canvas)paintPetPose(canvas)});
     root?.querySelectorAll('.is-winning,.is-revealing').forEach(el=>el.classList.remove('is-winning','is-revealing'));
   }
 
