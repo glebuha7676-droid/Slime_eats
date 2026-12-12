@@ -5,14 +5,14 @@ fs.mkdirSync(output,{recursive:true});
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox']});
  try{
- const cases=process.env.IDLE_SAMPLE?[[390,844,2,false]]:process.env.DAILY_ALL?Array.from({length:7},(_,i)=>[390,844,i,false]):[[390,844,3,false],[390,844,6,false],[320,568,0,true],[1280,900,7,true],[844,390,1,true]];
+ const cases=process.env.CANCEL_FUSION||process.env.REPEAT_FUSION?[[390,844,6,false]]:process.env.PRISM_ONLY?[[390,844,6,false],[320,568,6,true],[844,390,6,false],[1280,900,6,false]]:process.env.IDLE_SAMPLE?[[390,844,2,false]]:process.env.DAILY_ALL?Array.from({length:7},(_,i)=>[390,844,i,false]):[[390,844,3,false],[390,844,6,false],[320,568,0,true],[1280,900,7,true],[844,390,1,true]];
  for(const [w,h,claimed,reduced] of cases){
   const c=await b.newContext({viewport:{width:w,height:h},isMobile:w<600,hasTouch:true,reducedMotion:reduced?'reduce':'no-preference',...(process.env.RECORD&&w===390?{recordVideo:{dir:output,size:{width:w,height:h}}}:{})});
   const p=await c.newPage(); p.setDefaultTimeout(7500); let errors=[];p.on('pageerror',e=>errors.push(e.message));
-  await c.addInitScript(({key,claimed})=>{
-    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({schemaVersion:29,tutorialStep:'done',onboarding:{version:7,enabled:false},world:1,unlockedMutations:['fire'],mutationLevels:{fire:1},activeMutationPool:['fire'],researchUnits:900,sound:false,rewards:{version:2,dailyClaimed:claimed,dailyReadyAt:0,infinityUnlocked:claimed===7}}));
+  await c.addInitScript(({key,claimed,repeat})=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({schemaVersion:29,tutorialStep:'done',onboarding:{version:7,enabled:false},world:1,unlockedMutations:['fire'],mutationLevels:{fire:1},activeMutationPool:['fire'],researchUnits:900,sound:false,rewards:{version:2,dailyClaimed:claimed,dailyReadyAt:0,infinityUnlocked:claimed===7||Boolean(repeat)}}));
     window.YaGames={init:async()=>({environment:{i18n:{lang:'ru'}},getStorage:async()=>localStorage,getPlayer:async()=>null, features:{LoadingAPI:{ready(){}},GameplayAPI:{start(){},stop(){}}}})};
-  },{key,claimed});
+  },{key,claimed,repeat:process.env.REPEAT_FUSION});
   await p.goto(base,{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>document.documentElement.classList.contains('app-ready'),null,{timeout:85000});
   const get=(s)=>p.locator(s);
@@ -27,15 +27,20 @@ fs.mkdirSync(output,{recursive:true});
   assert.equal(await get('#dailyClaimBtn').evaluate(e=>e.closest('.reward-day.is-today')!==null),true);
   assert.equal(await get('#dailyReadyNote').isVisible(),true);
   await get('.reward-infinity-pet.is-painted canvas').waitFor({state:'visible'});
+  if(claimed===6&&h<568)await get('#dailyClaimBtn').scrollIntoViewIfNeeded();
+  const beforeScroll=await get('#rewardDailyPane').evaluate(e=>e.scrollTop);
   assert.equal(await get('.reward-spectrum-neon').count(),1);
   assert.equal(await get('.reward-spectrum-neon').evaluate(el=>getComputedStyle(el,'::before').animationName),
-    reduced?'none':'reward-epic-chase');
+    reduced?'none':'reward-prism-chase');
   const pair=await get('.reward-infinity-pair').evaluate(el=>{
     const a=el.querySelector('canvas').getBoundingClientRect(),b=el.querySelector('.reward-day-infinity').getBoundingClientRect();
-    const text=el.parentElement.querySelector('.reward-cell-prize').getBoundingClientRect();
-    return {gap:b.x+b.width/2-(a.x+a.width/2),medal:Math.min(b.width,b.height),overflow:b.right-text.x};
+    const l=el.querySelector('.orb-blue').getBoundingClientRect(),r=el.querySelector('.orb-red').getBoundingClientRect();
+    const s=el.parentElement.getBoundingClientRect(),c=a.x+a.width/2;
+    return {gap:Math.abs(b.x+b.width/2-c),cropped:b.y<s.y-2,oversize:b.height>s.height,
+      onSides:l.x+l.width/2<c&&c<r.x+r.width/2,
+      muted:getComputedStyle(el.querySelector('.reward-day-infinity')).filter.includes('saturate(0.55)')};
   });
-  assert(pair.gap>=12&&pair.gap<=68&&pair.medal>=20&&pair.overflow<=9,JSON.stringify(pair));
+  assert(pair.gap<2&&pair.cropped&&pair.oversize&&pair.onSides&&pair.muted,JSON.stringify(pair));
   await p.waitForTimeout(520);
   assert.equal(await get('.reward-day.is-received').count(),claimed===7?0:claimed);
   assert.equal(await get('.reward-day.is-today').count(),1);
@@ -49,7 +54,7 @@ fs.mkdirSync(output,{recursive:true});
   assert(await get('.reward-cell-medallion img').evaluateAll(nodes=>nodes.length===7&&nodes.every(el=>el.getAttribute('src').includes('mote-'+el.closest('.reward-day').dataset.rewardTier+'.webp')&&el.complete&&el.naturalWidth>0)));
 
   assert.deepEqual(await get('.reward-day').evaluateAll(nodes=>nodes.map(el=>el.dataset.rewardTier)),
-    ['common','common','common','epic','common','legendary','prismatic']);
+    ['common','common','rare','epic','common','legendary','prismatic']);
   assert.equal(await get('.reward-cell-stage svg,.reward-cell-shutter').count(),0,'The prize sits in the CSS recess, not on a graphic');
   const boxSize=await get('.reward-day.is-final').evaluate(e=>{
     const a=e.getBoundingClientRect(),b=e.previousElementSibling.getBoundingClientRect();
@@ -62,7 +67,13 @@ fs.mkdirSync(output,{recursive:true});
   assert.equal(await get('.reward-idle-fx--legendary').count(),claimed<6||claimed===7?1:0);
   assert.equal(await get('.reward-idle-fx--epic').count(),claimed<4||claimed===7?1:0);
   assert(await get('.reward-idle-fx--legendary').evaluateAll(nodes=>nodes.every(el=>
-    getComputedStyle(el,'::before').animationName===(matchMedia('(prefers-reduced-motion: reduce)').matches?'none':'reward-epic-chase'))));
+    !el.children.length&&getComputedStyle(el,'::before').animationName===(matchMedia('(prefers-reduced-motion: reduce)').matches?'none':'reward-legend-reflect'))));
+  assert(await get('.reward-idle-fx--epic').evaluateAll(nodes=>nodes.every(el=>
+    el.children.length===4&&getComputedStyle(el,'::before').animationName==='none')));
+  assert.equal(await get('[data-reward-tier="rare"] .reward-idle-fx').count(),0);
+  assert.equal(await get('[data-reward-tier="rare"] .reward-day-loot img').evaluate(el=>getComputedStyle(el).animationName),'none');
+  assert.equal(await get('.reward-cell-metal').count(),0);
+  assert(await get('.reward-cell-medallion img').evaluateAll(nodes=>nodes.every(el=>el.clientWidth>=15)));
   assert.equal(await get('.reward-day.is-future').count(),expectedLocked);
   const dailyHeight=await get('.rewards-modal').evaluate(e=>e.clientHeight);
   const lamp=await get('.rewards-tabs button[aria-selected=true] .rewards-notification').evaluate(e=>{const s=getComputedStyle(e);return [s.borderTopWidth,s.boxShadow]});
@@ -73,39 +84,73 @@ fs.mkdirSync(output,{recursive:true});
   const before=await read(), day=claimed===7?1:claimed+1;
   if(reduced&&w===320)await get('#dailyClaimBtn').press('Enter');
   else if(day===7){
-    const prize=await get('.reward-day.is-today .reward-day-infinity').boundingBox();
+    await get('#dailyClaimBtn').scrollIntoViewIfNeeded();
+    const prize=await get('.reward-day.is-today .reward-infinity-pet').boundingBox();
     await p.touchscreen.tap(prize.x+prize.width/2,prize.y+prize.height/2);
   } else await get('#dailyClaimBtn').tap();
   await get('#dailyClaimBtn').waitFor({state:'detached'});
+  if(beforeScroll>0)assert(Math.abs(await get('#rewardDailyPane').evaluate(e=>e.scrollTop)-beforeScroll)<2,'Day seven remains onscreen after the claim repaints');
   const after=await read();assert.equal(after.claimed,day);assert.equal(after.r-before.r,[10,15,20,25,30,40,60][day-1]);assert.equal(after.infinity,day===7||claimed===7);
   assert.equal(await get('.reward-day.is-received').count(),day);
+  if(process.env.CANCEL_FUSION||process.env.REPEAT_FUSION){
+    if(process.env.CANCEL_FUSION){
+      await get('.reward-fusion-layer').waitFor({state:'attached'});
+      await get('#rewardWheelTab').tap();
+      assert.equal(await get('.reward-fusion-layer,.is-revealing').count(),0);
+      await get('#rewardDailyTab').tap();
+      assert.equal(await get('.reward-fusion-layer').count(),0);
+    } else assert.equal(await get('.reward-fusion-layer').count(),0,'Repeat cycle never claims the same power again');
+    await p.reload({waitUntil:'domcontentloaded'});
+    await p.waitForFunction(()=>document.documentElement.classList.contains('app-ready'));
+    const restored=await read();
+    assert.equal(restored.r,960);
+    assert.equal(restored.claimed,7);
+    assert.equal(restored.infinity,true);
+    assert.deepEqual(errors,[]);
+    console.log(process.env.CANCEL_FUSION?'Interrupted fusion':'Repeat day 7','PASS');
+    await c.close();
+    continue;
+  }
   if(!reduced){
    const fx=get('.is-revealing .reward-cell-fx');
    await fx.waitFor({state:'attached'});
-   assert.equal(await fx.getAttribute('data-scene'),['plain','plain','plain','foil','plain','crown','relay'][day-1]);
-   assert.equal(await fx.locator('.reward-well-fx').count(),[0,0,0,4,0,3,3][day-1]);
+   assert.equal(await fx.getAttribute('data-scene'),['plain','plain','plain','foil','plain','crown','fusion'][day-1]);
+   assert.equal(await fx.locator('.reward-well-fx').count(),[0,0,0,3,0,1,0][day-1]);
    assert.equal(await get('.reward-day:not(.is-revealing) .reward-well-fx').count(),0);
    assert.equal(await get('.reward-flights .reward-spark').count(),0);
    assert.equal(await get('.reward-day.is-revealing').getAttribute('data-reward-day'),String(day));
-   assert.equal(await get('.reward-day.is-revealing').getAttribute('data-reward-tier'),day===7?'prismatic':day===6?'legendary':day===4?'epic':'common');
+   assert.equal(await get('.reward-day.is-revealing').getAttribute('data-reward-tier'),day===7?'prismatic':day===6?'legendary':day===4?'epic':day===3?'rare':'common');
    assert.equal(await get('.reward-fly:not(.reward-fly--currency)').count(),0);
    assert(await get('.reward-day-infinity').isVisible());
    assert(await get('.reward-infinity-pet canvas').isVisible());
    if(day===7){
-     assert.equal(await get('.fx-relay-rim').count(),1);
+     assert.equal(await get('.reward-fusion-shot').count(),1);
+     assert.equal(await get('.reward-fusion-receipt strong').textContent(),'Бесконечность');
+     assert(await get('.is-revealing .reward-infinity-orb').evaluateAll(els=>els.length===2&&els.every(el=>el.getAnimations().some(a=>!(a instanceof CSSAnimation)))));
      assert(await get('.reward-day.is-revealing .reward-infinity-pet').evaluate(e=>e.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.translate?.includes('calc')))));
    }
    assert.equal(await get('.rewards-balance b').textContent(),String(before.r),'Counter waits for the visual arrival');
    await p.waitForTimeout(390);await shot('burst');
+   if(day===7){
+     await p.waitForTimeout(388);await shot('merged');
+     await p.waitForTimeout(640);await shot('new-power');
+     assert((await get('.reward-fusion-receipt').evaluate(e=>e.getBoundingClientRect().width))>130);
+     assert.match(await get('.reward-unlock-status').textContent(),/Бесконечность/);
+   }
    await p.waitForFunction(amount=>document.querySelector('.rewards-balance b').textContent===String(amount),after.r);
    await p.waitForTimeout(440);
-  } else assert.equal(await get('.reward-burst,.reward-well-fx').count(),0);
+  } else {
+    assert.equal(await get('.reward-burst,.reward-well-fx,.reward-fusion-layer').count(),0);
+    if(day===7)assert.match(await get('.reward-unlock-status').textContent(),/Бесконечность/);
+  }
   assert.equal(await get('.daily-feature').count(),0);
   assert.match(await get('#dailyTimer time').textContent(),/^\d{2}:\d{2}:\d{2}$/);
   assert(await get('#dailyTimer').isVisible());
   if(day===7)assert.equal(await get('.reward-spectrum-neon').count(),0);
   await shot('claimed');
-  if(process.env.DAILY_ALL||process.env.IDLE_SAMPLE){
+  if(process.env.DAILY_ALL||process.env.IDLE_SAMPLE||process.env.PRISM_ONLY){
+    assert.equal(await get('.reward-fusion-layer').count(),0);
+    console.log(w,h,claimed,'PASS day',day);
     assert.equal(await get('.reward-well-fx').count(),0);
     assert.deepEqual(errors,[]);
     const video=p.video();await c.close();if(video)console.log('DAILY VIDEO', day, await video.path());

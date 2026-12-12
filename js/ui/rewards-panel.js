@@ -3,7 +3,7 @@
   const rules=window.SlimeDailyRewards;
   const CURRENCY='assets/worlds/shared/ores/currency.webp';
   const GIFT='assets/ui/gift.webp';
-  const dayTier=day=>day===7?'prismatic':day===6?'legendary':day===4?'epic':'common';
+  const dayTier=day=>day===7?'prismatic':day===6?'legendary':day===4?'epic':day===3?'rare':'common';
   const tiers=()=>window.SlimeWardrobe.rarities;
   const tierArt=tier=>window.SlimeWardrobeFX.motes[tier];
   function clock(id,title) {
@@ -47,20 +47,20 @@
       const unlocked=final&&model.infinityUnlocked;
       return `<div class="reward-day ${received?'is-received':isAvailable?'is-today':'is-future'} ${final?'is-final':''}" data-reward-day="${day}" data-reward-tier="${tier}" role="group" ${isAvailable?'aria-current="true"':''}
         aria-label="День ${day}: ${tiers()[tier]} награда, ${amount} осколков${final?(unlocked?', Бесконечность уже открыта':', сила Бесконечность'):''}. ${marked}">
-        <div class="reward-cell-label"><small>День ${day}</small><span class="reward-cell-medallion"><img class="reward-rarity-gem" src="${asset(tierArt(tier))}" alt="">${tier!=='common'?`<small class="reward-cell-metal">${tiers()[tier]}</small>`:''}</span></div>
+        <div class="reward-cell-label"><small>День ${day}</small><span class="reward-cell-medallion"><img class="reward-rarity-gem" src="${asset(tierArt(tier))}" alt=""></span></div>
         <div class="reward-cell-stage" aria-hidden="true">
           <i class="reward-prize-shadow"></i>
           ${final?`<div class="reward-infinity-pair">
-              <span class="reward-infinity-pet"><img src="${asset(GOLD_PET)}" alt=""><canvas width="192" height="192"></canvas></span>
               <img class="reward-day-infinity" src="${emblem}" alt="">
+              <span class="reward-infinity-pet"><img src="${asset(GOLD_PET)}" alt=""><canvas width="192" height="192"></canvas></span>
+              <i class="reward-infinity-orb orb-blue"></i><i class="reward-infinity-orb orb-red"></i>
             </div>
-            ${received?'':'<span class="reward-spectrum-neon"></span>'}
-            <span class="reward-gold-sheen"><i></i><i></i><i></i><i></i></span>`:''}
+            ${received?'':'<span class="reward-spectrum-neon"></span>'}`:''}
           <div class="reward-cell-prize">
             ${final?`<strong>Бесконечность</strong>`:''}
             <span class="reward-day-loot"><img src="${flask}" data-reward-origin alt=""><b>+${amount}</b></span>
           </div>
-          ${!received&&['epic','legendary'].includes(tier)?`<span class="reward-idle-fx reward-idle-fx--${tier}"><i></i><i></i><i></i><i></i></span>`:''}
+          ${!received&&['epic','legendary'].includes(tier)?`<span class="reward-idle-fx reward-idle-fx--${tier}">${tier==='epic'?'<i></i><i></i><i></i><i></i>':''}</span>`:''}
           <span class="reward-cell-fx"></span>
         </div>
         ${isAvailable?`<button id="dailyClaimBtn" type="button" class="reward-cell-claim" data-press-feedback="off" aria-label="Получить: день ${day}, ${amount} осколков${final&&!unlocked?' и сила Бесконечность':''}"><span class="reward-day-state">Получить</span></button>`:`<span class="reward-day-state"><i aria-hidden="true"></i>${marked}</span>`}
@@ -102,7 +102,7 @@
           ${clock('wheelTimer','До бесплатного запуска')}
         </div>
       </div>
-      <div class="reward-flights" aria-hidden="true"></div>
+      <div class="reward-unlock-status" role="status"></div><div class="reward-flights" aria-hidden="true"></div>
     </section>`;
   }
   function paintWheel(canvas,highlight=-1) {
@@ -202,8 +202,8 @@
   }
   // One common tactile press. The rarity changes what the cell does back.
   const WELL_SCENES={
-    common:['plain',224,895,3],epic:['foil',350,1010,3],
-    legendary:['crown',425,1160,4],prismatic:['relay',460,1350,4]
+    common:['plain',224,895,3],rare:['plain',224,895,3],epic:['foil',350,1010,3],
+    legendary:['crown',425,1160,4],prismatic:['fusion',770,2290,4]
   };
   function animateBay(tile,scene,play) {
     const [mode,impact]=scene;
@@ -211,87 +211,125 @@
     fx.dataset.scene=mode;
     play(well,[{scale:1},{scale:'.977 .958',offset:.27},{scale:'1.006 1.014',offset:.62},{scale:1}],
       {duration:255,easing:'cubic-bezier(.27,.64,.27,1)'});
-    if(mode==='plain')return;
     const put=(kind,frames,options)=>{
       const part=document.createElement('i');part.className='reward-well-fx fx-'+kind;
       fx.append(part);play(part,frames,{fill:'both',...options}).then(()=>part.remove());
       return part;
     };
-    const position=(node,x,y)=>{node.style.left=x+'%';node.style.top=y+'%';};
-    const shot=(scale,opacity)=>({scale:String(scale),opacity});
     if(mode==='crown'){
       put('legend-sweep',[
         {opacity:0,translate:'-66% 0'},{opacity:.93,translate:'0 0',offset:.48},
         {opacity:0,translate:'62% 0'}
       ],{delay:impact-155,duration:620,easing:'ease-in-out'});
-      for(const [x,y,t] of [[22,58,8],[77,39,75]]){
-        const flare=put('legend-facet',[shot(.25,0),{...shot(1.05,1),offset:.36},shot(.55,0)],
-          {delay:impact+t,duration:530,easing:'ease-out'});
-        position(flare,x,y);
-      }
     } else if(mode==='foil'){
-      // Iridescent foil stays behind the prize. Only two little reflections
-      // catch the lip of the housing; there is no screen full of stars.
-      put('foil-arc',[{opacity:0,rotate:'-28deg',scale:'.8'},
-        {opacity:.98,rotate:'-5deg',scale:'1',offset:.4},
-        {opacity:.56,rotate:'13deg',scale:'1.06',offset:.72},
-        {opacity:0,rotate:'20deg',scale:'1.1'}
-      ],{delay:impact-105,duration:670,easing:'ease-out'});
-      put('foil-sweep',[
-        {opacity:0,translate:'-72% 0'},{opacity:.75,translate:'8% 0',offset:.4},
-        {opacity:0,translate:'102% 0'}
-      ],{delay:impact-115,duration:590,easing:'ease-in-out'});
-      for(const [x,y,delay] of [[14,20,0],[84,79,105]]){
-        const part=put('foil-glint',[shot(.24,0),{...shot(1.3,1),offset:.34},shot(.42,0)],
-          {delay:impact+delay,duration:440,easing:'ease-out'});
-        position(part,x,y);
+      for(const [x,y,delay,size] of [[15,27,0,1.08],[84,64,92,.88],[69,18,177,.65]]){
+        const part=put('foil-glint',[
+          {scale:.25,opacity:0,rotate:'-14deg'},
+          {scale:size,opacity:1,rotate:'6deg',offset:.33},
+          {scale:.36,opacity:0,rotate:'15deg'}
+        ],{delay:impact+delay,duration:410,easing:'ease-out'});
+        part.style.left=x+'%';part.style.top=y+'%';
       }
-    } else {
-      const pet=tile.querySelector('.reward-infinity-pet'),emblem=tile.querySelector('.reward-day-infinity');
-      const p=pet.getBoundingClientRect(),m=emblem.getBoundingClientRect(),b=well.getBoundingClientRect();
-      // Match the distance to the medal on every screen. Neither asset
-      // leaves its cell, and the medal pivots around its own center.
-      const petCenter=p.x+p.width/2,medalCenter=m.x+m.width/2;
-      const travel=Math.max(4,Math.min(well.clientWidth*.072,medalCenter-petCenter-(Math.min(p.width,p.height)*.37+m.width*.42)));
-      const tx=(x,y)=>`calc(-50% + ${x}px) ${y}px`;
-      play(pet,[
-        {translate:tx(0,0),scale:'1',rotate:'0deg',offset:0},
-        {translate:tx(-3,2),scale:'1.08 .89',rotate:'-5deg',offset:.20},
-        {translate:tx(travel*.64,-4),scale:'.96 1.09',rotate:'6deg',offset:.39},
-        {translate:tx(travel,-2),scale:'1.09 .95',rotate:'5deg',offset:.49},
-        {translate:tx(travel*.36,2),scale:'1.045 .93',rotate:'-3deg',offset:.64},
-        {translate:tx(-2,-1),scale:'.99 1.04',rotate:'1deg',offset:.82},
-        {translate:tx(0,0),scale:'1',rotate:'0deg',offset:1}
-      ],{duration:880,easing:'linear'});
-      play(emblem,[
-        {rotate:'0deg',scale:'1'},{rotate:'7deg',scale:'.94 1.03',offset:.23},
-        {rotate:'-4deg',scale:'1.12',offset:.51},{rotate:'1.5deg',scale:'.98',offset:.78},
-        {rotate:'0deg',scale:'1'}
-      ],{delay:impact,duration:435,easing:'ease-out'});
-      play(tile,[
-        {translate:'0 0'},{translate:'1.6px 0',offset:.16},{translate:'-1.6px 0',offset:.36},
-        {translate:'.65px 0',offset:.61},{translate:'0 0'}
-      ],{delay:impact,duration:270,easing:'ease-out'});
-      const canvas=pet.querySelector('canvas');
-      const face=(time,emotion,gaze)=>setTimeout(()=>{
-        if(tile.isConnected&&tile.classList.contains('is-revealing')&&pet.classList.contains('is-painted'))
-          paintPetPose(canvas,emotion,gaze);
-      },time);
-      face(105,'anticipating',.31);face(295,'surprised',.36);face(493,'joy',.05);face(850,'happy',0);
-
-      const spark=put('relay-flare',[shot(.25,0),{...shot(1.26,1),offset:.24},{...shot(.74,.58),offset:.56},shot(.32,0)],
-        {delay:impact-12,duration:485,easing:'ease-out'});
-      const contactX=(m.x-b.x+m.width*.07)/b.width*100;
-      const contactY=(m.y-b.y+m.height*.43)/b.height*100;
-      position(spark,contactX,contactY);
-      put('relay-rim',[
-        {opacity:0,filter:'brightness(.9)'},{opacity:1,filter:'brightness(1.38)',offset:.21},
-        {opacity:.72,filter:'brightness(1.13)',offset:.55},{opacity:0,filter:'brightness(1)'}
-      ],{delay:impact,duration:740,easing:'ease-out'});
-      const wake=put('relay-wake',[shot(.65,0),{...shot(1,1),offset:.24},shot(1.18,0)],
-        {delay:impact+30,duration:590,easing:'ease-out'});
-      position(wake,(medalCenter-b.x)/b.width*100,contactY+8);
     }
+  }
+
+  // The two energies start in the actual day-seven bay. The outgoing shot
+  // is picked up by the same non-interactive layer as the currency receipt.
+  const FUSION_LAUNCH=1050,FUSION_END=2580;
+  function animateInfinity(root,tile,layer,play,signal,asset){
+    const pair=tile.querySelector('.reward-infinity-pair'),pet=pair.querySelector('.reward-infinity-pet');
+    const canvas=pet.querySelector('canvas'),emb=pair.querySelector('.reward-day-infinity');
+    const box=pair.getBoundingClientRect(),stage=tile.querySelector('.reward-cell-stage');
+    const x=box.x+box.width*.5,y=box.y+box.height*.32;
+    const viewport=root.getBoundingClientRect(),origin=layer.getBoundingClientRect();
+    const cx=viewport.x+viewport.width*.5,cy=viewport.y+viewport.height*.48;
+    const center=(el,left,top)=>{el.style.left=left-origin.left+'px';el.style.top=top-origin.top+'px';};
+    const overlay=document.createElement('div');overlay.className='reward-fusion-layer';layer.prepend(overlay);
+    const add=(name,element='i')=>{
+      const part=document.createElement(element);part.className='reward-fusion-'+name;overlay.append(part);return part;
+    };
+    const effect=(el,keys,opts)=>play(el,keys,{fill:'both',...opts});
+    const delta=(x,y)=>x+'px '+y+'px';
+    const initialPose=(nx,ny)=>`calc(-50% + ${nx}px) ${ny}px`;
+    const easing='cubic-bezier(.18,.71,.30,1)';
+    for(const orb of pair.querySelectorAll('.reward-infinity-orb')){
+      const r=orb.getBoundingClientRect(),sign=orb.classList.contains('orb-blue')?-1:1;
+      const dx=x-r.x-r.width/2,dy=y-r.y-r.height/2;
+      effect(orb,[
+        {translate:delta(0,0),scale:1,opacity:1},
+        {translate:delta(sign*5,4),scale:1.04,opacity:1,offset:.21,easing},
+        {translate:delta(dx*.29,dy-10),scale:1.28,opacity:1,offset:.50},
+        {translate:delta(dx*.70,dy-8*sign),scale:1.12,opacity:1,offset:.75,easing:'ease-in'},
+        {translate:delta(dx,dy),scale:.57,opacity:.94,offset:.95},
+        {translate:delta(dx,dy),scale:.4,opacity:0}
+      ],{duration:790});
+    }
+    effect(emb,[{opacity:.44},{opacity:.66,offset:.65},{opacity:.52,offset:.81},{opacity:.44}],{duration:1050});
+    effect(pet,[
+      {translate:initialPose(0,0),scale:'1'},
+      {translate:initialPose(0,3),scale:'1.08 .89',offset:.19},
+      {translate:initialPose(0,-2),scale:'.93 1.09',offset:.54},
+      {translate:initialPose(0,1),scale:'1.075 .93',offset:.64},
+      {translate:initialPose(0,4),scale:'1.12 .84',offset:.72},
+      {translate:initialPose(0,-2),scale:'.96 1.05',offset:.83},
+      {translate:initialPose(0,0),scale:'1'}
+    ],{duration:1530});
+    const face=(time,emotion,gaze)=>setTimeout(()=>{
+      if(overlay.isConnected&&pet.classList.contains('is-painted'))paintPetPose(canvas,emotion,gaze)
+    },time);
+    face(110,'anticipating',-.28);face(420,'anticipating',.27);
+    face(710,'surprised',0);face(1190,'joy',0);face(1860,'happy',0);
+    const charge=add('charge');center(charge,x,y);
+    effect(charge,[{opacity:0,scale:.5},{opacity:.82,scale:1,offset:.82},{opacity:0,scale:1.4}],
+      {delay:265,duration:710,easing});
+    const shot=add('shot');center(shot,x,y);
+    const dx=cx-x,dy=cy-y;
+    effect(shot,[
+      {opacity:0,scale:.34,translate:'0 0',rotate:'-20deg'},
+      {opacity:1,scale:.71,translate:'0 0',rotate:'0deg',offset:.12},
+      {opacity:1,scale:.89,translate:'0 0',rotate:'18deg',offset:.35},
+      {opacity:1,scale:1.08,translate:delta(dx*.30,dy*.36),rotate:'37deg',offset:.57,easing:'cubic-bezier(.53,.03,.69,.34)'},
+      {opacity:.96,scale:5.7,translate:delta(dx,dy),rotate:'86deg',offset:.86,easing:'ease-out'},
+      {opacity:0,scale:7.3,translate:delta(dx,dy),rotate:'105deg'}
+    ],{delay:766,duration:610});
+    const halo=add('halo');center(halo,cx,cy);
+    for(const [xOffset,yOffset,t,tone] of [[-98,-65,0,'blue'],[100,49,56,'red'],[71,-79,105,'ice'],[-72,68,124,'ice']]){
+      const gleam=add('gleam');
+      gleam.dataset.tone=tone;center(gleam,cx,cy);
+      const spread=Math.min(.96,viewport.width/375);
+      effect(gleam,[
+        {opacity:0,translate:delta(xOffset*.54*spread,yOffset*.54),scale:.45},
+        {opacity:1,translate:delta(xOffset*.92*spread,yOffset*.92),scale:1,offset:.36},
+        {opacity:0,translate:delta(xOffset*1.12*spread,yOffset*1.12),scale:.45}
+      ],{delay:1270+t,duration:505,easing:'ease-out'});
+    }
+    effect(halo,[{opacity:0,scale:.2},{opacity:.88,scale:1.1,offset:.22},{opacity:0,scale:2.6}],
+      {delay:1220,duration:570,easing:'ease-out'});
+    const scrim=add('scrim');center(scrim,viewport.x,viewport.y);
+    scrim.style.width=viewport.width+'px';scrim.style.height=viewport.height+'px';
+    effect(scrim,[{opacity:0},{opacity:1,offset:.28},{opacity:1,offset:.80},{opacity:0}],
+      {delay:980,duration:1450,easing:'ease-in-out'});
+    const receipt=add('receipt','div');center(receipt,cx,cy);
+    const image=document.createElement('img');image.src=asset(window.SlimeInfinity.EMBLEM);image.alt='';
+    const label=document.createElement('small');label.textContent='Новая сила';
+    const name=document.createElement('strong');name.textContent='Бесконечность';
+    receipt.append(image,label,name);
+    effect(receipt,[
+      {opacity:0,scale:.69,transform:'translateY(12px)'},
+      {opacity:1,scale:1.07,transform:'translateY(-3px)',offset:.18},
+      {opacity:1,scale:1,transform:'translateY(0)',offset:.36},
+      {opacity:1,scale:1,transform:'translateY(0)',offset:.80},
+      {opacity:0,scale:.97,transform:'translateY(-5px)'}
+    ],{delay:1280,duration:1160,easing:'ease-out'});
+    effect(stage,[{filter:'brightness(1)'},{filter:'brightness(1.23)',offset:.28},{filter:'brightness(1)'}],
+      {delay:FUSION_LAUNCH,duration:410});
+    signal(100,'charge');signal(FUSION_LAUNCH,'launch');
+    setTimeout(()=>{
+      if(!overlay.isConnected)return;
+      overlay.remove();
+      for(const el of [pet,emb,...pair.querySelectorAll('.reward-infinity-orb')])
+        el.getAnimations().filter(a=>!(a instanceof CSSAnimation)).forEach(a=>a.cancel());
+    },FUSION_END);
   }
 
   // The pointer locks first. The prize travels off its own sector into the
@@ -412,22 +450,37 @@
   }
 
   // This layer plays a receipt from the committed reward; it never awards anything.
-  function celebrate(root,source,{asset,tier='common',items=[],reduced=false,cue=()=>{},originNode=source,wheelPrize=null}) {
+  function celebrate(root,source,{asset,tier='common',items=[],reduced=false,cue=()=>{},originNode=source,wheelPrize=null,newPower=false}) {
     const target=document.querySelector('#panelTitle .rewards-balance'),layer=root?.querySelector('.reward-flights');
     if(!source||!target||!layer)return;
     const alive=()=>root.isConnected&&source.getClientRects().length&&!root.closest('.hidden');
-    const signal=(at,event)=>setTimeout(()=>cue(event,Boolean(alive())),at);
-    if(reduced){cue('land',true);return;}
+    const signal=(at,event)=>setTimeout(()=>cue(event,Boolean(alive())&&(!isFusion||source.classList.contains('is-revealing'))),at);
     const isBay=originNode.classList.contains('reward-day');
+    const isFusion=isBay&&tier==='prismatic'&&newPower;
+    if(reduced){
+      if(isFusion){
+        const live=root.querySelector('.reward-unlock-status');
+        live.textContent='Открыта новая сила: Бесконечность';
+        source.querySelector('.reward-day-state').replaceChildren('Сила открыта');
+      }
+      cue('land',true);return;
+    }
     const play=(el,keyframes,options)=>el.animate(keyframes,options).finished.catch(()=>{});
     if(isBay){
       originNode.classList.add('is-revealing');
-      setTimeout(()=>originNode.classList.remove('is-revealing'),1400);
+      setTimeout(()=>originNode.classList.remove('is-revealing'),isFusion?FUSION_END:1400);
     }
-    const scene=isBay?WELL_SCENES[tier]:null,wheel=wheelPrize?WHEEL_SCENES[tier]:null;
+    const scene=isBay?WELL_SCENES[tier==='prismatic'&&!isFusion?'common':tier]:null,wheel=wheelPrize?WHEEL_SCENES[tier]:null;
     const reveal=scene?.[1]??wheel?.open??110;
     const duration=scene?.[2]??wheel?.land??845;
     if(scene){animateBay(originNode,scene,play);cue('press',true);}
+    if(isFusion){
+      animateInfinity(root,originNode,layer,play,signal,asset);
+      setTimeout(()=>{
+        if(alive()&&source.classList.contains('is-revealing'))
+          root.querySelector('.reward-unlock-status').textContent='Открыта новая сила: Бесконечность';
+      },1280);
+    }
     const sourceArt=wheel?animateWheel(source,originNode,tier,play,asset(rules.WHEEL_TYPES[wheelPrize.type].icon),asset(tierArt(tier))):
       originNode.querySelector('[data-reward-origin]')||originNode;
     const center=node=>{const b=node.getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2};};
@@ -445,7 +498,7 @@
         spot(img,launch.x,launch.y);layer.append(img);
         const dir=i-(count-1)/2,destination=center(endpoint),dx=destination.x-launch.x,dy=destination.y-launch.y;
         const pose=(x,y,k,r)=>`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(${r}deg) scale(${k})`;
-        const hold=isBay&&tier==='prismatic'?185:0;
+        const hold=isFusion?820:0;
         const launchAt=wheel?.launch??(reveal+hold);
         const delay=launchAt+i*46,flight=duration-launchAt+i*7;
         firstArrival=Math.min(firstArrival,delay+flight);
@@ -473,6 +526,7 @@
 
   }
   function settle(root) {
+    const status=root?.querySelector('.reward-unlock-status');if(status)status.textContent='';
     const layer=root?.querySelector('.reward-flights');
     layer?.getAnimations({subtree:true}).forEach(fx=>fx.cancel());
     layer?.replaceChildren();

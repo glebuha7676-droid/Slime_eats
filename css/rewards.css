@@ -233,18 +233,12 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   color:#e4faff;text-align:center;isolation:isolate;
 }
 .reward-day[data-reward-tier='epic'] {--rim:#d9bdff;--face:#a17cdb;--shade:#534081;--well:#302654;--light:#8361be;--tone:#ebd5ff}
-.reward-day[data-reward-tier='epic'] .reward-cell-metal {background:#433067;color:#f6e5ff}
 .reward-day[data-reward-tier='prismatic'] {--rim:#ffe193;--face:#bc814d;--shade:#7b4c46;--well:#482f44;--light:#bd764e;--tone:#ffe197}
 .reward-cell-label {display:flex;align-items:center;justify-content:space-between;gap:4px;padding-inline:3px;white-space:nowrap;line-height:1}
 .reward-cell-label small {
   color:#fff;font-size:clamp(10px,4cqw,15px);font-weight:1000;
   text-shadow:0 1px #163650;-webkit-text-stroke:1.75px #294358;paint-order:stroke fill
 }
-.reward-cell-label .reward-cell-metal {
-  padding:2px 6px;border-radius:20px;
-  color:#f5fcff;background:#183650a6;font-size:clamp(8px,2.9cqw,11px);text-shadow:none;-webkit-text-stroke:0
-}
-.is-final .reward-cell-metal {background:#583545;color:#fff0ac}
 .reward-cell-stage {
   position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate;
   border-radius:14px;border:1px solid #082e48;
@@ -312,14 +306,12 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
 .is-final.is-today .reward-day-state i {background:#a85728}
 
 @media (prefers-reduced-motion:no-preference) {
-  .reward-day:not(.is-received):not(.is-final) .reward-day-loot img {
+  .reward-day[data-reward-tier="common"]:not(.is-received) .reward-day-loot img {
     animation:well-float var(--hover-time,3.8s) var(--hover-phase,-.3s) ease-in-out infinite
   }
   .reward-day[data-reward-day='2']{--hover-time:3.3s;--hover-phase:-1.6s}
   .reward-day[data-reward-day='3']{--hover-time:2.9s;--hover-phase:-.9s}
-  .reward-day[data-reward-day='4']{--hover-time:4.2s;--hover-phase:-2.3s}
   .reward-day[data-reward-day='5']{--hover-time:3.5s;--hover-phase:-.4s}
-  .reward-day[data-reward-day='6']{--hover-time:4.0s;--hover-phase:-3s}
 }
 @keyframes well-float {0%,100%{translate:0 1px}50%{translate:0 -4px}}
 @container reward-window (max-height:600px) {
@@ -328,7 +320,6 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   .reward-day,.reward-day.is-final {border-radius:13px;padding:3px 4px 2px;gap:2px}
   .reward-cell-stage {border-radius:9px}
   .reward-cell-label small {font-size:10px}
-  .reward-cell-label .reward-cell-metal {font-size:8px}
   .reward-day-state {min-height:11px;font-size:8px}
   .reward-day-loot img {height:29px;width:28px}
   .reward-day-loot b {font-size:21px}
@@ -493,29 +484,14 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
   filter:drop-shadow(0 3px 1px #312038c4)
 }
 .is-final.is-future :is(.reward-day-infinity,.reward-infinity-pet) {filter:saturate(.88) brightness(.91)}
-.reward-gold-sheen {position:absolute;inset:0;pointer-events:none;z-index:2}
-.reward-gold-sheen i {
-  position:absolute;left:var(--sx);top:var(--sy);width:var(--spark-size,13px);aspect-ratio:1;
-  translate:-50% -50%;opacity:.67;
-  background:radial-gradient(ellipse at center,#fffef0 12%,#ffe8a0 57%,#ffb961);
-  clip-path:polygon(50% 0,61% 36%,100% 50%,61% 63%,50% 100%,36% 63%,0 50%,36% 36%)
-}
-.is-final.is-future .reward-gold-sheen {opacity:.72}
 @media (prefers-reduced-motion:no-preference) {
-  .reward-gold-sheen i {animation:prize-glint 3.45s var(--delay,0s) ease-in-out infinite}
   .reward-day:not(.is-received) .reward-infinity-pet {animation:pet-cell-breath 4.25s ease-in-out infinite}
   .reward-day .reward-cell-stage {transition:scale 130ms cubic-bezier(.15,.55,.3,1),filter 110ms}
-}
-@keyframes prize-glint {
-  0%,48%,100%{opacity:.23;scale:.52}
-  12%{opacity:1;scale:1.04}
-  26%{opacity:.65;scale:.71}
 }
 @keyframes pet-cell-breath {0%,100%{scale:1}50%{scale:1.025 .98}}
 @container reward-window (max-height:600px) {
   .reward-infinity-pet {width:clamp(43px,19cqw,63px);bottom:2%}
   .is-final .reward-day-infinity {height:29px;bottom:22%}
-  .reward-gold-sheen i {width:8px}
 }
 
 /* State outranks rarity. A spent cell is gray and still, a future one retains
@@ -556,10 +532,9 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
 #rewardDailyPane .is-received:not(.is-revealing) :is(.reward-day-loot b,.reward-cell-prize strong) {
   color:#e4e9ef;text-shadow:0 2px #4c5967;-webkit-text-stroke-color:#46515e;
 }
-#rewardDailyPane .is-received:not(.is-revealing) :is(.reward-day-state,.reward-cell-metal) {
+#rewardDailyPane .is-received:not(.is-revealing) .reward-day-state {
   background:#4d5a69;color:#f0f3f6;
 }
-#rewardDailyPane .is-received .reward-gold-sheen {display:none}
 #rewardDailyPane .reward-day.is-today {
   z-index:1;border-color:#defdfa;
   box-shadow:inset 0 2px #ffffffe0,inset 0 -3px #1e5170aa,0 0 0 1px #82dff191,0 2px 7px #18496f;
@@ -577,19 +552,6 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
 .reward-idle-fx {position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2}
 .reward-idle-fx::before,.reward-idle-fx::after {content:"";position:absolute;pointer-events:none}
 @property --reward-idle-angle {syntax:'<angle>';inherits:false;initial-value:-70deg}
-.reward-idle-fx--epic::before {
-  inset:1px;border-radius:inherit;padding:clamp(2px,1.05cqw,3.5px);
-  background:conic-gradient(from var(--reward-idle-angle),transparent 0deg,#a177fb65 21deg,
-    #db96ff 48deg,#fff1ff 75deg,#e1faff 85deg,#8feaffce 102deg,transparent 125deg 360deg);
-  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
-}
-.reward-idle-fx--epic::after {
-  inset:0;border-radius:inherit;
-  box-shadow:inset 0 0 7px #d387faa4,inset 0 0 2px #f4e3fd;
-  opacity:.76;
-}
-.is-future .reward-idle-fx--epic::before {opacity:.80}
-.is-future .reward-idle-fx--epic::after {opacity:.4}
 .reward-idle-fx--epic i {
   position:absolute;z-index:1;left:var(--sx);top:var(--sy);width:var(--tw,11px);aspect-ratio:1;
   translate:-50% -50%;opacity:.58;
@@ -601,10 +563,9 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
 .reward-idle-fx--epic i:nth-child(3){--sx:14%;--sy:79%;--tw:10px;--period:6.3s;--phase:-3.7s}
 .reward-idle-fx--epic i:nth-child(4){--sx:89%;--sy:81%;--tw:13px;--period:4.2s;--phase:-.8s}
 @media (prefers-reduced-motion:no-preference) {
-  .reward-idle-fx--epic::before {animation:reward-epic-chase 4.5s -1.2s linear infinite}
   .reward-idle-fx--epic i {animation:reward-epic-star var(--period) var(--phase) ease-in-out infinite}
 }
-@keyframes reward-epic-chase {to{--reward-idle-angle:290deg}}
+@keyframes reward-prism-chase {to{--reward-idle-angle:290deg}}
 @keyframes reward-epic-star {
   0%,48%,100%{opacity:.12;scale:.40}
   13%{opacity:1;scale:1.10}
@@ -612,62 +573,14 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
 }
 
 .reward-infinity-pet :is(img,canvas) {filter:drop-shadow(0 3px 2px #282044bd)}
-.reward-gold-sheen i:nth-child(1){--sx:9%;--sy:25%;--delay:-1.6s;--spark-size:10px}
-.reward-gold-sheen i:nth-child(2){--sx:33%;--sy:19%;--delay:-.35s;--spark-size:9px}
-.reward-gold-sheen i:nth-child(3){--sx:52%;--sy:42%;--delay:-2.2s;--spark-size:10px}
-.reward-gold-sheen i:nth-child(4){--sx:93%;--sy:77%;--delay:-3.2s;--spark-size:9px}
-.reward-day.is-revealing .reward-gold-sheen {opacity:.33}
 .reward-well-fx {
   position:absolute;display:block;opacity:0;pointer-events:none;
 }
-.fx-foil-arc {
-  inset:4% 5%;border-radius:49%;
-  background:conic-gradient(transparent,#b798ff91 37deg,#d9eaff 67deg,transparent 102deg 165deg,#eda2ff9f 213deg,#fff4ff 243deg,transparent 284deg);
-  padding:2px;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
-}
-.fx-foil-sweep {
-  inset:0;border-radius:inherit;
-  background:linear-gradient(111deg,transparent 20%,#f5cfff17 29%,#f7d8ff87 41%,#b8e3ff62 45%,transparent 60%);
-}
-.fx-foil-glint,.fx-relay-flare {
+.fx-foil-glint {
   translate:-50% -50%;width:clamp(12px,6cqw,23px);aspect-ratio:1;
   clip-path:polygon(50% 0,63% 36%,100% 50%,63% 64%,50% 100%,36% 63%,0 50%,36% 37%);
   background:radial-gradient(circle,#fff 14%,#f0d7ff 45%,#be80f9 73%);
 }
-.fx-relay-flare {
-  width:clamp(19px,9cqw,33px);
-  background:radial-gradient(circle,#fffdf0 18%,#ffe39a 39%,#ffb352 81%);
-}
-.fx-relay-wake {
-  translate:-50% -50%;width:38%;height:100%;
-  border-radius:50%;background:radial-gradient(ellipse,#ffe5a99c 2%,#ffc56449 33%,transparent 72%);
-  mix-blend-mode:screen;
-}
-@property --reward-relay-angle {syntax:'<angle>';inherits:false;initial-value:-98deg}
-.fx-relay-rim {
-  inset:1px;border-radius:inherit;padding:clamp(2px,1.05cqw,4px);
-  background:conic-gradient(from var(--reward-relay-angle) at 50% 50%,transparent 0deg,#ff9b37 33deg,
-    #ffe59c 86deg,#fffce3 115deg,#ffd080 125deg,transparent 155deg 360deg);
-  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
-  animation:reward-relay-orbit 1.18s linear forwards;
-}
-@keyframes reward-relay-orbit {0%,30%{--reward-relay-angle:-98deg}100%{--reward-relay-angle:264deg}}
-
-/* The final reward reads as one hero pair: the medal sits just off the
-   slime's lower shoulder, with the amount on a separate quiet axis. */
-.reward-infinity-pair {
-  position:absolute;z-index:1;inset:0 auto 0 max(1%,calc(28.5% - 91px));width:min(55%,182px);
-  background:radial-gradient(ellipse at 42% 65%,#ffcf813a 3%,#eb9e6d13 49%,transparent 73%);
-}
-.reward-infinity-pair .reward-infinity-pet {
-  top:-1%;bottom:auto;left:40%;width:81%;height:100%;max-width:none;max-height:none;z-index:1;
-}
-.is-final .reward-infinity-pair .reward-day-infinity {
-  left:77%;bottom:16%;width:38%;height:63%;max-width:none;max-height:none;object-fit:contain;z-index:2;
-  filter:drop-shadow(0 3px 1px #311b42d4) drop-shadow(0 0 3px #ffd6393d);
-}
-.reward-day.is-final .reward-prize-shadow {left:4%;bottom:9%;width:46%;height:12%}
-.is-final .reward-cell-prize {inset:0 1.5% 0 56%}
 .reward-spectrum-neon {
   position:absolute;inset:1px;border-radius:inherit;z-index:2;pointer-events:none;
   box-shadow:inset 0 0 2px #ffe9a7,inset 0 0 7px #ffae5180;
@@ -680,9 +593,8 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
     #ffc770 66deg,#fff1ad 96deg,#fff8e4 122deg,#ffac74 149deg,#fda9ff71 183deg,#ffac5538 230deg 360deg);
   mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
 }
-#rewardDailyPane .is-final.is-received:not(.is-revealing) .reward-infinity-pair {background:none}
 @media (prefers-reduced-motion:no-preference) {
-  .reward-spectrum-neon::before {animation:reward-epic-chase 5.2s -1.05s linear infinite}
+  .reward-spectrum-neon::before {animation:reward-prism-chase 5.2s -1.05s linear infinite}
 }
 
 /* Prize wheel: enamel trays, an illuminated ratchet and a central reveal lens. */
@@ -911,14 +823,20 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
   flex:none;display:block;width:var(--gem-size,18px);height:var(--gem-size,18px);
   object-fit:contain;filter:drop-shadow(0 1px 2px #112745b3);pointer-events:none;
 }
-.reward-cell-medallion {display:flex;align-items:center;gap:3px;min-width:0;margin-inline-start:auto}
-.reward-cell-label .reward-cell-metal {
-  background:none!important;padding:0!important;overflow:hidden;text-overflow:ellipsis;
-  font-size:clamp(7px,2.25cqw,10px);color:var(--tone,#e1f5ff);
+.reward-cell-medallion {display:flex;align-items:center;gap:3px;min-width:0;margin-inline-start:auto;height:0;align-self:center}
+.reward-cell-medallion .reward-rarity-gem {
+  --gem-size:clamp(15px,5.7cqw,24px);
+  filter:saturate(1.13) contrast(1.13) drop-shadow(0 1px 1px #0f2445);
 }
-.reward-cell-medallion .reward-rarity-gem {--gem-size:clamp(12px,4cqw,17px)}
-.is-received:not(.is-revealing) .reward-rarity-gem {filter:grayscale(1) brightness(.8)}
-.reward-day.is-future .reward-rarity-gem {filter:brightness(.81) saturate(.87)}
+.reward-day.is-future .reward-cell-medallion .reward-rarity-gem {
+  filter:brightness(.91) saturate(.95) contrast(1.12) drop-shadow(0 1px 1px #0f2445);
+}
+.reward-day.is-received:not(.is-revealing) .reward-cell-medallion .reward-rarity-gem {
+  filter:grayscale(1) contrast(1.12) brightness(.93) drop-shadow(0 1px 1px #3a4659);
+}
+@container reward-window (max-height:600px) {
+  .reward-cell-medallion .reward-rarity-gem {--gem-size:15px}
+}
 #rewardWheelPane .wheel-tier-stamp {
   --gem-size:30px;margin-inline-start:auto;margin-inline-end:3px;
   filter:drop-shadow(0 2px 2px #122942);
@@ -926,17 +844,6 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
 #rewardDailyPane .reward-day[data-reward-tier='legendary'] {
   --rim:#ffecae;--face:#eab35c;--shade:#a26742;--well:#694447;--light:#e5a060;--tone:#fff3bf;
 }
-.reward-idle-fx--legendary::before {
-  inset:1px;border-radius:inherit;padding:2px;
-  background:conic-gradient(from var(--reward-idle-angle),transparent 2deg,#ffb45970 24deg,#ffe49f 49deg,#fff5c3 68deg,transparent 95deg 360deg);
-  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
-}
-.reward-idle-fx--legendary i {
-  position:absolute;inset:18% auto auto 12%;width:9px;aspect-ratio:1;border-radius:50%;
-  background:radial-gradient(circle,#fff8d5 12%,#ffc26a 36%,transparent 69%);opacity:.37;
-}
-.reward-idle-fx--legendary i:nth-child(even) {inset:70% 12% auto auto}
-.reward-idle-fx--legendary i:nth-child(3) {inset:15% 11% auto auto}
 .reward-spectrum-neon::before {
   background:conic-gradient(from var(--reward-idle-angle),transparent 0deg,#77e9f9af 25deg,#f1ffff 45deg,#c795ff 70deg,#ffb1e6 87deg,#fff0b5 102deg,transparent 137deg 360deg);
 }
@@ -944,18 +851,7 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
   inset:1px;border-radius:inherit;
   background:linear-gradient(112deg,transparent 18%,#ffb24c36 30%,#fff5bca8 46%,#ffd2683b 52%,transparent 66%);
 }
-.fx-legend-facet {
-  translate:-50% -50%;width:20%;aspect-ratio:1;
-  background:radial-gradient(closest-side,#fff 5%,#fff2bda6 25%,#ffbe5d57 45%,transparent);
-}
 #rewardDailyPane .is-final.is-revealing .reward-cell-prize strong {color:#edffff;text-shadow:0 2px #3b336b}
-.reward-day.is-final .reward-cell-metal {color:#f0f7ff}
-.fx-relay-rim {
-  background:conic-gradient(from -70deg,#8af4ff,#bab0ff 71deg,#ffd3fa 132deg,#fff4bf 184deg,#a4e7ff 244deg,#d9bcff 311deg,#8af4ff);
-}
-.fx-relay-wake {
-  background:radial-gradient(ellipse,#efffffbd,#d7a1ef6b 28%,#79ddeb45 52%,transparent 73%);
-}
 #rewardWheelPane .wheel-socket {
   position:absolute;z-index:-1;left:50%;top:50%;translate:-50% -50%;
   width:min(94%,273px);aspect-ratio:1;border-radius:50%;
@@ -1002,11 +898,7 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
   position:absolute;inset:0;margin:auto;width:10%;height:10%;object-fit:contain;
   pointer-events:none;filter:drop-shadow(0 0 4px #cbd9ffb5);
 }
-@media (prefers-reduced-motion:no-preference) {
-  .reward-idle-fx--legendary::before {animation:reward-epic-chase 5.5s -2s linear infinite}
-  .reward-idle-fx--legendary i {animation:reward-epic-star 4.9s -2.2s ease-in-out infinite}
-  .reward-idle-fx--legendary i:nth-child(even) {animation-delay:-.5s}
-}
+
 @media (max-height:650px) {
   #rewardWheelPane .wheel-tier-stamp {--gem-size:23px;margin-inline-end:0}
   #rewardWheelPane .wheel-socket {width:min(94%,204px)}
@@ -1019,4 +911,127 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
   --gem-size:clamp(8px,5.4cqw,13px);
   position:absolute;z-index:2;left:var(--gx);top:var(--gy);translate:-50% -50%;
   transform:rotate(calc(0deg - var(--wheel-angle)));
+}
+
+/* Premium cells share the well geometry, not an idle effect. */
+#rewardDailyPane .reward-day[data-reward-tier=rare] {
+  --rim:#c6efff;--face:#72b9ff;--shade:#3364a8;--well:#244b89;--light:#63a7ed;--tone:#d9efff;
+}
+.reward-idle-fx--legendary::before {
+  inset:1px;border-radius:inherit;
+  background:linear-gradient(112deg,transparent 11%,#f9a94916 29%,#ffe4a337 46%,#fff5cd85 51%,#ffdb9164 55%,transparent 72%);
+  opacity:0;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .reward-idle-fx--legendary::before {animation:reward-legend-reflect 5.6s -1.2s ease-in-out infinite}
+}
+@keyframes reward-legend-reflect {
+  0%,61% {translate:-70% 0;opacity:0}
+  68% {opacity:.72}
+  77% {opacity:.63}
+  85%,100% {translate:70% 0;opacity:0}
+}
+
+/* Infinity is a small stage built into the gift, not another medal floating
+   alongside it. The emblem is set into its back wall and deliberately cropped. */
+.reward-infinity-pair {
+  position:absolute;z-index:1;inset:0 auto 0 max(0%,calc(27% - 112px));width:min(54%,224px);
+}
+.reward-infinity-pair .reward-infinity-pet {
+  z-index:2;top:3%;bottom:auto;left:50%;width:82%;height:100%;max-width:none;max-height:none;
+}
+#rewardDailyPane .is-final .reward-infinity-pair .reward-day-infinity {
+  z-index:0;left:50%;top:-21%;bottom:auto;width:auto;height:145%;max-width:none;max-height:none;
+  object-fit:contain;opacity:.44;
+  filter:saturate(.55) brightness(.65) drop-shadow(0 2px 6px #0a2142);
+}
+#rewardDailyPane .is-final.is-future .reward-infinity-pair .reward-day-infinity {opacity:.34}
+#rewardDailyPane .is-final.is-received:not(.is-revealing) .reward-infinity-pair .reward-day-infinity {
+  filter:grayscale(1) brightness(.66);opacity:.35
+}
+.reward-day.is-final .reward-prize-shadow {left:4%;bottom:8%;width:46%;height:15%}
+.is-final .reward-cell-prize {inset:0 1.5% 0 55%}
+.reward-infinity-orb,.reward-fusion-shot,.reward-fusion-charge,.reward-fusion-halo {
+  position:absolute;display:block;aspect-ratio:1;border-radius:50%;pointer-events:none;
+}
+.reward-infinity-orb {
+  z-index:3;top:52%;width:clamp(10px,4.65cqw,20px);
+  background:radial-gradient(ellipse at 32% 28%,#fff 0%,#fff 8%,var(--orb-glint) 20%,var(--orb-fill) 42%,var(--orb-tone) 68%,var(--orb-shade) 77%,var(--orb-tone) 88%);
+  box-shadow:inset 0 0 0 1px var(--orb-edge),0 0 3px var(--orb-glint),0 2px 4px #0e153fb8;
+}
+.reward-infinity-orb::after {
+  content:"";position:absolute;inset:10%;border-radius:50%;border:1px solid transparent;
+  border-bottom-color:var(--orb-glint);rotate:-24deg;opacity:.74;
+}
+.reward-infinity-orb.orb-blue {
+  left:var(--orb-inset,9%);--orb-glint:#bafaff;--orb-fill:#39d8ff;--orb-tone:#266cfa;--orb-edge:#76d3ff;--orb-shade:#1b306e;
+}
+.reward-infinity-orb.orb-red {
+  right:var(--orb-inset,9%);top:48%;--orb-glint:#ffe1d9;--orb-fill:#ff817f;--orb-tone:#f33462;--orb-edge:#ffa3a7;--orb-shade:#852758;
+}
+@container reward-window (max-height:600px) {
+  .reward-infinity-pair {--orb-inset:16%}
+}
+.is-future .reward-infinity-orb {filter:saturate(.81) brightness(.86)}
+.is-received:not(.is-revealing) .reward-infinity-orb {filter:grayscale(1) brightness(.82);box-shadow:inset 0 0 0 1px #cbd9ec,0 1px 3px #16283a}
+@media (prefers-reduced-motion:no-preference) {
+  .reward-day:not(.is-received) .reward-infinity-orb {animation:reward-pole-float 2.85s ease-in-out infinite}
+  .reward-day:not(.is-received) .reward-infinity-orb.orb-red {animation-delay:-1.22s;animation-duration:3.1s}
+}
+@keyframes reward-pole-float {0%,100%{translate:0 1px}50%{translate:0 -4px}}
+
+.reward-fusion-layer {position:absolute;inset:0;z-index:1;pointer-events:none;isolation:isolate}
+.reward-fusion-scrim {
+  position:absolute;z-index:0;opacity:0;
+  background:radial-gradient(ellipse at center,#28265b88,#092941dd 87%);
+}
+.reward-fusion-charge {
+  z-index:1;--diameter:clamp(35px,16vw,64px);width:var(--diameter);margin:calc(var(--diameter)/-2);opacity:0;
+  background:radial-gradient(ellipse,#ecfaff84,#b0a1ff39 48%,transparent 72%);
+  box-shadow:-7px -1px 13px -7px #54dfff,7px 3px 13px -7px #ff719b;
+}
+.reward-fusion-shot {
+  z-index:2;--diameter:clamp(20px,7vw,37px);width:var(--diameter);margin:calc(var(--diameter)/-2);opacity:0;
+  background:
+    radial-gradient(ellipse at 35% 22%,#fff9 1%,#ecffff 7%,#dbd9ff6e 14%,transparent 42%),
+    radial-gradient(ellipse at 65% 63%,transparent 36%,#2d225d 81%),
+    conic-gradient(from 25deg,#9759ec 0%,#ff5b93 20%,#ffc4c6 32%,#8d56db 50%,#396aee 61%,#67e9ff 81%,#9f68fa 100%);
+  border:1px solid #e8e4ff;
+  box-shadow:inset 0 -2px 3px #140b4f8d,0 0 5px #d6bbffb8,0 1px 10px #6c63ea8f;
+}
+.reward-fusion-shot::after {
+  content:"";position:absolute;inset:15% 11%;border-radius:50%;transform:rotate(-34deg);
+  border:1px solid transparent;border-top-color:#fff9;border-bottom-color:#b3faff;
+}
+.reward-fusion-halo {
+  z-index:1;--diameter:clamp(56px,23vw,95px);width:var(--diameter);margin:calc(var(--diameter)/-2);opacity:0;
+  background:conic-gradient(from 60deg,#d5b9ff,#ff9ec2 12%,transparent 30%,#5fd9ff 56%,#d8fbff 65%,transparent 83%,#d5b9ff);
+  mask:radial-gradient(circle,transparent 58%,#000 64%,#000 68%,transparent 72%);
+}
+.reward-fusion-receipt {
+  position:absolute;z-index:3;translate:-50% -50%;opacity:0;
+  display:grid;place-items:center;min-width:min(208px,65vw);gap:3px;
+  padding:12px 16px 14px;border:1px solid #9accf9;border-radius:20px;
+  background:radial-gradient(ellipse at 50% 24%,#625dae,#23395d 75%);
+  box-shadow:inset 0 1px #e8f3ffd1,inset 0 -3px #192953,0 5px 16px #091732ba;
+  color:#e4fcff;text-align:center;
+}
+.reward-fusion-receipt img {width:clamp(48px,17vw,80px);height:auto;filter:drop-shadow(0 3px 3px #1f2558)}
+.reward-fusion-receipt small {font-size:12px;font-weight:900;color:#c5e8ff}
+.reward-fusion-receipt strong {font-size:clamp(16px,5vw,25px);font-weight:1000;text-shadow:0 2px #202446}
+.reward-unlock-status {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.reward-fusion-gleam {
+  position:absolute;z-index:4;width:16px;aspect-ratio:1;margin:-8px;opacity:0;
+  background:radial-gradient(circle,#fff 5%,var(--gleam,#e6dfff) 53%,transparent 100%);
+  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 38%);
+}
+.reward-fusion-gleam[data-tone=blue] {--gleam:#6ff4ff}
+.reward-fusion-gleam[data-tone=red] {--gleam:#ffa0c2}
+
+@container reward-window (max-width:225px) {
+  html body #panelOverlay .rewards-modal #panelTitle {font-size:clamp(15px,9cqw,20px);gap:4px}
+  .rewards-balance {padding:3px 4px;gap:2px}
+  .rewards-balance img {width:17px;height:19px}
+  .rewards-balance b {font-size:13px}
 }

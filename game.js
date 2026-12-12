@@ -17974,7 +17974,7 @@
     }));
   }
 
-  function revealGift(root,source,tier,items,previousBalance,originNode=source,wheelPrize=null) {
+  function revealGift(root,source,tier,items,previousBalance,originNode=source,wheelPrize=null,newPower=false) {
     const balance=$('#panelTitle .rewards-balance b');
     const pendingMark=String(performance.now());
     if(balance&&!menuReducedMotion&&items.some(item=>item.kind==='currency')) {
@@ -17982,7 +17982,7 @@
       balance.textContent=formatCompactNumber(previousBalance);
     }
     window.SlimeRewardsPanel.celebrate(root,source,{
-      asset:versionedAsset,tier,items,originNode,wheelPrize,reduced:menuReducedMotion,
+      asset:versionedAsset,tier,items,originNode,wheelPrize,newPower,reduced:menuReducedMotion,
       cue(event,visible) {
         if(event==='land'&&balance?.dataset.awaitingReward===pendingMark){
           delete balance.dataset.awaitingReward;
@@ -17990,7 +17990,11 @@
         }
         if(!visible)return;
         if(event==='press')sound('uiPress');
+        else if(newPower&&event==='charge')sound('infinityCharge');
+        else if(newPower&&event==='launch'){sound('infinityLaunch');feedback([12,24,17]);}
         else if(event==='open'){
+          if(newPower){sound('infinityFusion');return;}
+          if(tier==='rare')return;
           sound(({common:'wardrobeMint',epic:'wardrobeViolet',legendary:'wardrobeGold',prismatic:'wardrobeSpectrum'})[tier]||'uiSelect');
           feedback(tier==='prismatic'||tier==='legendary'?[10,24,12]:[7,13,6]);
         } else if(items.some(item=>item.kind==='currency'))sound('coin');
@@ -18000,15 +18004,18 @@
 
   function claimDaily() {
     const claim=window.SlimeDailyRewards.claim(save.rewards);if(!claim)return;
+    const newPower=claim.day===7&&!save.rewards.infinityUnlocked;
     save.rewards={...claim.model,lastPrize:{id:`daily-${Date.now()}`,amount:claim.amount,kind:'daily',at:Date.now()}};
     const previousBalance=save.researchUnits;
     save.researchUnits+=claim.amount;save.dailyStreak=claim.day;save.lastDailyDate=todayKey();
     persist();
+    const scrollTop=$('#rewardDailyPane')?.scrollTop||0;
     renderRewardsPanel();
+    $('#rewardDailyPane').scrollTop=scrollTop;
     const root=els.panelContent.querySelector('.rewards-hub');
     const items=[{kind:'currency',src:'assets/worlds/shared/ores/currency.webp'}];
     const claimedTile=root.querySelector('[data-reward-day="' + claim.day + '"]');
-    revealGift(root,claimedTile,window.SlimeRewardsPanel.dayTier(claim.day),items,previousBalance);
+    revealGift(root,claimedTile,window.SlimeRewardsPanel.dayTier(claim.day),items,previousBalance,claimedTile,null,newPower);
     requestAnimationFrame(()=>$('#rewardDailyTab')?.focus({preventScroll:true}));
   }
 
