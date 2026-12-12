@@ -286,48 +286,35 @@
   }
   let pickerMotion;
   function setPicker(open, restoreFocus = false, audible = false) {
-    if (open === pickerOpen) return;
-    if (audible) state.onPickerToggle?.(open);
     const picker = $('homeMonitorPicker'), selector = $('homeMutationSelector');
-    const animate = illustratedShell && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const wasVisible = !picker.hidden;
-    const moving = wasVisible && pickerMotion;
-    const visiblePose = moving ? getComputedStyle(picker) : null;
-    const folded = {opacity:0,transform:'translateY(25px) scale(.74,.34)'};
-    const rest = {opacity:1,transform:'none'};
-    const start = visiblePose ? {opacity:Number(visiblePose.opacity),transform:visiblePose.transform} : open ? folded : rest;
-    pickerMotion?.cancel(); pickerMotion = null;
+    if (!picker || open === pickerOpen) return;
+    if (audible) state.onPickerToggle?.(open);
+    pickerMotion?.cancel();
+    pickerMotion = null;
     pickerOpen = open;
     picker.inert = !open;
     picker.setAttribute('aria-hidden', String(!open));
-    picker.hidden = !open && !animate;
+    picker.hidden = !open;
     $('homeMutationInfo').hidden = open;
     $('conveyor').classList.toggle('is-picking-mutation', open);
     selector.setAttribute('aria-expanded', String(open));
     layout();
+    const animate = open && illustratedShell && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (animate) {
-      const frames = open ? [
-        start,
+      pickerMotion = picker.animate([
+        {opacity:0,transform:'translateY(25px) scale(.74,.34)'},
         {opacity:1,transform:'translateY(-3px) scale(1,1.016)',offset:.74},
-        rest
-      ] : [
-        start,
-        {opacity:.94,transform:'translateY(4px) scale(.983,.96)',offset:.28},
-        folded
-      ];
-      const fx = picker.animate(frames,{duration:open?278:158,easing:open?'cubic-bezier(.15,.72,.24,1)':'cubic-bezier(.43,0,.75,.66)',fill:'both'});
-      pickerMotion = fx;
-      fx.finished.then(() => {
-        if(pickerMotion!==fx) return;
-        picker.hidden=!pickerOpen;
-        pickerMotion=null;
-        fx.cancel();
-      }, () => {});
+        {opacity:1,transform:'none'}
+      ],{duration:278,easing:'cubic-bezier(.15,.72,.24,1)'});
     }
-    picker.classList.toggle('picker-entering', open && animate);
-    if (open) requestAnimationFrame(() => { if (pickerOpen) picker.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true}); });
+    picker.classList.toggle('picker-entering', animate);
+    if (open) requestAnimationFrame(() => {
+      if (!pickerOpen) return;
+      (picker.querySelector('[aria-pressed="true"]') || picker.querySelector('[data-home-mutation]'))?.focus({preventScroll:true});
+    });
     else if (restoreFocus) selector.focus({preventScroll:true});
   }
+  function dismissPicker(restoreFocus = false) { setPicker(false, restoreFocus); }
   function mount() {
     if ($('homeConsoleArt')) return;
     const art = document.createElement('div');
@@ -367,17 +354,25 @@
     $('conveyor').append(info);
     const picker = document.createElement('section'); picker.id = 'homeMonitorPicker'; picker.hidden = true; picker.inert = true;
     picker.setAttribute('aria-label', 'Выбор силы');
-    picker.innerHTML = '<div class="console-picker-heading"><b>Выбери силу</b><button type="button" aria-label="Закрыть выбор силы">×</button></div><div class="console-mutation-grid" role="group" aria-label="Силы"></div>';
+    picker.innerHTML = '<div class="console-picker-heading"><b>Выбери силу</b></div><div class="console-mutation-grid" role="group" aria-label="Силы"></div>';
     $('conveyor').append(picker);
-    picker.querySelector('.console-picker-heading button').addEventListener('click', () => setPicker(false, true, true));
     $('homeMutationSelector').addEventListener('click', () => !state.busy && setPicker(!pickerOpen, false, true));
-    document.addEventListener('pointerdown', event => { if (pickerOpen && !picker.contains(event.target) && !$('conveyorDispensers').contains(event.target)) setPicker(false); });
-    document.addEventListener('keydown', event => { if (event.key === 'Escape' && pickerOpen) { event.preventDefault(); setPicker(false, true, true); } });
+    const outsidePicker = target => !picker.contains(target) && !$('conveyorDispensers').contains(target);
+    document.addEventListener('pointerdown', event => { if (pickerOpen && outsidePicker(event.target)) dismissPicker(); }, true);
+    document.addEventListener('focusin', event => { if (pickerOpen && outsidePicker(event.target)) dismissPicker(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) dismissPicker(); });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && pickerOpen) {
+        event.preventDefault(); event.stopPropagation(); dismissPicker(true);
+      }
+    }, true);
     picker.querySelector('.console-mutation-grid').addEventListener('click', event => {
       const button = event.target.closest('[data-home-mutation]'); if (!button || state.busy) return;
       const mutation = state.mutations.find(item => item.id === button.dataset.homeMutation);
-      if (mutation?.available) { setPicker(false, true); state.onSelect(mutation.id); }
-      else if (mutation) { setPicker(false); state.onDetails(mutation.id); }
+      if (!mutation) return;
+      dismissPicker(true);
+      if (mutation.available) state.onSelect(mutation.id);
+      else state.onDetails(mutation.id);
     });
     info.addEventListener('click', () => state.onDetails(state.selected));
     // Pointer feeding is native; make the same food target operable with a keyboard.
@@ -394,6 +389,7 @@
   }
   function render(next) {
     state = next; mount();
+    if (state.busy) dismissPicker();
     if (emptyShell) { schedule(); return; }
     const mutation = state.mutations.find(item => item.id === state.selected) || state.mutations[0];
     const selector = $('homeMutationSelector'), image = selector.querySelector('img');
@@ -455,18 +451,17 @@
     const actionLabel = ready ? 'Развить в лаборатории' : 'Открыть лабораторию';
     info.setAttribute('aria-label', `${name}${stageLabel}${xpLabel}. ${actionLabel}`);
     const grid = $('homeMonitorPicker').querySelector('.console-mutation-grid');
-    if (!state.mutations.some(item => item.reward)) grid.querySelector('[data-home-mutation="infinity"]')?.remove();
     for (const m of state.mutations) {
       let button = grid.querySelector(`[data-home-mutation="${m.id}"]`);
-      if (!button) { button = document.createElement('button'); button.type = 'button'; button.dataset.homeMutation = m.id; button.innerHTML = '<img alt=""><span aria-hidden="true">?</span><small aria-hidden="true"></small>'; grid.append(button); }
+      if (!button) { button = document.createElement('button'); button.type = 'button'; button.dataset.homeMutation = m.id; button.innerHTML = '<img alt=""><small aria-hidden="true"></small>'; grid.append(button); }
       button.classList.toggle('is-locked', !m.available);
       button.disabled = state.busy;
       button.setAttribute('aria-pressed', String(m.available && m.id === state.selected));
-      button.setAttribute('aria-label', m.available ? m.name : 'Открыть силу в лаборатории');
+      button.setAttribute('aria-label', m.available ? m.name : m.name + ': ' + (m.reward ? 'к подаркам' : 'к синтезу'));
       button.querySelector('small').textContent = m.available ? m.name : 'Закрыто';
       const icon = button.querySelector('img'); if (icon.getAttribute('src') !== m.image) icon.src = m.image;
     }
     schedule();
   }
-  window.SlimeHomeConsole = Object.freeze({emptyShell, tutorialSuspended:illustratedShell, render, layout, schedule, fitFood, prepareFoodDrag, flashFood});
+  window.SlimeHomeConsole = Object.freeze({dismissPicker,emptyShell, tutorialSuspended:illustratedShell, render, layout, schedule, fitFood, prepareFoodDrag, flashFood});
 })();

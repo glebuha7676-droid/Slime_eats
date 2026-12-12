@@ -2,7 +2,6 @@
    rectangles and let the sprite carry the rim, highlight and white glyph. */
 html body #panelOverlay #closePanelBtn#closePanelBtn,
 html body #panelOverlay :is([data-lab-picker-close],[data-synthesis-picker-close]),
-html body #homeMonitorPicker .console-picker-heading button,
 html body #adminToolsOverlay #closeAdminToolsBtn {
   background: transparent url('../assets/ui/close-red-enamel.webp?v=rose-2') center / contain no-repeat !important;
   border-color: transparent !important;
@@ -15,13 +14,11 @@ html body #adminToolsOverlay #closeAdminToolsBtn {
 }
 html body #panelOverlay #closePanelBtn#closePanelBtn:active,
 html body #panelOverlay :is([data-lab-picker-close],[data-synthesis-picker-close]):active,
-html body #homeMonitorPicker .console-picker-heading button:active,
 html body #adminToolsOverlay #closeAdminToolsBtn:active {
   filter: brightness(.9) !important;
 }
 html body #panelOverlay #closePanelBtn#closePanelBtn:focus-visible,
 html body #panelOverlay :is([data-lab-picker-close],[data-synthesis-picker-close]):focus-visible,
-html body #homeMonitorPicker .console-picker-heading button:focus-visible,
 html body #adminToolsOverlay #closeAdminToolsBtn:focus-visible {
   outline: 2px solid #fff3bd;
   outline-offset: 2px;
@@ -29,7 +26,6 @@ html body #adminToolsOverlay #closeAdminToolsBtn:focus-visible {
 @media (forced-colors: active) {
   html body #panelOverlay #closePanelBtn#closePanelBtn,
   html body #panelOverlay :is([data-lab-picker-close],[data-synthesis-picker-close]),
-  html body #homeMonitorPicker .console-picker-heading button,
   html body #adminToolsOverlay #closeAdminToolsBtn {
     background: ButtonFace !important;
     border-color: ButtonText !important;

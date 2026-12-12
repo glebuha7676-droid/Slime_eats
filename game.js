@@ -1874,6 +1874,7 @@
     const screen = document.body.dataset.screen || 'home';
     const modalOpen = Boolean(activeLayer || adInFlight);
     const pauseScene = modalOpen;
+    if (modalOpen || screen !== 'home') window.SlimeHomeConsole?.dismissPicker();
     els.app.inert = modalOpen;
     els.homeScreen.inert = modalOpen || screen !== 'home';
     els.dropScreen.inert = modalOpen || screen !== 'drop';
@@ -3594,8 +3595,8 @@
     const selected = selectedSlimeMutationId();
     const stage = selected === 'infinity' || save.activeMutationPool?.includes(selected) ? mutationLevel(selected) : 0;
     const mutations = allMutations().map(mutation => ({id: mutation.id, name: mutation.name, image: versionedAsset(mutation.image), emblemStyle: conveyorEmblemStyle(mutationFoodFamily(mutation.id)), available: save.unlockedMutations.includes(mutation.id)}));
-    if (save.rewards.infinityUnlocked) mutations.push({ ...INFINITY_MUTATION, image: versionedAsset(INFINITY.EMBLEM),
-      emblemStyle: conveyorEmblemStyle('infinity'), available: true, reward: true });
+    mutations.push({ ...INFINITY_MUTATION, image: versionedAsset(INFINITY.EMBLEM),
+      emblemStyle: conveyorEmblemStyle('infinity'), available: save.rewards.infinityUnlocked, reward: true });
     const flight = homeRewardFlight?.mutationId === selected ? homeRewardFlight : null;
     window.SlimeHomeConsole.render({
       selected, stage, stageBadge: stage ? versionedAsset(LAB_STAGE_BADGES[stage]) : '', fed: !!session?.foods?.length,
@@ -3664,9 +3665,19 @@
   function openHomeMutationDetails(id) {
     if (!mutationIsPlayable(id)) return;
 
+    if (!mutationLevel(id)) {
+      if (id === 'infinity') {
+        renderPanel('rewards', { rewardTab:'daily' });
+        return;
+      }
+      laboratorySynthesisResult = null;
+      laboratorySynthesisId = id;
+      renderPanel('recipes', { synthesisId:id });
+      return;
+    }
     renderPanel('recipes');
     selectedLaboratoryMutationId = id;
-    laboratoryView = id === 'infinity' || mutationLevel(id) ? 'mutations' : 'synthesis';
+    laboratoryView = 'mutations';
     renderRecipesPanel();
     const development = slimeDevelopment(id);
     if (laboratoryView === 'mutations' && development.ready) {
@@ -16571,7 +16582,7 @@
     renderPanel('upgrades');
   }
 
-  function renderPanel(type) {
+  function renderPanel(type, { synthesisId = null, rewardTab = null } = {}) {
     if (type === 'form-index' && formDiscoverySequence) return;
     if ((type === 'shop' || type === 'skins') && tutorialActive()) return;
     if (type === 'form-index' && !save.discoveredForms?.some(mutationIsPlayable)) return;
@@ -16584,7 +16595,8 @@
     if (type === 'upgrades') renderUpgradesPanel();
     if (type === 'shop' || type === 'skins') renderWardrobePanel();
     if (type === 'rewards') {
-      if(els.panelOverlay.classList.contains('hidden')){
+      if(rewardTab) rewardsTab=rewardTab;
+      else if(els.panelOverlay.classList.contains('hidden')){
         const state=window.SlimeDailyRewards.status(save.rewards);
         rewardsTab=state.dailyAvailable?'daily':state.freeAvailable?'wheel':rewardsTab;
       }
@@ -16592,7 +16604,7 @@
     }
     if (type === 'recipes') {
       laboratoryView = tutorialActive() ? (save.tutorialStep.startsWith('frost-') ? 'synthesis' : 'mutations')
-        : allSynthesesUnlocked() ? 'mutations' : 'synthesis';
+        : allSynthesesUnlocked() && !synthesisId ? 'mutations' : 'synthesis';
       if (els.panelOverlay.classList.contains('hidden')) selectedLaboratoryMutationId = selectedSlimeMutationId();
       renderRecipesPanel();
     }
