@@ -6,7 +6,7 @@
   const cards=new Map(),visualHp=new Map(),loaded=new Map();
   const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
   const asset=path=>window.SlimeGameAssets?.versionedAsset(path)||path;
-  const frameStage=(planet,hp)=>model.stage(hp);
+  const frameStage=(planet,hp)=>model.artStage(hp);
   function preload(path){
     if(!path)return Promise.resolve();
     if(!loaded.has(path)){const image=new Image();image.decoding='async';image.src=asset(path);loaded.set(path,image.decode().catch(()=>{}));}
@@ -15,7 +15,7 @@
   function mount(parent){
     if(root)return;
     root=document.createElement('section');root.id='homePlanetsPanel';root.className='home-planets-panel';root.setAttribute('aria-label','Планеты');
-    root.innerHTML='<div class="planet-stage" role="group" aria-label="Выбор планеты"></div><div class="planet-caption"><div class="planet-title-line"><b class="planet-title"></b><small class="planet-number"></small></div><span class="planet-subtitle"></span></div><div class="planet-core"><div class="planet-core-value"><small>ЯДРО</small><b>100%</b></div><div class="planet-core-meter"><div class="planet-hp-track" role="progressbar" aria-label="Здоровье заражённого ядра" aria-valuemin="0" aria-valuemax="100"><i class="planet-hp-trail"></i><i class="planet-hp-fill"></i><i class="planet-hp-contact" aria-hidden="true"></i><span class="planet-hp-phases" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div></div></div><div class="planet-cleared-status" role="status" hidden><span class="planet-cleared-check" aria-hidden="true">✓</span><b>Планета очищена</b></div><div class="planet-locked-info" hidden></div><span class="planet-damage-notice" role="status" aria-live="polite"></span>';
+    root.innerHTML='<div class="planet-stage" role="group" aria-label="Выбор планеты"></div><div class="planet-caption"><div class="planet-title-line"><b class="planet-title"></b><small class="planet-number"></small></div><span class="planet-subtitle"></span></div><div class="planet-core"><div class="planet-core-value"><small>ЯДРО</small><b>100%</b></div><div class="planet-core-meter"><div class="planet-hp-track" role="progressbar" aria-label="Здоровье заражённого ядра" aria-valuemin="0" aria-valuemax="100"><i class="planet-hp-trail"></i><i class="planet-hp-fill"></i><i class="planet-hp-contact" aria-hidden="true"></i><span class="planet-hp-phases" aria-hidden="true"><i></i><i></i></span></div></div></div><div class="planet-cleared-status" role="status" hidden><span class="planet-cleared-check" aria-hidden="true">✓</span><b>Планета очищена</b></div><div class="planet-locked-info" hidden></div><span class="planet-damage-notice" role="status" aria-live="polite"></span>';
     parent.append(root);stage=root.querySelector('.planet-stage');title=root.querySelector('.planet-title');subtitle=root.querySelector('.planet-subtitle');number=root.querySelector('.planet-number');health=root.querySelector('.planet-core');clearedStatus=root.querySelector('.planet-cleared-status');fill=root.querySelector('.planet-hp-fill');trail=root.querySelector('.planet-hp-trail');count=root.querySelector('.planet-core-value>b');notice=root.querySelector('.planet-damage-notice');
     root.append(number);
     for(const planet of model.planets){
@@ -128,7 +128,7 @@
     const reducedScale=reduced.matches?.3:1,e=a.event,planet=model.get(e.planetId),button=cards.get(e.planetId);
     const t=a.elapsed/reducedScale;
     const hitAt=320,traceStart=hitAt+300,traceEnd=hitAt+1800,dropMs=215;
-    const changed=frameStage(planet,e.from)!==frameStage(planet,e.to);
+    const changed=planet.frames?.[frameStage(planet,e.from)]!==planet.frames?.[frameStage(planet,e.to)];
     if(!a.intro){a.intro=true;root.classList.add('is-returning');}
     if(t>=hitAt&&!a.hit){
       a.hit=true;

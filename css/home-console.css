@@ -251,3 +251,26 @@ html body.home-console[data-screen="home"] #app .mutation-lab-button .mutation-t
 html body.home-console[data-screen="home"] #app #wardrobeBtn>img{position:absolute!important;left:18%!important;top:12%!important;width:64%!important;height:60%!important;z-index:1!important}
 
 html body.home-console[data-screen="home"] #app #homeScreen :is(.mutation-lab-button,#wardrobeBtn)::before{mask-image:radial-gradient(circle closest-side,#000 87%,transparent 88%),conic-gradient(#000 0deg 43deg,transparent 43deg 55deg,#000 55deg 137deg,transparent 137deg 149deg,#000 149deg 211deg,transparent 211deg 223deg,#000 223deg 305deg,transparent 305deg 317deg,#000 317deg 360deg);mask-composite:add}
+
+/* Seat the painted rim on touch; position and hit area stay fixed. */
+html body.home-console[data-screen="home"] #app #homeScreen :is(.mutation-lab-button,#wardrobeBtn)::before{
+  --slime-press-depth:inherit;
+  --menu-seat:clamp(-.12,var(--slime-press-depth,0),1);
+  transform:translateY(calc(var(--menu-seat) * 3px)) scale(calc(1 - var(--menu-seat) * .026));
+  filter:saturate(.93) brightness(calc(1.02 - var(--menu-seat) * .11));
+}
+html body.home-console[data-screen="home"] #app #homeScreen :is(.mutation-lab-button,#wardrobeBtn)>span:not(.mutation-trio-icon){
+  font-weight:1000!important;
+  color:#f8feff!important;
+  -webkit-text-stroke:clamp(2px,calc(var(--console-unit) * 3.2),3.7px) #0c4665;
+  text-shadow:0 2px 1px #073852!important;
+}
+html body.home-console[data-screen="home"] #app #homeScreen :is(.mutation-lab-button,#wardrobeBtn):focus-visible{
+  outline:2px solid #fff2a7!important;outline-offset:3px!important;
+}
+html body.home-console[data-screen="home"] #app #homeScreen :is(.mutation-lab-button,#wardrobeBtn):not(:disabled):active::before{
+  filter:saturate(.96) brightness(calc(.95 - var(--menu-seat) * .07));
+}
+@media (prefers-reduced-motion:reduce){
+  html body.home-console[data-screen="home"] #app #homeScreen :is(.mutation-lab-button,#wardrobeBtn)::before{transform:none}
+}

@@ -284,19 +284,40 @@
     device($('abyssModeV2'), 389, y(183), 42, 27 * u);
     fitFood();
   }
+  let pickerMotion;
   function setPicker(open, restoreFocus = false, audible = false) {
-    if (audible && open !== pickerOpen) state.onPickerToggle?.(open);
+    if (open === pickerOpen) return;
+    if (audible) state.onPickerToggle?.(open);
+    const picker = $('homeMonitorPicker'), selector = $('homeMutationSelector');
+    const animate = illustratedShell && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wasVisible = !picker.hidden;
+    const visiblePose = wasVisible && pickerMotion ? getComputedStyle(picker) : null;
+    const startOpacity = visiblePose ? Number(visiblePose.opacity) : open ? 0 : 1;
+    const startTransform = visiblePose ? visiblePose.transform : open ? 'translateY(4px) scale(.978)' : 'none';
+    pickerMotion?.cancel(); pickerMotion = null;
     pickerOpen = open;
-    $('homeMonitorPicker').hidden = !open;
+    picker.inert = !open;
+    picker.setAttribute('aria-hidden', String(!open));
+    picker.hidden = !open && !animate;
     $('homeMutationInfo').hidden = open;
     $('conveyor').classList.toggle('is-picking-mutation', open);
-    $('homeMutationSelector').setAttribute('aria-expanded', String(open));
+    selector.setAttribute('aria-expanded', String(open));
     layout();
-    if (open && illustratedShell && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      $('homeMonitorPicker').animate([{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}], {duration:160,easing:'ease-out'});
+    if (animate) {
+      const fx = picker.animate([
+        {opacity:startOpacity,transform:startTransform},
+        {opacity:open?1:0,transform:open?'none':'translateY(3px) scale(.982)'}
+      ],{duration:open?142:105,easing:open?'cubic-bezier(.16,.76,.26,1)':'ease-in',fill:'both'});
+      pickerMotion = fx;
+      fx.finished.then(() => {
+        if(pickerMotion!==fx) return;
+        picker.hidden=!pickerOpen;
+        pickerMotion=null;
+        fx.cancel();
+      }, () => {});
     }
-    if (open) requestAnimationFrame(() => { if (pickerOpen) $('homeMonitorPicker').querySelector('[aria-pressed="true"]')?.focus(); });
-    else if (restoreFocus) $('homeMutationSelector').focus();
+    if (open) requestAnimationFrame(() => { if (pickerOpen) picker.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true}); });
+    else if (restoreFocus) selector.focus({preventScroll:true});
   }
   function mount() {
     if ($('homeConsoleArt')) return;
@@ -335,9 +356,9 @@
       </span>
       <span class="console-mutation-action" hidden><span class="console-mutation-action-label"></span></span>`;
     $('conveyor').append(info);
-    const picker = document.createElement('section'); picker.id = 'homeMonitorPicker'; picker.hidden = true;
+    const picker = document.createElement('section'); picker.id = 'homeMonitorPicker'; picker.hidden = true; picker.inert = true;
     picker.setAttribute('aria-label', 'Выбор силы');
-    picker.innerHTML = '<div class="console-picker-heading"><b>ВЫБЕРИ СИЛУ</b><button type="button" aria-label="Закрыть выбор силы">×</button></div><div class="console-mutation-grid" role="group" aria-label="Способности"></div>';
+    picker.innerHTML = '<div class="console-picker-heading"><b>ВЫБЕРИ СИЛУ</b><button type="button" aria-label="Закрыть выбор силы">×</button></div><div class="console-mutation-grid" role="group" aria-label="Силы"></div>';
     $('conveyor').append(picker);
     picker.querySelector('.console-picker-heading button').addEventListener('click', () => setPicker(false, true, true));
     $('homeMutationSelector').addEventListener('click', () => !state.busy && setPicker(!pickerOpen, false, true));
@@ -346,7 +367,7 @@
     picker.querySelector('.console-mutation-grid').addEventListener('click', event => {
       const button = event.target.closest('[data-home-mutation]'); if (!button || state.busy) return;
       const mutation = state.mutations.find(item => item.id === button.dataset.homeMutation);
-      if (mutation?.available) { setPicker(false); state.onSelect(mutation.id); }
+      if (mutation?.available) { setPicker(false, true); state.onSelect(mutation.id); }
       else if (mutation) { setPicker(false); state.onDetails(mutation.id); }
     });
     info.addEventListener('click', () => state.onDetails(state.selected));
@@ -356,7 +377,7 @@
       if (button && ['Enter', ' '].includes(event.key)) { event.preventDefault(); state.onFeed(Number(button.dataset.offerIndex), button); }
     });
     for (const id of ['worldPrevBtn', 'worldNextBtn']) $(id).replaceChildren();
-    document.querySelector('.mutation-lab-button>span:not(.mutation-trio-icon)').textContent = 'Способности';
+    document.querySelector('.mutation-lab-button>span:not(.mutation-trio-icon)').textContent = 'Силы';
     $('wardrobeBtn').querySelector('span').textContent = 'Гардероб';
     const observer = new ResizeObserver(schedule); observer.observe($('app'));
     window.addEventListener('resize', schedule);
@@ -387,9 +408,13 @@
         face.querySelectorAll('.console-emblem-previous').forEach(node => node.remove());
         previous.classList.add('console-emblem-previous'); face.append(previous);
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const duration = reduced ? 70 : 300;
+        const duration = reduced ? 60 : 238;
         previous.animate([{opacity:1},{opacity:0}],{duration,fill:'forwards',easing:'ease-out'}).finished.catch(()=>{}).finally(()=>previous.remove());
-        image.animate([{opacity:0},{opacity:1}],{duration,fill:'backwards',easing:'ease-out'});
+        image.animate(reduced ? [{opacity:0},{opacity:1}] : [
+          {opacity:0,scale:.91,filter:'brightness(1.05)'},
+          {opacity:1,scale:1.04,filter:'brightness(1.17)',offset:.62},
+          {opacity:1,scale:1,filter:'none'}
+        ],{duration,fill:'backwards',easing:'cubic-bezier(.17,.79,.24,1)'});
       }
     }
     if (mutation?.emblemStyle) image.setAttribute('style',mutation.emblemStyle);

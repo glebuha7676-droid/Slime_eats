@@ -54,19 +54,19 @@ const hook=baseHook+`window.__planetQA={
   await page.screenshot({path:`output/planet-carousel-v1/locked-${viewport.width}.png`});
   if(viewport.width===440&&!process.env.PLANET_LAYOUT_ONLY){
    await page.evaluate(()=>__planetQA.seed({cores:{home:80}}));await page.waitForTimeout(750);
-   await page.evaluate(()=>__planetQA.damage(10));
+   await page.evaluate(()=>__planetQA.damage(32));
    await page.waitForTimeout(70);assert.equal(await page.locator('.planet-core-value>b').textContent(),'80%');
    await page.waitForTimeout(650);assert(await page.locator('.planet-damage-notice').evaluate(e=>Number(getComputedStyle(e).opacity)>.5),'Damage is visible immediately on return');await page.screenshot({path:'output/planet-carousel-v1/damage.png'});
-   const mid=+(await page.locator('.planet-core-value>b').textContent()).replace('%','');assert(mid>70&&mid<80);
-   assert((await page.locator('[data-planet="home"] .planet-image').getAttribute('src')).includes('home-100.webp'),'Old stage stays until the health settles');
+   const mid=+(await page.locator('.planet-core-value>b').textContent()).replace('%','');assert.equal(mid,48);
+   assert((await page.locator('[data-planet="home"] .planet-image').getAttribute('src')).includes('planet-influence-100.webp'),'Old stage stays until the health settles');
    await page.waitForFunction(()=>document.querySelector('[data-planet="home"]').classList.contains('is-restoring'));
    await page.waitForTimeout(250);
    const fade=await page.locator('[data-planet="home"]').evaluate(e=>+e.style.getPropertyValue('--planet-restore'));
    assert(fade>0&&fade<1,'Stages crossfade instead of abruptly swapping');
    await page.screenshot({path:'output/planet-carousel-v1/transforming.png'});
    await page.waitForFunction(()=>!SlimePlanetCarousel.isBusy(),null,{timeout:7000});
-   assert.equal(await page.locator('.planet-core-value>b').textContent(),'70%');
-   assert((await page.locator('[data-planet="home"] .planet-image').getAttribute('src')).includes('home-75.webp'));
+   assert.equal(await page.locator('.planet-core-value>b').textContent(),'48%');
+   assert((await page.locator('[data-planet="home"] .planet-image').getAttribute('src')).includes('planet-influence-50.webp'));
    assert.equal((await page.evaluate(()=>__planetQA.state())).pending.length,0);
    await page.screenshot({path:'output/planet-carousel-v1/restored-75.png'});
    await page.evaluate(()=>{__planetQA.seed({cores:{home:10}});__planetQA.damage(10);});

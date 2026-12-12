@@ -48,3 +48,35 @@ body.home-shell-live .is-picking-mutation :is(#foodChoices,#homeSynthesisFx,#con
 html body.home-console.home-shell-live[data-screen="home"] #app #homeScreen #worldStartBtn {gap:calc(var(--console-unit)*12)!important;padding:0 12px calc(var(--console-unit)*4)!important;font-size:calc(var(--console-unit)*30)!important;z-index:40!important}
 html body.home-console.home-shell-live[data-screen="home"] #app #homeScreen .terminal-play-icon {width:calc(var(--console-unit)*32)!important;height:calc(var(--console-unit)*32)!important}
 @media(prefers-reduced-motion:reduce){body.home-shell-live .console-selector-face{transition:none}}
+
+/* The small selector lives inside the same enamel console, not another modal. */
+body.home-shell-live #homeMonitorPicker{
+  padding:6px 9px 7px;border-color:#94e6ee;
+  background:linear-gradient(180deg,#266f82 0%,#175568 29%,#103f55 100%);
+  box-shadow:inset 0 1px #e6ffffa0,inset 0 -3px #0a2e47a8,0 3px 8px #082b43ad;
+  transform-origin:53% 10%;
+}
+body.home-shell-live #homeMonitorPicker[inert]{pointer-events:none}
+body.home-shell-live #homeMonitorPicker .console-picker-heading{
+  margin:0 0 1px;padding:0 0 1px 2px;color:#edfcff;text-shadow:0 1px #154357;
+  border-bottom:1px solid #80c4d255;
+}
+body.home-shell-live #homeMonitorPicker .console-picker-heading button{width:32px;height:26px;margin-top:-2px}
+body.home-shell-live #homeMonitorPicker .console-mutation-grid button{
+  border-color:#4d8da4;background:linear-gradient(#2c6e81aa,#133b55d9)!important;
+  box-shadow:inset 0 1px #c8f5fa29,inset 0 -2px #092b45b2!important;
+}
+body.home-shell-live #homeMonitorPicker .console-mutation-grid button[aria-pressed="true"]{
+  border-color:#ffe69a;background:radial-gradient(ellipse at 50% 40%,#4fa2a8,#265c74 87%)!important;
+  box-shadow:inset 0 1px #fff0bd70,inset 0 -2px #153d50!important;
+}
+body.home-shell-live #homeMonitorPicker .console-mutation-grid button img{
+  transition:transform 100ms ease-out,filter 100ms ease-out;
+}
+body.home-shell-live #homeMonitorPicker .console-mutation-grid button:active img{
+  transform:translateY(2px) scale(.92);filter:brightness(.91);
+}
+@media(prefers-reduced-motion:reduce){
+  body.home-shell-live #homeMonitorPicker .console-mutation-grid button img{transition:none}
+  body.home-shell-live #homeMonitorPicker .console-mutation-grid button:active img{transform:none}
+}

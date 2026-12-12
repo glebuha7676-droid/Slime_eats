@@ -51,7 +51,7 @@ fs.mkdirSync(dest,{recursive:true});
     {name:'impact390',id:'magma',hp:28,width:390,height:844,won:true,damage:28,film:true},
     {name:'failure320',id:'home',hp:90,width:320,height:568,won:false,damage:0,film:true},
     {name:'reduced320',id:'candy',hp:70,width:320,height:568,won:true,damage:10,reduce:true},
-    {name:'partial390',id:'desert',hp:100,width:390,height:844,won:true,damage:25,film:true},
+    {name:'partial390',id:'desert',hp:100,width:390,height:844,won:true,damage:50,film:true},
     {name:'desktop-partial',id:'candy',hp:100,width:1280,height:950,won:true,damage:25},
     {name:'already-cleared',id:'home',hp:0,width:390,height:844,won:true,damage:11}
   ];
@@ -87,6 +87,9 @@ fs.mkdirSync(dest,{recursive:true});
     }else assert(!samples.some(s=>s.cell),'no flights in reduced motion');
     assert.equal(samples.some(s=>s.strike),test.won&&test.hp>0);
     assert.equal(await p.locator('.home-reward-particle').count(),0);
+    const capsule=await p.locator('.planet-card.is-selected .planet-image').getAttribute('src');
+    assert.match(capsule,end.hp>50?/planet-influence-100\.webp/:end.hp>0?/planet-influence-50\.webp/:/planet\.webp/);
+    assert.equal(await p.locator('.planet-hp-phases>i').count(),2);
     if(end.hp===0) assert(await p.locator('.planet-cleared-status').isVisible());
     assert.deepEqual(errors,[]);
     const steady=samples.slice(1).map((s,i)=>s.time-samples[i].time).sort((a,b)=>a-b);

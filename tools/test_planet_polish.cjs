@@ -6,7 +6,7 @@ const hook=base+energy+`window.__polishQA={
  balance(n){save.researchUnits=n;renderDraft();},
  hp(n){save.planetCampaign=PLANETS.normalize({cores:{home:n}});syncWorldStartButton(stomachCanLaunch());},
  menu(type){renderPanel(type);},close(){closePanel();},
- damage(){save.planetCampaign=PLANETS.normalize({cores:{home:80}});syncWorldStartButton(stomachCanLaunch());save.planetCampaign=PLANETS.applyDamage(save.planetCampaign,'home',10).campaign;syncWorldStartButton(stomachCanLaunch());}
+ damage(){save.planetCampaign=PLANETS.normalize({cores:{home:80}});syncWorldStartButton(stomachCanLaunch());save.planetCampaign=PLANETS.applyDamage(save.planetCampaign,'home',32).campaign;syncWorldStartButton(stomachCanLaunch());}
 };`;
 (async()=>{
  const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
@@ -16,10 +16,10 @@ const hook=base+energy+`window.__polishQA={
    const page=await browser.newPage({viewport}),errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/game.js*',r=>r.fulfill({contentType:'application/javascript',body:source.replace('  init().catch(error => {',()=>hook+'  init().catch(error => {')}));
-   await page.goto('http://127.0.0.1:8766/?v=planets-impact-5');
+   await page.goto('http://127.0.0.1:8766/?v=planet-three-states');
    await page.waitForFunction(()=>window.__polishQA&&document.documentElement.classList.contains('app-ready'),null,{timeout:90000});
    await page.evaluate(()=>__consoleQA.home('fire',1));await page.waitForTimeout(350);
-   assert.equal(await page.locator('.planet-hp-phases>i').count(),4);assert.equal(await page.locator('.planet-milestones').count(),0,'No numerical labels below the phases');
+   assert.equal(await page.locator('.planet-hp-phases>i').count(),2);assert.equal(await page.locator('.planet-milestones').count(),0,'No numerical labels below the phases');
    assert(await page.locator('.planet-core-value').evaluate(n=>getComputedStyle(n.querySelector('small')).color===getComputedStyle(n.querySelector('b')).color),'Core label and percentage share their stage color');
    if(viewport.width===440){
     const colors=new Set();
@@ -50,13 +50,13 @@ const hook=base+energy+`window.__polishQA={
    await page.waitForTimeout(300);await page.evaluate(()=>__energyQA.repaint());await page.screenshot({path:`${dir}/hud-${viewport.width}.png`});
    await page.evaluate(()=>__consoleQA.home('fire',1));
    if(viewport.width===440){
-    await page.route('**/home-75.webp*',async r=>{await new Promise(resolve=>setTimeout(resolve,2400));await r.continue();});
-    await page.evaluate(()=>__polishQA.damage());await page.waitForTimeout(400);
+    await page.route('**/planet-influence-50.webp*',async r=>{await new Promise(resolve=>setTimeout(resolve,2400));await r.continue();});
+    await page.evaluate(()=>__polishQA.damage());await page.waitForTimeout(650);
     assert(await page.locator('.planet-damage-notice').evaluate(n=>Number(getComputedStyle(n).opacity)>.5),'Slow planet image does not delay impact feedback');
     assert(+(await page.locator('.planet-core-value>b').textContent()).replace('%','')<80);
     await page.waitForFunction(()=>!SlimePlanetCarousel.isBusy(),null,{timeout:8000});
-    assert.equal(await page.locator('.planet-core-value>b').textContent(),'70%');
-    assert.equal(await page.locator('#homePlanetsPanel').getAttribute('data-tone'),'yellow');
+    assert.equal(await page.locator('.planet-core-value>b').textContent(),'48%');
+    assert.equal(await page.locator('#homePlanetsPanel').getAttribute('data-tone'),'orange');
    }
    assert.deepEqual(errors,[]);console.log(JSON.stringify({viewport,currencyLegible:true,modalSpacing:true,hudReadable:true,slowStageFeedback:true,errors}));await page.close();
   }

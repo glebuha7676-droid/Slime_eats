@@ -28,7 +28,7 @@ for (const [id, names] of Object.entries(context.window.SlimeGameConfig.WORLD_SP
   for (const name of names) explicit.add(resolve(context.window.SlimeWorldCatalog.assetSource(id, name)));
 }
 for (const { worldId } of context.window.SlimePlanetCampaign.planets) {
-  for (const stage of [100, 75, 50, 25, 0]) context.window.SlimeGameAssets.ensureWorldBackgroundLayers(worldId, stage);
+  for (const stage of context.window.SlimePlanetCampaign.artStages) context.window.SlimeGameAssets.ensureWorldBackgroundLayers(worldId, stage);
 }
 for (const url of backgroundRequests) explicit.add(resolve(url));
 for (const file of context.window.SlimeAudio.assetPaths()) explicit.add(resolve(file));
@@ -39,7 +39,7 @@ const dynamicFolders = [reactiveWardrobeFolder, 'assets/ui/icons/', 'assets/ui/c
 const dynamicSprites = /^assets\/worlds\/[^/]+\/hazards\/[^/]+\.webp$/;
 // The new kits are preloaded per selected world, not on the opening screen.
 const planetHazardArt = dynamicSprites;
-const influencedBackground = /\/background\/(?:far|near)-influence-100\.webp$/;
+const influencedBackground = /\/background\/(?:far|near)-influence-(?:100|50)\.webp$/;
 const included = files.filter(file => {
   if (resolve(file) !== file) return false; // Keep only the current runtime variant.
   if (file.startsWith('assets/audio/credits/')) return true;

@@ -67,9 +67,9 @@ html body.home-console #app #homeScreen .planet-card[data-slot="-2"],html body.h
 [data-tone="orange"]{--hp-light:#ffca74;--hp-dark:#ef893c;--core-color:#ffc58c}
 [data-tone="red"]{--hp-light:#ff9b88;--hp-dark:#ed5869;--core-color:#ffaaa5}
 [data-tone="clear"]{--hp-light:#a5f367;--hp-dark:#47cd73;--core-color:#adf29d}
-/* One soft glass surface with shallow joins between the four long phases. */
+/* One soft glass surface with shallow joins between the two visual halves. */
 .planet-hp-track::after{content:"";position:absolute;inset:1px;border-radius:7px;background:linear-gradient(#f1ffed2b,transparent 42%,#062c3912);pointer-events:none}
-.planet-hp-phases{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));pointer-events:none}
+.planet-hp-phases{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));pointer-events:none}
 .planet-hp-phases>i{position:relative}
 .planet-hp-phases>i:not(:last-child)::after{content:"";position:absolute;top:3px;bottom:3px;right:-2.5px;width:5px;border-radius:50%;background:linear-gradient(90deg,transparent,#082d4752 40%,#072b436b 55%,#d3ffe32b 76%,transparent);pointer-events:none}
 .planet-locked-info{display:grid;place-items:center;text-align:center;border-radius:8px;background:#10394c99;color:#b1d6e1;font-size:12px;font-weight:900}

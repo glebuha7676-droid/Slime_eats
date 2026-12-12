@@ -1,8 +1,9 @@
 /* Planet presentation/progression is separate from legacy mine slot numbers. */
 (() => {
   'use strict';
-  const frames=id=>Object.freeze(Object.fromEntries([100,75,50,25,0].map(stage=>
-    [stage,`assets/worlds/${id}/${stage===100 && id!=='asteroid'?'planet-influence-100':'planet'}.webp`])));
+  const artStages=Object.freeze([100,50,0]);
+  const frames=id=>Object.freeze(Object.fromEntries(artStages.map(stage=>
+    [stage,`assets/worlds/${id}/planet${stage && id!=='asteroid'?`-influence-${stage}`:''}.webp`])));
   const planets=Object.freeze([
     {id:'home',worldId:1,name:'СЛАЙМОВЫЙ МИР',theme:'Хищная флора',frames:frames('slime')},
     {id:'candy',worldId:3,name:'КОНФЕТНЫЙ МИР',theme:'Техноаномалия',frames:frames('candy')},
@@ -16,6 +17,7 @@
   const forWorld=id=>planets.find(p=>p.worldId===Number(id))||null;
   const hp=value=>Math.max(0,Math.min(100,Math.round(Number(value)||0)));
   function stage(value){const n=hp(value);return n>75?100:n>50?75:n>25?50:n>0?25:0;}
+  function artStage(value){const n=hp(value);return n>50?100:n>0?50:0;}
   const tone=value=>value<=0?'clear':value>75?'green':value>50?'yellow':value>25?'orange':'red';
   function normalize(value,legacy={}){
     const source=value&&typeof value==='object'?value:null;
@@ -38,7 +40,7 @@
     return {campaign,event};
   }
   function acknowledge(value,id){const result=normalize(value);result.pending=result.pending.filter(e=>e.id!==id);return result;}
-  const api=Object.freeze({planets,ids,milestones,get,forWorld,stage,tone,normalize,isUnlocked,applyDamage,acknowledge});
+  const api=Object.freeze({planets,ids,milestones,get,forWorld,stage,artStages,artStage,tone,normalize,isUnlocked,applyDamage,acknowledge});
   if(typeof window!=='undefined')window.SlimePlanetCampaign=api;
   if(typeof module!=='undefined')module.exports=api;
 })();

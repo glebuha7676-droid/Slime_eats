@@ -79,7 +79,7 @@ try{for(const cfg of [{w:390,h:844},{w:320,h:568,reduced:true},{w:844,h:390,land
  });
  assert(fitted.radius>.099&&fitted.radius<.106&&fitted.hit>=44&&fitted.swapWidth>=44,JSON.stringify(fitted));
  assert(fitted.placementError<.7&&fitted.socketCentre&&fitted.swapCentre,JSON.stringify(fitted));
- assert.match(fitted.image,/synth-deck\/swap-red\.webp/);assert.equal(fitted.glyph,'none');
+ assert.match(fitted.image,/synth-deck\/swap\.webp/);assert.match(fitted.image,/data:image\/svg/);assert.equal(fitted.glyph,'none');
  assert.equal(fitted.lock,'1');assert.equal(fitted.sideNodes,0);assert.equal(fitted.nozzles,1);
  if(!cfg.landscape)await p.screenshot({path:output+'/idle-'+label+'.png'});
  const mutation=await p.locator('#labUnlockMutation').getAttribute('data-unlock-mutation');

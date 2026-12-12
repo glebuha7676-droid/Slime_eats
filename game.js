@@ -1978,7 +1978,7 @@
   }
 
   function worldInfectionStage(worldId) {
-    return PLANETS.stage(worldInfectionHp(worldId));
+    return PLANETS.artStage(worldInfectionHp(worldId));
   }
 
   function ensureWorldBackgroundLayers(worldId, stage = worldInfectionStage(worldId)) {
@@ -2618,7 +2618,7 @@
       const hasUndiscoveredMutation = !save.unlockedMutations?.includes('fire') || !allSynthesesUnlocked();
       const canSynthesize = hasUndiscoveredMutation && (adminInfiniteResearch || save.researchUnits + save.mutationProgress >= currentMutationCost());
       els.mutationLabBadge.hidden = !canSynthesize;
-      els.mutationLabBadge.closest('button')?.setAttribute('aria-label', canSynthesize ? 'Открыть способности. Доступен синтез' : 'Открыть способности');
+      els.mutationLabBadge.closest('button')?.setAttribute('aria-label', canSynthesize ? 'Открыть силы. Доступен синтез' : 'Открыть силы');
     }
     updateSelectedWorldSummary();
     renderHomePlaySetup();
@@ -4512,7 +4512,7 @@
     const infection = worldInfectionHp(world.id);
     run = {
       worldId: world.id,
-      backgroundStage: PLANETS.stage(infection),
+      backgroundStage: PLANETS.artStage(infection),
       tutorialPhase, tutorialElapsed: 0, tutorialVeinRow: null, tutorialHint:null,
       level,
       world,
