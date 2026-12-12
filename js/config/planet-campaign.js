@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const frames=id=>Object.freeze(Object.fromEntries([100,75,50,25,0].map(stage=>
-    [stage,`assets/worlds/${id}/planet.webp`])));
+    [stage,`assets/worlds/${id}/${stage===100 && id!=='asteroid'?'planet-influence-100':'planet'}.webp`])));
   const planets=Object.freeze([
     {id:'home',worldId:1,name:'СЛАЙМОВЫЙ МИР',theme:'Хищная флора',frames:frames('slime')},
     {id:'candy',worldId:3,name:'КОНФЕТНЫЙ МИР',theme:'Техноаномалия',frames:frames('candy')},

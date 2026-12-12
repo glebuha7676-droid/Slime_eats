@@ -24,7 +24,8 @@
     const name = worldBackgroundNames[worldId];
     if (!name) return [];
     const asteroid = Number(worldId) === 6;
-    const key = worldId;
+    const influenced = Number(stage) === 100 && !asteroid;
+    const key = influenced ? `${worldId}:100` : worldId;
     if (!worldBackgroundLayers[key]) {
       worldBackgroundLayers[key] = [
         { suffix: 'far', speed: .08, opacity: 1, scale: 1.65 },
@@ -32,10 +33,10 @@
       ].map(({ suffix, ...settings }) => {
         const image = new Image();
         image.decoding = 'async';
-        image.src = versionedAsset(`assets/worlds/${name}/background/${suffix}.webp`);
-        return Object.freeze({ image, directRepeat: true, loopBlend: asteroid ? 0 : .16, opaque: suffix === 'far', solidEdges: suffix === 'near' && Number(worldId) === 5, ...settings });
+        image.src = versionedAsset(`assets/worlds/${name}/background/${suffix}${influenced ? '-influence-100' : ''}.webp`);
+        return Object.freeze({ image, directRepeat: true, loopBlend: asteroid || influenced ? 0 : .16, opaque: suffix === 'far', solidEdges: !influenced && suffix === 'near' && Number(worldId) === 5, ...settings });
       });
-      worldBackgrounds[worldId] = worldBackgroundLayers[key][0].image;
+      if (!influenced) worldBackgrounds[worldId] = worldBackgroundLayers[key][0].image;
     }
     return worldBackgroundLayers[key];
   }
