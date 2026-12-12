@@ -5,41 +5,52 @@
   const GIFT='assets/ui/gift.webp';
   const dayTier=day=>day===7?'gold':day===4?'silver':'mint';
   const wheelTier=amount=>amount===75?'gold':amount>=40?'silver':'mint';
-  const grade={mint:'Ежедневный подарок',silver:'Серебряный подарок',gold:'Золотой подарок'};
-  function previewItem({kind,src,alt='',amount},asset) {
-    return `<span class="reward-loot reward-loot--${kind}"><img src="${asset(src)}" alt="${alt}">${amount? `<b>+${amount}</b>` : ''}</span>`;
+  const PLATFORM='assets/ui/wardrobe/workbench/platform.webp';
+  const tiers={mint:'',silver:'Серебро',gold:'Золото'};
+  function clock(id,title) {
+    return `<div id="${id}" class="reward-clock" role="timer" aria-label="${title}" hidden>
+      <i class="reward-clock-face" aria-hidden="true"></i><span>${title}</span>
+      <time class="reward-clock-digits"><b>00</b><i>:</i><b>00</b><i>:</i><b>00</b></time>
+    </div>`;
+  }
+  function tickClock(el,ms) {
+    el.hidden=ms<=0;
+    if(el.hidden)return;
+    const value=rules.formatWait(ms).split(':');
+    const time=el.querySelector('time');
+    if(time.dateTime===`PT${Math.ceil(ms/1000)}S`)return;
+    time.dateTime=`PT${Math.ceil(ms/1000)}S`;
+    time.querySelectorAll('b').forEach((part,i)=>part.textContent=value[i]);
   }
   function markup({model,tab,asset}) {
-    const s=rules.status(model),flask=asset(CURRENCY),gift=asset(GIFT),emblem=asset(window.SlimeInfinity.EMBLEM);
+    const s=rules.status(model),flask=asset(CURRENCY),gift=asset(GIFT),emblem=asset(window.SlimeInfinity.EMBLEM),platform=asset(PLATFORM);
     const claimedInCycle=s.dailyAvailable&&model.dailyClaimed===7?0:model.dailyClaimed;
-    const final=s.day===7,tier=dayTier(s.day);
     const days=rules.DAILY.map((amount,i)=>{
       const day=i+1,received=day<=claimedInCycle,current=day===s.day,final=day===7;
-      const isAvailable=current&&s.dailyAvailable,marked=received?'Получено':isAvailable?'Сегодня':'Позже';
-      return `<div class="reward-day ${received?'is-received':isAvailable?'is-today':'is-future'} ${final?'is-final':''}" data-reward-day="${day}" data-reward-tier="${dayTier(day)}" role="group" ${isAvailable?'aria-current="true"':''}
-        aria-label="День ${day}: ${amount} осколков${final&&!model.infinityUnlocked?', слайм Бесконечность':''}. ${marked}">
-        <small>День ${day}</small>
-        <span class="reward-day-loot" data-reward-origin><img src="${flask}" alt=""><b>${amount}</b>${final?`<img class="reward-day-infinity" src="${emblem}" alt="">`:''}</span>
-        <span class="reward-day-state">${received?'✓ Получено':isAvailable?'Сегодня':final?'Золотой':day===4?'Серебряный':'Позже'}</span>
+      const isAvailable=current&&s.dailyAvailable,marked=received?'Забрано':isAvailable?'Сегодня':'Закрыто',tier=dayTier(day);
+      const unlocked=final&&model.infinityUnlocked;
+      return `<div class="reward-day ${received?'is-received':isAvailable?'is-today':'is-future'} ${final?'is-final':''}" data-reward-day="${day}" data-reward-tier="${tier}" role="group" ${isAvailable?'aria-current="true"':''}
+        aria-label="День ${day}: ${amount} осколков${final?(unlocked?', Бесконечность уже открыта':', сила Бесконечность'):''}. ${marked}">
+        <div class="reward-cell-label"><small>День ${day}</small>${tiers[tier]?`<small class="reward-cell-metal">${tiers[tier]}</small>`:''}</div>
+        <div class="reward-cell-stage" aria-hidden="true">
+          <i class="reward-platform-light"></i>
+          <img class="reward-platform" src="${platform}" alt="">
+          ${final?`<img class="reward-day-infinity" src="${emblem}" alt="">`:''}
+          <div class="reward-cell-prize">
+            ${final?`<strong>Бесконечность</strong>`:''}
+            <span class="reward-day-loot"><img src="${flask}" data-reward-origin alt=""><b>+${amount}</b></span>
+          </div>
+          <i class="reward-cell-shutter"></i><i class="reward-cell-shutter"></i>
+          <span class="reward-cell-fx"></span>
+        </div>
+        <span class="reward-day-state"><i aria-hidden="true"></i>${marked}</span>
       </div>`;
     }).join('');
     return `<section class="rewards-hub" aria-label="Ежедневные подарки и колесо">
       <div class="rewards-tabs" role="tablist" aria-label="Подарки"><button id="rewardDailyTab" role="tab" aria-controls="rewardDailyPane" aria-selected="${tab==='daily'}" tabindex="${tab==='daily'?0:-1}" data-rewards-tab="daily">Подарки <i class="rewards-notification" data-daily-dot aria-hidden="true" ${s.dailyAvailable?'':'hidden'}></i></button><button id="rewardWheelTab" role="tab" aria-controls="rewardWheelPane" aria-selected="${tab==='wheel'}" tabindex="${tab==='wheel'?0:-1}" data-rewards-tab="wheel">Колесо <i class="rewards-notification" data-wheel-dot aria-hidden="true" ${s.freeAvailable?'':'hidden'}></i></button></div>
       <div class="rewards-pane" id="rewardDailyPane" role="tabpanel" aria-labelledby="rewardDailyTab" ${tab==='daily'?'':'hidden'}>
-        <div class="daily-feature" data-reward-tier="${tier}" data-reward-feature>
-          <div class="daily-display" data-reward-origin aria-hidden="true">
-            <i class="daily-display-ring"></i><i class="daily-display-platform"></i>
-            <img src="${final?emblem:gift}" alt="">
-          </div>
-          <div class="daily-feature-copy">
-            <small>${grade[tier]}</small>
-            <h3 id="dailyTitle">${!s.dailyAvailable?'Подарок получен':final&&!model.infinityUnlocked?'Бесконечность':s.day===4?'Серебряный запас':'Подарок дня'}</h3>
-            <div class="daily-feature-loot">${previewItem({kind:'currency',src:CURRENCY,alt:'Осколки',amount:s.amount},asset)}${final&&!model.infinityUnlocked?previewItem({kind:'slime',src:window.SlimeInfinity.EMBLEM,alt:'Слайм Бесконечность'},asset):''}</div>
-            ${final&&model.infinityUnlocked?'<span class="reward-owned">✓ Бесконечность в коллекции</span>':''}
-          </div>
-        </div>
         <div class="reward-week">${days}</div>
-        <div class="reward-dock"><button id="dailyClaimBtn" class="reward-action" type="button" ${s.dailyAvailable?'':'disabled'}></button><p id="dailyTimer" class="reward-timer"></p></div>
+        <div class="reward-dock daily-dock"><button id="dailyClaimBtn" class="reward-action" type="button" ${s.dailyAvailable?'':'disabled hidden'}></button>${clock('dailyTimer','До следующего подарка')}</div>
       </div>
       <div class="rewards-pane" id="rewardWheelPane" role="tabpanel" aria-labelledby="rewardWheelTab" ${tab==='wheel'?'':'hidden'}>
         <div class="wheel-display">
@@ -61,7 +72,7 @@
         </div>
         <div class="reward-dock">
           <button id="wheelSpinBtn" class="reward-action" type="button"></button>
-          <p id="wheelTimer" class="reward-timer"></p><p id="wheelAdHint" class="reward-footnote"></p>
+          ${clock('wheelTimer','До бесплатного запуска')}<p id="wheelAdHint" class="reward-footnote"></p>
         </div>
       </div>
       <div class="reward-flights" aria-hidden="true"></div>
@@ -134,15 +145,14 @@
     root.querySelectorAll('[data-daily-dot]').forEach(e=>e.hidden=!s.dailyAvailable);
     root.querySelectorAll('[data-wheel-dot]').forEach(e=>e.hidden=!s.freeAvailable);
     const daily=q('#dailyClaimBtn');
-    daily.disabled=!s.dailyAvailable;
-    daily.textContent=s.dailyAvailable?(s.day===7&&!model.infinityUnlocked?'Забрать слайма и осколки':`Забрать ${s.amount} осколков`):'✓ Подарок получен';
-    q('#dailyTimer').hidden=s.dailyAvailable;
-    q('#dailyTimer').textContent=s.dailyAvailable?'':`Следующий подарок через ${rules.formatWait(s.dailyWait)}`;
+    daily.hidden=daily.disabled=!s.dailyAvailable;
+    const claimText=s.day===7&&!model.infinityUnlocked?'Забрать Бесконечность':`Забрать: +${s.amount} осколков`;
+    if(daily.textContent!==claimText)daily.textContent=claimText;
+    tickClock(q('#dailyTimer'),s.dailyWait);
     const button=q('#wheelSpinBtn');button.disabled=!!pending||busy||(!s.freeAvailable&&!s.adAvailable);
     button.classList.toggle('is-video',!s.freeAvailable);
     button.textContent=pending?'ВРАЩАЕТСЯ…':busy?'ОТКРЫВАЕМ ВИДЕО…':s.freeAvailable?'КРУТИТЬ БЕСПЛАТНО':s.adRemaining===0?'НА СЕГОДНЯ ВСЁ':s.adWait>0?`ПОДОЖДИ ${rules.formatWait(s.adWait)}`:'▶ ЕЩЁ ЗАПУСК ЗА ВИДЕО';
-    q('#wheelTimer').hidden=s.freeAvailable;
-    q('#wheelTimer').textContent=s.freeAvailable?'':'Бесплатный запуск через '+rules.formatWait(s.wheelWait);
+    tickClock(q('#wheelTimer'),s.wheelWait);
     q('#wheelAdHint').hidden=s.freeAvailable;
     q('#wheelAdHint').textContent=s.freeAvailable?'':s.adRemaining>0?`По желанию: ещё ${s.adRemaining} ${s.adRemaining===1?'запуск':'запуска'} за видео сегодня`:'Дополнительные запуски обновятся завтра';
     const prize=model.lastPrize?.kind==='wheel'?model.lastPrize:null;
@@ -159,6 +169,46 @@
     if(q('#wheelPrizeCopy').textContent!==copy)q('#wheelPrizeCopy').textContent=copy;
     if(!pending)moveWheel(q('#rewardWheelDisc'),model.wheelAngle);
   }
+  function animateBay(tile,tier,play,delay) {
+    const bay=tile.querySelector('.reward-cell-stage'),fx=bay.querySelector('.reward-cell-fx');
+    const platform=bay.querySelector('.reward-platform'),light=bay.querySelector('.reward-platform-light');
+    const featured=bay.querySelector('.reward-day-infinity')||bay.querySelector('[data-reward-origin]');
+    const left=tile.classList.contains('is-final')?27:50;
+    bay.querySelectorAll('.reward-cell-shutter').forEach((shutter,i)=>{
+      const pose=x=>`translateX(${i?x:-x}%) scaleX(${i?-1:1})`;
+      play(shutter,[{transform:pose(104)},{transform:pose(23),offset:.36},{transform:pose(27),offset:.49},{transform:pose(104)}],{
+        duration:360,easing:'cubic-bezier(.27,.76,.32,1)'
+      });
+    });
+    play(platform,[{translate:'-50% 0',scale:1},{translate:'-50% 3px',scale:.965,offset:.21},
+      {translate:'-50% -2px',scale:1.04,offset:.52},{translate:'-50% 0',scale:1}],{duration:540,easing:'ease-out'});
+    play(light,[{opacity:.40},{opacity:1,offset:.34},{opacity:.68,offset:.68},{opacity:.35}],{duration:830,delay,fill:'backwards'});
+    const emblem=featured.classList.contains('reward-day-infinity');
+    const rise=(y)=>`${emblem?'-50%':'0'} ${y}px`;
+    play(featured,[{translate:rise(0),scale:1},{translate:rise(3),scale:.95,offset:.23},
+      {translate:rise(tier==='gold'?-11:-7),scale:1.14,offset:.54},
+      {translate:rise(-3),scale:1.06,offset:.76},{translate:rise(0),scale:1}],
+      {duration:tier==='gold'?770:620,easing:'cubic-bezier(.3,.57,.36,1)'});
+    const add=(name,keyframes,options)=>{
+      const node=document.createElement('i');node.className=name;fx.append(node);
+      play(node,keyframes,options).then(()=>node.remove());return node;
+    };
+    add('reward-bay-pulse',[{scale:.56,opacity:0},{scale:1,opacity:.88,offset:.27},{scale:1.32,opacity:0}],
+      {duration:485,delay,fill:'both',easing:'ease-out'});
+    const n=tier==='gold'?12:tier==='silver'?8:5;
+    for(let i=0;i<n;i++){
+      const side=i%2===0?-1:1,j=Math.floor(i/2),range=bay.clientWidth;
+      const x=side*Math.min(range*.24,15+j*11),up=-Math.min(bay.clientHeight*.61,20+(j%3)*12);
+      let path=tier==='gold'?[x,up-5]:tier==='silver'?[x*1.1,up+3]:[x*.66,up];
+      if(tier==='gold'&&left===27&&side<0)path[0]*=.74;
+      const node=add('reward-bay-particle',[{transform:'translate(0,0) scale(.35)',opacity:0},
+        {transform:`translate(${path[0]*.63}px,${path[1]*.83}px) rotate(${side*18}deg) scale(1)`,opacity:1,offset:.36},
+        {transform:`translate(${path[0]}px,${path[1]}px) rotate(${side*48}deg) scale(.43)`,opacity:0}],
+        {delay:delay+j*28,duration:tier==='gold'?650:475,fill:'both',easing:'cubic-bezier(.21,.62,.34,1)'});
+      node.style.left=left+'%';node.style.top='69%';
+    }
+  }
+
   // The animation consumes a receipt from the committed reward, never awards anything.
   // Non-currency payloads can use the same reveal, with a different icon and landing tile.
   function celebrate(root,source,{asset,tier='mint',items=[],reduced=false,cue=()=>{},originNode=source}) {
@@ -167,7 +217,8 @@
     const alive=()=>root.isConnected&&source.getClientRects().length&&!root.closest('.hidden');
     const signal=(at,event)=>setTimeout(()=>cue(event,Boolean(alive())),at);
     if(reduced){cue('land',true);return;}
-    if(originNode.classList.contains('reward-day')){
+    const isBay=originNode.classList.contains('reward-day');
+    if(isBay){
       originNode.classList.add('is-revealing');
       setTimeout(()=>originNode.classList.remove('is-revealing'),1400);
     }
@@ -184,64 +235,70 @@
     stage.className='reward-burst';
     stage.dataset.rewardTier=tier;
     spot(stage,origin.x,origin.y);
-    layer.append(stage);
+    if(!isBay)layer.append(stage);
     const play=(el,keyframes,options)=>el.animate(keyframes,options).finished.catch(()=>{});
-    const reveal=tier==='gold'?185:tier==='silver'?150:110, duration=tier==='gold'?1140:tier==='silver'?960:845;
+    const reveal=isBay?(tier==='gold'?325:tier==='silver'?272:230):(tier==='gold'?185:tier==='silver'?150:110);
+    const duration=isBay?(tier==='gold'?1280:tier==='silver'?1100:960):(tier==='gold'?1140:tier==='silver'?960:845);
+    if(isBay){animateBay(originNode,tier,play,reveal-38);cue('press',true);}
     const featured=sourceArt.querySelector('img,canvas')||sourceArt;
     if(originNode.classList.contains('gift-wheel-pointer')) play(originNode,[{rotate:'0deg'},{rotate:'-11deg',offset:.27},{rotate:'4deg',offset:.58},{rotate:'0deg'}],{duration:360,easing:'ease-out'});
-    play(featured,[{scale:1},{scale:.87,offset:.21},{scale:1.13,offset:.55},{scale:.98,offset:.81},{scale:1}],{duration:420,easing:'ease-out'});
+    if(!isBay)play(featured,[{scale:1},{scale:.87,offset:.21},{scale:1.13,offset:.55},{scale:.98,offset:.81},{scale:1}],{duration:420,easing:'ease-out'});
     signal(reveal,'open');
 
-    // Silver throws two ice-blue fans; gold opens a crown of longer amber rays.
-    if(tier!=='mint'){
-      const crest=document.createElement('i');
-      crest.className='reward-crest';
-      stage.append(crest);
-      play(crest,[{scale:.45,opacity:0},{scale:1,opacity:.85,offset:.36},{scale:1.28,opacity:0}],
-        {delay:reveal,duration:tier==='gold'?710:575,easing:'ease-out',fill:'both'});
+    // The wheel has its own wider reveal; daily effects stay inside the bay.
+    if(!isBay){
+      if(tier!=='mint'){
+        const crest=document.createElement('i');
+        crest.className='reward-crest';
+        stage.append(crest);
+        play(crest,[{scale:.45,opacity:0},{scale:1,opacity:.85,offset:.36},{scale:1.28,opacity:0}],
+          {delay:reveal,duration:tier==='gold'?710:575,easing:'ease-out',fill:'both'});
+      }
+      const count=tier==='gold'?12:tier==='silver'?8:5;
+      for(let i=0;i<count;i++){
+        const spark=document.createElement('i');
+        spark.className='reward-spark';
+        const angle=tier==='silver'?(i<4?-2.60:(-.54))+(i%4-.6)*.23:
+          (-Math.PI*.98+(i+.5)*Math.PI*1.83/count);
+        const distance=(tier==='gold'?83:tier==='silver'?69:46)+(i%3)*11;
+        spark.style.setProperty('--spark-color',tier==='gold'?(i%3===0?'#fff7cf':'#ffd765'):tier==='silver'?(i%2?'#9ae9ff':'#eafaff'):'#9fffe0');
+        stage.append(spark);
+        play(spark,[{transform:'translate(0,0) scale(.3)',opacity:0},{opacity:1,offset:.18},
+          {transform:`translate(${Math.cos(angle)*distance}px,${Math.sin(angle)*distance}px) rotate(${55+i*13}deg) scale(.5)`,opacity:0}],
+          {delay:reveal+(i%3)*21,duration:450+(i%3)*37,easing:'cubic-bezier(.16,.68,.26,1)',fill:'both'});
+      }
+      const ring=document.createElement('i');
+      ring.className='reward-wave';
+      stage.append(ring);
+      play(ring,[{scale:.45,opacity:0},{scale:1,opacity:.9,offset:.24},{scale:1.72,opacity:0}],{delay:reveal,duration:510,easing:'ease-out',fill:'both'});
+
     }
-    const count=tier==='gold'?12:tier==='silver'?8:5;
-    for(let i=0;i<count;i++){
-      const spark=document.createElement('i');
-      spark.className='reward-spark';
-      const angle=tier==='silver'?(i<4?-2.60:(-.54))+(i%4-.6)*.23:
-        (-Math.PI*.98+(i+.5)*Math.PI*1.83/count);
-      const distance=(tier==='gold'?83:tier==='silver'?69:46)+(i%3)*11;
-      spark.style.setProperty('--spark-color',tier==='gold'?(i%3===0?'#fff7cf':'#ffd765'):tier==='silver'?(i%2?'#9ae9ff':'#eafaff'):'#9fffe0');
-      stage.append(spark);
-      play(spark,[{transform:'translate(0,0) scale(.3)',opacity:0},{opacity:1,offset:.18},
-        {transform:`translate(${Math.cos(angle)*distance}px,${Math.sin(angle)*distance}px) rotate(${55+i*13}deg) scale(.5)`,opacity:0}],
-        {delay:reveal+(i%3)*21,duration:450+(i%3)*37,easing:'cubic-bezier(.16,.68,.26,1)',fill:'both'});
-    }
-    const ring=document.createElement('i');
-    ring.className='reward-wave';
-    stage.append(ring);
-    play(ring,[{scale:.45,opacity:0},{scale:1,opacity:.9,offset:.24},{scale:1.72,opacity:0}],{delay:reveal,duration:510,easing:'ease-out',fill:'both'});
 
     let firstArrival=Infinity,firstCurrency=Infinity;
     for(const item of items) {
-      const coin=item.kind==='currency',count=coin?(tier==='gold'?7:tier==='silver'?5:4):1;
+      const coin=item.kind==='currency',count=coin?(isBay?(tier==='gold'?5:tier==='silver'?4:3):(tier==='gold'?7:tier==='silver'?5:4)):1;
       const endpoint=item.target?.getClientRects().length?item.target:coin?target:sourceArt;
       const arriveCell=coin?null:endpoint.closest('.reward-day');
       arriveCell?.classList.add('is-presenting-emblem');
+      const launch=isBay&&!coin?center(endpoint):origin;
       for(let i=0;i<count;i++){
         const img=document.createElement('img');img.src=asset(item.src);img.className=`reward-fly reward-fly--${item.kind}`;
-        spot(img,origin.x,origin.y);layer.append(img);
-        const dir=i-(count-1)/2,destination=center(endpoint),dx=destination.x-origin.x,dy=destination.y-origin.y;
+        spot(img,launch.x,launch.y);layer.append(img);
+        const dir=i-(count-1)/2,destination=center(endpoint),dx=destination.x-launch.x,dy=destination.y-launch.y;
         const pose=(x,y,k,r)=>`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(${r}deg) scale(${k})`;
         const delay=reveal+i*37,flight=duration-reveal+i*5-(coin?0:30);
         firstArrival=Math.min(firstArrival,delay+flight);
         if(coin)firstCurrency=Math.min(firstCurrency,delay+flight);
         const spread=coin?dir*(tier==='gold'?16:tier==='silver'?19:12):0;
-        const lift=coin?-33-Math.max(0,16-Math.abs(dir)*4):-46;
+        const lift=coin?-33-Math.max(0,16-Math.abs(dir)*4):-22;
         const deviate=i%2===0?-1:1, bend=deviate*12+spread*.21;
         play(img,[
           {transform:pose(0,0,.4,0),opacity:0,easing:'cubic-bezier(.15,.55,.3,1)'},
           {transform:pose(spread,lift,coin?1.06:1.35,dir*11),opacity:1,offset:.26,easing:'ease-in-out'},
           {transform:pose(spread+bend*.28,lift-7,coin?1.02:1.29,dir*8),opacity:1,offset:.41,easing:'cubic-bezier(.42,0,.21,1)'},
-          {transform:pose(dx*.56+bend,dy*.54-18,coin?.78:1.07,dir*4),opacity:1,offset:.71,easing:'ease-in'},
-          {transform:pose(dx,dy,coin?.38:.63,0),opacity:.94,offset:.95},
-          {transform:pose(dx,dy,.31,0),opacity:0}
+          {transform:pose(dx*.56+bend,dy*.54-18,coin?.78:1.03,dir*4),opacity:1,offset:.71,easing:'ease-in'},
+          {transform:pose(dx,dy,coin?.38:1.05,0),opacity:.94,offset:.95},
+          {transform:pose(dx,dy,coin?.31:1.05,0),opacity:0}
         ],{duration:flight,delay,fill:'both'}).then(()=>{
           img.remove();
           if(arriveCell?.isConnected){
@@ -265,6 +322,7 @@
     const layer=root?.querySelector('.reward-flights');
     layer?.getAnimations({subtree:true}).forEach(fx=>fx.cancel());
     layer?.replaceChildren();
+    root?.querySelectorAll('.reward-cell-stage').forEach(bay=>{bay.getAnimations({subtree:true}).filter(a=>!(a instanceof CSSAnimation)).forEach(a=>a.cancel());bay.querySelector('.reward-cell-fx').replaceChildren()});
     root?.querySelectorAll('.is-winning,.is-revealing,.is-presenting-emblem').forEach(el=>el.classList.remove('is-winning','is-revealing','is-presenting-emblem'));
   }
 

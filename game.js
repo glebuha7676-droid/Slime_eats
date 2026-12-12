@@ -17988,7 +17988,8 @@
           balance.textContent=formatCompactNumber(save.researchUnits);
         }
         if(!visible)return;
-        if(event==='open'){
+        if(event==='press')sound('uiPress');
+        else if(event==='open'){
           sound(tier==='gold'?'machineReady':tier==='silver'?'uiConfirm':'uiSelect');
           feedback(tier==='gold'?[10,24,12]:[7,13,6]);
         } else sound('coin');
@@ -18008,7 +18009,7 @@
     const items=[{kind:'currency',src:'assets/worlds/shared/ores/currency.webp'}];
     if(newSlime)items.push({kind:'slime',src:window.SlimeInfinity.EMBLEM,target:root.querySelector('[data-reward-day="7"] .reward-day-infinity')});
     const claimedTile=root.querySelector('[data-reward-day="' + claim.day + '"]');
-    revealGift(root,root.querySelector('.daily-feature'),window.SlimeRewardsPanel.dayTier(claim.day),items,previousBalance,claimedTile);
+    revealGift(root,claimedTile,window.SlimeRewardsPanel.dayTier(claim.day),items,previousBalance);
     requestAnimationFrame(()=>$('#rewardDailyTab')?.focus({preventScroll:true}));
   }
 

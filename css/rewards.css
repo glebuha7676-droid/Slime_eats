@@ -64,77 +64,6 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   --metal-top:#fff2b0;--metal-mid:#efb25f;--metal-edge:#9e5e3a;
   --award-dark:#5c4650;--award-deep:#2c2947;--award-light:#fff1b6;--award-shine:#ffda8b;
 }
-.daily-feature {
-  position:relative;isolation:isolate;display:grid;grid-template-columns:42% minmax(0,1fr);align-items:center;
-  gap:8px;min-height:132px;flex:0 0 auto;padding:10px 12px 10px 4px;overflow:hidden;
-  border:2px solid var(--metal-mid);border-radius:19px;
-  background:radial-gradient(ellipse at 18% 44%,color-mix(in srgb,var(--award-shine) 32%,transparent),transparent 63%),linear-gradient(151deg,var(--award-dark),var(--award-deep) 87%);
-  box-shadow:inset 0 2px var(--metal-top),inset 0 -4px color-mix(in srgb,var(--metal-edge) 66%,transparent),0 3px #0e3452;
-}
-.daily-feature::after {content:"";position:absolute;inset:5px;border:1px solid color-mix(in srgb,var(--metal-top) 30%,transparent);border-radius:13px;pointer-events:none;z-index:-1}
-.daily-display {position:relative;isolation:isolate;display:grid;place-items:center;min-height:102px;height:100%}
-.daily-display-ring {
-  position:absolute;z-index:-1;width:90%;max-width:102px;aspect-ratio:1;border:2px solid color-mix(in srgb,var(--metal-top) 43%,transparent);
-  border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--award-shine) 46%,transparent),transparent 68%);
-  box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--metal-edge) 38%,transparent);
-}
-.daily-display-platform {
-  position:absolute;bottom:2px;z-index:-1;left:8%;width:84%;height:28%;
-  border-radius:50%;border:2px solid var(--metal-mid);
-  background:linear-gradient(var(--metal-edge),var(--award-deep) 73%);
-  box-shadow:inset 0 2px var(--metal-top),0 4px var(--metal-edge),0 6px #0e233eab;
-}
-.daily-display :is(img,canvas) {
-  display:block;width:min(88%,106px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 5px 2px #09283b91);
-  transform:translateY(-3%);
-}
-.daily-feature-copy {display:grid;justify-items:start;gap:4px;min-width:0}
-.daily-feature-copy>small {
-  padding:3px 7px;border-radius:20px;background:var(--award-dark);border:1px solid var(--metal-mid);
-  color:var(--award-light);font-size:clamp(9px,2.7cqw,11px);font-weight:1000;line-height:1;
-}
-.daily-feature h3 {margin:0;color:#fff8e9;font-size:clamp(17px,5.6cqw,26px);font-weight:1000;line-height:1.04;text-shadow:0 2px #102e4c}
-.daily-feature-loot {display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.reward-loot {
-  display:inline-flex;align-items:center;gap:4px;min-height:31px;padding:2px 6px;border:1px solid var(--metal-edge);
-  border-radius:9px;background:linear-gradient(#163d55,#102e47);color:var(--award-light);
-  box-shadow:inset 0 2px #0d213d,0 1px #e5ffff3b;font-size:22px;font-weight:1000;line-height:1;
-}
-.reward-loot img {width:26px;height:25px;object-fit:contain}
-.reward-loot--slime {padding-inline:3px}
-.reward-owned {color:var(--award-light);font-size:11px;font-weight:900;line-height:1.05}
-.reward-week {
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(90px,1fr);
-  flex:1 0 auto;gap:7px;min-height:0;max-height:250px;padding-bottom:2px;
-}
-.reward-day {
-  position:relative;isolation:isolate;display:grid;align-content:center;justify-items:center;min-width:0;
-  gap:3px;padding:5px 2px;border:1.5px solid var(--metal-mid);border-radius:13px;
-  background:linear-gradient(161deg,var(--award-dark),var(--award-deep));
-  box-shadow:inset 0 1px var(--metal-mid),inset 0 -3px var(--metal-edge),0 2px #0c3049;
-  color:var(--award-light);text-align:center;
-}
-.reward-day small {color:inherit;font-size:11px;font-weight:950;line-height:1.1}
-.reward-day-loot {
-  display:grid;grid-auto-flow:column;grid-auto-columns:auto;align-items:center;justify-content:center;gap:3px;
-  width:94%;min-height:39px;padding:2px;border-radius:9px;background:radial-gradient(ellipse,#68c9e333,transparent 83%);
-}
-.reward-day-loot img {width:24px;height:29px;object-fit:contain;filter:drop-shadow(0 2px 1px #0c253e8f)}
-.reward-day-loot b {color:#fff;font-size:19px;font-weight:1000;line-height:1;font-variant-numeric:tabular-nums}
-.reward-day.is-final {grid-column:span 2}
-.reward-day.is-final .reward-day-loot {gap:6px}
-.reward-day.is-final .reward-day-infinity {width:31px;height:31px}
-.reward-day-state {max-width:100%;min-height:13px;font-size:9px;font-weight:900;line-height:1.14;white-space:nowrap}
-.reward-day.is-future:not([data-reward-tier='gold']):not([data-reward-tier='silver']) {border-color:#3c718e;box-shadow:inset 0 1px #6aa9bf60,inset 0 -3px #153d56,0 2px #0c3049}
-.reward-day.is-future .reward-day-loot img {filter:saturate(.75) brightness(.87) drop-shadow(0 2px 1px #0c253e8f)}
-.reward-day.is-future .reward-day-loot b {color:#d3eaf6}
-.reward-day.is-today {outline:1px solid #fff2c4;outline-offset:1px}
-.reward-day.is-today .reward-day-state {padding:2px 6px;border-radius:12px;background:var(--metal-top);color:#163f51}
-.reward-day.is-received:not(.is-final) {border-color:#68aa9d;background:linear-gradient(#235c62,#153d50);box-shadow:inset 0 1px #62a899,inset 0 -3px #245a60,0 2px #0c3049;color:#ccf6de}
-.reward-day.is-received .reward-day-state {color:#d3ffe4}
-.reward-day[data-reward-tier='silver']::before,.reward-day[data-reward-tier='gold']::before {
-  content:"✦";position:absolute;right:5px;top:3px;color:var(--metal-top);font-size:11px;opacity:.78;
-}
 .reward-dock {flex:none;display:grid;gap:5px;padding:5px;border:1px solid #598dae;border-radius:15px;background:#103854;box-shadow:inset 0 1px #6ea6bd56}
 .reward-dock .reward-timer {min-height:15px;font-size:11px}
 .reward-dock .reward-footnote {font-size:10px}
@@ -171,22 +100,10 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   .rewards-balance {padding:3px 5px;gap:2px}
   .rewards-balance img {width:22px;height:23px}
   .rewards-balance b {font-size:14px}
-  .reward-week {gap:5px}
-  .reward-day small {font-size:9px}
-  .reward-day-state {font-size:8px}
-  .reward-day-loot img {width:19px;height:22px}
-  .reward-day-loot b {font-size:16px}
-  .reward-day.is-final .reward-day-infinity {width:25px;height:25px}
 }
 @container reward-window (max-height:600px) {
   .rewards-hub,.rewards-pane {gap:6px}
   .rewards-tabs {height:37px}
-  .daily-feature {min-height:99px;padding-block:6px}
-  .daily-display {min-height:80px}
-  .daily-display :is(img,canvas) {max-width:82px}
-  .reward-week {flex:0 0 auto;grid-auto-rows:minmax(64px,1fr)}
-  .reward-day {gap:1px;padding-block:3px}
-  .reward-day-loot {min-height:28px}
   .rewards-hub .reward-dock .reward-action {min-height:42px;padding-block:7px;font-size:15px}
   .gift-wheel-stage {width:min(82%,190px)}
   .wheel-prize {min-height:47px;padding:5px 7px}
@@ -204,66 +121,6 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   clip-path:polygon(0 26%,16% 24%,44% 64%,56% 64%,84% 24%,100% 26%,74% 77%,57% 91%,43% 91%,26% 77%);
   filter:drop-shadow(0 2px 6px #9ae9ff);
 }
-
-/* Cast-metal prize cassettes: the special finish belongs to the cell itself. */
-#rewardDailyPane .daily-feature {min-height:119px}
-#rewardDailyPane .daily-display img {width:min(77%,91px)}
-#rewardDailyPane .reward-week {
-  grid-auto-rows:minmax(83px,1fr);max-height:267px;gap:8px;
-}
-#rewardDailyPane .reward-day {
-  overflow:hidden;isolation:isolate;
-}
-#rewardDailyPane .reward-day-loot {
-  z-index:1;align-self:center;gap:3px;min-height:42px;width:89%;
-  border:1px solid color-mix(in srgb,var(--metal-mid) 42%,transparent);
-  background:radial-gradient(ellipse at 50% 30%,#89ccdd42,#0e2d4d61 91%);
-  box-shadow:inset 0 2px #09294166,0 1px #e6ffff38;
-}
-#rewardDailyPane .reward-day[data-reward-tier='silver'] {
-  border-color:#c3e3f7;
-  background:linear-gradient(140deg,#5385a4 0%,#234b70 30%,#173454 85%);
-  box-shadow:inset 0 1px #f4fcff,inset 0 -4px #3c6288,0 2px #12354f;
-}
-#rewardDailyPane .reward-day[data-reward-tier='gold'] {
-  border-color:#ffd286;
-  background:radial-gradient(ellipse at 49% 18%,#86643eaa,transparent 71%),linear-gradient(136deg,#534157,#332b47 73%);
-  box-shadow:inset 0 2px #fff3ae,inset 0 -4px #8f593e,0 2px #172a45;
-}
-#rewardDailyPane .reward-day.is-final .reward-day-infinity {width:34px;height:34px}
-#rewardDailyPane .reward-day[data-reward-tier='silver']::after,
-#rewardDailyPane .reward-day[data-reward-tier='gold']::after {
-  content:"";position:absolute;inset:2px;border-radius:10px;z-index:0;pointer-events:none;
-}
-#rewardDailyPane .reward-day[data-reward-tier='silver']::after {
-  background:linear-gradient(111deg,transparent 0 38%,#f2fcff36 47%,#d1efff99 50%,transparent 61%);
-  transform:translateX(-104%);
-}
-#rewardDailyPane .reward-day[data-reward-tier='gold']::after {
-  background:radial-gradient(ellipse at 46% 46%,#ffc85568,transparent 67%);
-  box-shadow:inset 0 0 12px #ffd36488;
-  opacity:.22;
-}
-#rewardDailyPane .reward-day[data-reward-tier='gold']::before {
-  content:"✦";top:4px;right:9px;color:#fff4ab;font-size:15px;text-shadow:0 0 6px #ffcf5872;
-}
-#rewardDailyPane .reward-day.is-received[data-reward-tier='gold'] .reward-day-loot,
-#rewardDailyPane .reward-day.is-received[data-reward-tier='silver'] .reward-day-loot {border-color:#9cddc7}
-#rewardDailyPane .reward-day.is-revealing {z-index:2}
-@media (prefers-reduced-motion:no-preference) {
-  #rewardDailyPane .reward-day[data-reward-tier='silver']:not(.is-received)::after {animation:cassette-silver-idle 5s 760ms infinite}
-  #rewardDailyPane .reward-day[data-reward-tier='gold']:not(.is-received)::before {animation:cassette-gold-idle 3s ease-in-out infinite}
-  #rewardDailyPane .reward-day[data-reward-tier='gold']:not(.is-received)::after {animation:cassette-gold-halo 3s ease-in-out infinite}
-  #rewardDailyPane .reward-day.is-revealing {animation:cassette-seats 660ms 85ms both}
-  #rewardDailyPane .reward-day[data-reward-tier='silver'].is-revealing::after {animation:cassette-silver-idle .86s 140ms both}
-  #rewardDailyPane .reward-day[data-reward-tier='gold'].is-revealing::before {animation:cassette-gold-pop 1s 120ms both}
-  #rewardDailyPane .reward-day[data-reward-tier='gold'].is-revealing::after {animation:cassette-gold-halo 1.15s 130ms both}
-}
-@keyframes cassette-silver-idle {0%,6%{transform:translateX(-106%)}32%,100%{transform:translateX(106%)}}
-@keyframes cassette-gold-idle {0%,100%{scale:.72;opacity:.62}48%{scale:1.18;opacity:1}72%{scale:.81;opacity:.75}}
-@keyframes cassette-gold-halo {0%,100%{opacity:.22}38%{opacity:.81}65%{opacity:.42}}
-@keyframes cassette-gold-pop {0%{scale:.75}35%{scale:1.64;rotate:18deg;opacity:1}100%{scale:1;rotate:0deg;opacity:.78}}
-@keyframes cassette-seats {0%,100%{scale:1;filter:none}21%{scale:.97;filter:brightness(.91)}48%{scale:1.055;filter:brightness(1.34)}73%{scale:.99;filter:brightness(1.1)}}
 
 /* Prize reactor: a motor housing surrounding a train of recessed, cast bays.
    The tray is the only rotating surface. The scanner and set screws are fixed. */
@@ -318,11 +175,7 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
 @keyframes prize-scanner-lock {0%{filter:none;scale:1}24%{filter:brightness(1.30);scale:1.022}52%{filter:brightness(1.09);scale:.995}100%{filter:none;scale:1}}
 @keyframes prize-scanner-hub {30%{filter:brightness(1.28);scale:.91}63%{scale:1.04}100%{filter:none;scale:1}}
 @container reward-window (max-height:600px) {
-  #rewardDailyPane .daily-feature {min-height:94px}
-  #rewardDailyPane .daily-display img {max-width:72px}
   #rewardDailyPane .reward-week {grid-auto-rows:minmax(63px,1fr);gap:5px}
-  #rewardDailyPane .reward-day-loot {min-height:28px}
-  #rewardDailyPane .reward-day.is-final .reward-day-infinity {width:24px;height:24px}
   .gift-wheel-stage {width:min(88%,178px)}
 }
 
@@ -407,82 +260,211 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   .gift-wheel-stage {width:min(90%,182px);margin-bottom:7px}
 }
 
-/* A six-pod tray topped by the gift now, with a separate wide vault below. */
-#rewardDailyPane .daily-feature {
-  grid-template-columns:minmax(76px,.72fr) minmax(0,1.28fr);
-  min-height:104px;padding-block:6px;border-radius:20px;
+/* A wall of laboratory display bays, each with a genuine wardrobe podium.
+   On tall phones the bays grow; on short screens only the panel can scroll. */
+#rewardDailyPane {gap:10px;padding-block:2px 6px}
+.reward-week {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(3,minmax(88px,1fr)) minmax(100px,1.08fr);
+  flex:1 0 auto;min-height:0;gap:8px;
 }
-#rewardDailyPane .daily-display{min-height:80px}
-#rewardDailyPane .daily-display-ring{width:75%;max-width:84px}
-#rewardDailyPane .daily-display img{width:min(68%,82px)}
-#rewardDailyPane .reward-week {
-  grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(68px,1fr);flex:1 0 auto;max-height:348px;
-  gap:7px;padding:8px;border:1px solid #639bb2;border-radius:19px;
-  background:linear-gradient(155deg,#286889,#164766 62%,#143f5d);
-  box-shadow:inset 0 2px #a0ddea75,inset 0 -3px #153d56,0 3px #0e3451;
+.reward-day {
+  --rail:#68bacf;--inside:#0d4061;--inside-low:#145878;--lit:#57e7ed;
+  position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;
+  gap:2px;padding:6px 6px 5px;
+  border:2px solid #265978;border-top-color:var(--rail);border-radius:17px;
+  background:linear-gradient(154deg,#317fa1,#1f5a78 40%,#164865 90%);
+  box-shadow:inset 0 2px #a4e7ef37,inset 0 -3px #123e5b,0 2px #0f3954;
+  color:#e4faff;text-align:center;isolation:isolate;
 }
-#rewardDailyPane .reward-day {
-  --daily-phase:-.8s;grid-template:15px minmax(28px,1fr) 12px/minmax(0,1fr);
-  align-content:stretch;align-items:center;gap:2px;padding:4px;
-  border-radius:12px;
+.reward-cell-label {display:flex;align-items:center;justify-content:space-between;gap:4px;padding-inline:3px;white-space:nowrap;line-height:1}
+.reward-cell-label small {font-size:clamp(10px,3.8cqw,14px);font-weight:1000;text-shadow:0 2px #113552}
+.reward-cell-label .reward-cell-metal {
+  padding:2px 5px;border:1px solid #e4f7ff6b;border-radius:6px;background:#163859;
+  color:#f0f8ff;font-size:clamp(8px,2.8cqw,11px);text-shadow:none
 }
-#rewardDailyPane .reward-day:nth-child(2n){--daily-phase:-1.6s}
-#rewardDailyPane .reward-day:nth-child(3n){--daily-phase:-2.3s}
-#rewardDailyPane .reward-day:nth-child(4n){--daily-phase:-.4s}
-#rewardDailyPane .reward-day small {
-  z-index:1;font-size:10px;padding:2px 6px;border-radius:8px;
-  background:#0b314b86;line-height:1;text-align:center;white-space:nowrap;
+.reward-cell-stage {
+  position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate;
+  border-radius:12px;border:1px solid #9de0ef50;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 27px,#74c2e010 27px 28px),
+    radial-gradient(ellipse at 50% 85%,var(--inside-low),var(--inside) 72%);
+  box-shadow:inset 0 2px 4px #062641e0,0 1px #8cd8e440;
 }
-#rewardDailyPane .reward-day-loot {
-  position:relative;display:flex;align-items:center;justify-content:center;gap:4px;
-  min-height:34px;width:100%;padding:0 2px;border-radius:8px;
-  background:radial-gradient(ellipse at 42% 31%,#9ee2ee6b,#113551c9 80%);
+.reward-platform-light,.reward-platform,.reward-cell-prize,.reward-day-infinity {position:absolute}
+.reward-platform {
+  left:50%;bottom:3%;translate:-50% 0;width:78%;height:auto;max-height:56%;object-fit:contain;object-position:bottom;
+  filter:drop-shadow(0 3px 1px #081c37b0);
 }
-#rewardDailyPane .reward-day-loot::before {
-  content:"";position:absolute;align-self:end;width:28px;height:7px;
-  translate:-10px -2px;border-radius:50%;background:#a9f5ff55;
-  box-shadow:0 1px 3px #97dfff55;pointer-events:none;
+.reward-platform-light {
+  left:14%;right:14%;bottom:6%;height:78%;
+  background:radial-gradient(ellipse at 50% 81%,color-mix(in srgb,var(--lit) 44%,transparent),transparent 74%);
 }
-#rewardDailyPane .reward-day-loot img {position:relative;width:24px;height:27px}
-#rewardDailyPane .reward-day-loot b {position:relative;font-size:18px}
-#rewardDailyPane .reward-day-state {position:relative;z-index:1;min-height:0;font-size:9px;line-height:1}
-#rewardDailyPane .reward-day.is-today .reward-day-state {padding:2px 7px}
-#rewardDailyPane .reward-day.is-final {
-  grid-column:1/-1;grid-template:1fr/auto minmax(0,1fr) auto;
-  padding:6px 12px 7px;gap:9px;
+.reward-cell-prize {
+  z-index:1;left:2px;right:2px;top:3%;bottom:24%;display:grid;align-content:center;justify-items:center;gap:3px
 }
-#rewardDailyPane .reward-day.is-final small {font-size:11px}
-#rewardDailyPane .reward-day.is-final .reward-day-loot {
-  min-height:42px;gap:5px;background:radial-gradient(ellipse at 42% 36%,#cea8e880,#352e56bd 81%);
+.reward-day-loot {display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1}
+.reward-day-loot img,.reward-day-infinity {
+  width:clamp(25px,13cqw,50px);height:clamp(25px,7cqh,56px);object-fit:contain;
+  filter:drop-shadow(0 4px 2px #051b39a9)
 }
-#rewardDailyPane .reward-day.is-final .reward-day-infinity {
-  order:-1;width:36px;height:36px;margin-inline:1px 5px;
-  --daily-phase:-1.3s;--daily-shift:-4px;
+.reward-day-loot b {
+  color:#fff;font-size:clamp(21px,8cqw,34px);font-weight:1000;line-height:.95;
+  text-shadow:0 2px #082a51;-webkit-text-stroke:2px #15314f;paint-order:stroke fill
 }
-#rewardDailyPane .reward-day.is-final .reward-day-state {font-size:10px}
-#rewardDailyPane .reward-day[data-reward-tier='silver'] .reward-day-loot::before {
-  background:#b0ecff8a;box-shadow:0 1px 4px #bef6ff8c;
+.reward-day-state {
+  justify-self:center;display:flex;align-items:center;gap:4px;
+  padding:2px 6px;border-radius:8px;background:#0d3150;color:#b5cddd;
+  font-size:clamp(9px,3cqw,12px);font-weight:950;line-height:1;text-align:center;white-space:nowrap
 }
-#rewardDailyPane .reward-day[data-reward-tier='gold'] .reward-day-loot::before {
-  translate:-29px -2px;width:38px;background:#ffe29175;box-shadow:0 1px 5px #ffe29176;
+.reward-day-state i {width:8px;height:7px;position:relative;border-radius:2px;background:currentColor;opacity:.95}
+.is-future .reward-day-state i::before {
+  content:"";position:absolute;left:1px;right:1px;top:-3px;height:5px;border:1px solid currentColor;border-radius:5px 5px 0 0
+}
+.reward-day.is-future {--inside:#102c47;--inside-low:#184461}
+.is-future .reward-platform {filter:saturate(.48) brightness(.70) drop-shadow(0 3px 1px #081c37b0)}
+.is-future .reward-platform-light {opacity:.27}
+.is-future :is(.reward-day-loot img,.reward-day-infinity) {filter:saturate(.59) brightness(.83) drop-shadow(0 3px 2px #051b39b0)}
+.is-future .reward-day-loot b {color:#b4cadb}
+.reward-day.is-received:not(.is-revealing) {--rail:#67b8b2;--inside:#164457;--inside-low:#1c5d66;background:linear-gradient(154deg,#2c6878,#1b5263 65%,#19465b)}
+.is-received:not(.is-revealing) .reward-platform {filter:saturate(.63) brightness(.80) drop-shadow(0 3px 1px #081c37b0)}
+.is-received:not(.is-revealing) .reward-platform-light {opacity:.30}
+.is-received .reward-day-state {background:#123d4c;color:#baffdb}
+.is-received .reward-day-state i {background:none;width:9px;height:5px;border-left:2px solid;border-bottom:2px solid;border-radius:1px;rotate:-47deg;translate:0 -1px}
+.reward-day:is(.is-today,.is-revealing) {
+  --inside:#105068;--inside-low:#2b8ca1;border-color:#94fff3;
+  background:linear-gradient(148deg,#55bebd,#267e91 44%,#1d5777);
+  box-shadow:inset 0 2px #d5fff3bd,inset 0 -4px #195278,0 2px #0e3c56,0 0 0 1px #148f9a;
+}
+.is-today .reward-day-state {color:#13384e;background:linear-gradient(#edfff6,#96ebbc);box-shadow:0 1px #195970}
+.is-today .reward-day-state i {width:6px;height:6px;border-radius:50%;background:#21a566;box-shadow:0 0 0 1px #f4fff5}
+.reward-day[data-reward-tier='silver'] {--lit:#cbe9ff;--rail:#b6dfef}
+.reward-day[data-reward-tier='silver']:is(.is-today,.is-revealing) {
+  --inside:#1b456c;--inside-low:#5586ab;border-color:#e2f6ff;
+  background:linear-gradient(150deg,#8bbace,#4b7f9e 36%,#2a597c)
+}
+.reward-day[data-reward-tier='silver']:not(.is-future) .reward-platform {
+  filter:saturate(.48) brightness(1.11) drop-shadow(0 3px 1px #081c37b0)
+}
+.reward-day.is-final {
+  grid-column:1/-1;--rail:#d99c57;--inside:#372c4e;--inside-low:#69496a;--lit:#ffdb91;
+  background:linear-gradient(138deg,#835847,#634359 52%,#483954);color:#fff3ca;border-color:#bd8a56;
+  box-shadow:inset 0 1px #fff3ae80,inset 0 -3px #503551,0 2px #0f3954
+}
+.is-final .reward-cell-stage {border-color:#ffd08065}
+.is-final .reward-cell-metal {background:#473047;color:#ffe7a4;border-color:#ffc8658c}
+.is-final .reward-platform {left:27%;bottom:4%;width:43%;max-height:55%;filter:sepia(.94) saturate(1.7) drop-shadow(0 3px 1px #35233dad)}
+.is-final.is-future .reward-platform {filter:sepia(.94) saturate(.95) brightness(.78) drop-shadow(0 3px 1px #35233dad)}
+.is-final .reward-platform-light {left:0;right:49%}
+.is-final .reward-day-infinity {
+  z-index:1;left:27%;bottom:26%;translate:-50% 0;width:auto;height:clamp(32px,9cqh,68px);max-width:37%;max-height:72%;
+}
+.is-final .reward-cell-prize {left:52%;right:2%;top:0;bottom:0;gap:4px}
+.is-final .reward-cell-prize strong {color:#fff2c4;font-size:clamp(10px,4.2cqw,17px);font-weight:1000;line-height:1.04}
+.is-final .reward-day-loot img {width:clamp(16px,7cqw,30px);height:clamp(16px,5cqh,31px)}
+.is-final .reward-day-loot b {color:#fff0bd;font-size:clamp(20px,7cqw,31px)}
+.reward-day.is-final:is(.is-today,.is-revealing) {
+  --inside:#3a254a;--inside-low:#966052;border-color:#ffdf89;
+  background:linear-gradient(151deg,#d69756,#8f5a59 45%,#634161);
+  box-shadow:inset 0 2px #fff4bcbb,inset 0 -4px #693d59,0 2px #10405a,0 0 0 1px #be8050
+}
+.is-final.is-today .reward-day-state {background:linear-gradient(#fff6c1,#ffd176)}
+.is-final.is-today .reward-day-state i {background:#b36829}
+.reward-day.is-presenting-emblem .reward-day-infinity {visibility:hidden}
+
+.daily-dock {margin:0;padding:4px}
+.rewards-hub .reward-dock .reward-action:not(:disabled) {
+  min-height:48px;border-color:#26563b;
+  background:linear-gradient(#b2ed7c 1%,#86d755 29%,#79c549 72%,#60ae3b);
+  box-shadow:inset 0 2px #e2ffc5,inset 0 -5px #4c953b,0 2px #0d334c;
+  text-shadow:0 1px #2b6037;-webkit-text-stroke-color:#326741
+}
+.rewards-hub .reward-dock .reward-action.is-video:not(:disabled) {
+  border-color:#225779;background:linear-gradient(#9defff,#45c9e8 40%,#21a7cd);
+  box-shadow:inset 0 2px #c5f9ff,inset 0 -5px #1688af,0 2px #0d334c;
+  text-shadow:0 1px #195c80;-webkit-text-stroke-color:#195c80
+}
+.reward-clock {
+  min-width:0;min-height:48px;padding:3px 6px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;
+  border-radius:13px;border:1px solid #6facc5;background:linear-gradient(140deg,#286889,#164863);
+  box-shadow:inset 0 1px #a3d8e480,inset 0 -2px #183e5b;
+  color:#e3f7ff;font-size:clamp(10px,3.75cqw,15px);font-weight:950;line-height:1.04
+}
+.reward-clock-face {
+  position:relative;width:25px;height:25px;border:3px solid #ffca71;border-radius:50%;
+  background:radial-gradient(at 36% 24%,#fff5b7,#ffd681 76%);box-shadow:0 2px #533b4b,inset 0 1px #fff9d9;
+}
+.reward-clock-face::before,.reward-clock-face::after {
+  content:"";position:absolute;top:50%;left:50%;width:2px;height:6px;border-radius:2px;background:#624c59;transform-origin:50% 100%;
+  transform:translate(-50%,-100%)
+}
+.reward-clock-face::after {transform:translate(-50%,-100%) rotate(120deg);height:5px}
+.reward-clock-digits {display:flex;align-items:center;gap:2px;font-style:normal;font-variant-numeric:tabular-nums;color:#fce8a8}
+.reward-clock-digits b {
+  padding:3px 3px;border:1px solid #6aa9be;border-radius:6px;background:linear-gradient(#0d3a58 50%,#144967 51%);
+  box-shadow:inset 0 2px #082c47,0 1px #93cede5c;color:#fff4bd;font-size:clamp(13px,5.3cqw,21px);line-height:1
+}
+.reward-clock-digits i {font-style:normal}
+#rewardWheelPane .reward-clock {min-height:32px}
+#rewardWheelPane .reward-clock-digits b {padding-block:2px;font-size:clamp(12px,4.2cqw,17px)}
+#rewardWheelPane .reward-clock-face {width:21px;height:21px}
+.reward-cell-shutter {
+  position:absolute;z-index:2;inset:1px auto 1px 0;width:49%;pointer-events:none;border:1px solid #a4e0ea;
+  border-radius:10px 24% 24% 10px;transform:translateX(-104%);
+  background:linear-gradient(137deg,#71b9ce,#346f92 48%,#25587d);
+  box-shadow:inset 0 2px #d8f8ff91,inset -2px 0 #092e52,3px 1px 6px #082746a0
+}
+.reward-cell-shutter:nth-of-type(3) {left:auto;right:0;transform:translateX(104%) scaleX(-1)}
+.reward-cell-fx {position:absolute;inset:0;pointer-events:none}
+.reward-bay-pulse {
+  position:absolute;z-index:1;left:50%;top:70%;width:66%;height:29%;margin:-5% 0 0 -33%;
+  border:2px solid var(--award-light);border-radius:50%;opacity:0;
+  box-shadow:0 0 8px var(--lit),inset 0 0 7px var(--lit)
+}
+.is-final .reward-bay-pulse {left:27%;width:44%;margin-left:-22%}
+.reward-bay-particle {
+  position:absolute;z-index:2;width:11px;height:11px;margin:-5.5px;opacity:0;
+  border-radius:50%;background:radial-gradient(at 31% 29%,#dcfffb 0 14%,#affaeb 16%,#56c9c4 48%,#237d9a 91%);
+  box-shadow:0 1px 2px #091f5b69
+}
+[data-reward-tier='silver'] .reward-bay-particle {
+  border-radius:0;background:linear-gradient(145deg,#fff 26%,#b5f2ff 29%,#458fd2 70%,#a7dfff 72%);clip-path:polygon(50% 0,87% 35%,75% 65%,50% 100%,17% 56%,16% 29%)
+}
+[data-reward-tier='gold'] .reward-bay-particle {
+  border-radius:0;background:linear-gradient(#fff4a8 28%,#ffb34e 55%,#ffd173);
+  clip-path:polygon(50% 0,64% 34%,100% 44%,72% 66%,79% 100%,50% 82%,21% 100%,28% 66%,0 44%,36% 34%)
 }
 @media (prefers-reduced-motion:no-preference) {
-  #rewardDailyPane .daily-display img,
-  #rewardDailyPane .reward-day:not(.is-received) .reward-day-loot img {
-    animation:daily-prize-drift 3.25s var(--daily-phase,-.3s) ease-in-out infinite;
+  .reward-day:nth-child(3n+1){--bay-phase:-.6s}
+  .reward-day:nth-child(3n+2){--bay-phase:-2.3s}
+  .reward-day:not(.is-received):not(.is-final) .reward-day-loot img {
+    animation:bay-drift 3.65s var(--bay-phase,-1.7s) ease-in-out infinite
+  }
+  .reward-day:not(.is-received) .reward-day-infinity {
+    animation:emblem-drift 3.9s -1.32s ease-in-out infinite
   }
 }
-@keyframes daily-prize-drift {0%,100%{translate:0 0}50%{translate:0 var(--daily-shift,-3px)}}
+@keyframes bay-drift {0%,100%{translate:0 1px}50%{translate:0 -4px}}
+@keyframes emblem-drift {0%,100%{translate:-50% 0}50%{translate:-50% -6px}}
 @container reward-window (max-height:600px) {
-  #rewardDailyPane .daily-feature{min-height:84px}
-  #rewardDailyPane .daily-display{min-height:68px}
-  #rewardDailyPane .daily-display img{max-width:66px}
-  #rewardDailyPane .reward-week{grid-auto-rows:minmax(58px,1fr);gap:5px;padding:5px;flex:0 0 auto}
-  #rewardDailyPane .reward-day {padding-block:3px;gap:1px}
-  #rewardDailyPane .reward-day-loot {min-height:26px}
-  #rewardDailyPane .reward-day-loot img {width:20px;height:22px}
-  #rewardDailyPane .reward-day.is-final {gap:6px;padding-inline:6px}
-  #rewardDailyPane .reward-day.is-final .reward-day-loot {min-height:31px}
-  #rewardDailyPane .reward-day.is-final .reward-day-infinity {width:26px;height:26px}
+  #rewardDailyPane {gap:6px}
+  .reward-week {gap:5px;grid-template-rows:repeat(3,minmax(67px,1fr)) minmax(73px,1.08fr)}
+  .reward-day {border-radius:12px;padding:3px 4px 2px;gap:1px}
+  .reward-cell-stage {border-radius:8px}
+  .reward-cell-label small {font-size:10px}
+  .reward-cell-label .reward-cell-metal {font-size:8px}
+  .reward-day-state {font-size:8px}
+  .reward-day-loot img {height:29px;width:28px}
+  .reward-day-loot b {font-size:21px}
+  .is-final .reward-day-infinity {height:34px}
+  .is-final .reward-day-loot img {height:17px;width:17px}
+  .reward-clock,.rewards-hub .reward-dock .reward-action:not(:disabled) {min-height:40px}
 }
-#rewardDailyPane .reward-day.is-presenting-emblem .reward-day-infinity {visibility:hidden}
+@container reward-window (min-height:601px) {
+  #rewardWheelPane .wheel-display {
+    flex:1 0 auto;min-height:385px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+    background:radial-gradient(ellipse at 50% 46%,#3e94ad,#205f80 58%,#134560 88%)
+  }
+  .gift-wheel-stage {align-self:center;width:min(96%,304px);margin-block:10px 13px}
+  .wheel-display .wheel-prize {min-height:55px;margin-bottom:3px}
+}
