@@ -9,10 +9,10 @@ fs.mkdirSync(output,{recursive:true});
  for(const [w,h,claimed,reduced] of cases){
   const c=await b.newContext({viewport:{width:w,height:h},isMobile:w<600,hasTouch:true,reducedMotion:reduced?'reduce':'no-preference',...(process.env.RECORD&&w===390?{recordVideo:{dir:output,size:{width:w,height:h}}}:{})});
   const p=await c.newPage(); p.setDefaultTimeout(7500); let errors=[];p.on('pageerror',e=>errors.push(e.message));
-  await c.addInitScript(({key,claimed,repeat})=>{
-    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({schemaVersion:29,tutorialStep:'done',onboarding:{version:7,enabled:false},world:1,unlockedMutations:['fire'],mutationLevels:{fire:1},activeMutationPool:['fire'],researchUnits:900,sound:false,rewards:{version:2,dailyClaimed:claimed,dailyReadyAt:0,infinityUnlocked:claimed===7||Boolean(repeat)}}));
+  await c.addInitScript(({key,claimed,repeat,audible})=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({schemaVersion:29,tutorialStep:'done',onboarding:{version:7,enabled:false},world:1,unlockedMutations:['fire'],mutationLevels:{fire:1},activeMutationPool:['fire'],researchUnits:900,sound:audible,rewards:{version:2,dailyClaimed:claimed,dailyReadyAt:0,infinityUnlocked:claimed===7||Boolean(repeat)}}));
     window.YaGames={init:async()=>({environment:{i18n:{lang:'ru'}},getStorage:async()=>localStorage,getPlayer:async()=>null, features:{LoadingAPI:{ready(){}},GameplayAPI:{start(){},stop(){}}}})};
-  },{key,claimed,repeat:process.env.REPEAT_FUSION});
+  },{key,claimed,repeat:process.env.REPEAT_FUSION,audible:claimed===6&&!reduced&&!process.env.RECORD});
   await p.goto(base,{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>document.documentElement.classList.contains('app-ready'),null,{timeout:85000});
   const get=(s)=>p.locator(s);
@@ -87,6 +87,15 @@ fs.mkdirSync(output,{recursive:true});
   if(process.env.IDLE_SAMPLE)await p.waitForTimeout(5550);
   if(process.env.DAILY_ALL&&process.env.RECORD)await p.waitForTimeout(740);
   const before=await read(), day=claimed===7?1:claimed+1;
+  if(day===7&&!reduced)await p.evaluate(()=>{
+    window.lastCastBeats=[];
+    new MutationObserver(records=>{
+      for(const {target} of records){
+        if(!target.classList?.contains('reward-fusion-layer'))continue;
+        window.lastCastBeats.push({phase:target.dataset.phase,time:performance.now()});
+      }
+    }).observe(document.querySelector('#panelOverlay'),{subtree:true,attributes:true,attributeFilter:['data-phase']});
+  });
   if(reduced&&w===320)await get('#dailyClaimBtn').press('Enter');
   else if(day===7){
     await get('#dailyClaimBtn').scrollIntoViewIfNeeded();
@@ -99,7 +108,7 @@ fs.mkdirSync(output,{recursive:true});
   assert.equal(await get('.reward-day.is-received').count(),day);
   if(process.env.CANCEL_FUSION||process.env.REPEAT_FUSION){
     if(process.env.CANCEL_FUSION){
-      await get('.reward-fusion-layer').waitFor({state:'attached'});
+      await get('.reward-fusion-layer[data-phase="charge"]').waitFor({state:'attached'});
       await get('#rewardWheelTab').tap();
       assert.equal(await get('.reward-fusion-layer,.is-revealing').count(),0);
       await get('#rewardDailyTab').tap();
@@ -129,19 +138,35 @@ fs.mkdirSync(output,{recursive:true});
    assert(await get('.reward-day-infinity').isVisible());
    assert(await get('.reward-infinity-pet canvas').isVisible());
    if(day===7){
-     assert.equal(await get('.reward-fusion-shot').count(),1);
+     assert.equal(await get('.reward-fusion-art').count(),1);
      assert.equal(await get('.reward-fusion-receipt strong').textContent(),'Бесконечность');
-     assert(await get('.is-revealing .reward-infinity-orb').evaluateAll(els=>els.length===2&&els.every(el=>el.getAnimations().some(a=>!(a instanceof CSSAnimation)))));
-     assert(await get('.reward-day.is-revealing .reward-infinity-pet').evaluate(e=>e.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.translate?.includes('calc')))));
    }
    assert.equal(await get('.rewards-balance b').textContent(),String(before.r),'Counter waits for the visual arrival');
-   await p.waitForTimeout(390);await shot('burst');
    if(day===7){
-     await p.waitForTimeout(388);await shot('merged');
-     await p.waitForTimeout(640);await shot('new-power');
+     const beat=async phase=>p.waitForFunction(value=>window.lastCastBeats?.some(x=>x.phase===value),phase);
+     await beat('charge');
+     await p.waitForTimeout(740);
+     const canvas=get('.reward-fusion-art');
+     const sample=()=>canvas.evaluate(e=>{
+       const pixels=e.getContext('2d').getImageData(0,0,e.width,e.height).data;
+       let active=0,hash=0;
+       for(let i=0;i<pixels.length;i+=92)if(pixels[i+3]>35){active++;hash=(hash+pixels[i]+pixels[i+2]*3+i)%1073741824;}
+       return {active,hash};
+     });
+     const charge=await sample();assert(charge.active>500,'Visible energy and avatar on the stage');
+     await shot('charge');
+     await beat('fusion');
+     await p.waitForTimeout(350);await shot('merged');
+     const fused=await sample();assert(fused.active>500&&fused.hash!==charge.hash,'Fused energy must be rendered on a different frame');
+     await beat('launch');await p.waitForTimeout(240);await shot('launch');
+     await beat('receipt');
+     await p.waitForTimeout(290);await shot('new-power');
      assert((await get('.reward-fusion-receipt').evaluate(e=>e.getBoundingClientRect().width))>130);
      assert.match(await get('.reward-unlock-status').textContent(),/Бесконечность/);
-   }
+     const phases=await p.evaluate(()=>window.lastCastBeats);
+     assert.deepEqual(phases.map(x=>x.phase),['focus','charge','fusion','launch','impact','receipt']);
+     assert(phases[3].time-phases[0].time>2670,'The cast holds before it launches');
+   } else {await p.waitForTimeout(390);await shot('burst');}
    await p.waitForFunction(amount=>document.querySelector('.rewards-balance b').textContent===String(amount),after.r);
    await p.waitForTimeout(440);
   } else {

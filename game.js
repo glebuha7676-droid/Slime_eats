@@ -17990,10 +17990,11 @@
         }
         if(!visible)return;
         if(event==='press')sound('uiPress');
-        else if(newPower&&event==='charge')sound('infinityCharge');
-        else if(newPower&&event==='launch'){sound('infinityLaunch');feedback([12,24,17]);}
+        else if(newPower&&event==='charge')playUltimateCue('infinityCharge');
+        else if(newPower&&event==='launch'){playUltimateCue('infinityLaunch');feedback([18,30,22]);}
+        else if(newPower&&event==='unlocked')sound('wardrobeSpectrum');
         else if(event==='open'){
-          if(newPower){sound('infinityFusion');return;}
+          if(newPower){playUltimateCue('infinityFusion');return;}
           if(tier==='rare')return;
           sound(({common:'wardrobeMint',epic:'wardrobeViolet',legendary:'wardrobeGold',prismatic:'wardrobeSpectrum'})[tier]||'uiSelect');
           feedback(tier==='prismatic'||tier==='legendary'?[10,24,12]:[7,13,6]);
