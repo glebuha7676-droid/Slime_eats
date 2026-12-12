@@ -50,14 +50,18 @@
     return Math.max(min, Math.min(max, value));
   }
 
-  const revisedEmblems = new Set(['assets/powers/infinity/ui/emblem.webp', 'assets/powers/anomaly/ui/emblem.webp']);
+  const assetRevisions = Object.freeze({
+    'assets/powers/infinity/ui/emblem.webp': 'power-emblems-1',
+    'assets/powers/anomaly/ui/emblem.webp': 'power-emblems-1',
+    'assets/worlds/asteroid/planet.webp': 'asteroid-shell-1'
+  });
 
   function versionedAsset(source) {
     const value = window.SlimeAssetPaths?.resolve(String(source || '')) || String(source || '');
     if (!/^assets\//i.test(value)) return value;
     const [path, query = ''] = value.split('?');
     const parameters = new URLSearchParams(query);
-    parameters.set('v', revisedEmblems.has(path) ? 'power-emblems-1' : ASSET_REVISION);
+    parameters.set('v', assetRevisions[path] || ASSET_REVISION);
     return `${path}?${parameters}`;
   }
 
