@@ -16,7 +16,7 @@
   const projectSprites = {};
   const thumbnailFitCache = new Map();
 
-  const worldBackgroundNames = Object.freeze({ 1: 'slime', 3: 'candy', 4: 'magma', 5: 'sky' });
+  const worldBackgroundNames = Object.freeze({ 1: 'slime', 3: 'candy', 4: 'magma', 5: 'sky', 6: 'asteroid' });
   const worldBackgrounds = {};
   const worldBackgroundLayers = {};
 
@@ -52,6 +52,8 @@
     'assets/powers/infinity/ui/emblem.webp': 'power-emblems-1',
     'assets/powers/anomaly/ui/emblem.webp': 'power-emblems-1',
     'assets/worlds/asteroid/planet.webp': 'asteroid-shell-1',
+    'assets/worlds/asteroid/background/far.webp': 'asteroid-parallax-1',
+    'assets/worlds/asteroid/background/near.webp': 'asteroid-parallax-1',
     'assets/worlds/slime/background/far.webp': 'slime-far-seam-1',
     'assets/worlds/slime/background/near.webp': 'slime-parallax-1',
     'assets/worlds/candy/background/far.webp': 'candy-geology-1',
