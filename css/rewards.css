@@ -57,7 +57,7 @@ html body #panelOverlay .rewards-modal .panel-content{padding:0!important;flex:1
 .wheel-prize>img{width:34px;height:38px;object-fit:contain}.wheel-prize>div{min-width:0}.wheel-prize strong{display:block;color:#f4fdff;font-size:19px;font-weight:1000;line-height:1.1}.wheel-prize small{display:block;margin-top:4px;color:#bcdfe7;font-size:11px;font-weight:700;line-height:1.2}.wheel-prize.has-prize{border-color:#e7ce84;background:#28575a}.wheel-prize.has-prize strong{color:#ffe29a}
 .reward-odds{flex:none;text-align:center;color:#c8e4ec;font-size:11px;line-height:1.5}.reward-odds summary{cursor:pointer;min-height:25px;padding:3px;list-style:none;text-decoration:underline;text-underline-offset:3px}.reward-odds p{margin:4px 0 0;color:#d8edf1}
 .reward-flights{pointer-events:none;position:fixed;inset:0;z-index:1200}.reward-flights>img{position:fixed;width:28px;height:33px;object-fit:contain;pointer-events:none}
-.header-rewards-btn{position:relative}.rewards-notification{position:absolute;right:2px;top:1px;width:10px;height:10px;border:2px solid #fff8dc;border-radius:50%;background:#ed7b65;box-shadow:0 1px 0 #7a3b34;pointer-events:none}
+.header-rewards-btn{position:relative}
 @container reward-window (max-width:300px){
   html body #panelOverlay .rewards-modal #panelTitle{font-size:22px}.rewards-balance{padding:3px 5px;gap:2px}.rewards-balance img{width:23px;height:24px}.rewards-balance b{font-size:15px}
   .daily-feature{gap:10px;min-height:100px}.daily-feature>img{width:66px;height:70px}.daily-feature h3{font-size:19px}.daily-amount b{font-size:28px}

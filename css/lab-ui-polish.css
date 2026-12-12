@@ -32,16 +32,8 @@ html body #homeScreen .world-terminal-screen.locked .world-terminal-title{displa
   box-shadow:0 0 8px #50ffc466;pointer-events:none;
 }
 #homeScreen .world-terminal-new[hidden]{display:none}
-#homeScreen .world-carousel-dot.new-world{background:#ff5367!important;border-color:#fff0ee!important;box-shadow:0 0 4px #ff4159;animation:world-unlock-pulse 1.5s ease-in-out infinite}
-#homeScreen .world-terminal-arrow.has-new-world::before{
-  content:"";display:block;position:absolute;z-index:3;right:2px;top:-3px;width:10px;height:10px;
-  border:1.5px solid #fff0ee;border-radius:50%;background:#ff4159;
-  box-shadow:0 1px 2px #521c35,0 0 5px #ff415966;pointer-events:none;
-}
 #homeScreen .world-terminal-lock.is-unlocking>span{visibility:hidden}
 
-@keyframes world-unlock-pulse{50%{transform:scale(1.3)}}
-@media(prefers-reduced-motion:reduce){#homeScreen .world-carousel-dot.new-world{animation:none}}
 html body #homeScreen #conveyorChoiceCount .conveyor-choice-label{
   flex:none;margin:0!important;font-size:calc(var(--food-count-height,32px) * .35)!important;
   color:#f1ffff!important;letter-spacing:.015em!important;text-shadow:0 1px 1px #002334;

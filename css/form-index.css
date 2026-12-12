@@ -17,11 +17,6 @@ html body #homeScreen .form-index-button:focus-visible{outline:3px solid #f6cf66
 .form-index-silhouette img{display:block;width:100%!important;height:100%!important;object-fit:contain;filter:brightness(0) opacity(.88)!important}
 .form-index-silhouette i{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);color:#f8fffc;font:1000 25px/1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;font-style:normal;text-shadow:0 2px 2px #07161a,0 0 6px #b1e6dd}
 #homeScreen .form-index-button .form-index-silhouette{grid-row:1;justify-self:center;align-self:center}
-#homeScreen .form-index-badge{
-  position:absolute;top:-5px;right:-5px;width:13px;height:13px;border:2px solid #fff;border-radius:50%;
-  background:#ed424a;box-shadow:0 0 0 1px #a82337,0 0 9px #ef4b5e;
-}
-#homeScreen .form-index-badge[hidden]{display:none}
 #homeScreen .form-index-button.form-index-arrived{animation:formIndexArrive .48s cubic-bezier(.2,.8,.3,1.25)}
 @keyframes formIndexArrive{35%{transform:scale(1.16);filter:brightness(1.25)}100%{transform:scale(1)}}
 html body #homeScreen #slime:is(.form-discovering,.mutation-evolving){animation:none!important}

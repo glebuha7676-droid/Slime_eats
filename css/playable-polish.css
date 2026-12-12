@@ -41,12 +41,6 @@ html body #homeScreen .mutation-lab-button .mutation-trio-icon img{
 html body #homeScreen .mutation-lab-button .mutation-trio-fire{left:0!important;top:1px!important;z-index:1}
 html body #homeScreen .mutation-lab-button .mutation-trio-frost{left:21px!important;top:1px!important;z-index:2}
 html body #homeScreen .mutation-lab-button .mutation-trio-electric{left:10px!important;top:17px!important;z-index:3}
-html body #homeScreen .mutation-lab-badge{
-  position:absolute;z-index:5;top:-5px;right:-5px;width:13px;height:13px;
-  border:2px solid #fff;border-radius:50%;background:#ed424a;
-  box-shadow:0 0 0 1px #a82337,0 0 9px #ef4b5e;
-}
-html body #homeScreen .mutation-lab-badge[hidden]{display:none!important}
 html body #homeScreen .slime-mutation-summary{transform:translateY(-11px)!important}
 
 html body #homeScreen .world-mode-v2.abyss.locked{
@@ -132,3 +126,30 @@ html body #homeScreen .world-start-v2.ready{filter:drop-shadow(0 3px 8px #eaa93a
   html body #homeScreen .form-index-button span{font-size:7px!important}
 }
 @media(prefers-reduced-motion:reduce){.barrier-control .ultimate-control.is-ready{animation:none;transform:scale(1.04)}}
+
+/* One molded signal light for actionable news, rather than a loose red pixel. */
+html body :is(.mutation-lab-badge,.form-index-badge,.rewards-notification),
+html body #homeScreen .world-terminal-arrow.has-new-world::before,
+html body #homeScreen .world-carousel-dot.new-world {
+  box-sizing:border-box;
+  background:radial-gradient(ellipse at 34% 24%,#ffd1cc 0 15%,transparent 42%),linear-gradient(#ff827b,#ed4b62 62%,#bd2b55)!important;
+  border:1.5px solid #fff3e1!important;
+  border-radius:50%;
+  box-shadow:inset 0 -1px #a6214a88,0 1px 2px #123451;
+}
+html body :is(.mutation-lab-badge,.form-index-badge,.rewards-notification),
+html body #homeScreen .world-terminal-arrow.has-new-world::before {
+  position:absolute;
+  z-index:5;
+  width:12px;
+  height:12px;
+  pointer-events:none;
+  top:var(--signal-y,18%);
+  left:var(--signal-x,83%);
+  translate:-50% -50%;
+}
+html body #homeScreen .mutation-lab-badge {--signal-x:83%;--signal-y:21%}
+html body #homeScreen .form-index-badge {--signal-x:87%;--signal-y:15%}
+html body .rewards-notification {--signal-x:83%;--signal-y:18%}
+html body #homeScreen .world-terminal-arrow.has-new-world::before {--signal-x:82%;--signal-y:19%;content:"";display:block}
+html body :is(.mutation-lab-badge,.form-index-badge,.rewards-notification)[hidden] {display:none!important}

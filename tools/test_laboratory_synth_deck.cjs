@@ -65,8 +65,8 @@ try{for(const cfg of [{w:390,h:844},{w:320,h:568,reduced:true},{w:844,h:390,land
    if(pixels[(y*128+x)*4+3]<49)continue;
    radius=Math.max(radius,Math.hypot(art.left+(x+.5)*art.width/128-cx,art.top+(y+.5)*art.height/128-cy));
   }
-  const targetX=frame.left+Math.max(frame.width*.655,frame.width*.5555+23);
-  const targetY=frame.top+frame.height*.225;
+  const targetX=frame.left+Math.max(frame.width*.674,frame.width*.5555+27);
+  const targetY=frame.top+frame.height*.249;
   const swapX=change.x+change.width/2,swapY=change.y+change.height/2;
   const hitTarget=(x,y)=>document.elementFromPoint(x,y)?.closest('button');
   return {radius:radius/frame.width, hit:hit.width, swapWidth:change.width,
@@ -77,9 +77,9 @@ try{for(const cfg of [{w:390,h:844},{w:320,h:568,reduced:true},{w:844,h:390,land
    sideNodes:machine.querySelectorAll('.lab-chamber-node').length,
    nozzles:machine.querySelectorAll('.lab-synthesis-nozzle').length};
  });
- assert(fitted.radius>.099&&fitted.radius<.106&&fitted.hit>=44&&fitted.swapWidth>=44,JSON.stringify(fitted));
+ assert(fitted.radius>.103&&fitted.radius<.118&&fitted.hit>=44&&fitted.swapWidth>=44,JSON.stringify(fitted));
  assert(fitted.placementError<.7&&fitted.socketCentre&&fitted.swapCentre,JSON.stringify(fitted));
- assert.match(fitted.image,/synth-deck\/swap\.webp/);assert.match(fitted.image,/data:image\/svg/);assert.equal(fitted.glyph,'none');
+ assert.match(fitted.image,/lab\/swap\.webp/);assert.doesNotMatch(fitted.image,/data:image\/svg/);assert.equal(fitted.glyph,'none');
  assert.equal(fitted.lock,'1');assert.equal(fitted.sideNodes,0);assert.equal(fitted.nozzles,1);
  if(!cfg.landscape)await p.screenshot({path:output+'/idle-'+label+'.png'});
  const mutation=await p.locator('#labUnlockMutation').getAttribute('data-unlock-mutation');
@@ -109,6 +109,32 @@ try{for(const cfg of [{w:390,h:844},{w:320,h:568,reduced:true},{w:844,h:390,land
  await p.waitForFunction(()=>getComputedStyle(document.querySelector('.lab-synth-lock')).visibility==='hidden');
  assert.equal(await p.locator('.lab-dock-emblem').evaluate(e=>getComputedStyle(e).filter),'none');
  if(!cfg.landscape)await p.screenshot({path:output+'/ready-'+label+'.png'});
+ const readyPicker=p.locator('#labSynthesisPicker');
+ await flap.tap();
+ await readyPicker.waitFor();
+ assert.equal(await readyPicker.locator('button:disabled').count(),0,'The reveal must not disable candidates or the close button');
+ assert.equal(await readyPicker.locator(`[data-synthesis-candidate="${mutation}"]`).count(),0,'The purchased power is removed from remaining choices');
+ await readyPicker.locator('[data-synthesis-picker-close]').tap();
+ await readyPicker.waitFor({state:'hidden'});
+ if(!cfg.landscape) assert(await flap.evaluate(el=>document.activeElement===el),'Close returns focus to the actual launcher');
+ await flap.tap();
+ await readyPicker.waitFor();
+ await p.keyboard.press('Escape');
+ await readyPicker.waitFor({state:'hidden'});
+ if(cfg.reduced){
+  await flap.tap();
+  const choice=readyPicker.locator('[data-synthesis-candidate]').first();
+  const next=await choice.getAttribute('data-synthesis-candidate');
+  await choice.tap();
+  await readyPicker.waitFor({state:'hidden'});
+  assert.equal(await p.locator('#labUnlockMutation').getAttribute('data-unlock-mutation'),next);
+  assert.deepEqual(await state(),after,'Browsing another candidate does not re-charge or auto-equip');
+  assert.deepEqual(errors,[]);assert.deepEqual(bad,[]);
+  report[label]={props,fitted,mutation,before,after,postRevealSwitch:true,errors,bad};
+  await c.close();
+  continue;
+ }
+
  const liveSounds=await p.evaluate(()=>qaSounds.filter(x=>x.actual).map(x=>x.url));
  assert(liveSounds.some(x=>x.includes('lab-ready.wav')));
  if(!cfg.reduced){assert(liveSounds.some(x=>x.includes('lab-start.wav')));assert(liveSounds.some(x=>x.includes('lab-bed.wav')));}

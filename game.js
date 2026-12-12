@@ -16866,7 +16866,9 @@
     const token = ++mutationAnimationToken;
     const status = pane.querySelector('.lab-synthesis-status');
     pane.setAttribute('aria-busy', 'true');
-    pane.querySelectorAll('button').forEach(button => { button.disabled = true; });
+    // The closed dialog already can't be interacted with. Disabling its buttons
+    // here leaves the next picker (including its close button) permanently inert.
+    pane.querySelectorAll('button:not(dialog *)').forEach(button => { button.disabled = true; });
     synthButton.innerHTML = '<b>Синтез идёт…</b><span class="lab-synth-button-track" role="progressbar" aria-label="Синтез силы" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="lab-synth-button-progress"></i></span>';
     $$('[data-lab-view]').forEach(button => { button.disabled = true; });
 
@@ -17023,7 +17025,7 @@
         ${renderLaboratoryDevelopment(selectedMutation)}
       </div>
       <dialog id="labMutationPicker" class="lab-picker" aria-labelledby="labPickerTitle">
-        <header><h3 id="labPickerTitle">Способности</h3><button type="button" data-lab-picker-close aria-label="Закрыть выбор силы">✕</button></header>
+        <header><h3 id="labPickerTitle">Силы</h3><button type="button" data-lab-picker-close aria-label="Закрыть выбор силы">✕</button></header>
         <div id="mutationCollection" class="lab-picker-grid">${collection}</div>
       </dialog>
     </div>`;
@@ -17053,17 +17055,26 @@
       $(focusSelector)?.focus({ preventScroll:true });
     };
     const synthesisPicker = $('#labSynthesisPicker');
+    let synthesisPickerTrigger;
     $$('[data-synthesis-chooser]').forEach(button => button.addEventListener('click', () => {
-      if (mutationAnimating) return;
+      if (mutationAnimating || !synthesisPicker || synthesisPicker.open) return;
+      const choice = synthesisPicker.querySelector('[data-synthesis-candidate][aria-pressed="true"]')
+        || synthesisPicker.querySelector('[data-synthesis-candidate]');
+      if (!choice) return;
+      synthesisPickerTrigger = button;
       sound('uiOpen');
-      synthesisPicker?.showModal();
-      (synthesisPicker?.querySelector('[aria-pressed="true"]') || synthesisPicker?.querySelector('[data-synthesis-candidate]'))?.focus({ preventScroll:true });
+      synthesisPicker.showModal();
+      choice.focus({ preventScroll:true });
     }));
     $('[data-synthesis-picker-close]')?.addEventListener('click', () => synthesisPicker.close());
     synthesisPicker?.addEventListener('keydown', event => {
       if (event.key === 'Escape') { event.stopPropagation(); synthesisPicker.close(); }
     });
-    synthesisPicker?.addEventListener('close', () => $('#labSynthesisPane .lab-synth-socket')?.focus({ preventScroll:true }));
+    synthesisPicker?.addEventListener('close', () => {
+      if (synthesisPicker.isConnected && !synthesisPicker.open && !els.panelOverlay.classList.contains('hidden')) {
+        synthesisPickerTrigger?.focus({ preventScroll:true });
+      }
+    });
     $$('[data-synthesis-candidate]').forEach(button => button.addEventListener('click', () => {
       selectSynthesis(button.dataset.synthesisCandidate, '#labSynthesisPane .lab-synth-socket');
     }));

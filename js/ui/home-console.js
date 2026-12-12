@@ -228,7 +228,7 @@
         const compact = w < 280;
         native($('homeMutationInfo'), compact ? 770 : 788, 44, compact ? 357 : 317, 300);
         place($('homeMonitorPicker'), edge + 20 * scale, start + 12 * scale, 1136 * scale,
-          Math.min(h - start - 12 * scale - 8, Math.max(144, 362 * scale)));
+          Math.min(h - start - 12 * scale - 8, Math.max(184, 470 * scale)));
         native($('homeFoodHeading'), 0, 0, 1, 1);
         const playWidth = width * 880 / 1176;
         const playHeight = playWidth * 229 / 960;
@@ -291,9 +291,11 @@
     const picker = $('homeMonitorPicker'), selector = $('homeMutationSelector');
     const animate = illustratedShell && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const wasVisible = !picker.hidden;
-    const visiblePose = wasVisible && pickerMotion ? getComputedStyle(picker) : null;
-    const startOpacity = visiblePose ? Number(visiblePose.opacity) : open ? 0 : 1;
-    const startTransform = visiblePose ? visiblePose.transform : open ? 'translateY(4px) scale(.978)' : 'none';
+    const moving = wasVisible && pickerMotion;
+    const visiblePose = moving ? getComputedStyle(picker) : null;
+    const folded = {opacity:0,transform:'translateY(25px) scale(.74,.34)'};
+    const rest = {opacity:1,transform:'none'};
+    const start = visiblePose ? {opacity:Number(visiblePose.opacity),transform:visiblePose.transform} : open ? folded : rest;
     pickerMotion?.cancel(); pickerMotion = null;
     pickerOpen = open;
     picker.inert = !open;
@@ -304,10 +306,16 @@
     selector.setAttribute('aria-expanded', String(open));
     layout();
     if (animate) {
-      const fx = picker.animate([
-        {opacity:startOpacity,transform:startTransform},
-        {opacity:open?1:0,transform:open?'none':'translateY(3px) scale(.982)'}
-      ],{duration:open?142:105,easing:open?'cubic-bezier(.16,.76,.26,1)':'ease-in',fill:'both'});
+      const frames = open ? [
+        start,
+        {opacity:1,transform:'translateY(-3px) scale(1,1.016)',offset:.74},
+        rest
+      ] : [
+        start,
+        {opacity:.94,transform:'translateY(4px) scale(.983,.96)',offset:.28},
+        folded
+      ];
+      const fx = picker.animate(frames,{duration:open?278:158,easing:open?'cubic-bezier(.15,.72,.24,1)':'cubic-bezier(.43,0,.75,.66)',fill:'both'});
       pickerMotion = fx;
       fx.finished.then(() => {
         if(pickerMotion!==fx) return;
@@ -316,6 +324,7 @@
         fx.cancel();
       }, () => {});
     }
+    picker.classList.toggle('picker-entering', open && animate);
     if (open) requestAnimationFrame(() => { if (pickerOpen) picker.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true}); });
     else if (restoreFocus) selector.focus({preventScroll:true});
   }
@@ -358,7 +367,7 @@
     $('conveyor').append(info);
     const picker = document.createElement('section'); picker.id = 'homeMonitorPicker'; picker.hidden = true; picker.inert = true;
     picker.setAttribute('aria-label', 'Выбор силы');
-    picker.innerHTML = '<div class="console-picker-heading"><b>ВЫБЕРИ СИЛУ</b><button type="button" aria-label="Закрыть выбор силы">×</button></div><div class="console-mutation-grid" role="group" aria-label="Силы"></div>';
+    picker.innerHTML = '<div class="console-picker-heading"><b>Выбери силу</b><button type="button" aria-label="Закрыть выбор силы">×</button></div><div class="console-mutation-grid" role="group" aria-label="Силы"></div>';
     $('conveyor').append(picker);
     picker.querySelector('.console-picker-heading button').addEventListener('click', () => setPicker(false, true, true));
     $('homeMutationSelector').addEventListener('click', () => !state.busy && setPicker(!pickerOpen, false, true));
@@ -449,11 +458,12 @@
     if (!state.mutations.some(item => item.reward)) grid.querySelector('[data-home-mutation="infinity"]')?.remove();
     for (const m of state.mutations) {
       let button = grid.querySelector(`[data-home-mutation="${m.id}"]`);
-      if (!button) { button = document.createElement('button'); button.type = 'button'; button.dataset.homeMutation = m.id; button.innerHTML = '<img alt=""><span aria-hidden="true">?</span>'; grid.append(button); }
+      if (!button) { button = document.createElement('button'); button.type = 'button'; button.dataset.homeMutation = m.id; button.innerHTML = '<img alt=""><span aria-hidden="true">?</span><small aria-hidden="true"></small>'; grid.append(button); }
       button.classList.toggle('is-locked', !m.available);
       button.disabled = state.busy;
       button.setAttribute('aria-pressed', String(m.available && m.id === state.selected));
       button.setAttribute('aria-label', m.available ? m.name : 'Открыть силу в лаборатории');
+      button.querySelector('small').textContent = m.available ? m.name : 'Закрыто';
       const icon = button.querySelector('img'); if (icon.getAttribute('src') !== m.image) icon.src = m.image;
     }
     schedule();

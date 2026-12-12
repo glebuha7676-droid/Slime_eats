@@ -77,8 +77,8 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
   inset: auto;
   left: 50%;
   top: 50%;
-  width: var(--dock-art-size,20.5cqw);
-  height: var(--dock-art-size,20.5cqw);
+  width: var(--dock-art-size,21.9cqw);
+  height: var(--dock-art-size,21.9cqw);
   translate: -50% var(--dock-art-y,-50%);
   object-fit: contain;
   filter: grayscale(1) brightness(.78) sepia(.24) hue-rotate(155deg);
@@ -87,11 +87,11 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
 }
 /* These sprites use different amounts of transparent canvas around the medallion. */
 .lab-synth-socket:is([data-emblem='fire'],[data-emblem='frost'],[data-emblem='electric']) {
-  --dock-art-size: 22.7cqw;
+  --dock-art-size: 24.15cqw;
   --dock-art-y: -48.65%;
 }
-.lab-synth-socket:is([data-emblem='nano'],[data-emblem='anomaly']) { --dock-art-size: 20.9cqw; }
-.lab-synth-socket[data-emblem='cloning'] { --dock-art-size: 20.7cqw; --dock-art-y: -49.3%; }
+.lab-synth-socket:is([data-emblem='nano'],[data-emblem='anomaly']) { --dock-art-size: 22.2cqw; }
+.lab-synth-socket[data-emblem='cloning'] { --dock-art-size: 22.1cqw; --dock-art-y: -49.3%; }
 .lab-synthesis-machine[data-refit] .lab-synth-lock {
   inset: auto; left: 50%; top: 50%; translate: -50% -50%;
   width: clamp(13px,5.25cqw,20px); height: clamp(13px,5.25cqw,20px);
@@ -102,17 +102,14 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
 /* Painted button sits on the medal's lower-right rim. Its touch area
    extends past the art without stealing the centre of the adjacent socket. */
 .lab-refit .lab-synthesis-machine[data-refit] .lab-synth-change {
-  top: 22.5%;
-  left: max(65.5%, calc(55.55% + 23px));
+  top: 24.9%;
+  left: max(67.4%, calc(55.55% + 27px));
   translate: -50% -50%;
   width: 44px;
   height: 44px;
   border: 0;
-  /* Keep the same rosy enamel as the original synthesis control. */
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%23a73a57' stroke-width='3.7' stroke-linecap='round' stroke-linejoin='round' transform='translate(0 1)'%3E%3Cpath d='M6.5 13.5a9.9 9.9 0 0 1 17.4-3.1l1.5 2.4m.9-5.8-.9 5.8-5.8-.8M25.5 18.5a9.9 9.9 0 0 1-17.4 3.1l-1.5-2.4m-.9 5.8.9-5.8 5.8.8'/%3E%3C/g%3E%3Cpath fill='none' stroke='%23fff2e8' stroke-width='3.25' stroke-linecap='round' stroke-linejoin='round' d='M6.5 13.5a9.9 9.9 0 0 1 17.4-3.1l1.5 2.4m.9-5.8-.9 5.8-5.8-.8M25.5 18.5a9.9 9.9 0 0 1-17.4 3.1l-1.5-2.4m-.9 5.8.9-5.8 5.8.8'/%3E%3C/svg%3E") center / min(20px,7.3cqw) auto no-repeat,
-    url('../assets/ui/lab/synth-deck/swap.webp') center / min(35px,12.5cqw) auto no-repeat;
-  filter:saturate(1.055);
+  /* Reuse the painted two-arrow face from the Development tab. */
+  background: url('../assets/ui/lab/swap.webp') center / clamp(28px,11.8cqw,38px) auto no-repeat;
   box-shadow: none !important;
   transition: scale 130ms cubic-bezier(.15,.7,.35,1), filter 130ms ease-out;
 }
