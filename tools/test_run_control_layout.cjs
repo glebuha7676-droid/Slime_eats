@@ -81,11 +81,20 @@ fs.mkdirSync(out,{recursive:true});
   await page.waitForTimeout(320);
   const split=await geo(), {fallLeftBtn:left,fallRightBtn:right,fallAttackBtn:attack,abilityBtn:ult,physicsCanvas:field}=split;
   assert([left,right,attack,ult].every(b=>b&&b.width>=38&&b.x>=field.x-1&&b.x+b.width<=field.x+field.width+1));
-  const order=[left,right,attack,ult];
+  const order=[ult,attack,left,right];
   assert(order.every((b,i)=>!i||b.x>=order[i-1].x+order[i-1].width-1),'Buttons land in order without overlap');
   assert(order.every(b=>Math.abs(b.y+b.height-left.y-left.height)<2),'Both docks sit on the same baseline');
-  assert(right.x+right.width<field.x+field.width/2&&attack.x>field.x+field.width/2,'Movement and combat have distinct sides');
+  assert(attack.x+attack.width<field.x+field.width/2&&left.x>field.x+field.width/2,'Movement and combat have distinct sides');
   assert.equal(await q('#fallRightBtn').evaluate(e=>e.previousElementSibling.id),'fallLeftBtn');
+  const reactor=await q('#abilityBtn').evaluate(el=>{
+    const shell=el.querySelector('.ultimate-housing'),meter=el.querySelector('.ultimate-meter'),cap=el.getBoundingClientRect();
+    const box=shell.getBoundingClientRect();
+    return {shape:getComputedStyle(shell).borderTopLeftRadius,background:getComputedStyle(shell).backgroundImage,
+      fill:getComputedStyle(meter,'::before').width,meter:getComputedStyle(meter).width,
+      inside:box.x>cap.x&&box.y>cap.y&&box.right<cap.right&&box.bottom<cap.bottom,shell:box.width,cap:cap.width};
+  });
+  assert(reactor.inside&&reactor.shell>reactor.cap*.8&&reactor.shape!=='0px'&&reactor.background.includes('gradient'),JSON.stringify(reactor));
+  assert(Math.abs(parseFloat(reactor.fill)-parseFloat(reactor.meter))<1,'Ready reactor has full visible charge');
   await page.screenshot({path:path.join(out,'split-'+w+'.png')});
   if(touch){
     const cdp=await context.newCDPSession(page);
@@ -120,7 +129,7 @@ fs.mkdirSync(out,{recursive:true});
     await q('#infinitySwapBtn').waitFor();
     assert(await q('#abilityBtn').isHidden());
     assert(Math.abs((await box('#fallAttackBtn')).x-ult.x)<1.1,'The attack moves to the outer thumb slot without an ultimate');
-    assert((await box('#infinitySwapBtn')).x<(await box('#fallAttackBtn')).x);
+    assert((await box('#infinitySwapBtn')).x>(await box('#fallAttackBtn')).x);
     assert(await q('#fallControls').getAttribute('data-infinity')==='blue');
     await tap(q('#infinitySwapBtn'));
     assert.equal(await q('#fallControls').getAttribute('data-infinity'),'red');

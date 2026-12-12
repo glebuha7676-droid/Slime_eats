@@ -4349,8 +4349,11 @@
     if (shaft.dataset.controlLayout !== layout) {
       shaft.dataset.controlLayout = layout;
       // Preserve button identity/capture and keep Tab order consistent with the chosen dock.
-      if (layout === 'split') els.fallLeftBtn.after(els.fallRightBtn);
-      else els.fallControls.append(els.fallRightBtn);
+      if (layout === 'split') els.fallControls.append(els.fallLeftBtn, els.fallRightBtn);
+      else {
+        els.fallControls.prepend(els.fallLeftBtn);
+        els.fallControls.append(els.fallRightBtn);
+      }
     }
     for (const button of $$('[data-run-layout]')) setRunAttribute(button, 'aria-pressed', String(button.dataset.runLayout === layout));
   }
