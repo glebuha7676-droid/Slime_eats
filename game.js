@@ -17991,8 +17991,8 @@
         if(!visible)return;
         if(event==='press')sound('uiPress');
         else if(event==='open'){
-          sound(tier==='gold'||(wheelPrize&&tier==='epic')?'machineReady':['rare','epic'].includes(tier)?'uiConfirm':'uiSelect');
-          feedback(tier==='gold'||(wheelPrize&&tier==='epic')?[10,24,12]:[7,13,6]);
+          sound(({common:'wardrobeMint',epic:'wardrobeViolet',legendary:'wardrobeGold',prismatic:'wardrobeSpectrum'})[tier]||'uiSelect');
+          feedback(tier==='prismatic'||tier==='legendary'?[10,24,12]:[7,13,6]);
         } else if(items.some(item=>item.kind==='currency'))sound('coin');
       }
     });

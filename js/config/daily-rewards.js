@@ -8,27 +8,28 @@
     shards:Object.freeze({icon:'assets/worlds/shared/ores/currency.webp',label:'осколков'}),
     health:Object.freeze({icon:'assets/ui/heart-jelly.webp',label:'к запасу в спуске'})
   });
-  const wheelTiers=['mint','rare','epic','gold'];
-  const legacyWheelPrize=amount=>WHEEL.includes(amount)?{id:`shards-${amount}`,type:'shards',amount,
-    tier:amount===75?'epic':amount>=40?'rare':'mint'}:null;
+  const wheelTiers=['common','epic','legendary','prismatic'];
+  const legacyWheelPrize=amount=>WHEEL_PRIZES.find(p=>p.type==='shards'&&p.amount===amount)||null;
   // Equal-sized sectors have equal odds. Replace or append entries here without editing the UI.
   const WHEEL_PRIZES = Object.freeze([
-    {id:'shards-10',type:'shards',amount:10,tier:'mint'},
-    {id:'shards-15',type:'shards',amount:15,tier:'mint'},
-    {id:'shards-20',type:'shards',amount:20,tier:'mint'},
-    {id:'shards-25',type:'shards',amount:25,tier:'mint'},
-    {id:'shards-30',type:'shards',amount:30,tier:'mint'},
-    {id:'shards-40',type:'shards',amount:40,tier:'rare'},
-    {id:'shards-50',type:'shards',amount:50,tier:'rare'},
-    {id:'shards-75',type:'shards',amount:75,tier:'epic'},
-    {id:'shards-100',type:'shards',amount:100,tier:'gold'}
+    {id:'shards-10',type:'shards',amount:10,tier:'common'},
+    {id:'shards-15',type:'shards',amount:15,tier:'common'},
+    {id:'shards-20',type:'shards',amount:20,tier:'common'},
+    {id:'shards-25',type:'shards',amount:25,tier:'common'},
+    {id:'shards-30',type:'shards',amount:30,tier:'common'},
+    {id:'shards-40',type:'shards',amount:40,tier:'common'},
+    {id:'shards-50',type:'shards',amount:50,tier:'epic'},
+    {id:'shards-75',type:'shards',amount:75,tier:'legendary'},
+    {id:'shards-100',type:'shards',amount:100,tier:'prismatic'}
   ].map(p=>Object.freeze(p)));
   const sectorArc=()=>360/WHEEL_PRIZES.length;
   const wheelIndex=prize=>prize?WHEEL_PRIZES.findIndex(p=>p.id===prize.id):-1;
   const prizeData=p=>{
     if(!p||typeof p.id!=='string'||!/^[a-z0-9-]{1,48}$/.test(p.id)||!Object.hasOwn(WHEEL_TYPES,p.type)
-      ||!wheelTiers.includes(p.tier)||!Number.isInteger(p.amount)||p.amount<1||p.amount>(p.type==='health'?100:999))return null;
-    return {id:p.id,type:p.type,tier:p.tier,amount:p.amount};
+      ||!Number.isInteger(p.amount)||p.amount<1||p.amount>(p.type==='health'?100:999))return null;
+    const samePrize=WHEEL_PRIZES.find(q=>q.id===p.id&&q.type===p.type&&q.amount===p.amount);
+    const tier=samePrize?.tier||({mint:'common',rare:'epic',gold:'prismatic'}[p.tier]||p.tier);
+    return wheelTiers.includes(tier)?{id:p.id,type:p.type,tier,amount:p.amount}:null;
   };
   function prizeTitle(p) {
     return p.type==='health'?`+${p.amount} ${WHEEL_TYPES.health.label}`:`+${p.amount} ${WHEEL_TYPES.shards.label}`;

@@ -3,9 +3,9 @@
   const rules=window.SlimeDailyRewards;
   const CURRENCY='assets/worlds/shared/ores/currency.webp';
   const GIFT='assets/ui/gift.webp';
-  const dayTier=day=>day===7?'gold':day===6?'epic':day===4?'rare':'mint';
-  const wheelTiers={mint:'Обычный приз',rare:'Редкий приз',epic:'Эпический приз',gold:'Особый приз'};
-  const tiers={mint:'',rare:'Редкая',epic:'Эпическая',gold:'Особая'};
+  const dayTier=day=>day===7?'prismatic':day===6?'legendary':day===4?'epic':'common';
+  const tiers=()=>window.SlimeWardrobe.rarities;
+  const tierArt=tier=>window.SlimeWardrobeFX.motes[tier];
   function clock(id,title) {
     return `<div id="${id}" class="reward-clock" role="timer" aria-label="${title}" hidden>
       <i class="reward-clock-face" aria-hidden="true"></i><span>${title}</span>
@@ -46,22 +46,21 @@
       const isAvailable=current&&s.dailyAvailable,marked=received?'Забрано':isAvailable?'Получить':'Закрыто',tier=dayTier(day);
       const unlocked=final&&model.infinityUnlocked;
       return `<div class="reward-day ${received?'is-received':isAvailable?'is-today':'is-future'} ${final?'is-final':''}" data-reward-day="${day}" data-reward-tier="${tier}" role="group" ${isAvailable?'aria-current="true"':''}
-        aria-label="День ${day}: ${amount} осколков${final?(unlocked?', Бесконечность уже открыта':', сила Бесконечность'):''}. ${marked}">
-        <div class="reward-cell-label"><small>День ${day}</small>${tiers[tier]?`<small class="reward-cell-metal">${tiers[tier]}</small>`:''}</div>
+        aria-label="День ${day}: ${tiers()[tier]} награда, ${amount} осколков${final?(unlocked?', Бесконечность уже открыта':', сила Бесконечность'):''}. ${marked}">
+        <div class="reward-cell-label"><small>День ${day}</small><span class="reward-cell-medallion"><img class="reward-rarity-gem" src="${asset(tierArt(tier))}" alt="">${tier!=='common'?`<small class="reward-cell-metal">${tiers()[tier]}</small>`:''}</span></div>
         <div class="reward-cell-stage" aria-hidden="true">
           <i class="reward-prize-shadow"></i>
           ${final?`<div class="reward-infinity-pair">
               <span class="reward-infinity-pet"><img src="${asset(GOLD_PET)}" alt=""><canvas width="192" height="192"></canvas></span>
               <img class="reward-day-infinity" src="${emblem}" alt="">
             </div>
-            ${received?'':'<span class="reward-gold-neon"></span>'}
+            ${received?'':'<span class="reward-spectrum-neon"></span>'}
             <span class="reward-gold-sheen"><i></i><i></i><i></i><i></i></span>`:''}
           <div class="reward-cell-prize">
             ${final?`<strong>Бесконечность</strong>`:''}
             <span class="reward-day-loot"><img src="${flask}" data-reward-origin alt=""><b>+${amount}</b></span>
           </div>
-          ${!received&&tier==='rare'?'<span class="reward-idle-fx reward-idle-fx--rare"></span>':
-            !received&&tier==='epic'?'<span class="reward-idle-fx reward-idle-fx--epic"><i></i><i></i><i></i><i></i></span>':''}
+          ${!received&&['epic','legendary'].includes(tier)?`<span class="reward-idle-fx reward-idle-fx--${tier}"><i></i><i></i><i></i><i></i></span>`:''}
           <span class="reward-cell-fx"></span>
         </div>
         ${isAvailable?`<button id="dailyClaimBtn" type="button" class="reward-cell-claim" data-press-feedback="off" aria-label="Получить: день ${day}, ${amount} осколков${final&&!unlocked?' и сила Бесконечность':''}"><span class="reward-day-state">Получить</span></button>`:`<span class="reward-day-state"><i aria-hidden="true"></i>${marked}</span>`}
@@ -77,14 +76,16 @@
         <div class="wheel-display">
           <div class="wheel-machine-header"><h3>Колесо подарков</h3></div>
           <div class="wheel-playfield">
-          <i class="wheel-yoke" aria-hidden="true"></i>
+          <i class="wheel-socket" aria-hidden="true"></i>
           <div class="gift-wheel-stage" role="img" aria-label="Колесо подарков">
             <div class="gift-wheel-frame" aria-hidden="true"><i class="wheel-rim-alloy"></i><div class="gift-wheel-rotor">
               <canvas id="rewardWheelDisc" width="640" height="640"></canvas><i class="wheel-disc-wash"></i>
               ${rules.WHEEL_PRIZES.map((prize,i)=>{
                 const a=(-Math.PI/2+i*rules.sectorArc()*Math.PI/180), x=50+34.0*Math.cos(a), y=50+34.0*Math.sin(a);
                 const icon=asset(rules.WHEEL_TYPES[prize.type].icon);
-                return '<div class="wheel-token" data-sector="'+i+'" data-tier="'+prize.tier+'" style="--token-x:'+x.toFixed(2)+'%;--token-y:'+y.toFixed(2)+'%;--token-delay:'+-i*241+'ms"><span class="wheel-token-prize"><img src="'+icon+'" alt=""><b>'+prize.amount+'</b></span></div>';
+                const jewel=prize.tier==='common'?'':`<img class="wheel-sector-gem reward-rarity-gem" src="${asset(tierArt(prize.tier))}" alt=""
+                  style="--gx:${(50+44*Math.cos(a)).toFixed(2)}%;--gy:${(50+44*Math.sin(a)).toFixed(2)}%">`;
+                return `<div class="wheel-token" data-sector="${i}" data-tier="${prize.tier}" style="--token-x:${x.toFixed(2)}%;--token-y:${y.toFixed(2)}%;--token-delay:${-i*241}ms"><span class="wheel-token-prize"><img src="${icon}" alt=""><b>${prize.amount}</b></span></div>${jewel}`;
               }).join('')}
             </div><div class="gift-wheel-hub"><img src="${gift}" alt=""></div>
             <i class="wheel-bolt bolt-a"></i><i class="wheel-bolt bolt-b"></i><i class="wheel-bolt bolt-c"></i><i class="wheel-bolt bolt-d"></i></div>
@@ -92,8 +93,8 @@
             <div class="wheel-reveal" aria-hidden="true"></div>
           </div>
           </div>
-          <div id="wheelPrize" class="wheel-prize" role="status" aria-live="polite" data-reward-tier="mint">
-            <img src="${gift}" data-gift-icon="${gift}" alt=""><div><strong id="wheelPrizeTitle">Испытай удачу</strong><small id="wheelPrizeCopy">Один бесплатный запуск в день</small></div><b class="wheel-tier-stamp" aria-hidden="true"></b>
+          <div id="wheelPrize" class="wheel-prize" role="status" aria-live="polite" data-reward-tier="common">
+            <img src="${gift}" data-gift-icon="${gift}" alt=""><div><strong id="wheelPrizeTitle">Испытай удачу</strong><small id="wheelPrizeCopy">Один бесплатный запуск в день</small></div><img class="reward-rarity-gem wheel-tier-stamp" alt="" hidden>
           </div>
         </div>
         <div class="reward-dock">
@@ -108,10 +109,10 @@
     if(!canvas)return;
     const ctx=canvas.getContext('2d'),c=320,r=306;
     const faces={
-      mint:['#c0fff0','#59cfc3','#237b86','#d7fff1'],
-      rare:['#d4f7ff','#59b8fc','#2867b2','#e1faff'],
+      common:['#c0fff0','#59cfc3','#237b86','#d7fff1'],
       epic:['#f7ddff','#b98afa','#7443b7','#fff2ff'],
-      gold:['#fff0ae','#f5b948','#ae5b34','#fff7cc']
+      legendary:['#fff0ae','#f5b948','#ae5b34','#fff7cc'],
+      prismatic:['#e4fffd','#a6b0fc','#546ace','#fff1ff']
     };
     ctx.clearRect(0,0,640,640);
     const disc=ctx.createRadialGradient(c,c,95,c,c,318);
@@ -133,15 +134,10 @@
       ctx.fillStyle=g;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle=edge;ctx.stroke();
       bay(a+.012,b-.012,r-9,110);ctx.lineWidth=win?7:2;ctx.strokeStyle=win?highlightTone:'#e5fdff9d';ctx.stroke();
       ctx.beginPath();ctx.arc(c,c,r-21,a+.03,b-.03);ctx.strokeStyle=win?highlightTone:'#e9ffff80';ctx.lineWidth=win?10:4;ctx.stroke();
-      // The blue and violet pockets have their own molded details, visible at a glance.
-      if(tier!=='mint'){
-        ctx.save();ctx.translate(c,c);ctx.rotate(mid+Math.PI/2);
-        ctx.strokeStyle=highlightTone;ctx.lineWidth=2;ctx.globalAlpha=.72;
-        const gem=(x,y,w,h)=>{ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x+w,y);ctx.lineTo(x,y+h);ctx.lineTo(x-w,y);ctx.closePath();ctx.stroke()};
-        if(tier==='rare'){gem(-33,-257,7,10);gem(33,-257,7,10)}
-        else{gem(0,-267,9,13);gem(-23,-262,4,7);gem(23,-262,4,7)}
-        if(tier==='gold'){ctx.beginPath();ctx.moveTo(-44,-245);ctx.lineTo(-34,-256);ctx.moveTo(44,-245);ctx.lineTo(34,-256);ctx.stroke()}
-        ctx.restore();
+      if(tier==='prismatic'){
+        const spectrum=ctx.createLinearGradient(c+Math.cos(a)*r,c+Math.sin(a)*r,c+Math.cos(b)*r,c+Math.sin(b)*r);
+        ['#6be8f780','#a387ff15','#ffb9f08f','#fff2be9c'].forEach((color,i)=>spectrum.addColorStop(i/3,color));
+        bay(a+.012,b-.012,r-11,110);ctx.fillStyle=spectrum;ctx.fill();
       }
     });
     for(const rad of [101,312]){
@@ -185,16 +181,20 @@
     const prize=!pending&&model.lastPrize?.kind==='wheel'?model.lastPrize.prize:null;
     const slot=rules.wheelIndex(prize),pane=q('#wheelPrize'),wheelStage=q('.gift-wheel-stage');
     pane.classList.toggle('has-prize',!!prize);
-    pane.dataset.rewardTier=prize?.tier||'mint';
+    pane.dataset.rewardTier=prize?.tier||'common';
     wheelStage.classList.toggle('is-spinning',!!pending);
-    wheelStage.dataset.wheelTier=prize?.tier||'mint';
+    wheelStage.dataset.wheelTier=prize?.tier||'common';
     markWheelSector(q('#rewardWheelDisc'),slot);
     const title=pending?'Выбираем подарок…':prize?rules.prizeTitle(prize):'Испытай удачу';
-    const copy=pending?'Следи за указателем':prize?wheelTiers[prize.tier]:'Один бесплатный запуск в день';
+    const copy=pending?'Следи за указателем':prize?`${tiers()[prize.tier]} награда`:'Один бесплатный запуск в день';
     const icon=pane.firstElementChild,src=prize?asset(rules.WHEEL_TYPES[prize.type].icon):icon.dataset.giftIcon;
     if(icon.getAttribute('src')!==src)icon.src=src;
-    const stamp=q('.wheel-tier-stamp'),mark=prize?{mint:'•',rare:'◆',epic:'✦',gold:'✷'}[prize.tier]:'';
-    if(stamp.textContent!==mark)stamp.textContent=mark;
+    const stamp=q('.wheel-tier-stamp');
+    stamp.hidden=!prize;
+    if(prize){
+      const gemSrc=asset(tierArt(prize.tier));
+      if(stamp.getAttribute('src')!==gemSrc)stamp.src=gemSrc;
+    }
     // The live region announces a new prize once, not every countdown tick.
     if(q('#wheelPrizeTitle').textContent!==title)q('#wheelPrizeTitle').textContent=title;
     if(q('#wheelPrizeCopy').textContent!==copy)q('#wheelPrizeCopy').textContent=copy;
@@ -202,8 +202,8 @@
   }
   // One common tactile press. The rarity changes what the cell does back.
   const WELL_SCENES={
-    mint:['plain',224,895,3],rare:['prism',325,1010,3],
-    epic:['foil',400,1110,3],gold:['relay',430,1260,3]
+    common:['plain',224,895,3],epic:['foil',350,1010,3],
+    legendary:['crown',425,1160,4],prismatic:['relay',460,1350,4]
   };
   function animateBay(tile,scene,play) {
     const [mode,impact]=scene;
@@ -219,16 +219,15 @@
     };
     const position=(node,x,y)=>{node.style.left=x+'%';node.style.top=y+'%';};
     const shot=(scale,opacity)=>({scale:String(scale),opacity});
-    if(mode==='prism'){
-      // A clean glass reflection on the face, then a pair of facets at the edge.
-      put('prism-scan',[
-        {opacity:0,translate:'-50% 0'},{opacity:.83,translate:'-10% 0',offset:.32},
-        {opacity:.76,translate:'53% 0',offset:.67},{opacity:0,translate:'110% 0'}
-      ],{delay:impact-150,duration:505,easing:'ease-in-out'});
-      for(const [x,y,a] of [[15,68,-31],[86,27,31]]){
-        const part=put('prism-facet',[{...shot(.24,0),rotate:a+'deg'},{...shot(1.12,.97),offset:.31},{...shot(.41,0),rotate:-a+'deg'}],
-          {delay:impact,duration:445,easing:'ease-out'});
-        position(part,x,y);
+    if(mode==='crown'){
+      put('legend-sweep',[
+        {opacity:0,translate:'-66% 0'},{opacity:.93,translate:'0 0',offset:.48},
+        {opacity:0,translate:'62% 0'}
+      ],{delay:impact-155,duration:620,easing:'ease-in-out'});
+      for(const [x,y,t] of [[22,58,8],[77,39,75]]){
+        const flare=put('legend-facet',[shot(.25,0),{...shot(1.05,1),offset:.36},shot(.55,0)],
+          {delay:impact+t,duration:530,easing:'ease-out'});
+        position(flare,x,y);
       }
     } else if(mode==='foil'){
       // Iridescent foil stays behind the prize. Only two little reflections
@@ -297,11 +296,11 @@
 
   // The pointer locks first. The prize travels off its own sector into the
   // center lens; only there does each tier reveal its distinct light pattern.
-  const WHEEL_SCENES={mint:{open:172,launch:325,land:1000,count:3},
-    rare:{open:260,launch:515,land:1250,count:4},
-    epic:{open:470,launch:815,land:1540,count:5},
-    gold:{open:625,launch:1040,land:1830,count:6}};
-  function animateWheel(source,originNode,tier,play,icon) {
+  const WHEEL_SCENES={common:{open:172,launch:325,land:1000,count:3},
+    epic:{open:400,launch:680,land:1390,count:4},
+    legendary:{open:550,launch:910,land:1690,count:5},
+    prismatic:{open:685,launch:1080,land:1870,count:6}};
+  function animateWheel(source,originNode,tier,play,icon,gemSrc) {
     const machine=source.closest('.wheel-display'),wheel=machine.querySelector('.gift-wheel-stage');
     const overlay=wheel.querySelector('.wheel-reveal'),pointer=wheel.querySelector('.gift-wheel-pointer');
     const hub=wheel.querySelector('.gift-wheel-hub'),token=originNode.closest('.wheel-token');
@@ -311,7 +310,7 @@
     machine.classList.add('is-winning');
     overlay.dataset.scene=tier;
     const snap=wheel.querySelector('.wheel-disc-wash'),alloy=wheel.querySelector('.wheel-rim-alloy');
-    const lightOn=tier==='gold'?268:tier==='epic'?245:tier==='rare'?185:125;
+    const lightOn={common:125,epic:192,legendary:245,prismatic:283}[tier];
     const pulse=[{opacity:0},{opacity:1,offset:.21},{opacity:.84,offset:.61},{opacity:0}];
     play(snap,pulse,{delay:lightOn,duration:land-lightOn+110,fill:'both'});
     play(alloy,pulse,{delay:lightOn,duration:land-lightOn+150,fill:'both'});
@@ -324,12 +323,12 @@
     };
     const effect=(name,frames,options)=>play(add(name),frames,{fill:'both',...options});
     const badge=add('medal'),img=document.createElement('img');img.src=icon;img.alt='';badge.append(img);
-    const scale={mint:.86,rare:1,epic:1.10,gold:1.18}[tier];
-    const displayMs=launch+230,floatEnd={mint:155,rare:245,epic:370,gold:590}[tier];
-    const windup=tier==='gold'?.22:.10;
+    const scale={common:.86,epic:1,legendary:1.10,prismatic:1.18}[tier];
+    const displayMs=launch+230,floatEnd={common:155,epic:310,legendary:450,prismatic:627}[tier];
+    const windup=tier==='prismatic'?.22:.10;
     const revealFrames=[
       {translate:`${dx}px ${dy}px`,scale:.34,opacity:0,easing:'ease-out'},
-      {translate:`${dx*.90}px ${dy*.76}px`,scale:.56,rotate:tier==='gold'?'y 55deg':'0deg',opacity:1,offset:windup,easing:'cubic-bezier(.14,.66,.23,1)'},
+      {translate:`${dx*.90}px ${dy*.76}px`,scale:.56,rotate:tier==='prismatic'?'y 55deg':'0deg',opacity:1,offset:windup,easing:'cubic-bezier(.14,.66,.23,1)'},
       {translate:'0 0',scale:scale*1.14,opacity:1,offset:floatEnd/displayMs,easing:'ease-out'},
       {translate:'0 0',scale,opacity:1,offset:(floatEnd+100)/displayMs},
       {translate:'0 0',scale,opacity:1,offset:(launch+65)/displayMs,easing:'ease-in'},
@@ -337,22 +336,12 @@
     ];
     play(badge,revealFrames,{duration:displayMs,fill:'both'});
     play(hub.firstElementChild,[{opacity:1},{opacity:0,offset:.14},{opacity:0,offset:.75},{opacity:1}],
-      {delay:tier==='gold'?230:56,duration:tier==='gold'?launch+40:launch+240,fill:'backwards'});
+      {delay:tier==='prismatic'?230:56,duration:tier==='prismatic'?launch+40:launch+240,fill:'backwards'});
     if(token)play(token.firstElementChild,[{scale:1},{scale:.92,offset:.28},{scale:1.04,offset:.64},{scale:1}],
       {duration:255,easing:'ease-out'});
     const burst=[{scale:.55,opacity:0},{scale:1,opacity:1,offset:.3},{scale:1.45,opacity:0}];
-    if(tier==='mint'){
+    if(tier==='common'){
       effect('bubble',burst,{delay:open,duration:410,easing:'ease-out'});
-    } else if(tier==='rare'){
-      for(const [side,delay] of [['left',0],['right',64]]){
-        const x=side==='left'?-1:1;
-        effect('glass wheel-scene-glass--'+side,[
-          {opacity:0,translate:`${-12*x}px 4px`,scale:.65},
-          {opacity:1,translate:'0 0',scale:1,offset:.35},
-          {opacity:0,translate:`${18*x}px -7px`,scale:1.07}
-        ],{delay:open+delay,duration:545,easing:'ease-out'});
-      }
-      effect('trace',burst,{delay:open-44,duration:520,easing:'ease-out'});
     } else if(tier==='epic'){
       effect('iris',[
         {scale:.49,opacity:0},{scale:.82,opacity:.8,offset:.20},
@@ -370,7 +359,7 @@
         ],{delay:open-14+i*36,duration:570,easing:'ease-out'});
       }
     }
-    if(tier==='gold'){
+    if(tier==='legendary'){
       // Two contacts run down the actual rim from the pointer. The medal
       // turns face-on only after the housing starts to fill with warm light.
       for(const dir of [-1,1]){
@@ -391,6 +380,28 @@
         ],{delay:open-30+i*46,duration:650,easing:'ease-out'});
       }
     }
+    if(tier==='prismatic'){
+      // Two spectral fans unfold behind the medal; delayed reflections
+      // run around the rim instead of covering the item in a flat flash.
+      for(const [i,dir] of [-1,1].entries()){
+        effect('spectrum-fan wheel-scene-spectrum-fan--'+(dir<0?'left':'right'),[
+          {opacity:0,scale:.56,rotate:`${23*dir}deg`},
+          {opacity:.94,scale:1,rotate:'0deg',offset:.36},
+          {opacity:0,scale:1.09,rotate:`${-12*dir}deg`}
+        ],{delay:open-145+105*i,duration:799,easing:'ease-out'});
+        effect('spectral-ring wheel-scene-spectral-ring--'+(dir<0?'left':'right'),[
+          {opacity:0,rotate:`${dir*4}deg`},{opacity:1,rotate:`${dir*56}deg`,offset:.29},
+          {opacity:.79,rotate:`${dir*143}deg`,offset:.72},{opacity:0,rotate:`${dir*178}deg`}
+        ],{delay:143+i*88,duration:870,easing:'ease-out'});
+      }
+      for(const [i,[x,y]] of [[-36,-23],[32,-28],[-32,21],[34,21],[0,38]].entries()){
+        const mote=add('mote','img');mote.src=gemSrc;mote.alt='';
+        const r=wheel.clientWidth;
+        play(mote,[{scale:.22,opacity:0},{translate:`${r*x*.008}px ${r*y*.008}px`,scale:1,opacity:1,offset:.36},
+          {translate:`${r*x*.011}px ${r*y*.011}px`,scale:.32,opacity:0,rotate:'42deg'}],
+          {delay:open+i*59,duration:670,easing:'ease-out',fill:'both'});
+      }
+    }
     play(source,[{filter:'brightness(1)'},{filter:'brightness(1.23)',offset:.33},{filter:'brightness(1)'}],
       {delay:open,duration:355,easing:'ease-out'});
     setTimeout(()=>{
@@ -401,7 +412,7 @@
   }
 
   // This layer plays a receipt from the committed reward; it never awards anything.
-  function celebrate(root,source,{asset,tier='mint',items=[],reduced=false,cue=()=>{},originNode=source,wheelPrize=null}) {
+  function celebrate(root,source,{asset,tier='common',items=[],reduced=false,cue=()=>{},originNode=source,wheelPrize=null}) {
     const target=document.querySelector('#panelTitle .rewards-balance'),layer=root?.querySelector('.reward-flights');
     if(!source||!target||!layer)return;
     const alive=()=>root.isConnected&&source.getClientRects().length&&!root.closest('.hidden');
@@ -417,7 +428,7 @@
     const reveal=scene?.[1]??wheel?.open??110;
     const duration=scene?.[2]??wheel?.land??845;
     if(scene){animateBay(originNode,scene,play);cue('press',true);}
-    const sourceArt=wheel?animateWheel(source,originNode,tier,play,asset(rules.WHEEL_TYPES[wheelPrize.type].icon)):
+    const sourceArt=wheel?animateWheel(source,originNode,tier,play,asset(rules.WHEEL_TYPES[wheelPrize.type].icon),asset(tierArt(tier))):
       originNode.querySelector('[data-reward-origin]')||originNode;
     const center=node=>{const b=node.getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2};};
     const origin=center(sourceArt),layerOrigin=layer.getBoundingClientRect();
@@ -434,11 +445,11 @@
         spot(img,launch.x,launch.y);layer.append(img);
         const dir=i-(count-1)/2,destination=center(endpoint),dx=destination.x-launch.x,dy=destination.y-launch.y;
         const pose=(x,y,k,r)=>`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(${r}deg) scale(${k})`;
-        const hold=isBay&&tier==='gold'?185:0;
+        const hold=isBay&&tier==='prismatic'?185:0;
         const launchAt=wheel?.launch??(reveal+hold);
         const delay=launchAt+i*46,flight=duration-launchAt+i*7;
         firstArrival=Math.min(firstArrival,delay+flight);
-        const spread=dir*(isBay?10:tier==='gold'?18:tier==='epic'?16:tier==='rare'?14:10);
+        const spread=dir*(isBay?10:tier==='prismatic'?18:tier==='legendary'?16:tier==='epic'?14:10);
         const lift=(isBay?-25:-33)-Math.max(0,11-Math.abs(dir)*4);
         const deviate=i%2===0?-1:1, bend=deviate*12+spread*.21;
         play(img,[

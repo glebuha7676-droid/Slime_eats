@@ -6,16 +6,16 @@ const key='slime_feed_and_fall_save',base=process.env.QA_URL||'http://127.0.0.1:
 const out=process.env.QA_OUT||'outputs/wheel-prize-lens';
 fs.mkdirSync(out,{recursive:true});
 const cases=[
- {w:390,h:844,index:0,tier:'mint',parts:['bubble']},
- {w:390,h:844,index:5,tier:'rare',parts:['glass','trace']},
- {w:390,h:844,index:7,tier:'epic',parts:['iris','orbit','star']},
- {w:390,h:844,index:8,tier:'gold',parts:['charge','suncrest','star']},
- {w:320,h:568,index:8,tier:'gold',parts:['charge','suncrest','star']},
- {w:320,h:568,index:5,tier:'rare',reduced:true},
- {w:1280,h:900,index:8,tier:'gold',reduced:true},
- {w:390,h:844,index:9,tier:'rare',health:true,reduced:true},
- {w:390,h:844,index:8,tier:'gold',hide:true},
- {w:844,h:390,index:8,tier:'gold',reduced:true}
+ {w:390,h:844,index:0,tier:'common',parts:['bubble']},
+ {w:390,h:844,index:6,tier:'epic',parts:['iris','orbit','star']},
+ {w:390,h:844,index:7,tier:'legendary',parts:['charge','suncrest','star']},
+ {w:390,h:844,index:8,tier:'prismatic',parts:['spectral-ring','spectrum-fan','mote']},
+ {w:320,h:568,index:8,tier:'prismatic',parts:['spectral-ring','spectrum-fan','mote']},
+ {w:320,h:568,index:6,tier:'epic',reduced:true},
+ {w:1280,h:900,index:8,tier:'prismatic',reduced:true},
+ {w:390,h:844,index:9,tier:'epic',health:true,reduced:true},
+ {w:390,h:844,index:8,tier:'prismatic',hide:true},
+ {w:844,h:390,index:8,tier:'prismatic',reduced:true}
 ];
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox']});
@@ -26,8 +26,8 @@ const cases=[
     ...(process.env.RECORD&&w===390&&!reduced&&!hide?{recordVideo:{dir:out,size:{width:w,height:h}}}:{})});
   if(health)await c.route(/\/js\/config\/daily-rewards.js\?/,async route=>{
     const f=await route.fetch();
-    const body=(await f.text()).replace("{id:'shards-100',type:'shards',amount:100,tier:'gold'}",
-      "{id:'shards-100',type:'shards',amount:100,tier:'gold'},\n{id:'health-20',type:'health',amount:20,tier:'rare'}");
+    const body=(await f.text()).replace("{id:'shards-100',type:'shards',amount:100,tier:'prismatic'}",
+      "{id:'shards-100',type:'shards',amount:100,tier:'prismatic'},\n{id:'health-20',type:'health',amount:20,tier:'epic'}");
     await route.fulfill({response:f,body});
   });
   const p=await c.newPage();p.setDefaultTimeout(7500);const errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -54,15 +54,15 @@ const cases=[
     return b.bottom<=m.bottom&&b.top>=m.top;
   }),'Spin is above the fold');
   assert.equal(await get('.wheel-token').count(),health?10:R.WHEEL_PRIZES.length);
-  assert.deepEqual((await get('.wheel-token').evaluateAll(nodes=>[...new Set(nodes.map(el=>el.dataset.tier))])),['mint','rare','epic','gold']);
-  assert.equal(await get('.wheel-cradle,.wheel-machine-lights').count(),0);
-  assert(await get('.wheel-yoke').isVisible());
+  assert.deepEqual((await get('.wheel-token').evaluateAll(nodes=>[...new Set(nodes.map(el=>el.dataset.tier))])),['common','epic','legendary','prismatic']);
+  assert.equal(await get('.wheel-yoke,.wheel-cradle,.wheel-machine-lights').count(),0);
+  assert(await get('.wheel-socket').isVisible());
   assert(await get('.wheel-display').evaluate(el=>getComputedStyle(el).borderTopWidth==='0px'&&getComputedStyle(el,'::before').content==='none'));
 
   const centered=await get('.gift-wheel-stage').evaluate(el=>{
     const mid=r=>r.left+r.width/2,wheel=el.getBoundingClientRect();
     const frame=el.querySelector('.gift-wheel-frame').getBoundingClientRect();
-    const yoke=el.parentElement.querySelector('.wheel-yoke').getBoundingClientRect();
+    const yoke=el.parentElement.querySelector('.wheel-socket').getBoundingClientRect();
     const title=el.closest('.wheel-display').querySelector('h3').getBoundingClientRect();
     const pointer=el.querySelector('.gift-wheel-pointer').getBoundingClientRect();
     return [frame,yoke,pointer,...(innerHeight>=480?[title]:[])].every(b=>Math.abs(mid(wheel)-mid(b))<=.75);
@@ -97,14 +97,16 @@ const cases=[
       return {upright:Math.abs(m.b)<.00001&&m.a>.999, offset:Math.abs(b.x+b.width/2-r.x-r.width/2), width:r.width, above:b.y+b.height/2<r.y+r.height*.30};
     });
     assert(alignment.upright&&alignment.above&&alignment.offset<alignment.width*.065,JSON.stringify(alignment));
-    assert.match(await get('#wheelPrizeCopy').textContent(),{mint:/Обычный/,rare:/Редкий/,epic:/Эпический/,gold:/Особый/}[tier]);
-    if(health)assert.match(await get('#wheelPrize img').getAttribute('src'),/heart-jelly/);
+    assert.match(await get('#wheelPrizeCopy').textContent(),{common:/Обычная/,epic:/Эпическая/,legendary:/Легендарная/,prismatic:/Призматическая/}[tier]);
+    const gem=await get('.wheel-tier-stamp').getAttribute('src');
+    assert(gem.includes(`mote-${tier}.webp`));
+    assert(await get('.wheel-tier-stamp').evaluate(el=>el.complete&&el.naturalWidth>0));
+    if(health)assert.match(await get('#wheelPrize img:first-child').getAttribute('src'),/heart-jelly/);
     if(!reduced){
       assert.equal(await get('.wheel-reveal').getAttribute('data-scene'),tier);
       for(const part of parts)assert(await get('.wheel-scene-'+part).count()>0,part);
       assert.equal(await get('.rewards-balance b').textContent(),'850');
-      if(tier==='gold')await p.waitForTimeout(665);
-      else await p.waitForTimeout(tier==='epic'?545:tier==='rare'?375:250);
+      await p.waitForTimeout({common:250,epic:480,legendary:620,prismatic:770}[tier]);
       const tint=await get('.wheel-disc-wash').evaluate(el=>+getComputedStyle(el).opacity);
       assert(tint>.5,`The full disc takes the prize color: ${tint}`);
       await p.screenshot({path:out+'/reveal-'+suffix+'.png'});
