@@ -64,10 +64,11 @@ fs.mkdirSync(output,{recursive:true});
   })),'All wardrobe gems sit centered in their corner rail');
   assert(await get('.reward-day.is-final').evaluate(e=>{
     const stage=e.querySelector('.reward-cell-stage'),neon=e.querySelector('.reward-spectrum-neon');
-    return [getComputedStyle(e).clipPath,getComputedStyle(stage).clipPath,getComputedStyle(neon,'::before').clipPath]
-      .every(clip=>clip.startsWith('polygon('));
-  }),'Prism shell, recess and light follow the faceted outline');
-  assert.equal(await get('.reward-day:not(.is-final)').evaluateAll(els=>els.every(e=>getComputedStyle(e).clipPath==='none')),true);
+    return [getComputedStyle(e),getComputedStyle(stage),getComputedStyle(neon,'::before')]
+      .every(style=>style.clipPath==='none'&&parseFloat(style.borderTopLeftRadius)>=8)&&
+      getComputedStyle(e).backgroundImage.match(/linear-gradient/g)?.length===2&&
+      getComputedStyle(neon,'::before').maskComposite.includes('exclude');
+  }),'Prism palette keeps rounded geometry and an inset light runner');
   assert(await get('canvas[data-reward-orb]').evaluateAll(orbs=>orbs.every(e=>{
     const pixel=e.getContext('2d').getImageData(e.width/2,e.height/2,1,1).data;
     return pixel[3]>245&&(e.dataset.rewardOrb==='blue'?pixel[2]>pixel[0]+45:pixel[0]>pixel[2]+38);
@@ -85,6 +86,8 @@ fs.mkdirSync(output,{recursive:true});
   assert.equal(await get('.reward-idle-fx--epic').count(),claimed<4||claimed===7?1:0);
   assert(await get('.reward-idle-fx--legendary').evaluateAll(nodes=>nodes.every(el=>
     !el.children.length&&getComputedStyle(el,'::before').animationName===(matchMedia('(prefers-reduced-motion: reduce)').matches?'none':'reward-legend-reflect'))));
+  assert(await get('.reward-idle-fx--legendary').evaluateAll(nodes=>nodes.every(el=>
+    getComputedStyle(el,'::before').backgroundImage.includes('255, 212, 92'))),'Legendary idle sheen has a gold core');
   assert(await get('.reward-idle-fx--epic').evaluateAll(nodes=>nodes.every(el=>
     el.children.length===4&&getComputedStyle(el,'::before').animationName==='none')));
   assert.equal(await get('[data-reward-tier="rare"] .reward-idle-fx').count(),0);
@@ -147,6 +150,8 @@ fs.mkdirSync(output,{recursive:true});
    await fx.waitFor({state:'attached'});
    assert.equal(await fx.getAttribute('data-scene'),['plain','plain','plain','foil','plain','crown','fusion'][day-1]);
    assert.equal(await fx.locator('.reward-well-fx').count(),[0,0,0,3,0,1,0][day-1]);
+   if(day===6)assert(await get('.fx-legend-sweep').evaluate(el=>
+     getComputedStyle(el).backgroundImage.includes('255, 212, 92')),'Legendary claim uses the same gold core');
    assert.equal(await get('.reward-day:not(.is-revealing) .reward-well-fx').count(),0);
    assert.equal(await get('.reward-flights .reward-spark').count(),0);
    assert.equal(await get('.reward-day.is-revealing').getAttribute('data-reward-day'),String(day));
