@@ -65,14 +65,21 @@ try{for(const cfg of [{w:390,h:844},{w:320,h:568,reduced:true},{w:844,h:390,land
    if(pixels[(y*128+x)*4+3]<49)continue;
    radius=Math.max(radius,Math.hypot(art.left+(x+.5)*art.width/128-cx,art.top+(y+.5)*art.height/128-cy));
   }
-  const changeRadius=Math.min(17.5,frame.width*.0625);
-  return {radius:radius/frame.width, hit:hit.width,
-   clearance:Math.hypot(cx-change.x-change.width/2,cy-change.y-change.height/2)-radius-changeRadius,
+  const targetX=frame.left+Math.max(frame.width*.655,frame.width*.5555+23);
+  const targetY=frame.top+frame.height*.225;
+  const swapX=change.x+change.width/2,swapY=change.y+change.height/2;
+  const hitTarget=(x,y)=>document.elementFromPoint(x,y)?.closest('button');
+  return {radius:radius/frame.width, hit:hit.width, swapWidth:change.width,
+   placementError:Math.hypot(swapX-targetX,swapY-targetY),
+   socketCentre:hitTarget(cx,cy)===socket, swapCentre:hitTarget(swapX,swapY)===swap,
+   image:getComputedStyle(swap).backgroundImage,glyph:getComputedStyle(swap,'::after').content,
    lock:getComputedStyle(machine.querySelector('.lab-synth-lock')).opacity,
    sideNodes:machine.querySelectorAll('.lab-chamber-node').length,
    nozzles:machine.querySelectorAll('.lab-synthesis-nozzle').length};
  });
- assert(fitted.radius>.099&&fitted.radius<.106&&fitted.hit>=44&&fitted.clearance>=2,JSON.stringify(fitted));
+ assert(fitted.radius>.099&&fitted.radius<.106&&fitted.hit>=44&&fitted.swapWidth>=44,JSON.stringify(fitted));
+ assert(fitted.placementError<.7&&fitted.socketCentre&&fitted.swapCentre,JSON.stringify(fitted));
+ assert.match(fitted.image,/synth-deck\/swap-red\.webp/);assert.equal(fitted.glyph,'none');
  assert.equal(fitted.lock,'1');assert.equal(fitted.sideNodes,0);assert.equal(fitted.nozzles,1);
  if(!cfg.landscape)await p.screenshot({path:output+'/idle-'+label+'.png'});
  const mutation=await p.locator('#labUnlockMutation').getAttribute('data-unlock-mutation');

@@ -369,8 +369,8 @@ html body #homeScreen .form-index-button .form-index-silhouette i{font-size:32px
   pointer-events:none;
   will-change:transform,opacity;
 }
-.home-reward-experience{filter:drop-shadow(0 2px 2px #632e45a3)}
-.home-reward-flask{filter:drop-shadow(0 2px 2px #261849bc)}
+.home-reward-experience{filter:drop-shadow(0 2px 2px #632e45a3) drop-shadow(0 0 2px #ffcb71a8)}
+.home-reward-flask{filter:drop-shadow(0 2px 2px #261849bc) drop-shadow(0 0 2px #dda7ffbc)}
 .home-reward-trophy{width:34px;height:34px}
 html body[data-screen="home"] .research-wallet.is-receiving .research-wallet-flask>b{
   font-variant-numeric:tabular-nums;
@@ -379,3 +379,29 @@ html body[data-screen="home"] .research-wallet.is-receiving .research-wallet-fla
 html body[data-screen="home"] .research-wallet.is-receiving[data-reward-digits="5"] .research-wallet-flask>b{font-size:14px!important}
 html body[data-screen="home"] .research-wallet.is-receiving[data-reward-digits="6"] .research-wallet-flask>b{font-size:12px!important}
 html body[data-screen="home"] .research-wallet.is-receiving[data-reward-digits="7"] .research-wallet-flask>b{font-size:10px!important}
+
+/* The quantity flies from the planet; only a short soft wake follows it. */
+.home-reward-streak,.home-reward-glint,.home-reward-receipt{
+  position:absolute;opacity:0;pointer-events:none;will-change:transform,opacity;
+}
+.home-reward-tone-experience{--reward-ink:#ffd67c;--reward-halo:#ffad5c88}
+.home-reward-tone-flask{--reward-ink:#d8baff;--reward-halo:#ab63fc99}
+.home-reward-streak{
+  width:29px;height:7px;border-radius:90% 20% 65% 30%;
+  background:linear-gradient(90deg,transparent 4%,var(--reward-halo) 47%,var(--reward-ink) 88%,transparent);
+  margin-left:-6px;margin-top:3px;
+}
+.home-reward-glint{
+  width:6px;height:6px;border-radius:53% 14%;
+  background:var(--reward-ink);box-shadow:0 0 7px var(--reward-halo);
+}
+.home-reward-receipt{
+  width:42px;height:29px;border-radius:50%;
+  background:radial-gradient(ellipse,#fff9eaaa,transparent 30%),radial-gradient(ellipse,var(--reward-halo),transparent 72%);
+}
+.home-reward-receipt::before,.home-reward-receipt::after{
+  content:"";position:absolute;width:6px;height:6px;border-radius:62% 13%;
+  transform:rotate(45deg);background:var(--reward-ink);box-shadow:0 0 6px var(--reward-halo);
+}
+.home-reward-receipt::before{left:8px;top:3px}
+.home-reward-receipt::after{right:7px;bottom:4px;width:4px;height:4px}

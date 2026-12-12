@@ -24,7 +24,7 @@
       <div class="rewards-pane" id="rewardWheelPane" role="tabpanel" aria-labelledby="rewardWheelTab" ${tab==='wheel'?'':'hidden'}>
         <div class="wheel-heading"><h3>Крути и забирай!</h3><p>Один бесплатный запуск каждый день</p></div>
         <div class="gift-wheel-stage"><div class="gift-wheel-frame"><canvas id="rewardWheelDisc" width="640" height="640" role="img" aria-label="Колесо: ${rules.WHEEL.join(', ')} осколков, шансы равные"></canvas><div class="gift-wheel-hub"><img src="${gift}" alt=""></div><i class="wheel-bolt bolt-a"></i><i class="wheel-bolt bolt-b"></i><i class="wheel-bolt bolt-c"></i><i class="wheel-bolt bolt-d"></i></div><span class="gift-wheel-pointer" aria-hidden="true"></span></div>
-        <div id="wheelPrize" class="wheel-prize" role="status" aria-live="polite"><img src="${flask}" alt=""><div><strong id="wheelPrizeTitle">До 75 осколков</strong><small id="wheelPrizeCopy">Осколки для новых форм и мутаций</small></div></div>
+        <div id="wheelPrize" class="wheel-prize" role="status" aria-live="polite"><img src="${flask}" alt=""><div><strong id="wheelPrizeTitle">До 75 осколков</strong><small id="wheelPrizeCopy">Осколки для новых форм и способностей</small></div></div>
         <button id="wheelSpinBtn" class="reward-action" type="button"></button>
         <p id="wheelTimer" class="reward-timer"></p>
         <p id="wheelAdHint" class="reward-footnote"></p>
@@ -66,7 +66,7 @@
     const prize=model.lastPrize?.kind==='wheel'?model.lastPrize:null;
     q('#wheelPrize').classList.toggle('has-prize',!!prize&&!pending);
     const title=pending?'Выбираем подарок…':prize?`Твой приз: +${prize.amount} осколков`:'До 75 осколков';
-    const copy=pending?'Указатель покажет выигрыш':prize?'Осколки уже на счёте':'Для новых форм и мутаций';
+    const copy=pending?'Указатель покажет выигрыш':prize?'Осколки уже на счёте':'Для новых форм и способностей';
     // The live region announces a new prize once, not every countdown tick.
     if(q('#wheelPrizeTitle').textContent!==title)q('#wheelPrizeTitle').textContent=title;
     if(q('#wheelPrizeCopy').textContent!==copy)q('#wheelPrizeCopy').textContent=copy;

@@ -324,20 +324,20 @@
     $('conveyor').append(synthesis);
     if (window.requestIdleCallback) requestIdleCallback(prepareFoodLight);
     else setTimeout(prepareFoodLight, 160);
-    $('conveyorDispensers').innerHTML = '<button id="homeMutationSelector" type="button" aria-label="Сменить мутацию" aria-controls="homeMonitorPicker" aria-expanded="false"><span class="console-selector-face"><img alt=""></span><span class="console-empty-medal" aria-hidden="true">+</span><b>СМЕНИТЬ</b></button>';
+    $('conveyorDispensers').innerHTML = '<button id="homeMutationSelector" type="button" aria-label="Сменить силу" aria-controls="homeMonitorPicker" aria-expanded="false"><span class="console-selector-face"><img alt=""></span><span class="console-empty-medal" aria-hidden="true">+</span><b>СМЕНИТЬ</b></button>';
     const info = document.createElement('button');
     info.id = 'homeMutationInfo';
     info.type = 'button';
     info.innerHTML = `<b class="console-mutation-name"></b>
       <span id="homeMutationStage" class="console-stage-row"><img alt=""><span></span></span>
-      <span class="lab-progress console-xp" role="progressbar" aria-label="Опыт мутации" aria-valuemin="0">
+      <span class="lab-progress console-xp" role="progressbar" aria-label="Опыт силы" aria-valuemin="0">
         <span class="lab-progress-track"><i></i></span><span class="lab-progress-icon" aria-hidden="true"><img src="assets/ui/lab/xp.webp" alt=""></span><b></b>
       </span>
       <span class="console-mutation-action" hidden><span class="console-mutation-action-label"></span></span>`;
     $('conveyor').append(info);
     const picker = document.createElement('section'); picker.id = 'homeMonitorPicker'; picker.hidden = true;
-    picker.setAttribute('aria-label', 'Выбор мутации');
-    picker.innerHTML = '<div class="console-picker-heading"><b>ВЫБЕРИ МУТАЦИЮ</b><button type="button" aria-label="Закрыть выбор мутации">×</button></div><div class="console-mutation-grid" role="group" aria-label="Мутации"></div>';
+    picker.setAttribute('aria-label', 'Выбор силы');
+    picker.innerHTML = '<div class="console-picker-heading"><b>ВЫБЕРИ СИЛУ</b><button type="button" aria-label="Закрыть выбор силы">×</button></div><div class="console-mutation-grid" role="group" aria-label="Способности"></div>';
     $('conveyor').append(picker);
     picker.querySelector('.console-picker-heading button').addEventListener('click', () => setPicker(false, true, true));
     $('homeMutationSelector').addEventListener('click', () => !state.busy && setPicker(!pickerOpen, false, true));
@@ -356,7 +356,7 @@
       if (button && ['Enter', ' '].includes(event.key)) { event.preventDefault(); state.onFeed(Number(button.dataset.offerIndex), button); }
     });
     for (const id of ['worldPrevBtn', 'worldNextBtn']) $(id).replaceChildren();
-    document.querySelector('.mutation-lab-button>span:not(.mutation-trio-icon)').textContent = 'Мутации';
+    document.querySelector('.mutation-lab-button>span:not(.mutation-trio-icon)').textContent = 'Способности';
     $('wardrobeBtn').querySelector('span').textContent = 'Гардероб';
     const observer = new ResizeObserver(schedule); observer.observe($('app'));
     window.addEventListener('resize', schedule);
@@ -394,12 +394,12 @@
     }
     if (mutation?.emblemStyle) image.setAttribute('style',mutation.emblemStyle);
     else image.removeAttribute('style');
-    selector.setAttribute('aria-label', `${state.stage ? mutation.name + '. ' : ''}Сменить мутацию`);
+    selector.setAttribute('aria-label', `${state.stage ? mutation.name + '. ' : ''}Сменить силу`);
     $('homeFoodHeading').textContent = state.fed ? 'ГОТОВО' : state.stage ? 'СЪЕШЬ' : 'СИНТЕЗ';
     const info = $('homeMutationInfo');
     const task = state.task;
     info.disabled = state.busy;
-    const name = state.stage ? mutation.name[0] + mutation.name.slice(1).toLocaleLowerCase('ru') : 'Мутация';
+    const name = state.stage ? mutation.name[0] + mutation.name.slice(1).toLocaleLowerCase('ru') : 'Сила';
     info.querySelector('.console-mutation-name').textContent = name;
     info.classList.toggle('is-long-name', name.length > 8);
     const ready = !!(state.stage && task?.ready && !task.max);
@@ -428,7 +428,7 @@
       button.classList.toggle('is-locked', !m.available);
       button.disabled = state.busy;
       button.setAttribute('aria-pressed', String(m.available && m.id === state.selected));
-      button.setAttribute('aria-label', m.available ? m.name : 'Открыть мутацию в лаборатории');
+      button.setAttribute('aria-label', m.available ? m.name : 'Открыть силу в лаборатории');
       const icon = button.querySelector('img'); if (icon.getAttribute('src') !== m.image) icon.src = m.image;
     }
     schedule();

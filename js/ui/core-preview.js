@@ -33,7 +33,7 @@
     root=el('section',{id:'corePreview',className:'core-preview','ariaLabel':'Просмотр финальных ударов'});
     root.innerHTML=`<div class="core-preview-toolbar"><div class="core-preview-caption"><b>ПРОСМОТР УДАРОВ</b><span class="core-preview-status" role="status"></span></div><button type="button" data-action="pause" aria-label="Пауза">Ⅱ</button><button type="button" data-action="repeat" class="core-preview-repeat">↻ ПОВТОР</button><button type="button" data-action="settings" aria-expanded="false" aria-controls="corePreviewSettings" aria-label="Настройки просмотра">⚙</button></div><div id="corePreviewSettings" class="core-preview-settings" hidden></div>`;
     const panel=root.querySelector('.core-preview-settings'),row=el('div',{className:'core-preview-row'});
-    row.append(select('Мутация','mutation',api.mutations.map(m=>({id:m.id,name:m.name+(m.custom?'':' · общий удар')})),api.initial),select('Форма','stage',[1,2,3].map(n=>({id:n,name:['I','II','III'][n-1]})),3));panel.append(row);
+    row.append(select('Сила','mutation',api.mutations.map(m=>({id:m.id,name:m.name+(m.custom?'':' · общий удар')})),api.initial),select('Форма','stage',[1,2,3].map(n=>({id:n,name:['I','II','III'][n-1]})),3));panel.append(row);
     const charge=el('div',{className:'core-preview-charge'});
     charge.innerHTML=`<label for="corePreviewEnergy">Сила при падении <output for="corePreviewEnergy">100%</output></label><input id="corePreviewEnergy" name="energy" type="range" min="0" max="100" step="1" value="100" aria-label="Сохранённая сила"><div class="core-preview-presets">${[5,25,50,75,100].map(n=>`<button type="button" data-energy="${n}">${n}%</button>`).join('')}</div>`;panel.append(charge);
     const worlds=el('div',{className:'core-preview-row'});

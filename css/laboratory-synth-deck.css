@@ -99,15 +99,30 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
 :is([data-synthesis-revealed],[data-synthesis-phase='ready']) .lab-synthesis-machine[data-refit] .lab-dock-emblem {
   filter: none; opacity: 1;
 }
+/* Painted button sits on the medal's lower-right rim. Its touch area
+   extends past the art without stealing the centre of the adjacent socket. */
 .lab-refit .lab-synthesis-machine[data-refit] .lab-synth-change {
-  top: 30%;
-  left: 74%;
+  top: 22.5%;
+  left: max(65.5%, calc(55.55% + 23px));
   translate: -50% -50%;
   width: 44px;
   height: 44px;
   border: 0;
-  background: url('../assets/ui/lab/synth-deck/swap.webp') center / min(35px,12.5cqw) auto no-repeat;
+  background: url('../assets/ui/lab/synth-deck/swap-red.webp') center / min(35px,12.5cqw) auto no-repeat;
   box-shadow: none !important;
+  transition: scale 130ms cubic-bezier(.15,.7,.35,1), filter 130ms ease-out;
+}
+.lab-refit .lab-synthesis-machine[data-refit] .lab-synth-change:active:not(:disabled) {
+  scale: .91;
+  filter: brightness(.92);
+}
+.lab-refit .lab-synthesis-machine[data-refit] .lab-synth-change:focus-visible {
+  outline: 2px solid #fff3a7;
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-refit .lab-synthesis-machine[data-refit] .lab-synth-change { transition: none; }
+  .lab-refit .lab-synthesis-machine[data-refit] .lab-synth-change:active:not(:disabled) { scale: 1; }
 }
 .lab-synthesis-machine[data-refit] .lab-dock-lamp {
   left: 79.12%;
@@ -190,23 +205,6 @@ html body #panelOverlay .lab-refit .lab-synthesis-station button.lab-synth-arrow
   pointer-events: none;
 }
 .lab-synthesis-station .lab-synth-arrow.is-prev::after { rotate: 135deg; left: 54%; }
-.lab-synthesis-machine[data-refit] .lab-synth-change::after {
-  content: '⇄';
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font: 900 22px/1 'Slime Nunito',sans-serif;
-  color: #fff7ec;
-  text-shadow: 0 1px #962b4d;
-  pointer-events: none;
-  translate: 0 -1px;
-}
-html body #panelOverlay .panel-modal:has(#labSynthesisPane:not([hidden])) #closePanelBtn.icon-btn {
-  background: url('../assets/ui/lab/synth-deck/swap.webp') center / 40px 40px no-repeat !important;
-  border: 0 !important;
-  box-shadow: none !important;
-}
 html body #panelOverlay .lab-refit .lab-synthesis-station .lab-synth-button {
   background: url('../assets/ui/lab/synth-deck/action.webp') center / contain no-repeat !important;
   border: 0 !important;

@@ -1,0 +1,38 @@
+/* One molded close cap for actual exit controls. Keep the existing hit
+   rectangles and let the sprite carry the rim, highlight and white glyph. */
+html body #panelOverlay #closePanelBtn#closePanelBtn,
+html body #panelOverlay :is([data-lab-picker-close],[data-synthesis-picker-close]),
+html body #homeMonitorPicker .console-picker-heading button,
+html body #adminToolsOverlay #closeAdminToolsBtn {
+  background: transparent url('../assets/ui/close-red-enamel.webp') center / contain no-repeat !important;
+  border-color: transparent !important;
+  filter: brightness(calc(1 - .10 * clamp(0,var(--slime-press-depth,0),1))) !important;
+  clip-path: none !important;
+  box-shadow: none !important;
+  color: transparent !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+}
+html body #panelOverlay #closePanelBtn#closePanelBtn:active,
+html body #panelOverlay :is([data-lab-picker-close],[data-synthesis-picker-close]):active,
+html body #homeMonitorPicker .console-picker-heading button:active,
+html body #adminToolsOverlay #closeAdminToolsBtn:active {
+  filter: brightness(.9) !important;
+}
+html body #panelOverlay #closePanelBtn#closePanelBtn:focus-visible,
+html body #panelOverlay :is([data-lab-picker-close],[data-synthesis-picker-close]):focus-visible,
+html body #homeMonitorPicker .console-picker-heading button:focus-visible,
+html body #adminToolsOverlay #closeAdminToolsBtn:focus-visible {
+  outline: 2px solid #fff3bd;
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  html body #panelOverlay #closePanelBtn#closePanelBtn,
+  html body #panelOverlay :is([data-lab-picker-close],[data-synthesis-picker-close]),
+  html body #homeMonitorPicker .console-picker-heading button,
+  html body #adminToolsOverlay #closeAdminToolsBtn {
+    background: ButtonFace !important;
+    border-color: ButtonText !important;
+    color: ButtonText !important;
+  }
+}

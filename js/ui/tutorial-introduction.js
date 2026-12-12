@@ -33,7 +33,7 @@
     scene.options.changed();
   }
   function emblem(){
-    phase('emblem','Ого! Появилась мутация!','Нажми на эмблему.');scene.options.pose('surprised');scene.options.sound('tap');
+    phase('emblem','Ого! Появилась сила!','Нажми на эмблему.');scene.options.pose('surprised');scene.options.sound('tap');
     const face=$('homeMutationSelector').querySelector('.console-selector-face');
     if(face&&!reduced())scene.animation=face.animate([{opacity:0,transform:'scale(.45) rotate(-12deg)'},{opacity:1,transform:'scale(1.08)',offset:.7},{opacity:1,transform:'none'}],{duration:520,easing:'ease-out'});
   }
@@ -60,7 +60,7 @@
       phase('greeting','Привет! Это твой слайм.','Кажется, ты ему понравился!');scene.options.pose('greeting');scene.options.sound('happy');return true;
     }
     if(scene.kind==='emblem'&&target.closest?.('#homeMutationSelector')){
-      const id=epoch;phase('synthesis','Мутация создаёт особую еду.','Смотри, как она появляется!');scene.options.pose('curious');
+      const id=epoch;phase('synthesis','У каждой силы своя особая еда.','Смотри, как она появляется!');scene.options.pose('curious');
       Promise.resolve().then(()=>scene?.options.synthesize()).then(()=>{
         if(scene&&id===epoch)scene.synthesized=true;
       }).catch(()=>{if(scene&&id===epoch){cancel();}});

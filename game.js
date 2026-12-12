@@ -851,7 +851,7 @@
       case 'upgrade-close-lab': return ['#closePanelBtn','Вернись к слайму'];
       case 'frost-home': return ['.mutation-lab-button','Осколки собраны! Открой лабораторию'];
       case 'frost-reactor': return ['#mutationCapsuleBtn','Добавляй осколки. Зажми, чтобы быстрее'];
-      case 'frost-synthesize': return ['#mutationSynthesizeBtn','Создай новую мутацию!'];
+      case 'frost-synthesize': return ['#mutationSynthesizeBtn','Создай новую силу!'];
       case 'frost-core': return ['#mutationMystery','Посмотри, что получилось'];
       case 'frost-prize': return ['#mutationPrize .mutation-prize-cta','Забери Мороз!'];
       default: return null;
@@ -986,7 +986,7 @@
     const bottom = bounds.bottom;
     if(els.tutorialCaption.dataset.copy!==instruction[1]){
     els.tutorialCaption.dataset.copy=instruction[1];els.tutorialCaption.replaceChildren();
-    instruction[1].split(/(Огонь|Огня|Играть|10 осколков|2 стадию|два огненных блюда|еду|мутации|эмблему|синтез)/g).forEach((part, index) => {
+    instruction[1].split(/(Огонь|Огня|Играть|10 осколков|2 стадию|два огненных блюда|еду|силы|эмблему|синтез)/g).forEach((part, index) => {
       if (!part) return;
       const word = document.createElement(index % 2 ? 'b' : 'span');
       word.textContent = part;
@@ -2383,7 +2383,11 @@
     const researchUnits = homeRewardFlight
       ? homeRewardFlight.flaskStart + homeRewardFlight.flaskShown
       : save.researchUnits;
-    renderPlayerExperience(experience);
+    if (homeRewardFlight) {
+      if (playerExperiencePresentation) cancelAnimationFrame(playerExperiencePresentation.frame);
+      playerExperiencePresentation = null;
+      paintPlayerExperience(experience);
+    } else renderPlayerExperience(experience);
     const exactResearchCount = Boolean(homeRewardFlight) && researchUnits < 10000 && !adminInfiniteResearch;
     if (els.researchUnitsLabel) els.researchUnitsLabel.textContent = adminInfiniteResearch ? '∞'
       : exactResearchCount ? String(researchUnits) : formatCompactNumber(researchUnits);
@@ -2398,7 +2402,8 @@
     const flight = homeRewardFlight;
     if (!flight) return;
     clearTimeout(flight.timeout);
-    clearTimeout(flight.cueTimer);
+    cancelAnimationFrame(flight.frame || 0);
+    flight.resize?.disconnect();
     flight.animations.forEach(animation => animation.cancel());
     document.getElementById('homeRewardFlightLayer')?.replaceChildren();
     homeRewardFlight = null;
@@ -2433,120 +2438,166 @@
     flight.started = true;
     const layer = document.getElementById('homeRewardFlightLayer');
     const viewport = document.getElementById('phoneViewport');
-    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const duration = 1540;
-    const receivers = new Map();
-    const arrive = () => {
-      if (homeRewardFlight !== flight) return;
-      settleHomeRewardFlight();
-      for (const [kind, wallet] of receivers) {
-        const receiver = kind === 'experience'
-          ? wallet.querySelector('.console-xp:not([hidden]) .lab-progress-track')
-            || wallet.querySelector('.console-mutation-action:not([hidden])')
-            || wallet
-          : wallet;
-        receiver.animate([
-          { scale: '1', filter: 'brightness(1)' },
-          { scale: kind === 'experience' ? '1.055' : '1.15', filter: 'brightness(1.28)', offset: .34 },
-          { scale: '1', filter: 'brightness(1)' }
-        ], { duration: 350, easing: 'ease-out' });
-      }
-      sound('homeRewardCollect');
-      feedback(6);
-    };
-    if (!layer || !viewport || reduceMotion || document.hidden || !Element.prototype.animate || document.body.dataset.screen !== 'home') {
-      // On an impact, even the reduced-motion counters follow the damage clock.
-      if (planetOrigin) {
-        flight.seek = progress => { if (progress === 1) arrive(); };
-        sound('homeRewardBurst');
-      } else settleHomeRewardFlight();
+    if (!layer || !viewport || matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        document.hidden || !Element.prototype.animate || document.body.dataset.screen !== 'home') {
+      if (planetOrigin) flight.seek = progress => { if (progress === 1) settleHomeRewardFlight(); };
+      else settleHomeRewardFlight();
       return;
     }
-
-    const viewportRect = viewport.getBoundingClientRect();
-    const layerRect = layer.getBoundingClientRect();
-    const viewportX = viewportRect.left - layerRect.left;
-    const viewportY = viewportRect.top - layerRect.top;
+    const duration = 1800;
+    const view = viewport.getBoundingClientRect(), scene = layer.getBoundingClientRect();
+    if (typeof ResizeObserver === 'function') {
+      flight.resize = new ResizeObserver(() => {
+        if (homeRewardFlight !== flight || !flight.started) return;
+        const bounds = viewport.getBoundingClientRect();
+        if (Math.abs(bounds.width - view.width) > 2 || Math.abs(bounds.height - view.height) > 2)
+          settleHomeRewardFlight();
+      });
+      flight.resize.observe(viewport);
+    }
     const planet = planetOrigin || document.querySelector('.planet-card.is-selected .planet-sphere');
-    const bounds = planet?.getBoundingClientRect();
-    const fromPlanet = bounds?.width > 0 && bounds.height > 0;
-    const originX = fromPlanet ? bounds.left - layerRect.left + bounds.width * .50 : viewportX + viewportRect.width * .50;
-    const originY = fromPlanet ? bounds.top - layerRect.top + bounds.height * .48 : viewportY + viewportRect.height * .27;
-    const focusDelay = planetOrigin ? 0 : 230;
-    const particles = [];
-    if (focusDelay && planet) {
-      flight.animations.push(planet.animate([
-        { scale: 1 }, { scale: 1.055, offset: .48 }, { scale: 1 }
-      ], { duration: focusDelay, easing: 'ease-in-out' }));
+    const planetRect = planet?.getBoundingClientRect();
+    const visiblePlanet = Boolean(planetRect?.width && planetRect?.height);
+    const originX = (visiblePlanet ? planetRect.left + planetRect.width * .50 : view.left + view.width * .5) - scene.left;
+    const originY = (visiblePlanet ? planetRect.top + planetRect.height * .59 : view.top + view.height * .61) - scene.top;
+    const left = view.left - scene.left, right = view.right - scene.left;
+    const bottom = view.bottom - scene.top;
+    const receivers = [], clocked = [];
+    let lastChime = -Infinity, didBurst = false, didOutro = false;
+    const shard = versionedAsset('assets/worlds/shared/ores/currency.webp');
+    const emblem = 'assets/ui/player-level-star.webp';
+
+    function ornament(name, x, y, kind) {
+      const mote = document.createElement('i');
+      mote.className = `home-reward-${name} home-reward-tone-${kind}`;
+      mote.style.left = `${x}px`; mote.style.top = `${y}px`;
+      layer.append(mote);
+      return mote;
+    }
+    function animate(node, keyframes, timing) {
+      const animation = node.animate(keyframes, {fill:'both',...timing});
+      animation.pause(); animation.currentTime = 0;
+      const record = {animation, end:(timing.delay || 0) + timing.duration};
+      clocked.push(record);
+      flight.animations.push(animation);
+      return record;
+    }
+    function addReceiver(kind, amount, icon, receiver, side, countLimit, delay) {
+      if (!amount || !icon || !receiver) return;
+      const bounds = icon.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return;
+      const x = bounds.left + bounds.width/2 - scene.left;
+      const y = bounds.top + bounds.height/2 - scene.top;
+      const count = Math.min(countLimit, amount);
+      const group = {kind, x, y, receiver, receipts:[], shown:0, popped:false};
+      receivers.push(group);
+      for (let i=0; i<count; i++) {
+        const node = document.createElement('img');
+        node.className = `home-reward-particle home-reward-${kind}`;
+        node.src = kind === 'experience' ? emblem : shard; node.alt = '';
+        node.style.left = `${originX}px`; node.style.top = `${originY}px`;
+        layer.append(node);
+        const fan = count===1 ? .42 : i/(count-1);
+        const edgeX = clamp(originX + side*(21+fan*56), left+20, right-20);
+        const bounceY = Math.min(bottom-55, originY+35+fan*35);
+        const stepX = clamp(edgeX + side*(12-8*fan), left+16, right-16);
+        const launchTilt = side*(27+fan*27);
+        const wait = delay+i*53;
+        const ms = 1150+Math.round(fan*85);
+        const pose = (px,py,scale,tilt,stretch=1) =>
+          `translate3d(calc(-50% + ${px-originX}px),calc(-50% + ${py-originY}px),0) rotate(${tilt}deg) scale(${scale},${scale*stretch})`;
+        const keyframes = [
+          {offset:0, opacity:0, transform:pose(originX,originY,.2,-launchTilt,1.3), easing:'cubic-bezier(.15,.55,.3,1)'},
+          {offset:.18, opacity:1, transform:pose(lerp(originX,edgeX,.64),originY-26-fan*29,1.02,launchTilt*.9), easing:'ease-in'},
+          {offset:.36, opacity:1, transform:pose(edgeX,bounceY,.92,launchTilt*.37,.74), easing:'ease-out'},
+          {offset:.42, opacity:1, transform:pose(stepX,bounceY-10,.99,launchTilt*.25), easing:'ease-in'},
+          {offset:.49, opacity:1, transform:pose(stepX,bounceY-4,.93,launchTilt*.18), easing:'cubic-bezier(.46,0,.62,.97)'},
+          {offset:.72, opacity:1, transform:pose(lerp(stepX,x,.47)+side*16,lerp(bounceY,y,.54)-22,.94,-launchTilt*.30), easing:'cubic-bezier(.25,.36,.63,1)'},
+          {offset:.91, opacity:1, transform:pose(lerp(stepX,x,.87)+side*5,lerp(bounceY,y,.89)-10,.76,launchTilt*.13), easing:'ease-in'},
+          {offset:1, opacity:.04, transform:pose(x,y,.42,0)}
+        ];
+        animate(node,keyframes,{duration:ms,delay:wait});
+        const trail = ornament('streak', originX, originY, kind);
+        // Same flight sample as its icon, with a tiny lag. The tail exists
+        // only on the pull toward a receiver, never around a resting icon.
+        animate(trail,keyframes.map(frame => ({
+          ...frame, opacity:frame.offset<.49||frame.offset===1 ? 0 : frame.offset===.72 ? .44 : .22
+        })),{duration:ms,delay:wait+28});
+        group.receipts.push({at:wait+ms, amount:Math.floor(amount*(i+1)/count)-Math.floor(amount*i/count)});
+      }
+      const flash = ornament('receipt', x, y, kind);
+      animate(flash,[
+        {opacity:0,transform:'translate(-50%,-50%) scale(.48)'},
+        {opacity:.82,transform:'translate(-50%,-50%) scale(1)',offset:.24},
+        {opacity:0,transform:'translate(-50%,-50%) scale(1.34)'}
+      ],{duration:265,delay:group.receipts[0].at-20});
     }
 
-    const addFlight = (kind, amount, targetIcon, targetWallet) => {
-      if (!amount || !targetIcon || !targetWallet) return;
-      const count = Math.min(kind === 'experience' ? 5 : 7, amount);
-      const targetRect = targetIcon.getBoundingClientRect();
-      if (!targetRect.width || !targetRect.height) return;
-      receivers.set(kind, kind === 'experience' ? document.getElementById('homeMutationInfo') : targetWallet);
-      const targetX = targetRect.left + targetRect.width / 2 - layerRect.left;
-      const targetY = targetRect.top + targetRect.height / 2 - layerRect.top;
-      const side = kind === 'experience' ? -1 : 1;
-      for (let index = 0; index < count; index += 1) {
-        const startX = originX + side * rand(7, 16);
-        const startY = originY + rand(-7, 7);
-        const landX = clamp(originX + side * (30 + index * 9 + rand(0, 12)),
-          viewportX + 22, viewportX + viewportRect.width - 22);
-        const landY = startY + rand(32, 75);
-        const tilt = side * rand(18, 47);
-        const delay = index * .008;
-        const liftAt = .45 + index * .022;
-        const image = document.createElement('img');
-        image.className = `home-reward-particle home-reward-${kind}`;
-        image.src = kind === 'experience' ? 'assets/ui/player-level-star.webp' : versionedAsset('assets/worlds/shared/ores/currency.webp');
-        image.alt = '';
-        image.style.left = `${startX}px`;
-        image.style.top = `${startY}px`;
-        layer.appendChild(image);
-        const transform = (x, y, scale, rotation, stretch = 1) =>
-          `translate3d(calc(-50% + ${x - startX}px),calc(-50% + ${y - startY}px),0) rotate(${rotation}deg) scale(${scale},${scale * stretch})`;
-        const animation = image.animate([
-          { offset: delay, opacity: 0, transform: transform(startX,startY,.24,-tilt,1.25), easing: 'ease-out' },
-          { offset: .17 + delay, opacity: 1, transform: transform(lerp(startX,landX,.64),startY-rand(37,59),1.21,tilt), easing: 'ease-in' },
-          { offset: .28 + delay, opacity: 1, transform: transform(landX,landY,1,tilt*.42,.77), easing: 'ease-out' },
-          { offset: .33 + delay, opacity: 1, transform: transform(landX+side*4,landY-12,1.03,tilt*.20), easing: 'ease-in' },
-          { offset: .38 + delay, opacity: 1, transform: transform(landX+side*7,landY,.99,tilt*.12) },
-          { offset: liftAt, opacity: 1, transform: transform(landX+side*7,landY,1,tilt*.12), easing: 'cubic-bezier(.3,.04,.42,1)' },
-          { offset: .74, opacity: 1, transform: transform(lerp(landX,targetX,.37)+side*19,lerp(landY,targetY,.51)-37,.95,-tilt*.5), easing: 'cubic-bezier(.32,.26,.66,1)' },
-          { offset: .92, opacity: 1, transform: transform(lerp(landX,targetX,.88),lerp(landY,targetY,.90)-15,.70,tilt*.25), easing: 'ease-in' },
-          { offset: 1, opacity: 0, transform: transform(targetX,targetY,.44,0) }
-        ], { duration, delay: focusDelay, fill: 'both' });
-        if (planetOrigin) {
-          animation.pause();
-          animation.currentTime = 0;
+    addReceiver('flask',flight.flaskGain,document.querySelector('.research-wallet-flask>img'),
+      document.querySelector('.research-wallet'),1,6,155);
+    if (flight.mutationId === selectedSlimeMutationId()) {
+      const info = document.getElementById('homeMutationInfo');
+      const progress = info?.querySelector('.console-xp:not([hidden])');
+      addReceiver('experience',flight.experienceGain,progress?.querySelector('.lab-progress-icon img') ||
+        info?.querySelector('.console-mutation-action:not([hidden])') || info,
+        info,-1,4,245);
+    }
+    if (!receivers.length) { settleHomeRewardFlight(); return; }
+    for (let i=0; i<6; i++) {
+      const mote = ornament('glint',originX,originY,i<3?'experience':'flask');
+      const direction = i<3?-1:1, n=i%3, x=direction*(20+n*15), y=-12-n*8;
+      animate(mote,[
+        {opacity:0,transform:'translate3d(-50%,-50%,0) rotate(45deg) scale(.25)'},
+        {opacity:.92,transform:`translate3d(${x*.55}px,${y}px,0) rotate(45deg) scale(1)`,offset:.29},
+        {opacity:0,transform:`translate3d(${x}px,${y+28}px,0) rotate(105deg) scale(.28)`}
+      ],{duration:485,delay:135+n*29,easing:'ease-out'});
+    }
+    if (!planetOrigin && planet) {
+      animate(planet, [{scale:1},{scale:'1.045 .96',offset:.27},{scale:1}],
+        {duration:420,easing:'ease-out'});
+    }
+    const step = elapsed => {
+      if (homeRewardFlight !== flight || didOutro) return;
+      for (const {animation,end} of clocked) {
+        const time = Math.min(elapsed,end);
+        if (time !== animation.currentTime) animation.currentTime = time;
+      }
+      if (!didBurst && elapsed >= 150) { didBurst = true; sound('homeRewardBurst'); }
+      let changed = false, ping = false;
+      for (const group of receivers) {
+        const value = group.receipts.reduce((sum,r) => sum+(elapsed>=r.at?r.amount:0),0);
+        if (value === group.shown) continue;
+        group.shown = value; changed = true;
+        if(group.kind==='flask') flight.flaskShown = value;
+        else flight.experienceShown = value;
+        if (!group.popped) {
+          group.popped = true; ping = true;
+          group.receiver.animate([{scale:1},{scale:group.kind==='flask'?1.095:1.04,offset:.29},{scale:1}],
+            {duration:310,easing:'cubic-bezier(.18,.8,.24,1)'});
         }
-        flight.animations.push(animation);
-        particles.push(animation);
+      }
+      if (changed) {
+        renderWalletBalances();
+        if (flight.mutationId === selectedSlimeMutationId()) renderHomeConsole({updatePlanet:false});
+      }
+      if (ping && elapsed-lastChime>95) {
+        lastChime=elapsed; sound('homeRewardCollect'); feedback(5);
+      }
+      if (elapsed >= duration) {
+        didOutro = true;
+        settleHomeRewardFlight();
       }
     };
-
-    addFlight('flask', flight.flaskGain,
-      document.querySelector('.research-wallet-flask>img'),
-      document.querySelector('.research-wallet'));
-    if (flight.mutationId === selectedSlimeMutationId()) {
-      const progress = document.querySelector('#homeMutationInfo .console-xp:not([hidden])');
-      const info = document.getElementById('homeMutationInfo');
-      addFlight('experience', flight.experienceGain, progress?.querySelector('.lab-progress-icon img') || info, progress || info);
-    }
-    if (planetOrigin) {
-      sound('homeRewardBurst');
-      flight.seek = progress => {
-        for (const animation of particles) animation.currentTime = progress * duration;
-        if (progress === 1) arrive();
+    flight.seek = progress => step(clamp(progress,0,1)*duration);
+    if (!planetOrigin) {
+      const started = performance.now();
+      const update = now => {
+        if (homeRewardFlight !== flight) return;
+        step(Math.max(0,now-started));
+        if (homeRewardFlight === flight) flight.frame = requestAnimationFrame(update);
       };
-    } else if (!particles.length) {
-      settleHomeRewardFlight();
-    } else {
-      flight.cueTimer = setTimeout(() => { if (homeRewardFlight === flight) sound('homeRewardBurst'); }, focusDelay);
-      flight.timeout = setTimeout(arrive, duration + focusDelay + 200);
-      Promise.all(particles.map(animation => animation.finished)).then(arrive, () => {});
+      flight.frame = requestAnimationFrame(update);
+      flight.timeout = setTimeout(() => step(duration),duration+250);
     }
   }
 
@@ -2567,7 +2618,7 @@
       const hasUndiscoveredMutation = !save.unlockedMutations?.includes('fire') || !allSynthesesUnlocked();
       const canSynthesize = hasUndiscoveredMutation && (adminInfiniteResearch || save.researchUnits + save.mutationProgress >= currentMutationCost());
       els.mutationLabBadge.hidden = !canSynthesize;
-      els.mutationLabBadge.closest('button')?.setAttribute('aria-label', canSynthesize ? 'Открыть мутации. Доступен синтез' : 'Открыть мутации');
+      els.mutationLabBadge.closest('button')?.setAttribute('aria-label', canSynthesize ? 'Открыть способности. Доступен синтез' : 'Открыть способности');
     }
     updateSelectedWorldSummary();
     renderHomePlaySetup();
@@ -2923,7 +2974,7 @@
     closeAdminTools();
     sound('coin');
     feedback([8, 14, 8]);
-    showToast(`Все мутации · стадия ${['I', 'II', 'III'][stage - 1]}`);
+    showToast(`Все способности · стадия ${['I', 'II', 'III'][stage - 1]}`);
   }
 
   function syncAdminInfiniteFlasksUI() {
@@ -3360,7 +3411,7 @@
       const family = mutationFoodFamily(id);
       const icon = RECIPE_FAMILY_ICONS[family];
       return `<span class="conveyor-dispenser family-${family}" data-dispenser-index="${index}" style="${conveyorEmblemStyle(family)}">
-        <button class="conveyor-pipe-socket" data-quick-mutation-slot="${index}" type="button" ${canSwap ? '' : 'disabled'} aria-label="${full ? 'Смена мутаций недоступна: слайм сыт' : !hasReserve ? 'Нет мутаций в запасе' : `Сменить мутацию синтезатора ${index + 1}: ${mutation?.name || 'пусто'}`}" aria-controls="quickMutationPicker" aria-expanded="false">${icon ? `<img src="${versionedAsset(icon)}" alt="">` : ''}</button>
+        <button class="conveyor-pipe-socket" data-quick-mutation-slot="${index}" type="button" ${canSwap ? '' : 'disabled'} aria-label="${full ? 'Смена силы недоступна: слайм сыт' : !hasReserve ? 'Нет запасных сил' : `Сменить силу синтезатора ${index + 1}: ${mutation?.name || 'пусто'}`}" aria-controls="quickMutationPicker" aria-expanded="false">${icon ? `<img src="${versionedAsset(icon)}" alt="">` : ''}</button>
         <span class="synthesis-emitter-glow"></span>
         <span class="synthesis-beam"></span>
       </span>`;
@@ -3571,6 +3622,7 @@
         persist({ refreshUI: false });
       },
       onRewardImpact: (event, planet) => {
+        sound('hitSoft');
         if (homeRewardFlight?.planetEventId === event.id) playHomeRewardFlight(planet);
       },
       onRewardProgress: (event, progress) => {
@@ -4095,7 +4147,7 @@
           index = draft.offer.findIndex(food => canAddToStomach(food));
         }
         if (index < 0) {
-          showToast('Сначала выбери мутацию в лаборатории');
+          showToast('Сначала выбери силу в лаборатории');
           return;
         }
         const card = els.foodChoices.querySelector(`[data-offer-index="${index}"]`);
@@ -10760,7 +10812,7 @@
         feedback([5,18,8]);sound('happy');
       }
       setRunText(goal.querySelector('strong'), count>=target ? 'Задание выполнено!' : kind==='fire' ? 'Подожги 250 блоков' : 'Собери 50 осколков');
-      setRunText(goal.querySelector('small'), count>=target ? (kind==='fire' ? 'Огонь можно развить' : 'Хватит на новую мутацию') : kind==='fire' ? 'Поджигай блоки, чтобы развивать огонь' : 'Для синтеза новой мутации');
+      setRunText(goal.querySelector('small'), count>=target ? (kind==='fire' ? 'Огонь можно развить' : 'Хватит на новую силу') : kind==='fire' ? 'Поджигай блоки, чтобы развивать огонь' : 'Для синтеза новой силы');
       const counter = goal.querySelector('.tutorial-goal-count'), next = `${count} / ${target}`;
       if (counter.textContent !== next) counter.textContent=next;
       goal.querySelector('i').style.width = `${Math.min(100,count/target*100)}%`;
@@ -16355,7 +16407,7 @@
       ? 'ШАХТА ПРОЙДЕНА'
       : 'ЗАБЕГ ОКОНЧЕН';
     els.resultTitle.textContent = completed && !run.endless ? 'Шахта пройдена!' : 'Итоги забега';
-    els.resultText.textContent = run.tutorialPhase === 1 ? (slimeDevelopment('fire',2).ready ? 'Огонь готов к развитию! Открой новую форму и усиль суперсилу.' : 'Поджоги сохраняются. Ты всё ближе к новой форме!') : run.tutorialPhase === 2 ? (save.researchUnits + save.mutationProgress >= 50 ? 'Хватит на Мороз! Создай новую мутацию в лаборатории.' : 'Осколки сохранены. Собери ещё немного для Мороза.') : '';
+    els.resultText.textContent = run.tutorialPhase === 1 ? (slimeDevelopment('fire',2).ready ? 'Огонь готов к развитию! Открой новую форму и усиль суперсилу.' : 'Поджоги сохраняются. Ты всё ближе к новой форме!') : run.tutorialPhase === 2 ? (save.researchUnits + save.mutationProgress >= 50 ? 'Хватит на Мороз! Создай новую силу в лаборатории.' : 'Осколки сохранены. Собери ещё немного для Мороза.') : '';
     const completionPanel = document.getElementById('resultCompletionBonus');
     if (completionPanel) completionPanel.hidden = true;
     els.resultResearchData.textContent = '+0';
@@ -16744,10 +16796,10 @@
     const backdrop = laboratoryBackdrop(id);
     return `<section id="labMutationsPane" class="lab-development-pane ${level ? '' : 'is-locked'}" data-mutation-id="${id}" data-mutation-level="${level}" data-lab-pane="mutations" role="tabpanel" aria-labelledby="labMutationsTab" style="--lab-scene:${backdrop ? `url('${backdrop}')` : 'none'}">
       <div class="lab-skill-hero">
-        <div class="lab-large-emblem"><img src="${laboratoryEmblem(id)}" alt="">${level ? '' : lock}${laboratoryChooser('Поменять мутацию')}</div>
+        <div class="lab-large-emblem"><img src="${laboratoryEmblem(id)}" alt="">${level ? '' : lock}${laboratoryChooser('Поменять силу')}</div>
         <div class="lab-skill-name ${mutation.name.length > 7 ? 'is-long' : ''}">
           <h3>${mutation.name}</h3><p>${isInfinity && !level ? 'Награда за 7-й день' : passive}</p>
-          <div class="lab-progress ${task.max && level ? 'is-max' : ''}" role="progressbar" aria-label="${!level ? 'Мутация закрыта' : task.max ? 'Все стадии открыты' : task.label}" aria-valuemin="0" aria-valuemax="${task.target}" aria-valuenow="${level ? Math.min(task.target,task.current) : 0}" title="${task.max && level ? 'Все стадии открыты' : task.label}"><span class="lab-progress-track"><i style="width:${level ? task.max ? 100 : task.percent : 0}%"></i></span><span class="lab-progress-icon" aria-hidden="true"><img src="${versionedAsset('assets/ui/lab/xp.webp')}" alt=""></span><b>${!level ? 'Закрыто' : task.max ? 'Максимум' : `${Math.min(task.target,task.current)} / ${task.target}`}</b></div>
+          <div class="lab-progress ${task.max && level ? 'is-max' : ''}" role="progressbar" aria-label="${!level ? 'Сила закрыта' : task.max ? 'Все стадии открыты' : task.label}" aria-valuemin="0" aria-valuemax="${task.target}" aria-valuenow="${level ? Math.min(task.target,task.current) : 0}" title="${task.max && level ? 'Все стадии открыты' : task.label}"><span class="lab-progress-track"><i style="width:${level ? task.max ? 100 : task.percent : 0}%"></i></span><span class="lab-progress-icon" aria-hidden="true"><img src="${versionedAsset('assets/ui/lab/xp.webp')}" alt=""></span><b>${!level ? 'Закрыто' : task.max ? 'Максимум' : `${Math.min(task.target,task.current)} / ${task.target}`}</b></div>
           ${level ? `<button id="mutationChooseBtn" class="lab-action lab-choose ${selected ? 'is-selected' : ''}" type="button" aria-pressed="${selected}" ${selected ? 'disabled' : ''}>${selected ? '<span aria-hidden="true">✓</span> Выбрано' : 'Выбрать'}</button>` : isInfinity ? '<button class="lab-action lab-choose" id="labGoRewards" type="button">К наградам</button>' : '<button class="lab-action lab-choose" id="labGoSynthesis" type="button">К синтезу</button>'}
         </div>
       </div>
@@ -16774,7 +16826,7 @@
       </button>`;
     }).join('');
     return `<section id="labSynthesisPane" class="lab-synthesis-simple lab-synthesis-station" data-lab-pane="synthesis" data-synthesis-phase="${exhausted ? 'exhausted' : result ? 'ready' : 'idle'}" role="tabpanel" aria-labelledby="labSynthesisTab">
-      ${exhausted ? '<div class="lab-synth-summary lab-synth-complete"><h3>Все мутации открыты</h3></div>' : `<div class="lab-synth-selection">
+      ${exhausted ? '<div class="lab-synth-summary lab-synth-complete"><h3>Все способности открыты</h3></div>' : `<div class="lab-synth-selection">
         <button class="lab-synth-arrow is-prev" data-synthesis-step="-1" type="button" aria-label="Предыдущая сила" ${canBrowse ? '' : 'disabled'}></button>
         <div class="lab-synth-summary"><h3>${mutation.name}</h3><p>${description}</p></div>
         <button class="lab-synth-arrow" data-synthesis-step="1" type="button" aria-label="Следующая сила" ${canBrowse ? '' : 'disabled'}></button>
@@ -16795,7 +16847,7 @@
       </div>
       <p class="lab-synthesis-status" role="status" aria-live="polite">${exhausted ? 'Сила исчерпана' : result ? 'Сила синтезирована!' : 'Сила ещё закрыта'}</p>
       ${exhausted ? '<div class="lab-synth-shutdown">Аппарат закрыт</div>' : `<div class="lab-synth-action">${result
-        ? `<button class="lab-action lab-synth-button" id="labEquipSynthesized" type="button" data-synthesized="${id}"><b>Выбрать мутацию</b></button>`
+        ? `<button class="lab-action lab-synth-button" id="labEquipSynthesized" type="button" data-synthesized="${id}"><b>Выбрать силу</b></button>`
         : `<button class="lab-action lab-synth-button" id="labUnlockMutation" type="button" data-unlock-mutation="${id}" ${canBuy ? '' : 'disabled'}><b>Синтезировать</b>${laboratoryCurrency(cost)}</button>`}
         <p class="lab-synth-hint">${result ? 'Блюдо будет ждать на главном экране' : canBuy ? 'Блюдо откроет эту силу' : `Не хватает ${cost - available} осколков`}</p>
       </div>`}
@@ -16815,7 +16867,7 @@
     const status = pane.querySelector('.lab-synthesis-status');
     pane.setAttribute('aria-busy', 'true');
     pane.querySelectorAll('button').forEach(button => { button.disabled = true; });
-    synthButton.innerHTML = '<b>Синтез идёт…</b><span class="lab-synth-button-track" role="progressbar" aria-label="Синтез мутации" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="lab-synth-button-progress"></i></span>';
+    synthButton.innerHTML = '<b>Синтез идёт…</b><span class="lab-synth-button-track" role="progressbar" aria-label="Синтез силы" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="lab-synth-button-progress"></i></span>';
     $$('[data-lab-view]').forEach(button => { button.disabled = true; });
 
     // Commit the purchase with its reward so closing or reloading during the reveal is safe.
@@ -16885,7 +16937,7 @@
     synthButton.id = 'labEquipSynthesized';
     delete synthButton.dataset.unlockMutation;
     synthButton.dataset.synthesized = id;
-    buttonLabel.textContent = 'Выбрать мутацию';
+    buttonLabel.textContent = 'Выбрать силу';
     synthButton.disabled = false;
     mutationAnimating = false;
     $$('[data-lab-view]').forEach(button => { button.disabled = false; });
@@ -16923,7 +16975,7 @@
       return `<button type="button" class="lab-picker-item ${owned ? '' : 'is-locked'}" data-lab-mutation="${mutation.id}" data-owned="${owned}" aria-label="${mutation.name}${owned ? '' : ', закрыта'}"><img src="${laboratoryEmblem(mutation.id)}" alt=""><b>${mutation.name}</b></button>`;
     }).join('');
     const machineHint = allUnlocked
-      ? 'ВСЕ МУТАЦИИ ОТКРЫТЫ'
+      ? 'ВСЕ СПОСОБНОСТИ ОТКРЫТЫ'
       : readyToReveal
         ? 'РЕАКТОР ЗАПОЛНЕН\nНАЖМИ «СИНТЕЗ»'
         : mutationInvestmentHint();
@@ -16937,7 +16989,7 @@
       </nav>
       <div class="mutation-main-grid">
         ${tutorialSynthesis ? `<section id="labSynthesisPane" class="mutation-synth-pane" data-lab-pane="synthesis" role="tabpanel" aria-labelledby="labSynthesisTab">
-          <button id="mutationCapsuleBtn" class="mutation-capsule mutation-capsule-v2 ${allUnlocked ? 'is-complete' : ''} ${readyToReveal ? 'is-ready-to-synthesize' : ''}" type="button" ${allUnlocked || readyToReveal ? 'disabled' : ''} aria-label="${allUnlocked ? 'Все мутации открыты' : readyToReveal ? 'Реактор заполнен' : `Добавить осколки: ${nextMutationInvestmentAmount()}. Осталось ${remaining}`}">
+          <button id="mutationCapsuleBtn" class="mutation-capsule mutation-capsule-v2 ${allUnlocked ? 'is-complete' : ''} ${readyToReveal ? 'is-ready-to-synthesize' : ''}" type="button" ${allUnlocked || readyToReveal ? 'disabled' : ''} aria-label="${allUnlocked ? 'Все способности открыты' : readyToReveal ? 'Реактор заполнен' : `Добавить осколки: ${nextMutationInvestmentAmount()}. Осталось ${remaining}`}">
             <span class="mutation-machine-visual" aria-hidden="true">
               <img class="mutation-machine-art machine-tall" src="${versionedAsset('assets/ui/lab/synth-cabinet-portrait.webp')}" alt="">
               <img class="mutation-machine-art machine-wide" src="${versionedAsset('assets/ui/lab/synth-cabinet.webp')}" alt="">
@@ -16958,7 +17010,7 @@
               <span id="mutationCapsuleHint" class="mutation-capsule-hint">${machineHint}</span>
             </span>
           </button>
-          <div class="mutation-synth-progress ${readyToReveal ? 'is-filled' : ''}" role="progressbar" aria-label="${allUnlocked ? 'Все мутации открыты' : 'Заполнение синтезатора, осколки'}" aria-valuemin="0" aria-valuemax="${mutationCost}" aria-valuenow="${progress}" aria-valuetext="${allUnlocked ? `Открыто ${visibleUnlockedCount} из ${collectionCapacity} мутаций` : `${progress} из ${mutationCost} осколков`}">
+          <div class="mutation-synth-progress ${readyToReveal ? 'is-filled' : ''}" role="progressbar" aria-label="${allUnlocked ? 'Все способности открыты' : 'Заполнение синтезатора, осколки'}" aria-valuemin="0" aria-valuemax="${mutationCost}" aria-valuenow="${progress}" aria-valuetext="${allUnlocked ? `Открыто ${visibleUnlockedCount} из ${collectionCapacity} способностей` : `${progress} из ${mutationCost} осколков`}">
             <span class="mutation-synth-progress-fill" style="width:${fillPercent}%"></span>
             <b id="mutationSynthProgressValue" class="mutation-synth-progress-value">${allUnlocked ? `${visibleUnlockedCount} / ${collectionCapacity}` : `${progress} / ${mutationCost}`}</b>
             <span id="mutationSynthProgressGain" class="mutation-synth-progress-gain" aria-hidden="true"></span>
@@ -16971,7 +17023,7 @@
         ${renderLaboratoryDevelopment(selectedMutation)}
       </div>
       <dialog id="labMutationPicker" class="lab-picker" aria-labelledby="labPickerTitle">
-        <header><h3 id="labPickerTitle">Мутации</h3><button type="button" data-lab-picker-close aria-label="Закрыть выбор мутации">✕</button></header>
+        <header><h3 id="labPickerTitle">Способности</h3><button type="button" data-lab-picker-close aria-label="Закрыть выбор силы">✕</button></header>
         <div id="mutationCollection" class="lab-picker-grid">${collection}</div>
       </dialog>
     </div>`;
@@ -17520,7 +17572,7 @@
     const synthTiming = window.SlimeSynthReactor.timings;
     button.disabled = true;
     button.classList.add('is-processing');
-    if (hint) setMutationMachineHint('СИНТЕЗ МУТАЦИИ…');
+    if (hint) setMutationMachineHint('СИНТЕЗ СИЛЫ…');
     sound('epic');
     feedback([8, 14, 8]);
     await mutationDelay(menuReducedMotion ? 100 : synthTiming.mix);
@@ -17550,7 +17602,7 @@
     button.classList.add('is-core-ready');
     button.dataset.revealStage = 'core';
     button.disabled = false;
-    if (hint) setMutationMachineHint('МУТАЦИЯ ГОТОВА\nНАЖМИ НА ЭМБЛЕМУ');
+    if (hint) setMutationMachineHint('СИЛА ГОТОВА\nНАЖМИ НА ЭМБЛЕМУ');
     feedback([5, 8]);
     if (save.tutorialStep === 'wait-synthesis') setTutorialStep('core');
     else if (save.tutorialStep === 'frost-wait') setTutorialStep('frost-core');
@@ -17565,7 +17617,7 @@
     button.disabled = true;
     button.classList.remove('is-core-ready');
     button.classList.add('is-output-selected');
-    if (hint) setMutationMachineHint(`НОВАЯ МУТАЦИЯ\n${mutation.name}`);
+    if (hint) setMutationMachineHint(`НОВАЯ СИЛА\n${mutation.name}`);
     sound('epic');
     feedback([10, 18, 10]);
     await mutationDelay(menuReducedMotion ? 80 : 480);
@@ -17577,8 +17629,8 @@
     const backdrop = new URL(versionedAsset(MUTATION_REVEAL_BACKGROUNDS[mutation.id]), document.baseURI);
     prize.style.setProperty('--prize-art', `url("${backdrop.href}")`);
     const description = MUTATION_REVEAL_DESCRIPTIONS[mutation.id] || MUTATION_DETAILS[mutation.id]?.stage1 || '';
-    prize.innerHTML = `${mutationRevealBackgroundMarkup(mutation)}<small class="mutation-prize-kicker">НОВАЯ МУТАЦИЯ</small><span class="mutation-prize-emblem"><span class="mutation-emblem-halo" aria-hidden="true"></span>${mutationRevealFxMarkup(mutation)}<img src="${versionedAsset(mutation.image)}" alt=""></span><span class="mutation-prize-caption"><strong class="mutation-prize-name">${mutation.name}</strong><span class="mutation-prize-ability">${description}</span></span><span class="mutation-prize-cta"><span>ЗАБРАТЬ МУТАЦИЮ</span></span>`;
-    prize.setAttribute('aria-label', `Новая мутация: ${mutation.name}. Нажми, чтобы добавить в коллекцию`);
+    prize.innerHTML = `${mutationRevealBackgroundMarkup(mutation)}<small class="mutation-prize-kicker">НОВАЯ СИЛА</small><span class="mutation-prize-emblem"><span class="mutation-emblem-halo" aria-hidden="true"></span>${mutationRevealFxMarkup(mutation)}<img src="${versionedAsset(mutation.image)}" alt=""></span><span class="mutation-prize-caption"><strong class="mutation-prize-name">${mutation.name}</strong><span class="mutation-prize-ability">${description}</span></span><span class="mutation-prize-cta"><span>ЗАБРАТЬ СИЛУ</span></span>`;
+    prize.setAttribute('aria-label', `Новая сила: ${mutation.name}. Нажми, чтобы добавить в коллекцию`);
     const modal = els.panelOverlay.querySelector('.panel-modal');
     modal?.appendChild(prize);
     requestAnimationFrame(() => prize.classList.add('is-visible'));

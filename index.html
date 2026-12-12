@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="css/synthesis.css?v=asset-layout-1" />
   <link rel="stylesheet" href="css/playable-polish.css?v=asset-layout-1" />
   <link rel="stylesheet" href="css/world-picker-v2.css?v=wardrobe-opal-lustre-1" />
-  <link rel="stylesheet" href="css/home-synth-terminal.css?v=asset-layout-1" />
+  <link rel="stylesheet" href="css/home-synth-terminal.css?v=planet-payout-1" />
   <link rel="stylesheet" href="css/experience.css?v=wardrobe-opal-lustre-1" />
   <link rel="stylesheet" href="css/tutorial.css?v=wardrobe-opal-lustre-1" />
   <link rel="stylesheet" href="css/ui-activity.css?v=asset-layout-1" />
@@ -54,7 +54,7 @@
   <link rel="stylesheet" href="css/synth-cabinet.css?v=asset-layout-1" />
   <link rel="stylesheet" href="css/wardrobe.css?v=lab-fit-1" />
   <link rel="stylesheet" href="css/home-planets-shell.css?v=asset-layout-1" />
-  <link rel="stylesheet" href="css/planet-carousel.css?v=asset-layout-1" />
+  <link rel="stylesheet" href="css/planet-carousel.css?v=planet-payout-1" />
   <link rel="stylesheet" href="css/core-encounter.css?v=asset-layout-1" />
   <link rel="stylesheet" href="css/anomaly-energy.css?v=asset-layout-1" />
   <link rel="stylesheet" href="css/portal-window.css?v=asset-layout-1" />
@@ -64,7 +64,8 @@
   <link rel="stylesheet" href="css/admin-settings.css?v=asset-layout-1" />
   <link rel="stylesheet" href="css/responsive-game.css?v=asset-layout-1" />
   <link rel="stylesheet" href="css/tactile-buttons.css?v=slime-wardrobe-collection-2" />
-  <link rel="stylesheet" href="css/laboratory-synth-deck.css?v=lab-fit-1" />
+  <link rel="stylesheet" href="css/laboratory-synth-deck.css?v=lab-red-controls-1" />
+  <link rel="stylesheet" href="css/close-controls.css?v=slime-red-close-1" />
   <link rel="preload" as="image" href="assets/ui/home/laboratory-soft.webp" />
   <link rel="preload" as="image" href="assets/ui/home/console-soft.webp" />
   <link rel="preload" as="image" href="assets/ui/home/play-active.webp" />
@@ -81,7 +82,7 @@
       </div>
     </div>
   </section>
-  <script src="js/core/boot-manifest.js?v=planet-influence-art-1"></script>
+  <script src="js/core/boot-manifest.js?v=lab-red-controls-1"></script>
   <script src="js/core/boot-loader.js?v=slime-first-screen-2"></script>
   <div id="phoneViewport" class="phone-viewport">
   <div id="app" class="app">
@@ -116,17 +117,17 @@
     <main class="game-shell">
       <section id="homeScreen" class="screen active" aria-label="Подготовка слайма">
         <div class="synth-terminal-art" aria-hidden="true"></div>
-        <section id="slimeStage" class="slime-stage card" aria-label="Слайм и выбранные мутации">
+        <section id="slimeStage" class="slime-stage card" aria-label="Слайм и выбранные способности">
           <div class="slime-hero-layout">
-            <div class="recipe-rail" aria-label="Мутации и гардероб">
-              <button class="recipe-book-button mutation-lab-button" data-panel="recipes" type="button" aria-label="Открыть мутации">
+            <div class="recipe-rail" aria-label="Способности и гардероб">
+              <button class="recipe-book-button mutation-lab-button" data-panel="recipes" type="button" aria-label="Открыть способности">
                 <span class="mutation-trio-icon" aria-hidden="true">
                   <img class="mutation-trio-fire" src="assets/powers/fire/ui/emblem.webp?v=20261022-v700" alt="">
                   <img class="mutation-trio-frost" src="assets/powers/frost/ui/emblem.webp?v=20261022-v700" alt="">
                   <img class="mutation-trio-electric" src="assets/powers/electric/ui/emblem.webp?v=20261022-v700" alt="">
                 </span>
-                <span>МУТАЦИИ</span>
-                <i id="mutationLabBadge" class="mutation-lab-badge" aria-label="Доступен синтез мутации" hidden></i>
+                <span>СПОСОБНОСТИ</span>
+                <i id="mutationLabBadge" class="mutation-lab-badge" aria-label="Доступен синтез силы" hidden></i>
               </button>
             </div>
             <div class="slime-center-stage">
@@ -146,8 +147,8 @@
                 </div>
                 <span class="launch-portal-front" aria-hidden="true"></span>
               </div>
-              <div class="slime-mutation-summary" aria-label="Мутации выбранной еды">
-                <div id="recipeCategorySlots" class="recipe-category-slots" aria-label="Мутации выбранной еды"></div>
+              <div class="slime-mutation-summary" aria-label="Силы выбранной еды">
+                <div id="recipeCategorySlots" class="recipe-category-slots" aria-label="Силы выбранной еды"></div>
                 <div id="stomachQuickSlots" class="stomach-quick-slots stomach-slots-hidden" aria-hidden="true"></div>
               </div>
               <div id="slimeFeedCount" class="slime-feed-count" hidden></div>
@@ -159,10 +160,10 @@
           </div>
         </section>
 
-        <div id="quickMutationPicker" class="quick-mutation-picker" role="group" aria-label="Быстрый выбор мутации" hidden></div>
+        <div id="quickMutationPicker" class="quick-mutation-picker" role="group" aria-label="Быстрый выбор силы" hidden></div>
         <button id="tutorialQuest" class="tutorial-quest" type="button" hidden></button>
 
-        <div id="conveyor" class="conveyor synthesizer card" aria-label="Синтезатор еды и развитие мутации">
+        <div id="conveyor" class="conveyor synthesizer card" aria-label="Синтезатор еды и развитие силы">
           <div class="conveyor-workbench">
             <div class="conveyor-machine synthesis-machine" aria-label="Выбор еды для слайма">
               <div id="conveyorDispensers" class="conveyor-dispensers"></div>
@@ -372,11 +373,11 @@
       </div>
       <div class="admin-settings-group">
         <button id="adminCorePreviewBtn" type="button">Просмотр ударов по ядру</button>
-        <div class="admin-settings-stages" role="group" aria-label="Открыть все мутации на выбранной стадии">
-          <span>Все мутации</span>
-          <button id="adminUnlockMutations1Btn" data-admin-mutation-stage="1" type="button" aria-label="Открыть все мутации на стадии 1">I</button>
-          <button id="adminUnlockMutations2Btn" data-admin-mutation-stage="2" type="button" aria-label="Открыть все мутации на стадии 2">II</button>
-          <button id="adminUnlockMutations3Btn" data-admin-mutation-stage="3" type="button" aria-label="Открыть все мутации на стадии 3">III</button>
+        <div class="admin-settings-stages" role="group" aria-label="Открыть все способности на выбранной стадии">
+          <span>Все способности</span>
+          <button id="adminUnlockMutations1Btn" data-admin-mutation-stage="1" type="button" aria-label="Открыть все способности на стадии 1">I</button>
+          <button id="adminUnlockMutations2Btn" data-admin-mutation-stage="2" type="button" aria-label="Открыть все способности на стадии 2">II</button>
+          <button id="adminUnlockMutations3Btn" data-admin-mutation-stage="3" type="button" aria-label="Открыть все способности на стадии 3">III</button>
         </div>
         <button id="adminInfiniteFlasksBtn" type="button" aria-pressed="false">Бесконечные осколки <span id="adminInfiniteFlasksState">Выкл.</span></button>
         <button id="adminInfiniteUltimateBtn" type="button" aria-pressed="false">Бесконечные способности и ульты <span id="adminInfiniteUltimateState">Выкл.</span></button>
@@ -635,13 +636,13 @@
   <script src="js/abilities/elemental-ultimates.js?v=asset-layout-1"></script>
   <script src="js/abilities/techno-ultimates.js?v=asset-layout-1"></script>
   <script src="js/abilities/spore-colossus.js?v=asset-layout-1"></script>
-  <script src="js/ui/planet-carousel.js?v=asset-layout-1"></script>
-  <script src="js/ui/home-console.js?v=asset-layout-1"></script>
+  <script src="js/ui/planet-carousel.js?v=planet-payout-1"></script>
+  <script src="js/ui/home-console.js?v=slime-forces-1"></script>
   <script src="js/ui/synth-reactor.js?v=asset-layout-1"></script>
-  <script src="js/ui/rewards-panel.js?v=asset-layout-1"></script>
+  <script src="js/ui/rewards-panel.js?v=slime-forces-1"></script>
   <script src="js/ui/wardrobe-fx.js?v=lab-fit-1"></script>
   <script src="js/ui/wardrobe-panel.js?v=slime-wardrobe-collection-2"></script>
-  <script src="js/ui/tutorial-introduction.js?v=asset-layout-1"></script>
+  <script src="js/ui/tutorial-introduction.js?v=slime-forces-1"></script>
   <script src="js/gameplay/ultimate-cooldown.js?v=asset-layout-1"></script>
   <script src="js/gameplay/anomaly-energy.js?v=planet-kits-1"></script>
   <script src="js/gameplay/energy-pickups.js?v=magma-hop-5"></script>
@@ -662,8 +663,8 @@
   <script src="js/rendering/core-fractures.js?v=asset-layout-1"></script>
   <script src="js/rendering/core-purification.js?v=asset-layout-1"></script>
   <script src="js/gameplay/core-encounter.js?v=asset-layout-1"></script>
-  <script src="js/ui/core-preview.js?v=asset-layout-1"></script>
+  <script src="js/ui/core-preview.js?v=slime-forces-1"></script>
   <script src="js/ui/press-feedback.js?v=slime-tactile-controls-1"></script>
-  <script src="game.js?v=asteroid-shell-1"></script>
+  <script src="game.js?v=slime-forces-1"></script>
 </body>
 </html>
