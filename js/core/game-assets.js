@@ -16,7 +16,7 @@
   const projectSprites = {};
   const thumbnailFitCache = new Map();
 
-  const worldBackgroundNames = Object.freeze({ 1: 'slime', 3: 'candy' });
+  const worldBackgroundNames = Object.freeze({ 1: 'slime', 3: 'candy', 4: 'magma', 5: 'sky' });
   const worldBackgrounds = {};
   const worldBackgroundLayers = {};
 
@@ -55,7 +55,11 @@
     'assets/worlds/slime/background/far.webp': 'slime-far-seam-1',
     'assets/worlds/slime/background/near.webp': 'slime-parallax-1',
     'assets/worlds/candy/background/far.webp': 'candy-parallax-1',
-    'assets/worlds/candy/background/near.webp': 'candy-parallax-1'
+    'assets/worlds/candy/background/near.webp': 'candy-parallax-1',
+    'assets/worlds/magma/background/far.webp': 'magma-sky-parallax-1',
+    'assets/worlds/magma/background/near.webp': 'magma-sky-parallax-1',
+    'assets/worlds/sky/background/far.webp': 'magma-sky-parallax-1',
+    'assets/worlds/sky/background/near.webp': 'magma-sky-parallax-1'
   });
 
   function versionedAsset(source) {
