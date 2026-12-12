@@ -75,6 +75,11 @@ fs.mkdirSync(output,{recursive:true});
   assert.equal(await get('.reward-cell-metal').count(),0);
   assert(await get('.reward-cell-medallion img').evaluateAll(nodes=>nodes.every(el=>el.clientWidth>=15)));
   assert.equal(await get('.reward-day.is-future').count(),expectedLocked);
+  assert(await get('.rewards-modal').evaluate(el=>{
+    const box=sel=>el.querySelector(sel).getBoundingClientRect();
+    return box('.rewards-balance').right<=box('#closePanelBtn').left&&
+      box('.reward-day.is-final .reward-cell-prize strong').right<=box('.reward-day.is-final .reward-cell-stage').right;
+  }),'Balance and final title must not be clipped');
   const dailyHeight=await get('.rewards-modal').evaluate(e=>e.clientHeight);
   const lamp=await get('.rewards-tabs button[aria-selected=true] .rewards-notification').evaluate(e=>{const s=getComputedStyle(e);return [s.borderTopWidth,s.boxShadow]});
   assert.equal(lamp[0],'0px');assert.match(lamp[1],/255, 91, 86/);

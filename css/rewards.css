@@ -1030,8 +1030,17 @@ html body #panelOverlay .rewards-modal:has(#rewardWheelPane:not([hidden])) {
 .reward-fusion-gleam[data-tone=red] {--gleam:#ffa0c2}
 
 @container reward-window (max-width:225px) {
-  html body #panelOverlay .rewards-modal #panelTitle {font-size:clamp(15px,9cqw,20px);gap:4px}
-  .rewards-balance {padding:3px 4px;gap:2px}
-  .rewards-balance img {width:17px;height:19px}
-  .rewards-balance b {font-size:13px}
+  html body #panelOverlay .rewards-modal:has(#rewardDailyPane:not([hidden])) #panelTitle {font-size:15px;gap:4px}
+  html body #panelOverlay .rewards-modal:has(#rewardDailyPane:not([hidden])) #panelTitle>.rewards-balance {
+    padding:3px 4px!important;gap:2px!important;min-width:0!important
+  }
+  html body #panelOverlay .rewards-modal:has(#rewardDailyPane:not([hidden])) #panelTitle>.rewards-balance img {
+    width:17px!important;height:19px!important
+  }
+  html body #panelOverlay .rewards-modal:has(#rewardDailyPane:not([hidden])) #panelTitle>.rewards-balance b {font-size:13px!important}
+  html body #panelOverlay .rewards-modal:has(#rewardDailyPane:not([hidden])) #closePanelBtn {
+    width:32px;height:32px;min-height:32px
+  }
+  #rewardDailyPane .is-final .reward-cell-prize {inset-inline-start:50%;padding-inline:1px}
+  #rewardDailyPane .is-final .reward-cell-prize strong {font-size:10px}
 }
