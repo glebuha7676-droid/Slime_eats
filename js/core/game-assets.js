@@ -58,7 +58,7 @@
     'assets/worlds/slime/background/near.webp': 'slime-parallax-1',
     'assets/worlds/slime/background/far-influence-100.webp': 'slime-flora-1',
     'assets/worlds/slime/background/near-influence-100.webp': 'slime-flora-1',
-    'assets/worlds/candy/background/far.webp': 'candy-parallax-1',
+    'assets/worlds/candy/background/far.webp': 'candy-geology-1',
     'assets/worlds/candy/background/near.webp': 'candy-parallax-1',
     'assets/worlds/candy/background/far-influence-100.webp': 'candy-tech-1',
     'assets/worlds/candy/background/near-influence-100.webp': 'candy-tech-1',
