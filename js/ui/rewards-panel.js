@@ -84,15 +84,15 @@
         <div class="wheel-display">
           <div class="wheel-machine-header"><h3>Колесо подарков</h3></div>
           <div class="wheel-playfield">
-          <i class="wheel-socket" aria-hidden="true"></i>
           <div class="gift-wheel-stage" role="img" aria-label="Колесо подарков">
+            <i class="wheel-socket" aria-hidden="true"></i>
             <div class="gift-wheel-frame" aria-hidden="true"><i class="wheel-rim-alloy"></i><div class="gift-wheel-rotor">
               <canvas id="rewardWheelDisc" width="640" height="640"></canvas><i class="wheel-disc-wash"></i>
               ${rules.WHEEL_PRIZES.map((prize,i)=>{
-                const a=(-Math.PI/2+i*rules.sectorArc()*Math.PI/180), x=50+34.0*Math.cos(a), y=50+34.0*Math.sin(a);
+                const a=(-Math.PI/2+i*rules.sectorArc()*Math.PI/180), x=50+29.3*Math.cos(a), y=50+29.3*Math.sin(a);
                 const icon=asset(rules.WHEEL_TYPES[prize.type].icon);
-                const jewel=prize.tier==='common'?'':`<img class="wheel-sector-gem reward-rarity-gem" src="${asset(tierArt(prize.tier))}" alt=""
-                  style="--gx:${(50+44*Math.cos(a)).toFixed(2)}%;--gy:${(50+44*Math.sin(a)).toFixed(2)}%">`;
+                const jewel=prize.tier==='common'?'':`<span class="wheel-sector-gem"
+                  style="--gx:${(50+43.4*Math.cos(a)).toFixed(2)}%;--gy:${(50+43.4*Math.sin(a)).toFixed(2)}%"><img class="reward-rarity-gem" src="${asset(tierArt(prize.tier))}" alt=""></span>`;
                 return `<div class="wheel-token" data-sector="${i}" data-tier="${prize.tier}" style="--token-x:${x.toFixed(2)}%;--token-y:${y.toFixed(2)}%;--token-delay:${-i*241}ms"><span class="wheel-token-prize"><img src="${icon}" alt=""><b>${prize.amount}</b></span></div>${jewel}`;
               }).join('')}
             </div><div class="gift-wheel-hub"><img src="${gift}" alt=""></div>
@@ -107,69 +107,109 @@
         </div>
         <div class="reward-dock">
           <button id="wheelSpinBtn" class="reward-action" type="button"><span></span></button>
+          <div id="wheelReadyNote" class="reward-clock reward-ready-note" ${s.freeAvailable?'':'hidden'}><i class="reward-clock-face" aria-hidden="true"></i><span>Бесплатный запуск доступен</span></div>
           ${clock('wheelTimer','До бесплатного запуска')}
         </div>
       </div>
       <div class="reward-unlock-status" role="status"></div><div class="reward-flights" aria-hidden="true"></div>
     </section>`;
   }
-  function paintWheel(canvas,highlight=-1) {
-    if(!canvas)return;
-    const ctx=canvas.getContext('2d'),c=320,r=306;
-    const faces={
-      common:['#c0fff0','#59cfc3','#237b86','#d7fff1'],
-      epic:['#f7ddff','#b98afa','#7443b7','#fff2ff'],
-      legendary:['#fff0ae','#f5b948','#ae5b34','#fff7cc'],
-      prismatic:['#e4fffd','#a6b0fc','#546ace','#fff1ff']
-    };
-    ctx.clearRect(0,0,640,640);
-    const disc=ctx.createRadialGradient(c,c,95,c,c,318);
-    disc.addColorStop(0,'#2d6c86');disc.addColorStop(.85,'#153f63');disc.addColorStop(1,'#0c294d');
-    ctx.fillStyle=disc;ctx.beginPath();ctx.arc(c,c,319,0,Math.PI*2);ctx.fill();
-    function bay(a,b,outer,inner) {
-      ctx.beginPath();
-      ctx.arc(c,c,outer,a,b);
-      ctx.arc(c,c,inner,b-.028,a+.028,true);
-      ctx.closePath();
-    }
-    const half=rules.sectorArc()*Math.PI/360;
-    rules.WHEEL_PRIZES.forEach(({tier},i)=>{
-      const mid=-Math.PI/2+i*half*2,a=mid-half+.023,b=mid+half-.023;
-      const [top,base,edge,highlightTone]=faces[tier],win=i===highlight;
-      const g=ctx.createRadialGradient(c,c,100,c,c,r);
-      g.addColorStop(0,edge);g.addColorStop(.52,base);g.addColorStop(.94,top);g.addColorStop(1,win?highlightTone:base);
-      bay(a,b,r,102);
-      ctx.fillStyle=g;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle=edge;ctx.stroke();
-      bay(a+.012,b-.012,r-9,110);ctx.lineWidth=win?7:2;ctx.strokeStyle=win?highlightTone:'#e5fdff9d';ctx.stroke();
-      ctx.beginPath();ctx.arc(c,c,r-21,a+.03,b-.03);ctx.strokeStyle=win?highlightTone:'#e9ffff80';ctx.lineWidth=win?10:4;ctx.stroke();
-      if(tier==='prismatic'){
-        const spectrum=ctx.createLinearGradient(c+Math.cos(a)*r,c+Math.sin(a)*r,c+Math.cos(b)*r,c+Math.sin(b)*r);
-        ['#6be8f780','#a387ff15','#ffb9f08f','#fff2be9c'].forEach((color,i)=>spectrum.addColorStop(i/3,color));
-        bay(a+.012,b-.012,r-11,110);ctx.fillStyle=spectrum;ctx.fill();
-      }
-    });
-    for(const rad of [101,312]){
-      ctx.beginPath();ctx.arc(c,c,rad,0,Math.PI*2);
-      ctx.strokeStyle=rad===101?'#61b8d2':'#4c91b3';ctx.lineWidth=5;ctx.stroke();
-    }
+  const wheelArt=new WeakMap();
+  const enamel={
+    common:['#226b79','#54bdb0','#b9f1d7','#ebfff2','#7efbdd'],
+    epic:['#542d8e','#9b58df','#e3adfa','#ffebff','#e7a2ff'],
+    legendary:['#8f441d','#d68624','#ffda67','#fff7cc','#ffd55e'],
+    prismatic:['#4b5498','#7499d6','#bdf3fb','#f2fdff','#9befff']
+  };
+  const wheelXY=(radius,a)=>[320+radius*Math.cos(a),320+radius*Math.sin(a)];
+  function wheelBay(a,b,outer,inner,round=10) {
+    const d=round/outer,k=round/inner*.7,shape=new Path2D();
+    shape.moveTo(...wheelXY(outer-round,a));
+    shape.quadraticCurveTo(...wheelXY(outer,a),...wheelXY(outer,a+d));
+    shape.arc(320,320,outer,a+d,b-d);
+    shape.quadraticCurveTo(...wheelXY(outer,b),...wheelXY(outer-round,b));
+    shape.lineTo(...wheelXY(inner+round,b-.03));
+    shape.quadraticCurveTo(...wheelXY(inner,b-.03),...wheelXY(inner,b-.03-k));
+    shape.arc(320,320,inner,b-.03-k,a+.03+k,true);
+    shape.quadraticCurveTo(...wheelXY(inner,a+.03),...wheelXY(inner+round,a+.03));
+    shape.closePath();return shape;
   }
-
   function drawWheel(canvas) {
     if(!canvas)return;
-    paintWheel(canvas,Number(canvas.dataset.highlight??-1));
+    const c=320,outer=306,inner=99;
+    const plate=document.createElement('canvas');
+    plate.width=plate.height=640;
+    const ctx=plate.getContext('2d');
+    const axle=ctx.createRadialGradient(c,c,95,c,c,320);
+    axle.addColorStop(0,'#1c5975');axle.addColorStop(.85,'#123854');axle.addColorStop(1,'#0e293f');
+    ctx.fillStyle=axle;ctx.fillRect(0,0,640,640);
+    const half=rules.sectorArc()*Math.PI/360;
+    const bays=rules.WHEEL_PRIZES.map(({tier},i)=>{
+      const mid=-Math.PI/2+i*half*2,a=mid-half+.023,b=mid+half-.023;
+      const [dark,body,light,bright,led]=enamel[tier];
+      const tray=wheelBay(a,b,outer,inner);
+      const face=wheelBay(a+.012,b-.012,outer-6,inner+8,9);
+      const g=ctx.createLinearGradient(...wheelXY(inner,mid),...wheelXY(outer,mid));
+      g.addColorStop(0,dark);g.addColorStop(.27,body);g.addColorStop(.79,light);g.addColorStop(.97,bright);g.addColorStop(1,body);
+      ctx.fillStyle=dark;ctx.fill(tray);
+      ctx.fillStyle=g;ctx.fill(face);
+      ctx.save();ctx.clip(face);
+      if(tier==='prismatic'){
+        const foil=ctx.createLinearGradient(...wheelXY(outer,a),...wheelXY(outer,b));
+        foil.addColorStop(0,'#8efff598');foil.addColorStop(.48,'#bb98ff9c');foil.addColorStop(1,'#ffb8cecf');
+        ctx.fillStyle=foil;ctx.fillRect(0,0,640,640);
+      }
+      const [x,y]=wheelXY(279,mid-.095);
+      const glaze=ctx.createRadialGradient(x,y,0,x,y,88);
+      glaze.addColorStop(0,'#ffffff8c');glaze.addColorStop(.64,'#ffffff1d');glaze.addColorStop(1,'#ffffff00');
+      ctx.fillStyle=glaze;ctx.fillRect(0,0,640,640);
+      ctx.restore();
+      return {a,b,face,bright,led,tier};
+    });
+    ctx.beginPath();ctx.arc(c,c,313,0,Math.PI*2);
+    ctx.strokeStyle='#5eabbd';ctx.lineWidth=3;ctx.stroke();
+    wheelArt.set(canvas,{plate,bays});
+    showWheelSector(canvas,-1);
   }
-
+  function showWheelSector(canvas,index) {
+    const art=wheelArt.get(canvas);
+    if(!art)return;
+    const ctx=canvas.getContext('2d'),bay=art.bays[index];
+    ctx.drawImage(art.plate,0,0);
+    if(!bay)return;
+    const {a,b,face,bright,led}=bay;
+    // The light follows the physical detent, not the reserved prize.
+    ctx.save();ctx.clip(face);
+    const bloom=ctx.createRadialGradient(320,320,115,320,320,312);
+    bloom.addColorStop(0,'#ffffff10');bloom.addColorStop(.68,led+'48');bloom.addColorStop(1,bright+'b0');
+    ctx.fillStyle=bloom;ctx.fillRect(0,0,640,640);ctx.restore();
+    for(const [color,width] of [[led+'9a',15],[bright,7]]){
+      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke(face);
+    }
+    ctx.lineCap='round';
+    ctx.beginPath();ctx.arc(320,320,303,a+.085,b-.085);
+    ctx.lineWidth=8;ctx.strokeStyle=led;ctx.stroke();
+    ctx.beginPath();ctx.arc(320,320,303,a+.202,b-.202);
+    ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.stroke();
+  }
+  function setWheelSector(canvas,index,spinning) {
+    if(!canvas)return;
+    const stage=canvas.closest('.gift-wheel-stage'),rotor=canvas.parentElement;
+    const mode=spinning?'tracking':'highlight',other=spinning?'highlight':'tracking';
+    if(Number(canvas.dataset[mode]??-1)===index&&!(other in canvas.dataset))return;
+    if(other in canvas.dataset)delete canvas.dataset[other];
+    canvas.dataset[mode]=String(index);
+    stage.dataset.pointerTier=rules.WHEEL_PRIZES[index]?.tier||'common';
+    showWheelSector(canvas,index);
+    rotor.querySelector('.is-tracked')?.classList.remove('is-tracked');
+    rotor.querySelector('.is-winner')?.classList.remove('is-winner');
+    if(index>=0)rotor.querySelector('[data-sector="'+index+'"]')?.classList.add(spinning?'is-tracked':'is-winner');
+  }
   function moveWheel(canvas,angle) {
     if(!canvas||!Number.isFinite(angle))return;
     // The textured rotor turns; its badges counter-rotate around their own centers.
     canvas.parentElement.style.setProperty('--wheel-angle', angle+'deg');
-  }
-
-  function markWheelSector(canvas,index) {
-    if(!canvas||Number(canvas.dataset.highlight??-1)===index)return;
-    canvas.dataset.highlight=String(index);
-    paintWheel(canvas,index);
-    canvas.parentElement.querySelectorAll('.wheel-token').forEach((el,i)=>el.classList.toggle('is-winner',i===index));
+    if(canvas.closest('.gift-wheel-stage').classList.contains('is-spinning'))setWheelSector(canvas,rules.indexAtAngle(angle),true);
   }
 
   function wheelPrizeOrigin(canvas,index) {
@@ -185,6 +225,7 @@
     button.classList.toggle('is-video',!s.freeAvailable);
     const spinText=pending?'ВРАЩАЕТСЯ…':busy?'ОТКРЫВАЕМ ВИДЕО…':s.freeAvailable?'КРУТИТЬ БЕСПЛАТНО':s.adRemaining===0?'НА СЕГОДНЯ ВСЁ':s.adWait>0?`ПОДОЖДИ ${rules.formatWait(s.adWait)}`:'▶ ЕЩЁ ЗАПУСК ЗА ВИДЕО';
     if(button.firstElementChild.textContent!==spinText)button.firstElementChild.textContent=spinText;
+    q('#wheelReadyNote').hidden=!s.freeAvailable;
     tickClock(q('#wheelTimer'),s.wheelWait);
     const prize=!pending&&model.lastPrize?.kind==='wheel'?model.lastPrize.prize:null;
     const slot=rules.wheelIndex(prize),pane=q('#wheelPrize'),wheelStage=q('.gift-wheel-stage');
@@ -192,7 +233,7 @@
     pane.dataset.rewardTier=prize?.tier||'common';
     wheelStage.classList.toggle('is-spinning',!!pending);
     wheelStage.dataset.wheelTier=prize?.tier||'common';
-    markWheelSector(q('#rewardWheelDisc'),slot);
+    if(!pending)setWheelSector(q('#rewardWheelDisc'),slot,false);
     const title=pending?'Выбираем подарок…':prize?rules.prizeTitle(prize):'Испытай удачу';
     const copy=pending?'Следи за указателем':prize?`${tiers()[prize.tier]} награда`:'Один бесплатный запуск в день';
     const icon=pane.firstElementChild,src=prize?asset(rules.WHEEL_TYPES[prize.type].icon):icon.dataset.giftIcon;
@@ -524,7 +565,7 @@
     overlay.dataset.scene=tier;
     const snap=wheel.querySelector('.wheel-disc-wash'),alloy=wheel.querySelector('.wheel-rim-alloy');
     const lightOn={common:125,epic:192,legendary:245,prismatic:283}[tier];
-    const pulse=[{opacity:0},{opacity:1,offset:.21},{opacity:.84,offset:.61},{opacity:0}];
+    const pulse=[{opacity:0},{opacity:1,offset:.21},{opacity:.93,offset:.69},{opacity:0}];
     play(snap,pulse,{delay:lightOn,duration:land-lightOn+110,fill:'both'});
     play(alloy,pulse,{delay:lightOn,duration:land-lightOn+150,fill:'both'});
     const recoil=[{rotate:'0deg'},{rotate:'-11deg',offset:.22},{rotate:'5deg',offset:.54},{rotate:'0deg'}];
@@ -599,7 +640,7 @@
       for(const [i,dir] of [-1,1].entries()){
         effect('spectrum-fan wheel-scene-spectrum-fan--'+(dir<0?'left':'right'),[
           {opacity:0,scale:.56,rotate:`${23*dir}deg`},
-          {opacity:.94,scale:1,rotate:'0deg',offset:.36},
+          {opacity:1,scale:1.04,rotate:'0deg',offset:.36},
           {opacity:0,scale:1.09,rotate:`${-12*dir}deg`}
         ],{delay:open-145+105*i,duration:799,easing:'ease-out'});
         effect('spectral-ring wheel-scene-spectral-ring--'+(dir<0?'left':'right'),[

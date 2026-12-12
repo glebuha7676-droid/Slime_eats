@@ -49,6 +49,19 @@ const cases=[
   const button=get('#wheelSpinBtn');
   await p.waitForTimeout(740);
   assert(await button.isVisible()&&await button.isEnabled());
+  const modalRect=()=>get('.rewards-modal').evaluate(el=>({h:el.clientHeight,w:el.clientWidth,top:el.getBoundingClientRect().top}));
+  const wheelModal=await modalRect();
+  await get('#rewardDailyTab').tap();
+  assert.deepEqual(await modalRect(),wheelModal,'Both tabs use the same cabinet');
+  await get('#rewardWheelTab').tap();
+  const diameter=await get('.gift-wheel-stage').evaluate(el=>el.clientWidth);
+  assert(diameter>=(w===390?282:w===320?195:w===844?130:270),'Dial fills available space: '+diameter);
+  await p.screenshot({path:out+'/ready-'+suffix+'.png'});
+  const overlaps=await get('.gift-wheel-stage').evaluate(stage=>{
+    const boxes=[...stage.querySelectorAll('.wheel-token,.wheel-sector-gem')].map(e=>e.getBoundingClientRect());
+    return boxes.flatMap((a,i)=>boxes.map((b,j)=>[a,b,j]).slice(i+1).filter(([a,b])=>Math.min(a.right,b.right)>Math.max(a.left,b.left)+1&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top)+1).map(([a,b,j])=>[i,j,Math.min(a.right,b.right)-Math.max(a.left,b.left),Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)]));
+  });
+  assert.deepEqual(overlaps,[],'Prize badges and rarity gems do not overlap');
   assert(await button.evaluate(e=>{
     const b=e.getBoundingClientRect(),m=e.closest('.rewards-modal').getBoundingClientRect();
     return b.bottom<=m.bottom&&b.top>=m.top;
@@ -62,19 +75,41 @@ const cases=[
   const centered=await get('.gift-wheel-stage').evaluate(el=>{
     const mid=r=>r.left+r.width/2,wheel=el.getBoundingClientRect();
     const frame=el.querySelector('.gift-wheel-frame').getBoundingClientRect();
-    const yoke=el.parentElement.querySelector('.wheel-socket').getBoundingClientRect();
+    const yoke=el.querySelector('.wheel-socket').getBoundingClientRect();
     const title=el.closest('.wheel-display').querySelector('h3').getBoundingClientRect();
     const pointer=el.querySelector('.gift-wheel-pointer').getBoundingClientRect();
-    return [frame,yoke,pointer,...(innerHeight>=480?[title]:[])].every(b=>Math.abs(mid(wheel)-mid(b))<=.75);
+    return [frame,yoke,pointer,...(title.width?[title]:[])].every(b=>Math.abs(mid(wheel)-mid(b))<=.75);
   });
   assert(centered,'Title, pointer, axle and disc share one centerline');
   assert.doesNotMatch(await get('#rewardWheelPane').textContent(),/Что может выпасть/);
   const before=await read();
-  await p.screenshot({path:out+'/ready-'+suffix+'.png'});
+  const dialRect=()=>get('.gift-wheel-stage').boundingBox();
+  const dialBefore=await dialRect();
   await button.tap();
   if(!reduced){
     await get('.gift-wheel-stage.is-spinning').waitFor();
     assert(await button.isDisabled());
+    const dialDuring=await dialRect();
+    assert(Math.abs(dialBefore.y-dialDuring.y)<1.25&&Math.abs(dialBefore.width-dialDuring.width)<1.25,'Dial does not shift when the timer appears');
+    const tracking=await p.evaluate(()=>new Promise(resolve=>{
+      const observed=new Set(),mismatches=[];
+      const sample=()=>{
+        const rotor=document.querySelector('.gift-wheel-rotor');
+        if(!rotor)return resolve({count:0,mismatches:['no rotor']});
+        const pointer=document.querySelector('.gift-wheel-stage');
+        const step=Number(rotor.style.getPropertyValue('--wheel-angle').slice(0,-3));
+        const active=rotor.querySelectorAll('.is-tracked');
+        const expected=window.SlimeDailyRewards.indexAtAngle(step);
+        if(active.length===1){
+          const token=active[0];observed.add(token.dataset.sector);
+          if(+token.dataset.sector!==expected||token.dataset.tier!==pointer.dataset.pointerTier)mismatches.push(expected);
+        }
+        if(observed.size>=5||!pointer.classList.contains('is-spinning'))return resolve({count:observed.size,mismatches});
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    }));
+    assert(tracking.count>=5&&!tracking.mismatches.length,JSON.stringify(tracking));
     await p.waitForTimeout(350);
     assert.equal((await read()).r,before.r);
     assert.equal(await get('.wheel-reveal [class^=wheel-scene]').count(),0);
