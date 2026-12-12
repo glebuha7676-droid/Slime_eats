@@ -17,7 +17,7 @@
   const thumbnailFitCache = new Map();
 
   const worldBackgroundNames = Object.freeze({ 1: 'slime', 3: 'candy', 4: 'magma', 5: 'sky' });
-  const fullyInfluencedBackgroundWorlds = new Set([1]);
+  const fullyInfluencedBackgroundWorlds = new Set([1, 3]);
   const worldBackgrounds = {};
   const worldBackgroundLayers = {};
 
@@ -60,6 +60,8 @@
     'assets/worlds/slime/background/near-influence-100.webp': 'slime-flora-1',
     'assets/worlds/candy/background/far.webp': 'candy-parallax-1',
     'assets/worlds/candy/background/near.webp': 'candy-parallax-1',
+    'assets/worlds/candy/background/far-influence-100.webp': 'candy-tech-1',
+    'assets/worlds/candy/background/near-influence-100.webp': 'candy-tech-1',
     'assets/worlds/magma/background/far.webp': 'magma-geology-1',
     'assets/worlds/magma/background/near.webp': 'magma-sky-parallax-1',
     'assets/worlds/sky/background/far.webp': 'sky-geology-1',
