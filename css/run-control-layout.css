@@ -110,78 +110,61 @@ html body[data-screen="drop"] #app #shaft[data-control-layout] #abilityBtn {
   width:var(--run-key);height:var(--run-key);
 }
 
-/* Reactor switch: cast metal shell, raised glass and a separate charge strip.
-   The same HUD state drives the color, fill and native accessible feedback. */
+/* Share the actual face, lip, highlight and corner radius of the other run keys.
+   Only the enamel colors, medallion and charge readout are special. */
 #dropScreen #shaft[data-control-layout] #abilityBtn {
-  --reactor-edge:#5da6bd;--reactor-glass:#1d6e91;--reactor-depth:#142e50;--reactor-light:#69e8fa;
-  --reactor-face:#d0f9ff;--reactor-mid:#2b6887;--reactor-foot:#173e60;--reactor-seam:#10304b;
+  --button-rim:#9cdaeb;
+  --button-top:#48b5bf;--button-mid:#237f94;--button-bottom:#1b516c;
+  --button-edge:#164364;--button-pressed:#2380af;
+  --ultimate-charge:#8ff6f0;
   position:relative;isolation:isolate;overflow:visible;display:grid;place-items:center;
-  border:0;border-radius:26%;background:none;box-shadow:none;
+  border:0;border-radius:clamp(11px,3.7cqw,18px);background:none;box-shadow:none;
   padding:0;touch-action:none;filter:none;opacity:1;
 }
 #dropScreen #shaft[data-control-layout] #abilityBtn::before,
 #dropScreen #shaft[data-control-layout] #abilityBtn::after {content:none}
-#dropScreen #shaft[data-control-layout] #abilityBtn :is(.ultimate-housing,.ultimate-lens,.ultimate-meter) {
-  position:absolute;display:block;pointer-events:none;transform:none;padding:0;
-}
 #dropScreen #shaft[data-control-layout] #abilityBtn .ultimate-housing {
-  inset:1px 2px 3px;z-index:-1;border:1px solid var(--reactor-seam);border-radius:29% 29% 23% 23%;
-  background:linear-gradient(153deg,var(--reactor-face),var(--reactor-edge) 32%,var(--reactor-mid) 69%,var(--reactor-foot));
-  box-shadow:inset 0 2px #fff9,inset 0 -3px #15233b83,0 3px var(--reactor-seam),0 5px 8px #13225465;
-}
-.ultimate-housing::before,.ultimate-housing::after {
-  content:"";position:absolute;inset:43% auto auto 2px;width:7%;height:13%;border-radius:3px;
-  background:var(--reactor-light);box-shadow:inset 0 -1px #27234e80,0 0 4px var(--reactor-light);
-}
-.ultimate-housing::after {left:auto;right:2px}
-#dropScreen #shaft[data-control-layout] #abilityBtn .ultimate-lens {
-  z-index:0;inset:8% 12% 24%;border-radius:32% 32% 23% 23%;
-  border:1px solid var(--reactor-seam);background:
-  radial-gradient(ellipse at 38% 10%,#fff8,transparent 52%),
-  linear-gradient(160deg,var(--reactor-glass),var(--reactor-depth));
-  box-shadow:inset 0 1px #fff8,inset 0 -2px #1417358a,0 0 0 1px #fff4;
-}
-.ultimate-lens::after {
-  content:"";position:absolute;inset:5% 23% auto 13%;height:22%;border-radius:50%;
-  background:linear-gradient(#fff9,transparent);transform:rotate(-9deg);
+  position:absolute;display:block;inset:0;z-index:0;transform:none;padding:0;
+  border:2px solid var(--button-rim);border-radius:inherit;pointer-events:none;
 }
 #dropScreen #shaft[data-control-layout] #abilityBtn > img {
-  position:absolute;z-index:1;left:50%;top:37%;transform:translate(-50%,-50%);width:61%;height:61%;translate:none;filter:drop-shadow(0 2px 1px #141c36);
+  position:absolute;z-index:1;left:50%;top:41%;transform:translate(-50%,-50%);width:63%;height:63%;translate:none;filter:drop-shadow(0 2px 1px #14334b8a);
 }
 #dropScreen #shaft[data-control-layout] .barrier-control:not([data-state="ready"]) #abilityBtn:not(.is-active) > img {
-  filter:grayscale(.85) drop-shadow(0 1px 1px #141c36);
+  filter:saturate(.58) brightness(.82) drop-shadow(0 1px 1px #132f45);
 }
-#dropScreen #shaft[data-control-layout] #abilityBtn[data-infinity] .infinity-ultimate-orb {width:45%;translate:0 -16%}
+#dropScreen #shaft[data-control-layout] #abilityBtn[data-infinity] .infinity-ultimate-orb {width:48%;translate:0 -16%}
 #dropScreen #shaft[data-control-layout] #abilityBtn[data-anomaly] .anomaly-ability-emblem {inset:13% 22% 30%}
 #dropScreen #shaft[data-control-layout] #abilityBtn .ultimate-meter {
-  inset:auto 24% 14%;height:5%;min-height:3px;border-radius:5px;overflow:hidden;
-  border:0;z-index:2;background:#162141;box-shadow:0 1px #fff7;
+  position:absolute;inset:auto 26% 9% 26%;height:4%;min-height:2px;border-radius:5px;overflow:hidden;
+  transform:none;border:0;z-index:2;background:#16445d;box-shadow:0 1px #fff5;pointer-events:none;
 }
 .ultimate-meter::before {
   content:"";display:block;width:var(--ability,0%);height:100%;border-radius:inherit;
-  background:linear-gradient(#fff,var(--reactor-light));box-shadow:0 0 6px var(--reactor-light);
+  background:linear-gradient(#fff,var(--ultimate-charge));box-shadow:0 0 5px var(--ultimate-charge);
 }
 #dropScreen #shaft[data-control-layout] :is(.ultimate-control-label,#abilityPercent):not([hidden]) {
-  position:absolute;z-index:3;inset:auto 50% 24% auto;translate:50% 0;transform:none;
+  position:absolute;z-index:3;inset:auto 50% 17% auto;translate:50% 0;transform:none;
   width:max-content;max-width:90%;padding:2px 4px;border-radius:10px;
-  background:#17334b;color:#f6fbff;text-align:center;pointer-events:none;
+  background:#133d54;color:#f8feff;text-align:center;pointer-events:none;
   font:1000 clamp(7px,2.1cqw,10px)/1 var(--run-button-font);
   white-space:nowrap;letter-spacing:0;-webkit-text-stroke:0;text-shadow:none;box-shadow:inset 0 1px #fff4;
 }
 #dropScreen #shaft[data-control-layout] #abilityBtn:has(#abilityPercent:not([hidden])) .ultimate-control-label {visibility:hidden}
 #dropScreen #shaft[data-control-layout] .barrier-control[data-state="ready"] #abilityBtn {
-  box-shadow:none;--reactor-edge:#ffc04a;--reactor-glass:#ac502c;--reactor-depth:#67243a;--reactor-light:#fff1a4;
-  --reactor-face:#fff7d3;--reactor-mid:#db7525;--reactor-foot:#ae431b;--reactor-seam:#693125;
-}
-#dropScreen #shaft[data-control-layout] .barrier-control[data-state="ready"] #abilityBtn .ultimate-housing {
-  box-shadow:inset 0 2px #fff9,inset 0 -3px #812f234c,0 3px var(--reactor-seam),0 0 9px #ffe29a91;
+  box-shadow:none;--button-rim:#fff0a7;--ultimate-charge:#fff09d;
+  --button-top:#89fae5;--button-mid:#2dbbb0;--button-bottom:#1c768f;
 }
 #dropScreen #shaft[data-control-layout] #abilityBtn.is-active {
-  --reactor-edge:#ffc661;--reactor-glass:#e87b34;--reactor-depth:#803320;--reactor-light:#fff1a4;
-  --reactor-face:#fffae7;--reactor-mid:#d77d33;--reactor-foot:#a84224;--reactor-seam:#683125;
+  --button-rim:#e2fff0;--ultimate-charge:#fff3b1;
+  --button-top:#81fbe7;--button-mid:#22b49f;--button-bottom:#1c6e8d;
 }
 #dropScreen #shaft[data-control-layout] #abilityBtn:is(:active,[data-pressed]):not(:disabled) {
-  transform:translateY(2px) scale(.96);filter:brightness(1.13);box-shadow:none;
+  filter:brightness(1.13);box-shadow:none;
+}
+#dropScreen #shaft[data-control-layout] #abilityBtn:is(:active,[data-pressed]):not(:disabled) .ultimate-housing {
+  transform:translateY(3px) scale(.96);
+  box-shadow:inset 0 2px 5px #122d577a,0 1px #133e63c1;
 }
 #dropScreen #shaft[data-control-layout] #abilityBtn:focus-visible {outline:2px solid #fff0a0;outline-offset:3px}
 #dropScreen #shaft[data-control-layout] .ability-state {font-size:clamp(7px,2.3cqw,10px)}
@@ -238,7 +221,7 @@ html body[data-screen="drop"] #app #shaft[data-control-layout] #abilityBtn {
 .run-control-map .map-left,.run-control-map .map-right {background-image:url(../assets/ui/run-controls/right.webp)}
 .run-control-map .map-left {transform:scaleX(-1)}
 .run-control-map .map-attack {background-color:#b97450;border-color:#ffc894;background-image:url(../assets/ui/run-controls/attack.webp)}
-.run-control-map .map-ultimate {background-color:#a95329;border-color:#ffdc94;background-image:url(../assets/ui/run-controls/ultimate-surge.svg)}
+.run-control-map .map-ultimate {background-color:#248486;border-color:#ffe8a0;background-image:url(../assets/ui/run-controls/ultimate-surge.svg?v=enamel-1)}
 [data-run-layout="split"] .run-control-map {grid-template-columns:repeat(2,minmax(0,1fr)) 5px repeat(2,minmax(0,1fr))}
 [data-run-layout="split"] .map-left {grid-column:4}
 @container game-frame (max-height:465px) {

@@ -87,16 +87,17 @@ fs.mkdirSync(out,{recursive:true});
   assert(order.every(b=>Math.abs(b.y+b.height-left.y-left.height)<2),'Both docks sit on the same baseline');
   assert(ult.x+ult.width<field.x+field.width/2&&left.x>field.x+field.width/2,'Movement and combat have distinct sides');
   assert.equal(await q('#fallRightBtn').evaluate(e=>e.previousElementSibling.id),'fallLeftBtn');
-  assert((await q('#abilityBtn > img').getAttribute('src')).endsWith('ultimate-surge.svg'));
+  assert((await q('#abilityBtn > img').getAttribute('src')).includes('ultimate-surge.svg?v=enamel-1'));
   assert(await q('#abilityBtn > img').evaluate(img=>img.complete&&img.naturalWidth>0),'New burst emblem loaded');
   const reactor=await q('#abilityBtn').evaluate(el=>{
     const shell=el.querySelector('.ultimate-housing'),meter=el.querySelector('.ultimate-meter'),cap=el.getBoundingClientRect();
-    const box=shell.getBoundingClientRect();
+    const box=shell.getBoundingClientRect(),attack=document.querySelector('#fallAttackBtn .fall-button-face'),neighbor=attack.getBoundingClientRect();
     return {shape:getComputedStyle(shell).borderTopLeftRadius,background:getComputedStyle(shell).backgroundImage,
       fill:getComputedStyle(meter,'::before').width,meter:getComputedStyle(meter).width,
-      inside:box.x>cap.x&&box.y>cap.y&&box.right<cap.right&&box.bottom<cap.bottom,shell:box.width,cap:cap.width};
+      fit:Math.abs(box.width-cap.width)<1&&Math.abs(box.height-cap.height)<1&&Math.abs(box.width-neighbor.width)<1&&Math.abs(box.height-neighbor.height)<1,
+      matchingCorners:getComputedStyle(shell).borderTopLeftRadius===getComputedStyle(attack).borderTopLeftRadius};
   });
-  assert(reactor.inside&&reactor.shell>reactor.cap*.8&&reactor.shape!=='0px'&&reactor.background.includes('gradient'),JSON.stringify(reactor));
+  assert(reactor.fit&&reactor.matchingCorners&&reactor.shape!=='0px'&&reactor.background.includes('gradient'),JSON.stringify(reactor));
   assert(Math.abs(parseFloat(reactor.fill)-parseFloat(reactor.meter))<1,'Ready reactor has full visible charge');
   await page.screenshot({path:path.join(out,'split-'+w+'.png')});
   if(touch){

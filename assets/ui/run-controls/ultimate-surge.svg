@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 58">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
   <defs>
-    <linearGradient id="thrust" x2="0" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#fffad5"/><stop offset=".36" stop-color="#ffdc58"/><stop offset=".74" stop-color="#ffac2d"/><stop offset="1" stop-color="#f26329"/>
-    </linearGradient>
-    <linearGradient id="exhaust" x2="0" y2="1">
-      <stop stop-color="#fff4a8"/><stop offset="1" stop-color="#ef7629"/>
-    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff3a8"/><stop offset=".48" stop-color="#ffbf3e"/><stop offset="1" stop-color="#b4541b"/></linearGradient>
+    <radialGradient id="glass" cx=".35" cy=".2" r=".82"><stop stop-color="#5aead7"/><stop offset=".43" stop-color="#0d96a3"/><stop offset="1" stop-color="#153251"/></radialGradient>
+    <linearGradient id="beam" x2="0" y2="1"><stop stop-color="#89ffd9"/><stop offset=".46" stop-color="#fffcd0"/><stop offset="1" stop-color="#43dfcb"/></linearGradient>
   </defs>
-  <g stroke="#452135" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7">
-    <path fill="url(#exhaust)" d="M8 36 18 43 23 54 11 51 3 43zM56 36 46 43 41 54 53 51 61 43z"/>
-    <path fill="url(#thrust)" d="M31.8 3.5c2.4 4.6 9.5 9.4 14.6 13.3l9 8.1-9.5 2.2 5.2 7.3-8.6-.4 3.6 8.7-8.3-2.1-5.8 13.5-6-13.5-8.2 2.1 3.7-8.7-8.7.4 5.3-7.3-9.4-2.2 8.9-8.1C23 13 29.5 8.2 31.8 3.5z"/>
-  </g>
-  <path fill="#fff9cd" d="M32 13c3.4 5.2 10.4 8.7 14.2 13.3l-8.1-.9 2.1 7.8-5.6-2.5L32 44l-2.7-13.3-5.5 2.5 2.1-7.8-8.1.9C21.7 21.7 28.5 18.2 32 13z"/>
-  <path fill="none" stroke="#fff9dc" stroke-linecap="round" stroke-width="2" d="M12 23c4.4-3.6 7.1-6.1 11.6-9.2m28.7 9.4-6.7-5.6"/>
+  <circle cx="36" cy="38" r="32" fill="#19243c" stroke="#14253c" stroke-width="4"/>
+  <circle cx="36" cy="34" r="31" fill="url(#gold)" stroke="#4e2f26" stroke-width="2.6"/>
+  <circle cx="36" cy="34" r="25" fill="url(#glass)" stroke="#694322" stroke-width="2.6"/>
+  <path d="M12 27A25 25 0 0 1 32 10M47 61a28 28 0 0 0 13-13" fill="none" stroke="#fff4b1" stroke-width="2.7" stroke-linecap="round"/>
+  <path d="M35 14c2.4 7 11 12.3 14.5 18.5 4.9 8.6-.4 19.7-13.1 20-12.1.3-19.2-10.9-14-20C26 26 33 21 35 14Z" fill="#086879" stroke="#124756" stroke-width="3"/>
+  <path d="M36 17c3.1 7 12.2 14.5 12.2 22.1 0 6.7-5.3 11.6-12 11.6s-12.3-4.9-12.3-11.6C24 31.7 32.8 24 36 17Z" fill="url(#beam)"/>
+  <path d="M36 27c2 5.3 6.1 8.8 6.1 13.5A6.2 6.2 0 0 1 36 47a6.2 6.2 0 0 1-6.2-6.5c0-4.7 4.2-8.2 6.2-13.5Z" fill="#fffdf0"/>
+  <path d="M21 25c-5.1 3.8-7 11-4.4 16.4m35-17c5.4 4.1 7.1 11.1 4.1 17.4" fill="none" stroke="#126275" stroke-width="5.4" stroke-linecap="round"/>
+  <path d="M21 24c-4.7 4.1-6.1 9.1-4.8 13.1m35-13c4.7 4 6.3 8.8 4.7 13" fill="none" stroke="#a9fff1" stroke-width="2.2" stroke-linecap="round"/>
 </svg>
