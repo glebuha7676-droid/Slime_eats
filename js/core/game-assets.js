@@ -32,7 +32,7 @@
         const image = new Image();
         image.decoding = 'async';
         image.src = versionedAsset(`assets/worlds/${name}/background/${suffix}.webp`);
-        return Object.freeze({ image, directRepeat: true, loopBlend: suffix === 'far' ? .16 : .12, opaque: suffix === 'far', ...settings });
+        return Object.freeze({ image, directRepeat: true, loopBlend: suffix === 'far' ? 0 : .12, opaque: suffix === 'far', ...settings });
       });
       worldBackgrounds[worldId] = worldBackgroundLayers[key][0].image;
     }
@@ -52,7 +52,7 @@
     'assets/powers/infinity/ui/emblem.webp': 'power-emblems-1',
     'assets/powers/anomaly/ui/emblem.webp': 'power-emblems-1',
     'assets/worlds/asteroid/planet.webp': 'asteroid-shell-1',
-    'assets/worlds/slime/background/far.webp': 'slime-parallax-1',
+    'assets/worlds/slime/background/far.webp': 'slime-far-seam-1',
     'assets/worlds/slime/background/near.webp': 'slime-parallax-1'
   });
 
