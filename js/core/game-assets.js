@@ -16,27 +16,25 @@
   const projectSprites = {};
   const thumbnailFitCache = new Map();
 
-  const worldBackgroundNames = Object.freeze({ 1: 'slime', 3: 'candy', 4: 'magma', 5: 'sky', 6: 'asteroid' });
+  const worldBackgroundNames = Object.freeze({ 1: 'slime' });
   const worldBackgrounds = {};
   const worldBackgroundLayers = {};
 
-  function ensureWorldBackgroundLayers(worldId, stage = 0) {
+  function ensureWorldBackgroundLayers(worldId) {
     const name = worldBackgroundNames[worldId];
     if (!name) return [];
-    const asteroid = Number(worldId) === 6;
-    const influenced = Number(stage) === 100 && !asteroid;
-    const key = influenced ? `${worldId}:100` : worldId;
+    const key = worldId;
     if (!worldBackgroundLayers[key]) {
       worldBackgroundLayers[key] = [
         { suffix: 'far', speed: .08, opacity: 1, scale: 1.65 },
-        { suffix: 'near', speed: .26, opacity: 1, scale: 1.25 }
+        { suffix: 'near', speed: .26, opacity: 1, scale: 1.17 }
       ].map(({ suffix, ...settings }) => {
         const image = new Image();
         image.decoding = 'async';
-        image.src = versionedAsset(`assets/worlds/${name}/background/${suffix}${influenced ? '-influence-100' : ''}.webp`);
-        return Object.freeze({ image, directRepeat: true, loopBlend: asteroid || influenced ? 0 : .16, opaque: suffix === 'far', solidEdges: !influenced && suffix === 'near' && Number(worldId) === 5, ...settings });
+        image.src = versionedAsset(`assets/worlds/${name}/background/${suffix}.webp`);
+        return Object.freeze({ image, directRepeat: true, loopBlend: suffix === 'far' ? .16 : .12, opaque: suffix === 'far', ...settings });
       });
-      if (!influenced) worldBackgrounds[worldId] = worldBackgroundLayers[key][0].image;
+      worldBackgrounds[worldId] = worldBackgroundLayers[key][0].image;
     }
     return worldBackgroundLayers[key];
   }
@@ -53,7 +51,9 @@
   const assetRevisions = Object.freeze({
     'assets/powers/infinity/ui/emblem.webp': 'power-emblems-1',
     'assets/powers/anomaly/ui/emblem.webp': 'power-emblems-1',
-    'assets/worlds/asteroid/planet.webp': 'asteroid-shell-1'
+    'assets/worlds/asteroid/planet.webp': 'asteroid-shell-1',
+    'assets/worlds/slime/background/far.webp': 'slime-parallax-1',
+    'assets/worlds/slime/background/near.webp': 'slime-parallax-1'
   });
 
   function versionedAsset(source) {
