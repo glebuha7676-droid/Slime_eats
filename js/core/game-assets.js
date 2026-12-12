@@ -20,23 +20,21 @@
   const worldBackgrounds = {};
   const worldBackgroundLayers = {};
 
-  function ensureWorldBackgroundLayers(worldId, stage = 0) {
+  function ensureWorldBackgroundLayers(worldId) {
     const name = worldBackgroundNames[worldId];
     if (!name) return [];
-    const asteroid = Number(worldId) === 6;
-    const artStage = !asteroid && [50,100].includes(Number(stage)) ? Number(stage) : 0;
-    const key = artStage ? `${worldId}:${artStage}` : worldId;
+    const key = Number(worldId);
     if (!worldBackgroundLayers[key]) {
       worldBackgroundLayers[key] = [
         { suffix: 'far', speed: .08, opacity: 1, scale: 1.65 },
-        { suffix: 'near', speed: .26, opacity: 1, scale: 1.25 }
+        { suffix: 'near', speed: .26, opacity: 1, scale: 1.17 }
       ].map(({ suffix, ...settings }) => {
         const image = new Image();
         image.decoding = 'async';
-        image.src = versionedAsset(`assets/worlds/${name}/background/${suffix}${artStage ? `-influence-${artStage}` : ''}.webp`);
-        return Object.freeze({ image, directRepeat: true, loopBlend: asteroid || artStage === 100 ? 0 : .16, opaque: suffix === 'far', solidEdges: artStage !== 100 && suffix === 'near' && Number(worldId) === 5, ...settings });
+        image.src = versionedAsset(`assets/worlds/${name}/background/${suffix}.webp`);
+        return Object.freeze({ image, directRepeat: true, loopBlend: name === 'slime' && suffix === 'near' ? .12 : 0, opaque: suffix === 'far', ...settings });
       });
-      if (!artStage) worldBackgrounds[worldId] = worldBackgroundLayers[key][0].image;
+      worldBackgrounds[worldId] = worldBackgroundLayers[key][0].image;
     }
     return worldBackgroundLayers[key];
   }
@@ -53,7 +51,35 @@
   const assetRevisions = Object.freeze({
     'assets/powers/infinity/ui/emblem.webp': 'power-emblems-1',
     'assets/powers/anomaly/ui/emblem.webp': 'power-emblems-1',
-    'assets/worlds/asteroid/planet.webp': 'asteroid-shell-1'
+    'assets/worlds/asteroid/planet.webp': 'asteroid-shell-1',
+    'assets/powers/frost/effects/frost-snow-front.webp': 'mine-art-1',
+    'assets/powers/frost/effects/frost-snowflake.webp': 'mine-art-1',
+    'assets/worlds/asteroid/background/far.webp': 'mine-art-1',
+    'assets/worlds/asteroid/background/near.webp': 'mine-art-1',
+    'assets/worlds/asteroid/blocks/fragile.webp': 'mine-art-1',
+    'assets/worlds/asteroid/blocks/normal.webp': 'mine-art-1',
+    'assets/worlds/asteroid/blocks/strong.webp': 'mine-art-1',
+    'assets/worlds/candy/background/far.webp': 'mine-art-1',
+    'assets/worlds/candy/background/near.webp': 'mine-art-1',
+    'assets/worlds/candy/blocks/fragile.webp': 'mine-art-1',
+    'assets/worlds/candy/blocks/normal.webp': 'mine-art-1',
+    'assets/worlds/candy/blocks/strong.webp': 'mine-art-1',
+    'assets/worlds/magma/background/far.webp': 'mine-art-1',
+    'assets/worlds/magma/background/near.webp': 'mine-art-1',
+    'assets/worlds/magma/blocks/fragile.webp': 'mine-art-1',
+    'assets/worlds/magma/blocks/normal.webp': 'mine-art-1',
+    'assets/worlds/magma/blocks/strong.webp': 'mine-art-1',
+    'assets/worlds/shared/blocks/heart-stone.webp': 'mine-art-1',
+    'assets/worlds/sky/background/far.webp': 'mine-art-1',
+    'assets/worlds/sky/background/near.webp': 'mine-art-1',
+    'assets/worlds/sky/blocks/fragile.webp': 'mine-art-1',
+    'assets/worlds/sky/blocks/normal.webp': 'mine-art-1',
+    'assets/worlds/sky/blocks/strong.webp': 'mine-art-1',
+    'assets/worlds/slime/background/far.webp': 'mine-art-1',
+    'assets/worlds/slime/background/near.webp': 'mine-art-1',
+    'assets/worlds/slime/blocks/fragile.webp': 'mine-art-1',
+    'assets/worlds/slime/blocks/normal.webp': 'mine-art-1',
+    'assets/worlds/slime/blocks/strong.webp': 'mine-art-1'
   });
 
   function versionedAsset(source) {
