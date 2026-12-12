@@ -56,7 +56,7 @@
     'assets/worlds/slime/background/near.webp': 'slime-parallax-1',
     'assets/worlds/candy/background/far.webp': 'candy-parallax-1',
     'assets/worlds/candy/background/near.webp': 'candy-parallax-1',
-    'assets/worlds/magma/background/far.webp': 'magma-sky-parallax-1',
+    'assets/worlds/magma/background/far.webp': 'magma-geology-1',
     'assets/worlds/magma/background/near.webp': 'magma-sky-parallax-1',
     'assets/worlds/sky/background/far.webp': 'sky-geology-1',
     'assets/worlds/sky/background/near.webp': 'magma-sky-parallax-1'
