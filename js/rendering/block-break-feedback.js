@@ -114,7 +114,7 @@
     }
     return palettes.get(color);
   }
-  function emit(block, {color, count, strong, density, maxParticles = 24}) {
+  function emit(block, {color, count, strong, density, maxParticles = 24, accent = strong}) {
     const total = Math.max(0, Math.min(maxParticles, 24, Math.max(strong ? 6 : 2, Math.round(count * (strong ? 2.1 : 1.25) * density))));
     const particles = [], cx=block.x+block.w/2, cy=block.y+block.h/2;
     const pressure = strong && block.rockBreakPose && block.tier !== 'soft' && block.tier !== 'dense' ? block.rockBreakPose : null;
@@ -131,10 +131,10 @@
       particles.push({kind:'debris',shape:spark?'spark':'shard',variant:i%4,
         x:cx+Math.cos(angle)*block.w*.2,y:cy+Math.sin(angle)*block.h*.2,
         vx,vy,gravity:spark?65:490,
-        life,maxLife:life,size:random(spark?1.2:2.6,spark?2:6.2),color:spark?'#fff2d5':block.flaskTier&&i%4===1?'#29c9f3':palette(color)[i%2],
+        life,maxLife:life,size:random(spark?1.2:2.6,spark?2:6.2)*(spark?1:.86),color:spark?'#fff2d5':block.flaskTier&&i%4===1?'#29c9f3':palette(color)[i%2],
         rotation:angle,spin:random(-8,8)});
     }
-    return {particles,impact:strong?{type:'blockBreak',x:cx,y:cy,life:.28,maxLife:.28,
+    return {particles,impact:accent?{type:'blockBreak',x:cx,y:cy,life:.28,maxLife:.28,
       radius:Math.min(block.w,block.h)*.46,color}:null};
   }
   function emitRockContact(block, x, y, { nx, ny }, count, ramDamage = 0,
@@ -162,7 +162,7 @@
       radius: Math.min(block.w, block.h) * (heavy ? 1.02 : ram ? .58 + .08 * ramDamage : .33 + .13 * power + (strong ? .09 : 0)),
       life, maxLife: life, metal } };
   }
-  function emitEssence(block,value,density,maxParticles=24){
+  function emitEssence(block,value,density,maxParticles=24,accent=true){
     const particles=[],count=Math.max(0,Math.min(maxParticles,Math.max(5,Math.round((10+(block.flaskTier||1)*2)*density))));
     const x=block.x+block.w/2,y=block.y+block.h/2;
     for(let i=0;i<count;i++){
@@ -170,7 +170,7 @@
       particles.push({kind:'debris',shape:'drop',x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-75,
         gravity:190,life,maxLife:life,size:random(2.5,5),color:i%2?'#25caff':'#c7fbff'});
     }
-    return {particles,impact:{type:'essenceCollect',x,y,value,life:.9,maxLife:.9,radius:block.w*.6}};
+    return {particles,impact:accent?{type:'essenceCollect',x,y,value,life:.9,maxLife:.9,radius:block.w*.6}:null};
   }
   function emitAsh(block, count, face = null) {
     const width = face?.width ?? block.w, height = face?.height ?? block.h;

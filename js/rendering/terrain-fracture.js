@@ -32,15 +32,14 @@ const fault=[
   [[0,0],[1,0],[1,.42],[.79,.52],[.51,.49],[.27,.64],[0,.58]],
   [[1,.42],[1,1],[0,1],[0,.58],[.27,.64],[.51,.49],[.79,.52]]
 ];
-function materialBreak(row,v,add,random,x,y){
+function materialBreak(row,add,random,x,y,budget){
   const k=row.kind, facet=['candy','gold','core'].includes(k);
   const fragments=k==='wafer'||k==='basalt'||k==='sky'?layers:k==='chocolate'?chocolateCuts:k==='veined'?fault:facet?radialCuts:slabs;
   const heavy=k==='basalt', floating=k==='sky'||k==='core', windy=k==='cloud', ashy=k==='ash', porous=k==='porous';
-  const fade={wafer:.30,chocolate:.30,candy:.45,ash:.52,magma:.52,basalt:.41,cloud:.59,sky:.44,gold:.47,porous:.44,veined:.38,core:.49}[k];
-  v.impacts.push({material:k,x,y,life:fade,maxLife:fade});
-  if(!(windy||ashy||porous)){
-    for(let i=0;i<fragments.length;i++){
-      const pts=fragments[i], px=pts.reduce((a,p)=>a+p[0],0)/pts.length,py=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+  const n=windy||ashy||porous?0:Math.min(budget,fragments.length);
+  if(n){
+    for(let slot=0;slot<n;slot++){
+      const i=Math.floor(slot*fragments.length/n),pts=fragments[i],{px,py}=fragmentCenters.get(pts);
       const a=Math.atan2(py-.5,px-.5),speed=heavy?random(46,81):k==='veined'?random(77,102):random(77,153);
       const swirl=k==='candy'?45:k==='core'?66:0;
       add('tile',x+(px-.5)*SIZE,y+(py-.5)*SIZE,Math.cos(a)*speed-Math.sin(a)*swirl,Math.sin(a)*speed*.54+Math.cos(a)*swirl-(heavy?20:47),heavy?680:floating?210:390,
@@ -48,8 +47,9 @@ function materialBreak(row,v,add,random,x,y){
     }
   }
   const count=({wafer:19,chocolate:9,candy:15,ash:13,magma:16,basalt:13,cloud:11,sky:9,gold:14,porous:13,veined:11,core:15})[k];
-  for(let i=0;i<count;i++){
-    const a=TAU*(i/count)+random(-.28,.28), sp=random(46,141),dx=Math.cos(a),dy=Math.sin(a);
+  const extras=Math.min(budget-n,count);
+  for(let slot=0;slot<extras;slot++){
+    const i=Math.floor(slot*count/extras),a=TAU*(i/count)+random(-.28,.28), sp=random(46,141),dx=Math.cos(a),dy=Math.sin(a);
     let kind='crumb',gx=dx*sp,gy=dy*sp*.62-32,gravity=390,life=random(.28,.50),size=random(2.2,5.5),drag=.96,bounce=.08;
     if(windy){kind=i<7?'wisp':'glint';gy=dy*sp*.26-18; gravity=-12;size=i<7?random(10,18):random(1.7,2.4);life=random(.50,.75);drag=.95;bounce=0}
     if(ashy){kind=i<7?'ash':'crumb';gy=i<7?random(-29,-8):gy;gravity=i<7?15:380;size=i<7?random(8,16):size;life=random(.38,.66);bounce=0}
@@ -99,17 +99,22 @@ const slabs=[
   [[.48,.43],[.63,.43],[.77,.33],[1,.44],[1,.75],[.79,.65],[.61,.64]],
   [[.61,.64],[.79,.65],[1,.75],[1,1],[.47,1]]
 ];
-function sculptBreak(row,view,seed){
+const fadeTimes=Object.freeze({gel:.44,stone:.37,quartz:.37,wafer:.30,chocolate:.30,candy:.45,
+   ash:.52,magma:.52,basalt:.41,cloud:.59,sky:.44,gold:.47,porous:.44,veined:.38,core:.49});
+const fragmentCenters=new Map([...layers,...slabs,...radialCuts,...fault,...chocolateCuts].map(pts=>[pts,{
+  px:pts.reduce((a,p)=>a+p[0],0)/pts.length,py:pts.reduce((a,p)=>a+p[1],0)/pts.length
+}]));
+function sculptBreak(row,particles,seed,budget){
   const r=rng(seed),random=(a,b)=>a+(b-a)*r();
-  const add=(kind,x,y,vx,vy,gravity,life,size,extra={})=>view.particles.push({
+  const add=(kind,x,y,vx,vy,gravity,life,size,extra={})=>particles.push({
     kind,x,y,vx,vy,gravity,life,maxLife:life,size,angle:random(-.8,.8),spin:random(-8,8),...extra
   });
   const x=0,y=0;
-  if(!['gel','stone','quartz'].includes(row.kind))return materialBreak(row,view,add,random,x,y);
-  view.impacts.push({material:row.kind,x,y,life:row.kind==='gel'?.44:.37,maxLife:row.kind==='gel'?.44:.37});
+  if(row.kind!=='gel'&&row.kind!=='stone'&&row.kind!=='quartz')return materialBreak(row,add,random,x,y,budget);
   if(row.kind==='gel'){
-    for(let i=0;i<13;i++){
-      const a=i/13*TAU+random(-.19,.19),speed=random(52,151);
+    const n=Math.min(13,budget);
+    for(let slot=0;slot<n;slot++){
+      const i=Math.floor(slot*13/n),a=i/13*TAU+random(-.19,.19),speed=random(52,151);
       add(i<7?'gel':'microGel',x+Math.cos(a)*15,y+Math.sin(a)*8,Math.cos(a)*speed,Math.sin(a)*speed*.72-45,
         330,random(.40,.69),i<7?random(5.4,11):random(1.6,4.2),{drag:.96,bounce:i<7?.34:0});
     }
@@ -117,17 +122,18 @@ function sculptBreak(row,view,seed){
   }
   const quartz=row.kind==='quartz';
   const fragments=quartz?radialCuts:slabs;
-  for(let i=0;i<fragments.length;i++){
-    const pts=fragments[i];
-    const px=pts.reduce((a,p)=>a+p[0],0)/pts.length,py=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+  const n=Math.min(budget,fragments.length);
+  for(let slot=0;slot<n;slot++){
+    const i=Math.floor(slot*fragments.length/n),pts=fragments[i],{px,py}=fragmentCenters.get(pts);
     const originX=(px-.5)*SIZE,originY=(py-.5)*SIZE;
     const angle=Math.atan2(originY,originX),speed=random(quartz?119:72,quartz?178:118),later=quartz?(i%3)*.016:(i%4)*.014;
     add('tile',x+originX,y+originY,Math.cos(angle)*speed,Math.sin(angle)*speed*.73-46,
       quartz?385:530,random(.44,.62),SIZE,{pts,px,py,angle:0,spin:random(quartz?-5:-8,quartz?5:8),bounce:quartz?.12:.17,delay:later,facet:quartz});
   }
   const num=quartz?13:10;
-  for(let i=0;i<num;i++){
-    const a=TAU*i/num+random(-.27,.27),speed=random(65,quartz?175:132);
+  const extras=Math.min(budget-n,num);
+  for(let slot=0;slot<extras;slot++){
+    const i=Math.floor(slot*num/extras),a=TAU*i/num+random(-.27,.27),speed=random(65,quartz?175:132);
     add(quartz?(i%3===0?'glint':'needle'):(i%4===0?'dust':'crumb'),x+Math.cos(a)*14,y+Math.sin(a)*14,
       Math.cos(a)*speed,Math.sin(a)*speed*.65-38,quartz?236:372,random(.25,.55),
       quartz?random(1.8,4.5):random(2.4,6.8),{angle:a,drag:.94,delay:random(0,.035)});
@@ -210,38 +216,29 @@ function prewarm(world){
   const kinds=rows[world];
   if(kinds)window.SlimeCrackOverlays?.prewarm(kinds.map(row=>row.kind));
 }
-function emit(block,row,{sprite,budget,delay=0,low=false,normalX=0,normalY=-1}){
-  if(!budget)return {particles:[],impact:null};
-  const v={particles:[],impacts:[]};
-  const x=block.x+block.w/2,y=block.y+block.h/2,scale=block.w/SIZE;
+const empty=Object.freeze({particles:Object.freeze([]),impact:null});
+function emit(block,row,{sprite,budget,delay=0,low=false,accent=true,normalX=0,normalY=-1}){
+  if(!budget)return empty;
+  const particles=[],x=block.x+block.w/2,y=block.y+block.h/2,scale=block.w/SIZE;
   const seed=Math.imul(block.id|0,1873)+Math.imul(Math.round(block.y)|0,1741)+103;
-  sculptBreak(row,v,seed);
-  // Preserve the main silhouettes first at low density; sample secondary flecks
-  // evenly so a budget cut cannot always remove the same side of the burst.
-  const bigCount=v.particles.findIndex(p=>p.kind!=='tile');
-  const main=Math.min(budget,bigCount<0?v.particles.length:bigCount);
-  let picked;
-  if(bigCount>budget){
-    picked=Array.from({length:budget},(_,i)=>v.particles[Math.floor(i*bigCount/budget)]);
-  }else{
-    const remainder=v.particles.length-main, n=Math.min(budget-main,remainder);
-    picked=v.particles.slice(0,main);
-    for(let i=0;i<n;i++)picked.push(v.particles[main+Math.floor(i*remainder/n)]);
-  }
-  for(const p of picked){
+  // The chosen sample count bounds allocation, baking and trig, not just draw calls.
+  sculptBreak(row,particles,seed,budget);
+  for(const p of particles){
     const type=p.kind,tile=type==='tile';
     const art=tile?fragment(row,p,sprite):brush(row,type);
     p.art=art||brush(row,'crumb'); p.fx=art?type:'crumb'; p.kind='terrainFracture';
     p.x=x+p.x*scale;p.y=y+p.y*scale;p.floor=y+94*scale;
     p.vx=(p.vx-normalX*23)*scale;p.vy=(p.vy+(normalY===-1?0:-normalY*16))*scale;
-    p.gravity*=scale;p.size=(tile?(art?1.6*SIZE:4.7*6.4):p.size*6.4)*scale;
+    p.gravity*=scale;
+    const mist=type==='ash'||type==='dust'||type==='wisp';
+    p.size=(tile?(art?1.6*SIZE:4.7*6.4):p.size*6.4)*scale*(mist?.95:tile?.84:.88);
     p.delay=(p.delay||0)+delay;p.color=row.fill;
     p.low=low;
-    delete p.pts;
+    p.pts=null;
   }
-  const impact=v.impacts[0];
-  impact.type='terrainFracture';impact.x=x;impact.y=y;impact.scale=scale;impact.row=row;impact.delay=delay;impact.low=low;
-  return {particles:picked,impact};
+  const life=fadeTimes[row.kind];
+  const impact=accent?{type:'terrainFracture',material:row.kind,x,y,scale,row,delay,low,life,maxLife:life}:null;
+  return {particles,impact};
 }
 function tick(p,dt){
   p.vy+=p.gravity*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
@@ -258,8 +255,14 @@ function drawParticle(c,p,y){
   else if(kind==='ember')angle=Math.atan2(p.vy,p.vx);
   else if(kind==='foil')sx=Math.max(.12,Math.abs(Math.cos(t*10+(p.u||0)*4)));
   else if(kind==='glint')sx=.68+.32*Math.sin((1-l)*14);
+  const w=p.size*sx,h=p.size*sy;
+  if(p.low||angle===0){
+    c.globalAlpha=Math.min(1,l*2.35);
+    c.drawImage(p.art,p.x-w/2,y-h/2,w,h);
+    return;
+  }
   c.save();c.globalAlpha=Math.min(1,l*2.35);c.translate(p.x,y);c.rotate(angle);
-  const w=p.size*sx,h=p.size*sy;c.drawImage(p.art,-w/2,-h/2,w,h);c.restore();
+  c.drawImage(p.art,-w/2,-h/2,w,h);c.restore();
 }
 function drawImpact(ctx,p,cam){
   const t=1-clamp(p.life/p.maxLife,0,1),row=p.row;

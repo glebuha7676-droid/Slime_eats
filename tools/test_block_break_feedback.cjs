@@ -33,7 +33,7 @@ Object.assign(context,{run,VIEW_H:750,materialColor:()=> '#637b87',effectDensity
  isMobileDevice:()=>true,trimParticles:n=>{const cap=Math.round(n*.58);if(run.particles.length>cap)run.particles.splice(0,run.particles.length-cap);}});
 const game=fs.readFileSync('game.js','utf8');
 context.performance={now:()=>1000};context.graphicsBudget=1;
-for(const name of ['particleLimit','takeDecorativeParticles','appendTransientEffect']){
+for(const name of ['particleLimit','takeDecorativeParticles','takeDestructionVfx','appendTransientEffect']){
  const start=game.indexOf(`  function ${name}(`),end=game.indexOf('\n  function ',start+10);
  vm.runInNewContext(game.slice(start,end),context);
 }

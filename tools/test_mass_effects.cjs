@@ -17,7 +17,7 @@ vm.runInContext(fs.readFileSync('js/rendering/block-break-feedback.js','utf8'),c
 const fx=c.window.SlimeBlockBreakFeedback;
 c.window.SlimeBlockBreakFeedback={...fx,emit:(b,o)=>{const r=fx.emit(b,o);allocations+=r.particles.length;return r;}};
 for(const name of ['particleLimit','trimParticles','takeDecorativeParticles','appendTransientEffect',
- 'terrainDebrisColor','createDebris','awardFlaskData','flushRunResearchAwards','pushElementalEffect','updateSpecialEffects','updateParticles','nearbyGridBlocks'])vm.runInContext(take(name),c);
+ 'terrainDebrisColor','takeDestructionVfx','createDebris','awardFlaskData','flushRunResearchAwards','pushElementalEffect','updateSpecialEffects','updateParticles','nearbyGridBlocks'])vm.runInContext(take(name),c);
 const candy={id:3},legacy={material:'candy',tier:'dense'};
 assert.equal(c.terrainDebrisColor(legacy,candy),'#e2a04b');
 assert.equal(c.terrainDebrisColor({...legacy,tier:'hard'},candy),'#925233');

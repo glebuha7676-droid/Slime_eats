@@ -1682,6 +1682,18 @@
     return Math.max(54, Math.round(limit * density));
   }
 
+  function takeDestructionVfx(requested, accent, vein = false) {
+    const budget = window.SlimeDestructionBudget;
+    if (!budget) return { count: takeDecorativeParticles(requested, vein), accent, compact: false };
+    const mode = isLowPowerDevice() || menuReducedMotion || graphicsBudget < .78 ? 0 : isMobileDevice() ? 1 : 2;
+    const key = vein ? 'veinDestructionVfx' : 'destructionVfx';
+    const state = run[key] || (run[key] = budget.create(vein));
+    const grant = budget.grant(state, requested, mode, accent);
+    if (!grant.count) return grant;
+    const count = takeDecorativeParticles(grant.count, vein);
+    return count === grant.count ? grant : { count, accent: grant.accent && count > 0, compact: grant.compact };
+  }
+
   function trimParticles(limit) {
     if (!run?.particles) return;
     const maximum = particleLimit(limit);
@@ -9831,10 +9843,12 @@
       }
       if (!rewardBatch && visible) {
         const density = effectDensity();
-        const count = takeDecorativeParticles(Math.max(5, Math.round((10 + (block.flaskTier || 1) * 2) * density)), true);
-        const essence=window.SlimeBlockBreakFeedback.emitEssence(block,value,density,count);
-        run.particles.push(...essence.particles);
-        appendTransientEffect(essence.impact, 36, isMobileDevice() ? 6 : 10);
+        const grant = takeDestructionVfx(Math.max(5, Math.round((10 + (block.flaskTier || 1) * 2) * density)), true, true);
+        if (grant.count > 0) {
+          const essence=window.SlimeBlockBreakFeedback.emitEssence(block,value,density,grant.count,grant.accent);
+          run.particles.push(...essence.particles);
+          if (essence.impact) appendTransientEffect(essence.impact, 36, isMobileDevice() ? 4 : 7);
+        }
       }
     }
     // No automatic refill for breaking ordinary rocks: only discrete energy pickups.
@@ -10134,10 +10148,12 @@
     if (block.y + block.h < run.cameraY - 90 || block.y > run.cameraY + VIEW_H + 90) return;
     sound('fireAsh');
     const lowDetail = isLowPowerDevice() || menuReducedMotion || graphicsBudget < .75;
-    const count = takeDecorativeParticles(lowDetail ? 8 : 14);
-    const ash = window.SlimeBlockBreakFeedback.emitAsh(block, count, burnedBlockFace(block, block.y, timestamp));
+    const grant = takeDestructionVfx(lowDetail ? 7 : 13, true);
+    if (!grant.count) return;
+    const ash = window.SlimeBlockBreakFeedback.emitAsh(block, grant.count,
+      grant.accent ? burnedBlockFace(block, block.y, timestamp) : null);
     run.particles.push(...ash.particles);
-    appendTransientEffect(ash.impact, 36, lowDetail ? 7 : 12);
+    if (grant.accent) appendTransientEffect(ash.impact, 36, lowDetail ? 4 : 7);
   }
 
   function terrainDebrisColor(block, world) {
@@ -10173,11 +10189,13 @@
     if (!row || blockIsGolden(block, timestamp) || fireCharringProgress(block, timestamp) > .05) return false;
     if (block.y + block.h < run.cameraY - 90 || block.y > run.cameraY + VIEW_H + 90) return true;
     const density = effectDensity(), low = menuReducedMotion || graphicsBudget < .8 || isLowPowerDevice();
+    const grant = takeDestructionVfx(Math.min(low ? 8 : 18, Math.max(4, Math.round(21 * density))), true);
+    if (!grant.count) return true;
     const pose = block.rockBreakPose;
     const vfx = TERRAIN_FX.emit(block, row, {
       sprite: worldBlockArtwork(block, timestamp)?.sprite,
-      budget: takeDecorativeParticles(Math.min(low ? 10 : 24, Math.max(5, Math.round(24 * density)))),
-      low, delay: pose ? pose.duration / 1000 : 0,
+      budget: grant.count, accent: grant.accent,
+      low: low || grant.compact, delay: pose ? pose.duration / 1000 : 0,
       normalX: pose?.nx, normalY: pose?.ny
     });
     run.particles.push(...vfx.particles);
@@ -10192,8 +10210,9 @@
     const color = terrainDebrisColor(block, run.world);
     const density = effectDensity();
     const desired = Math.min(24, Math.max(strong ? 6 : 2, Math.round(count * (strong ? 2.1 : 1.25) * density)));
-    const maxParticles = takeDecorativeParticles(desired);
-    const feedback = window.SlimeBlockBreakFeedback.emit(block, {color,count,strong,density,maxParticles});
+    const grant = takeDestructionVfx(desired, strong);
+    if (!grant.count && !grant.accent) return;
+    const feedback = window.SlimeBlockBreakFeedback.emit(block, {color,count,strong,density,maxParticles:grant.count,accent:grant.accent});
     if (pushX) for (const particle of feedback.particles) particle.vx += pushX;
     if (strong && block.rockBreakPose) {
       const delay = block.rockBreakPose.duration / 1000;
@@ -10235,6 +10254,8 @@
 
   function updateParticles(dt) {
     if (!run) return;
+    if (run.destructionVfx) window.SlimeDestructionBudget.advance(run.destructionVfx, dt);
+    if (run.veinDestructionVfx) window.SlimeDestructionBudget.advance(run.veinDestructionVfx, dt);
     for (const p of run.particles) {
       if (p.delay > 0) { p.delay = Math.max(0, p.delay - dt); continue; }
       if (p.kind === 'terrainFracture') {
@@ -11361,7 +11382,7 @@
     for (const p of run.particles) {
       if (p.delay > 0) continue;
       const sy = p.y - run.cameraY;
-      if (sy < -30 || sy > VIEW_H + 30) continue;
+      if (sy < -30 || sy > VIEW_H + 30 || p.x < -55 || p.x > VIEW_W + 55) continue;
       ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
       ctx.fillStyle = p.color;
       if (p.kind === 'terrainFracture') {
