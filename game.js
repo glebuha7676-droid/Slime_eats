@@ -4226,6 +4226,7 @@
 
   function shiftRunClock(delta) {
     if (!run || delta <= 0) return;
+    window.SlimeRunCombo.shift(run, delta);
     ELEMENTAL_ULTIMATES.shiftClock(run, delta);
     if (run.anomaly?.castAt != null) run.anomaly.castAt += delta;
     INFINITY.shiftClock(run.infinity, delta);
@@ -4507,6 +4508,7 @@
       sound('uiPress');
       feedback([10, 25, 12]);
     }
+    window.SlimeRunCombo.warm();
     const baseWorld = currentWorld();
     if(save.unseenWorlds?.includes(baseWorld.id)){
       save.unseenWorlds=save.unseenWorlds.filter(id=>id!==baseWorld.id);
@@ -9716,7 +9718,7 @@
   }
 
   function resetCombo() {
-    // Kept as a harmless hook for collision and endless-lap resets.
+    window.SlimeRunCombo.reset(run);
   }
 
   function destroyBlock(block, cause = 'impact', timestamp = performance.now(), hpBeforeRemoval = block?.hp) {
@@ -9769,7 +9771,10 @@
     if (cause === 'infinityBlue' || cause === 'infinityRed' || cause === 'infinityPurple') recordMutationAction('infinity', block);
     if (['phantomSpirit', 'phantomSalvo', 'phantomRealm', 'phantomBurst', 'phantomUltimateBurst'].includes(cause)) recordMutationAction('phantom', block);
     awardRunExperience(block);
-    registerBrokenBlock(block, cause === 'telekinesisPress' ? run.telekinesisPress?.rewardBatch : null);
+    const playerBreak = cause !== 'planetMineBlast' && cause !== 'planetMineContact' &&
+      cause !== 'crystalEnvironmentalBlast' && cause !== 'crystalCollapse';
+    registerBrokenBlock(block, cause === 'telekinesisPress' ? run.telekinesisPress?.rewardBatch : null,
+      playerBreak ? timestamp : null);
     if (cause === 'telekinesisPress') {
       if (block.special === 'boss') impact('СТРАЖ НЕДР ПОБЕЖДЁН!');
       return true;
@@ -9826,7 +9831,8 @@
     return true;
   }
 
-  function registerBrokenBlock(block, rewardBatch = null) {
+  function registerBrokenBlock(block, rewardBatch = null, comboAt = null) {
+    if (block?.dead && comboAt !== null) window.SlimeRunCombo.hit(run, comboAt, block);
     if (block?.dead && !block.hazard) recordMutationAction('cosmos', block);
     awardRunExperience(block);
     if ((run?.embeddedVeins || run?.worldId === 2 || block?.glitchReward) && block?.flaskTier && !block.flaskGranted) {
@@ -9998,7 +10004,7 @@
       block.dead = true;
       if (run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.hazard ? 'enemy' : 'terrain');
       run.blocksDestroyed += 1;
-      registerBrokenBlock(block);
+      registerBrokenBlock(block, null, timestamp);
       run.coins += block.coins * .6 * run.coinMultiplier;
       createDebris(block, 6, true);
       destroyed += 1;
@@ -10082,7 +10088,7 @@
         block.dead = true;
         if (bySlime && run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.hazard ? 'enemy' : 'terrain');
         run.blocksDestroyed += 1;
-        registerBrokenBlock(block);
+        registerBrokenBlock(block, null, bySlime ? timestamp : null);
         run.coins += block.coins * rewardScale * run.coinMultiplier;
         createDebris(block, 5, true);
         if (collectChainBombs && block.special === 'bomb') chainBombs.push(block);
@@ -10107,7 +10113,7 @@
       block.dead = true;
       if (bySlime && run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.hazard ? 'enemy' : 'terrain');
       run.blocksDestroyed += 1;
-      registerBrokenBlock(block);
+      registerBrokenBlock(block, null, bySlime ? timestamp : null);
       run.coins += block.coins * rewardScale * run.coinMultiplier;
       createDebris(block, 5, true);
       if (collectChainBombs && block.special === 'bomb') chainBombs.push(block);
@@ -11485,6 +11491,17 @@
     drawGlitchScreenEffect(timestamp);
     ctx.restore();
     PLANET_HAZARD_ART?.drawStatus?.(ctx,run,VIEW_W,VIEW_H,menuReducedMotion);
+    // Keep the badge screen-fixed (outside the camera transform) at the edge opposite ore.
+    if (run.breakCombo?.tier >= 0 && timestamp - run.breakCombo.last < window.SlimeRunCombo.GAP + window.SlimeRunCombo.FADE) {
+      const current = run.comboHudBounds;
+      if (!current || timestamp - current.at > 500) {
+        const area = els.canvas.getBoundingClientRect();
+        const hud = els.shaft.querySelector('.run-top-hud')?.getBoundingClientRect();
+        const top = hud && area.height ? (hud.bottom - area.top) * VIEW_H / area.height + 16 : 108;
+        run.comboHudBounds = { at: timestamp, top: clamp(top, 93, 176) };
+      }
+      window.SlimeRunCombo.draw(ctx, run, timestamp, VIEW_W, run.comboHudBounds.top, menuReducedMotion);
+    }
 
   }
 
