@@ -24,7 +24,7 @@
           <img class="wardrobe-room" src="assets/ui/wardrobe/room-pedestal.webp?v=687" alt="">
           <button type="button" id="wardrobePet" aria-label="Погладить слайма в примерочной"><canvas width="720" height="480"></canvas></button>
           <span class="wardrobe-preview-note">ПРИМЕРОЧНАЯ</span>
-          <div class="wardrobe-preview-status" role="status"><img class="wardrobe-lock" src="assets/ui/lock.webp" alt=""><span></span></div>
+          <div class="wardrobe-preview-status" role="status"></div>
         </div>
         <section class="wardrobe-collection" aria-labelledby="wardrobeCollectionTitle">
           <header><h3 id="wardrobeCollectionTitle">Коллекция</h3><span id="wardrobeCount"></span></header>
@@ -172,8 +172,7 @@
       if(newPrize)collectionTab.setAttribute('aria-description','В коллекции новый аксессуар');
       else collectionTab.removeAttribute('aria-description');
       const status=$('.wardrobe-preview-status');
-      status.classList.toggle('is-locked',!owned);status.classList.toggle('is-equipped',worn);
-      status.querySelector('span').textContent=worn?'На слайме':!owned?'Аксессуар закрыт':previewId===viewId?'Примерка':'Не надет';
+      status.textContent=worn?'На слайме':!owned?'Аксессуар закрыт':previewId===viewId?'Примерка':'Не надет';
       $('.wardrobe-preview-note').textContent=state.lastPrize?.category==='accessories'&&state.lastPrize.id===current.id?'НОВЫЙ АКСЕССУАР':'ПРИМЕРОЧНАЯ';
       $('#wardrobeItemName').textContent=current.name;
       $('#wardrobeItemHint').textContent=owned?current.description:'Откроется из капсулы';

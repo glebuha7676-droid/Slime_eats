@@ -41,11 +41,9 @@ const entries={round:'common',flowerCrown:'rare',moustache:'epic',royalCirclet:'
         assert.equal(await status.innerText(),'Примерка');
         assert.equal(await page.locator('#wardrobeEquip').isEnabled(),true);
         shells.add(match.shell);wells.add(match.well);boxes.push([match.width,match.height]);
-        const plate=await status.evaluate(el=>{
-          const frame=el.closest('.wardrobe-scene').getBoundingClientRect(),pill=el.getBoundingClientRect();
-          return {width:pill.width,frame:frame.width,center:pill.x+pill.width/2-frame.x-frame.width/2,paint:getComputedStyle(el).backgroundImage};
-        });
-        assert(plate.width<plate.frame*.75&&Math.abs(plate.center)<1&&plate.paint.includes('gradient'),JSON.stringify(plate));
+        const plate=await status.evaluate(el=>({width:el.getBoundingClientRect().width,clip:getComputedStyle(el).clipPath,
+          lamps:getComputedStyle(el,'::before').content,role:el.getAttribute('role')}));
+        assert(plate.width<=1&&plate.clip==='inset(50%)'&&plate.lamps==='none'&&plate.role==='status',JSON.stringify(plate));
         if(tier==='rare')await page.screenshot({path:output+'/fitting-'+width+'.png'});
         if(recording)await page.waitForTimeout(1000);
       }
