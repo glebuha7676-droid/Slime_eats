@@ -27,6 +27,7 @@
   function preload(){
     if(typeof Image==='undefined')return;
     if(!wallSprite){wallSprite=new Image();wallSprite.decoding='async';wallSprite.onload=prewarmImpact;wallSprite.src=asset('assets/powers/psionics/effects/rock-right.webp');}
+    return [wallSprite];
   }
   function prewarmImpact(){
     textures();
@@ -36,7 +37,8 @@
     }
   }
   function arena(run,width=440,height=840){
-    const lastBottom=Math.max(285+run.rowCount*run.cellSize,...run.blocks.filter(b=>!b.dead).map(b=>b.y+b.h));
+    let lastBottom=285+run.rowCount*run.cellSize;
+    for(const b of run.blocks)if(!b.dead)lastBottom=Math.max(lastBottom,b.y+b.h);
     const surfaceY=lastBottom+height*1.05;
     const heart=Number(run.worldId)===6,radius=width*(heart?.43:.72);
     return {x:width/2,radius,surfaceY,centerY:surfaceY+radius,

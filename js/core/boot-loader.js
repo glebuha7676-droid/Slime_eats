@@ -31,13 +31,96 @@
   window.addEventListener('error', event => {
     if (!done && (event.error || event.target?.tagName === 'SCRIPT')) fail(event.error || new Error('Script unavailable'));
   }, true);
-  // The manifest describes the complete release, not the critical path.
-  // Warming every URL duplicated browser requests and gated Ready on assets
-  // from screens the player had not opened. Scene modules still request their
-  // full-quality artwork; only the first screen and selected mine are gated.
+  const root = new URL('./', document.baseURI);
+  const supported = /^https?:$/.test(root.protocol);
+  const workerURL = manifest?.release && new URL('asset-cache-sw.js?rev=' + manifest.release, root);
+  let controlled = false;
+
+  async function openGameCache() {
+    if (!supported || !workerURL || !('serviceWorker' in navigator) || !('caches' in window)) return null;
+    const sw = navigator.serviceWorker;
+    let timer;
+    function matchingController() { return sw.controller?.scriptURL === workerURL.href; }
+    try {
+      await Promise.race([
+        (async () => {
+          if (!matchingController()) {
+            await sw.register(workerURL.href, {scope:root.pathname,updateViaCache:'none'});
+            while (!matchingController()) {
+              await new Promise(resolve => setTimeout(resolve, 70));
+              if (!timer) return;
+            }
+          }
+        })(),
+        new Promise(resolve => {timer = setTimeout(resolve, 4500);})
+      ]);
+      if (!matchingController()) return null;
+      const cache = await caches.open('slime-game-assets:' + root.pathname + ':' + manifest.release);
+      controlled = true;
+      return cache;
+    } catch (_) {
+      // Some embedded browsers don't grant worker/storage access. In that case
+      // launch still waits for the full download and the live image preparation.
+      return null;
+    } finally { clearTimeout(timer); timer = null; }
+  }
+
+  async function download(entry, cache) {
+    const key = new URL(entry.url, root);
+    if (key.origin !== root.origin || !key.pathname.startsWith(root.pathname)) throw new Error('Invalid asset path');
+    if (cache && await cache.match(key.href)) return;
+    let lastError;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 25000);
+      try {
+        const url = new URL(key);
+        if (cache) url.searchParams.set('slime-release',manifest.release);
+        const response = await fetch(url.href,{signal:controller.signal,cache:attempt ? 'reload' : 'default'});
+        if (!response.ok || response.status !== 200) throw new Error('HTTP '+response.status);
+        const bytes = await response.arrayBuffer();
+        if (bytes.byteLength !== entry.bytes) throw new Error('Unexpected asset size: '+entry.url);
+        if (cache) {
+          const contentType = response.headers.get('content-type') || 'application/octet-stream';
+          await cache.put(key.href, new Response(bytes,{headers:{
+            'Content-Type':contentType,'Content-Length':String(bytes.byteLength)
+          }}));
+        }
+        return;
+      } catch (error) {
+        lastError = error;
+      } finally { clearTimeout(timeout); }
+    }
+    throw lastError;
+  }
+
   async function prepare() {
     if (!manifest?.assets?.length) throw new Error('Resource manifest unavailable');
-    paint(22, 'Готовим лабораторию…');
+    // A file:// build already has all files locally; fetch() on file: is not
+    // portable. The actual mine images still go through the decoding gate.
+    if (!supported) { paint(88,'Готовим текстуры…'); return; }
+    paint(2,'Проверяем ресурсы игры…');
+    const cache = await openGameCache();
+    const assets = manifest.assets;
+    const size = assets.reduce((sum, entry) => sum + entry.bytes, 0);
+    let cursor = 0, loaded = 0, files = 0, halted = false;
+    const statusText = () => 'Ресурсы: '+Math.floor(loaded/1048576)+' / '+Math.ceil(size/1048576)+' МБ';
+    const concurrency = navigator.connection?.saveData ? 4 : 8;
+    async function lane() {
+      while (!halted && cursor < assets.length) {
+        const entry = assets[cursor++];
+        try { await download(entry, cache); }
+        catch (error) { halted = true; throw error; }
+        loaded += entry.bytes;
+        files++;
+        paint(2 + loaded / size * 86,files === assets.length ? 'Готовим текстуры…' : statusText());
+      }
+    }
+    await Promise.all(Array.from({length:concurrency},lane));
+    document.documentElement.dataset.bootAssets=String(files);
+    document.documentElement.dataset.bootBytes=String(size);
+    document.documentElement.dataset.bootAssetCache=controlled ? 'worker' : 'browser';
+    if (controlled) navigator.serviceWorker.controller?.postMessage('slime-assets-ready');
   }
   async function decodeImage(image) {
     if (!image || !image.getAttribute('src')) return;
@@ -58,17 +141,17 @@
   ready.catch(fail);
   const firstView = image => image?.getAttribute('src') && image.loading !== 'lazy' &&
     !image.closest?.('[hidden], .hidden, .screen:not(.active)');
-  function finish(platform, sprites = [], {accessory = 'none'} = {}) {
+  function finish(platform, sprites = [], {accessory = 'none', warm} = {}) {
     return finishing ??= (async () => {
       await ready;
       const visible = new Set([...document.images].filter(firstView));
       for (const sprite of sprites) if (sprite?.getAttribute('src')) visible.add(sprite);
       let decoded = 0;
       const jobs = [...visible].map(image => decodeImage(image));
-      jobs.push(window.SlimeAvatarRenderer?.whenReady?.(accessory), window.MenuPetpet?.whenReady?.());
+      jobs.push(window.SlimeAvatarRenderer?.whenReady?.(accessory), window.MenuPetpet?.whenReady?.(), warm?.());
       await Promise.all(jobs.map(async job => {
         await job;
-        paint(22 + (++decoded / jobs.length) * 76);
+        paint(88 + (++decoded / jobs.length) * 10);
       }));
       if (failed) throw new Error('Startup failed');
       paint(100, 'Всё готово!');

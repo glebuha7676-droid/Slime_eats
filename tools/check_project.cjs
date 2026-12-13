@@ -20,7 +20,7 @@ const suites = {
     'test_tutorial_descent.cjs',
   ],
   ui: ['test_tap_effects_698.cjs', 'test_daily_rewards_684.cjs'],
-  assets: ['test_runtime_asset_closure.cjs', 'test_optimization.cjs'],
+  assets: ['test_runtime_asset_closure.cjs', 'test_optimization.cjs', 'test_frame_pressure.cjs'],
 };
 
 const profile = process.argv[2] || 'quick';

@@ -79,6 +79,15 @@
     return canvas;
   }
 
+  function prewarm(layers) {
+    for (const layer of layers) {
+      const image = layer.image;
+      if (!image?.complete || !image.naturalWidth) continue;
+      const source = layer.solidEdges ? solidEdges(image) : image;
+      if (layer.loopBlend) uprightLoop(source, layer.loopBlend, layer.opaque);
+    }
+  }
+
   // Shared device-pixel-aligned edges avoid gaps between consecutive tiles.
   function draw(ctx, { layers, width, height, cameraY = 0, padding = 0 }) {
     const transform = ctx.getTransform();
@@ -171,5 +180,5 @@
     ctx.drawImage(badge.canvas,x,y,w,h);
   }
 
-  window.SlimeWorldBackground = Object.freeze({ draw, drawDepth });
+  window.SlimeWorldBackground = Object.freeze({ draw, drawDepth, prewarm });
 })();

@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const game=fs.readFileSync('game.js','utf8');
+const body=game.slice(game.indexOf('  let graphicsBudget = 1;'),game.indexOf('  function effectDensity()'));
+const sample=vm.runInNewContext(body+'; (work,gap)=>{trackGraphicsCost(work,gap);return graphicsBudget}');
+for(const gap of [16.67,26.67,22.22,200])for(let f=0;f<45;f++)assert.equal(sample(3,gap),1);
+sample(3,95);
+for(let f=0;f<45;f++)assert.equal(sample(3,16.67),1,'No quality change after one hitch');
+for(let f=0;f<80;f++)sample(7,42);
+assert(sample(7,42)<.60,'Repeated raster stalls shed decorative work');
+assert(sample(3,16.67)<.68,'No abrupt quality switching after one good frame');
+for(let f=0;f<240;f++)sample(3,16.67);
+assert(sample(3,16.67)>.98,'Quality returns after recovery');
+for(let f=0;f<100;f++)sample(25,16.67);
+assert(sample(25,16.67)<.6,'Expensive JS work protects the same budget');
+console.log('Frame pressure: healthy refresh, isolated hitches, raster stalls, heavy JS and gradual recovery passed');

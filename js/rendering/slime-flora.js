@@ -72,6 +72,7 @@
       image.src=model?url+(url.includes('?')?'&':'?')+'floraModel=native1':url;
       sprites[key]=image;
     }
+    return keys.map(key=>sprites[key]);
   }
   function stamp(c,key,x,y,w,h,angle=0,alpha=1) {
     const im=sprites[key];if(!im?.complete||!im.naturalWidth)return false;

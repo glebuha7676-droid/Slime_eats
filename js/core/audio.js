@@ -468,16 +468,21 @@
       }
     }
 
-    function preloadGameAudio() {
+    const abilityWarmups = {
+      fire: ['fireWindup','fireRelease','phoenixSummon','phoenixFlight'],
+      frost: ['frostThrow','frostBurst','blizzardGather','blizzardSurge'],
+      electric: ['electricDash','electricDischarge','thunderCharge','thunderWarning','thunderStrike','thunderFinale'],
+      infinity: ['infinityCharge','infinityFusion','infinityLaunch','infinityTail'],
+      nano: ['technoShot','technoPierceShot']
+    };
+
+    function preloadGameAudio(types = []) {
       if (!isEnabled() || document.hidden || typeof Audio === 'undefined') return false;
-      preloadInterfaceAudio();
-      preloadMineAudio();
-      for (const name of ACTIVE_ABILITY_CUES) getSoundPool(name);
-      getSoundPool('technoShot');
-      getSoundPool('technoPierceShot');
-      for (const name of Object.keys(ULTIMATE_ASSETS)) getSoundPool(name);
-      if (location.protocol !== 'file:') {
-        for (const name of SEEKABLE_ULTIMATE_CUES) preloadUltimateTrack(name);
+      preloadMineAudio({fire:types.includes('fire')});
+      const cues = new Set(types.flatMap(type => abilityWarmups[type] || []));
+      for (const name of cues) {
+        getSoundPool(name);
+        if (location.protocol !== 'file:' && SEEKABLE_ULTIMATE_CUES.has(name)) preloadUltimateTrack(name);
       }
       return true;
     }

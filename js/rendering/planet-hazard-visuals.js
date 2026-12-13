@@ -44,13 +44,15 @@
   const setFor=run=>run.planetHazardState?.visibleBlocks||run.planetHazards||[];
   const inView=(run,y,h=60)=>y+h>=run.cameraY-24&&y<=run.cameraY+930;
   function preload(run) {
-    if(run?.worldId===3&&window.SlimeCandyTech){window.SlimeCandyTech.preload();return;}
-    if(run?.worldId===4&&window.SlimeMagmaCrystal){window.SlimeMagmaCrystal.preload();return;}
-    if(run?.worldId===1)window.SlimeFloraArt?.preload(run.planetHazards?.some(b=>b.planetHazard?.cellPlant));
-    for(const key of perWorld[run?.worldId]||[]) {
+    if(run?.worldId===3&&window.SlimeCandyTech)return window.SlimeCandyTech.preload();
+    if(run?.worldId===4&&window.SlimeMagmaCrystal)return window.SlimeMagmaCrystal.preload();
+    if(run?.worldId===1)return window.SlimeFloraArt?.preload(run.planetHazards?.some(b=>b.planetHazard?.cellPlant));
+    const keys=perWorld[run?.worldId]||[];
+    for(const key of keys) {
       if(art[key]||typeof Image==='undefined') continue;
       const image=new Image();image.decoding='async';image.src=window.SlimeGameAssets?.versionedAsset(paths[key])||paths[key];art[key]=image;
     }
+    return keys.map(key=>art[key]);
   }
   function stamp(c,key,x,y,w,h=w) {
     const im=art[key];

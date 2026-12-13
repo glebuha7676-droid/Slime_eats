@@ -55,7 +55,7 @@
   if(get)return gems[i]=get(src);
   if(typeof Image!=='undefined'){const im=new Image();im.src=src;return gems[i]=im;}
  }
- function warm(){for(let i=0;i<5;i++)gem(i);}
+ function warm(){for(let i=0;i<5;i++){gem(i);frame(i);}return gems;}
  function rounded(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r);}
  function frame(i){
   if(frames[i])return frames[i];

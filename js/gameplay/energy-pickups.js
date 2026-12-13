@@ -2,11 +2,17 @@
   'use strict';
   const ASSET='assets/worlds/shared/pickups/energy.webp';
   let sprite,glow;
-  function preload(){if(!sprite){sprite=new Image();sprite.decoding='async';sprite.src=window.SlimeGameAssets?.versionedAsset(ASSET)||ASSET;}}
+  function preload(){if(!sprite){sprite=new Image();sprite.decoding='async';sprite.src=window.SlimeGameAssets?.versionedAsset(ASSET)||ASSET;}return sprite;}
   const noPocket=b=>b.hazard||b.ice||b.planetHazard?.kind==='crystalWall'||b.planetHazard?.kind==='crystalHeart';
   function build(run){
     preload();
-    for(const b of run.blocks)if(b.special==='gel'){b.dead=true;b.hp=0;b.special=null;b.flaskTier=0;}
+    const rows=new Map();
+    for(const b of run.blocks){
+      if(b.special==='gel'){b.dead=true;b.hp=0;b.special=null;b.flaskTier=0;}
+      let bucket=rows.get(b.row);
+      if(!bucket)rows.set(b.row,bucket=[]);
+      bucket.push(b);
+    }
     const count=Math.max(2,Math.round(run.world.targetDepth/(500/3))),result=[];
     for(let i=0;i<count;i++){
       const target=Math.round(run.rowCount*(count===3?[.24,.54,.82][i]:(i+1)/(count+1)));
@@ -15,11 +21,17 @@
       for(const offset of offsets){
         const row=target+offset;
         if(row<2||row>=run.rowCount-2||result.some(p=>Math.abs(p.row-row)<5))continue;
-        const candidates=run.blocks.filter(b=>b.row===row&&!noPocket(b)&&!b.special&&!b.flaskTier);
+        const candidates=(rows.get(row)||[]).filter(b=>!noPocket(b)&&!b.special&&!b.flaskTier);
         candidates.sort((a,b)=>(a.path?0:2)-(b.path?0:2)+Math.abs(a.col-(run.tutorialRoute?.[row]??2.5))-Math.abs(b.col-(run.tutorialRoute?.[row]??2.5)));
         for(const b of candidates){
-          const pocket=run.blocks.filter(c=>c.col===b.col&&Math.abs(c.row-row)<=1);
-          const unsafe=run.blocks.some(c=>noPocket(c)&&Math.abs(c.row-row)<=2&&Math.abs(c.col-b.col)<=1);
+          const pocket=[];
+          let unsafe=false;
+          for(let offset=-2;offset<=2;offset++){
+            for(const cell of rows.get(row+offset)||[]){
+              if(noPocket(cell)&&Math.abs(cell.col-b.col)<=1)unsafe=true;
+              if(Math.abs(offset)<=1&&cell.col===b.col)pocket.push(cell);
+            }
+          }
           if(pocket.length!==3||unsafe||pocket.some(c=>noPocket(c)||c.planetHazard?.kind==='crust'||c.special||c.flaskTier||c.motion))continue;
           choice={b,pocket};break;
         }
@@ -60,5 +72,5 @@
       ctx.restore();
     }
   }
-  window.SlimeEnergyPickups=Object.freeze({ASSET,build,update,draw});
+  window.SlimeEnergyPickups=Object.freeze({ASSET,preload,build,update,draw});
 })();

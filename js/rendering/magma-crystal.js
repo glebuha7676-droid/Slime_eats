@@ -19,6 +19,7 @@
       if(sprites[key])continue;
       const i=new Image();i.decoding='async';i.src=window.SlimeGameAssets?.versionedAsset(path)||path;sprites[key]=i;
     }
+    return Object.values(sprites);
   }
   function sprite(c,key,x,y,w,h=w){
     const i=sprites[key];if(!i?.complete||!i.naturalWidth)return false;

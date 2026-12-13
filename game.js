@@ -179,6 +179,7 @@
       pair[0].decoding='async';
       pair[0].src=versionedAsset(pair[1]);
     }
+    return pair?.[0];
   }
 
   const WORLD_CONTENT = window.SlimeWorldCatalog?.load?.() || { worlds: [] };
@@ -1663,10 +1664,18 @@
 
   let graphicsBudget = 1;
   let graphicsCost = 0;
-  function trackGraphicsCost(milliseconds) {
+  let missedFramePressure = 0;
+  function trackGraphicsCost(milliseconds, frameGap = 0) {
     graphicsCost = graphicsCost * .85 + milliseconds * .15;
-    // Adapt decorative density, preserving physics and the face resolution.
-    const desired = graphicsCost > 22 ? .55 : graphicsCost > 15 ? .75 : 1;
+    // Canvas commands can be cheap in JS but expensive to rasterize. Track
+    // repeated missed presents as well as work on the main thread. A pause,
+    // a single hiccup, or 75/90 Hz beats must not lower the visual budget.
+    if (frameGap > 0) {
+      const late = frameGap < 150 && frameGap > 29 ? Math.min(1, (frameGap - 29) / 13) : 0;
+      missedFramePressure += (late - missedFramePressure) * .075;
+    }
+    const desired = graphicsCost > 22 || missedFramePressure > .68 ? .55
+      : graphicsCost > 15 || missedFramePressure > .30 ? .75 : 1;
     graphicsBudget += (desired - graphicsBudget) * (desired < graphicsBudget ? .12 : .015);
   }
   function effectDensity() {
@@ -1740,16 +1749,20 @@
   function indexRunBlocks() {
     if (!run?.blocks) return;
     run.blocksByRow = new Map();
-    run.blockRowOrigin = 190;
-    if (run.blocks.length) {
-      run.blockRowOrigin = Infinity;
-      for (const block of run.blocks) {
-        run.blockRowOrigin = Math.min(run.blockRowOrigin, block.y - block.row * run.cellSize);
-      }
-    }
+    run.blockRowOrigin = run.blocks.length ? Infinity : 190;
     for (const block of run.blocks) {
-      if (!run.blocksByRow.has(block.row)) run.blocksByRow.set(block.row, []);
-      run.blocksByRow.get(block.row).push(block);
+      run.blockRowOrigin = Math.min(run.blockRowOrigin, block.y - block.row * run.cellSize);
+      let row = run.blocksByRow.get(block.row);
+      if (!row) run.blocksByRow.set(block.row,row=[]);
+      row.push(block);
+    }
+  }
+
+  function* blocksInRows(first,last) {
+    if (!run.blocksByRow) { yield* run.blocks; return; }
+    for (let row = Math.max(0, first); row <= Math.min(last, run.rowCount - 1); row++) {
+      const blocks = run.blocksByRow.get(row);
+      if (blocks) yield* blocks;
     }
   }
 
@@ -2001,6 +2014,49 @@
   function ensureWorldBackgroundLayers(worldId, stage = worldInfectionStage(worldId)) {
     return loadWorldBackgroundLayers(worldId, stage);
   }
+  function mineImageSet(worldId, forms = []) {
+    const sprites = world => Object.values(ensureWorldSprites(world) || {});
+    const layers = stage => ensureWorldBackgroundLayers(worldId, stage).map(layer => layer.image);
+    const art = [ ...sprites(worldId), ...layers(0), ...layers(worldInfectionStage(worldId)),
+      ...(PLANET_HAZARD_ART?.preload?.({worldId}) || []),
+      ...(window.SlimePortalWindow.preload('lab') || []),
+      ...window.SlimeRunCombo.warm(),
+      window.SlimeEnergyPickups.preload(),
+      ...(CORE.preload() || []),
+      projectSprite(WORLDS.find(world => world.id === worldId)?.backgroundArt?.image)
+    ];
+    // Each biome's texture catalog contains its resource overlays. Keep the
+    // shared heal/destruction cues ready; only Magma needs its weather sprites.
+    const cues = ['damage-splash','heal-cross','bomb-1','bomb-2','bomb-3','bomb-4',
+      'cryo-1','cryo-2','cryo-3','cryo-4'];
+    if (worldId === 4) cues.push('geyser-compact-1','geyser-compact-2','geyser-compact-3',
+      'geyser-compact-4','meteor-flight','meteor-impact-1','meteor-impact-2');
+    for (const name of cues) art.push(VFX_SPRITES[name]);
+    for (const block of contentWorld(worldId)?.blocks || []) {
+      if (block.image) art.push(projectSprite(block.image));
+      for (const ore of Object.values(block.oreTextures || {})) if (ore?.image) art.push(projectSprite(ore.image));
+    }
+    const types = forms.includes('anomaly') ? [...forms, ...unlockedAnomalyCasts()] : forms;
+    for (const type of new Set(types)) {
+      art.push(warmRunEffectArt(type));
+      if (type === 'frost') art.push(...sprites(2),
+        projectSprite('assets/powers/frost/effects/frost-snow-front.webp'));
+      if (type === 'cloning') {
+        ensureSporeSprites();
+        art.push(sporeSeedSprite,sporePodSprite,projectSprite('assets/powers/spores/effects/spores-giant-seed.webp'),
+          projectSprite('assets/powers/spores/effects/spores-giant-pod.webp'),
+          projectSprite('assets/powers/spores/effects/spores-giant-mushroom.webp'),
+          projectSprite('assets/powers/spores/effects/spores-impact-cloud.webp'));
+      }
+    }
+    return art;
+  }
+
+  function warmSelectedMine(worldId = currentWorld().id) {
+    if (!worldIsUnlocked(worldId)) return;
+    void ASSETS.prepareMineImages(mineImageSet(worldId,[selectedSlimeMutationId()])).catch(() => {});
+  }
+
   function worldIsUnlocked(worldId) {
     const planet = PLANETS.forWorld(worldId);
     if (planet && save.planetCampaign) return PLANETS.isUnlocked(save.planetCampaign, planet.id);
@@ -2312,7 +2368,7 @@
     const changed = nextWorldId !== save.world;
     if (newlyUnlocked) save.unseenWorlds = save.unseenWorlds.filter(id => id !== nextWorldId);
     save.world = nextWorldId;
-    ensureWorldBackgroundLayers(nextWorldId);
+    warmSelectedMine(nextWorldId);
     carouselWorldId = nextWorldId;
     if (changed) { sound('uiWorld'); feedback(8); }
     renderWorldCarousel();
@@ -3664,7 +3720,7 @@
       save.world = planet.worldId;
       carouselWorldId = planet.worldId;
       save.unseenWorlds = (save.unseenWorlds || []).filter(worldId => worldId !== planet.worldId);
-      ensureWorldBackgroundLayers(planet.worldId);
+      warmSelectedMine(planet.worldId);
       updateSelectedWorldSummary();
     }
     sound('uiWorld'); feedback(6);
@@ -3720,6 +3776,7 @@
       save.selectedMutation = id;
       save.activeMutationPool = [id];
     }
+    warmSelectedMine();
     if (resetPower && fromLaboratory && !els.panelOverlay.classList.contains('hidden')) pendingMenuPowerReset = true;
     else if (!resetPower || !revealMenuMutation({ reverting: true })) syncMenuCategoryVisuals({ instant: true });
     syncWorldStartButton({ updatePlanet: false });
@@ -4163,8 +4220,11 @@
       if (!canContinue() || !selectedPlanetCanLaunch()) return;
       window.SlimePortalWindow.warmHomeDeparture();
       window.SlimePortalWindow.preload('lab');
-      ensureWorldSprites(currentWorld().id);
-      ensureWorldBackgroundLayers(currentWorld().id);
+      // Start preparing before the auto-feed and finish before the departure
+      // animation. It must not move the camera into a partially drawn mine.
+      const worldId = currentWorld().id;
+      const baseArt = ASSETS.prepareMineImages(mineImageSet(worldId,[selectedSlimeMutationId()]))
+        .then(() => true, () => false);
       sound('uiStart');
       feedback(7);
       if (!stomachCanLaunch()) {
@@ -4186,6 +4246,26 @@
         if (!canContinue()) return;
       }
 
+      const levels = menuCategoryLevels();
+      const form = levels.infinity ? 'infinity' : mutationIdForFamily(foodRecipeFamily(draft.foods[0]));
+      preloadGameAudio(form === 'anomaly' ? unlockedAnomalyCasts() : [form]);
+      const artReady = Promise.all([baseArt, ASSETS.prepareMineImages(mineImageSet(worldId,[form]))
+        .then(() => true, () => false),
+        preloadMenuAppearance(levels).then(() => true, () => false)]);
+      const loadHint = setTimeout(() => {
+        if (canContinue() && els.worldStartText) els.worldStartText.textContent = 'ГОТОВИМ ШАХТУ…';
+      }, 360);
+      let ready;
+      try { ready = (await artReady).every(Boolean); }
+      finally { clearTimeout(loadHint); }
+      if (!canContinue() || currentWorld().id !== worldId) return;
+      if (!ready) {
+        showToast('Не удалось загрузить шахту. Нажми «Играть» ещё раз.');
+        return;
+      }
+      window.SlimeWorldBackground.prewarm(ensureWorldBackgroundLayers(worldId, 0));
+      window.SlimeWorldBackground.prewarm(ensureWorldBackgroundLayers(worldId));
+      TERRAIN_FX?.prewarm(worldId);
       els.rerollBtn.disabled = true;
       els.slimeStage.classList.add('launch-charging');
       if (!fedForLaunch) await mutationDelay(menuReducedMotion ? 25 : 75);
@@ -4463,7 +4543,7 @@
     persist();
     updateRunSoundControl();
     if (save.sound) {
-      preloadGameAudio();
+      preloadGameAudio(run.anomaly?.pool || [run.elementalAbilityType]);
       sound('uiPress');
     }
     syncBackgroundMusic({gesture:true});
@@ -5473,6 +5553,8 @@
         ? run.nextFrameAt + frameInterval : timestamp + frameInterval;
     }
     const workStartedAt=performance.now();
+    const frameGap = timestamp - (run.lastMeasuredFrame ?? timestamp);
+    run.lastMeasuredFrame = timestamp;
     if (run.evacuation) {
       const dt=run.lastTime?Math.min(.034,Math.max(0,(timestamp-run.lastTime)/1000)):0;
       run.lastTime=timestamp;
@@ -5485,13 +5567,13 @@
       if(run.evacuation.finished&&PURIFICATION.finished(run))finishWorld();
       if(run.ended)return;
       renderCanvas(run.evacuation.worldTime);
-      trackGraphicsCost(performance.now()-workStartedAt);
+      trackGraphicsCost(performance.now()-workStartedAt, frameGap);
       if(!run.paused&&!run.portalTransitioning)run.animationId=requestAnimationFrame(gameFrame);
       return;
     }
     if (run.coreEncounter) {
       // Latch decorative simplification for this cast if real frame work becomes expensive.
-      const frameGap=run.lastTime?timestamp-run.lastTime:0,effect=run.coreEncounter;
+      const effect=run.coreEncounter;
       effect.slowFrames=Math.max(0,(effect.slowFrames||0)+(frameGap>26&&frameGap<180?1:-1));
       effect.lowPower ||= isLowPowerDevice() || graphicsBudget < .8 || effect.slowFrames>=8;
       const dt = run.lastTime ? Math.min(.034, Math.max(0, (timestamp - run.lastTime) / 1000)) : 0;
@@ -5528,7 +5610,7 @@
         renderCanvas(timestamp);
         const state=old||{};state.encounter=e;state.elapsed=e.elapsed;state.phase=e.phase;state.width=els.canvas.width;state.height=els.canvas.height;run.corePaint=state;
       }
-      trackGraphicsCost(performance.now()-workStartedAt);
+      trackGraphicsCost(performance.now()-workStartedAt, frameGap);
       if (run && !run.ended && !run.paused && !run.portalTransitioning) run.animationId = requestAnimationFrame(gameFrame);
       return;
     }
@@ -5542,6 +5624,7 @@
       if (timestamp - intro.startedAt < (intro.duration || ULTIMATE_INTRO_MS)) {
         renderCanvas(intro.startedAt);
         drawUltimateIntro(timestamp);
+        trackGraphicsCost(performance.now()-workStartedAt, frameGap);
         run.animationId = requestAnimationFrame(gameFrame);
         return;
       }
@@ -5615,7 +5698,7 @@
     updateParticles(simulationDt);
     updateSpecialEffects(simulationDt, timestamp);
     renderCanvas(timestamp);
-    trackGraphicsCost(performance.now() - workStartedAt);
+    trackGraphicsCost(performance.now() - workStartedAt, frameGap);
     if (!run.lastUiUpdateAt || timestamp - run.lastUiUpdateAt >= (isMobileDevice() ? 90 : 70)) {
       run.lastUiUpdateAt = timestamp;
       updateRunUI();
@@ -5641,7 +5724,9 @@
 
   function updateSlimeTrail(dt, timestamp) {
     if (!run?.trailPoints) return;
-    for (const point of run.trailPoints) {
+    let alive = 0;
+    const points = run.trailPoints;
+    for (const point of points) {
       point.life -= dt;
       if (point.kind === 'bubble') {
         point.x += point.driftX * dt;
@@ -5649,8 +5734,9 @@
         point.driftX *= Math.pow(.34, dt);
         point.driftY -= 2.4 * dt;
       }
+      if (point.life > 0) points[alive++] = point;
     }
-    run.trailPoints = run.trailPoints.filter(point => point.life > 0);
+    points.length = alive;
     const trail = TRAILS.find(item => item.id === save.selectedTrail) || TRAILS[0];
     const bubbleTrail = trail.effect === 'bubbles';
     const density = effectDensity();
@@ -9302,8 +9388,8 @@
     if (run.electricStorm?.endedAt && timestamp - run.electricStorm.endedAt >= ELECTRIC_STORM_EXIT_MS) {
       run.electricStorm = null;
     }
-    run.electricStormBolts = (run.electricStormBolts || []).filter(bolt => timestamp < bolt.until);
-    run.electricStormHits = (run.electricStormHits || []).filter(hit => {
+    if (run.electricStormBolts?.length) run.electricStormBolts = run.electricStormBolts.filter(bolt => timestamp < bolt.until);
+    if (run.electricStormHits?.length) run.electricStormHits = run.electricStormHits.filter(hit => {
       if (timestamp < hit.at) return true;
       if (!elementalDamageable(hit.block)) return false;
       const damage = hit.center ? hit.block.hp : hit.damage;
@@ -9908,7 +9994,7 @@
     const rowStart = source.row - 1;
     const colStart = source.col - 1;
     let weakened = 0;
-    for (const block of run.blocks) {
+    for (const block of blocksInRows(rowStart, rowStart + 3)) {
       if (block.dead || block === source || block.special) continue;
       if (block.row < rowStart || block.row >= rowStart + 4 || block.col < colStart || block.col >= colStart + 4) continue;
       const easyHp = blockHpForTier('dense', run.world, 0, block.row, block.col, true);
@@ -9995,7 +10081,7 @@
   function destroyMeteorGrid(row, col) {
     let destroyed = 0;
     const timestamp = performance.now();
-    for (const block of run.blocks) {
+    for (const block of blocksInRows(row - 1, row + 1)) {
       if (block.dead || block.unbreakable || block.hazard || Math.abs(block.row - row) > 1 || Math.abs(block.col - col) > 1) continue;
       if (block.planetHazard?.kind === 'crystalHeart' || block.planetHazard?.kind === 'crystalWall') {
         if (destroyBlock(block, 'meteor', timestamp)) destroyed += 1;
@@ -10066,7 +10152,7 @@
     let destroyed = 0;
     const chainBombs = [];
     const timestamp = performance.now();
-    for (const block of run.blocks) {
+    for (const block of blocksNearY(y, radius, 0)) {
       if (block.dead || block.unbreakable || block.hazard) continue;
       const dx = block.x + block.w / 2 - x;
       const dy = block.y + block.h / 2 - y;
@@ -10103,7 +10189,7 @@
     let destroyed = 0;
     const chainBombs = [];
     const timestamp = performance.now();
-    for (const block of run.blocks) {
+    for (const block of blocksInRows(source.row - radiusCells, source.row + radiusCells)) {
       if (block.dead || block === source || block.unbreakable || block.hazard) continue;
       if (Math.abs(block.row - source.row) > radiusCells || Math.abs(block.col - source.col) > radiusCells) continue;
       if (block.planetHazard?.kind === 'crystalHeart' || block.planetHazard?.kind === 'crystalWall') {
@@ -10262,8 +10348,14 @@
     if (!run) return;
     if (run.destructionVfx) window.SlimeDestructionBudget.advance(run.destructionVfx, dt);
     if (run.veinDestructionVfx) window.SlimeDestructionBudget.advance(run.veinDestructionVfx, dt);
-    for (const p of run.particles) {
-      if (p.delay > 0) { p.delay = Math.max(0, p.delay - dt); continue; }
+    const particles = run.particles;
+    let alive = 0;
+    for (const p of particles) {
+      if (p.delay > 0) {
+        p.delay = Math.max(0, p.delay - dt);
+        if (p.life > 0) particles[alive++] = p;
+        continue;
+      }
       if (p.kind === 'terrainFracture') {
         TERRAIN_FX.tick(p, dt);
       } else if (p.kind === 'portal' && p.suction) {
@@ -10293,10 +10385,9 @@
         p.vy *= Math.max(0, 1 - dt * 2.8);
       }
       p.life -= dt;
+      if (p.life > 0) particles[alive++] = p;
     }
-    let alive = 0;
-    for (const p of run.particles) if (p.life > 0) run.particles[alive++] = p;
-    run.particles.length = alive;
+    particles.length = alive;
   }
 
   function spawnSpecialBurst(type, x, y, nx = 0, ny = -1, scale = 1) {
@@ -10369,7 +10460,9 @@
       effect.life -= dt;
       if (effect.life > 0 || effect.resolved || !effect.targetBlockId) continue;
       effect.resolved = true;
-      const target = run.blocks.find(block => block.id === effect.targetBlockId);
+      const indexed = run.blocks[effect.targetBlockId];
+      const target = indexed?.id === effect.targetBlockId ? indexed
+        : run.blocks.find(block => block.id === effect.targetBlockId);
       if (!target || target.dead) continue;
       if (effect.transformKind === 'snowflake') turnBlockToSnowflake(target, timestamp);
       else if (effect.transformKind === 'snow') turnBlockToSnow(target, timestamp);
@@ -18530,13 +18623,6 @@
     document.addEventListener('pointerdown', unlockMusic, {capture:true,passive:true});
     document.addEventListener('pointerup', unlockMusic, {capture:true,passive:true});
     document.addEventListener('keydown', unlockMusic, {capture:true,passive:true});
-    const prepareGameAudio = () => {
-      if (!preloadGameAudio()) return;
-      document.removeEventListener('pointerup', prepareGameAudio, true);
-      document.removeEventListener('keydown', prepareGameAudio, true);
-    };
-    document.addEventListener('pointerup', prepareGameAudio, true);
-    document.addEventListener('keydown', prepareGameAudio, true);
     const clearKeyboardFocus = () => { delete document.documentElement.dataset.keyboardNavigation; };
     document.addEventListener('keydown', event => {
       if (event.key === 'Tab') document.documentElement.dataset.keyboardNavigation = 'true';
@@ -18809,7 +18895,19 @@
     const startupSprites = Object.values(window.SlimeGameAssets.ensureWorldSprites(session?.worldId || save.world || 1) || {});
     startupSprites.push(...ensureWorldBackgroundLayers(session?.worldId || save.world || 1).map(layer => layer.image));
     preloadInterfaceAudio();
-    await window.SlimeBootLoader?.finish(yandexPlatform, startupSprites, {accessory:save.wardrobe?.accessory});
+    await window.SlimeBootLoader?.finish(yandexPlatform, startupSprites, {
+      accessory:save.wardrobe?.accessory,
+      async warm() {
+        // The byte cache is ready here. Decode the live terrain and hazard
+        // images too, so no planet needs to show its loading face on entry.
+        const forms = ['fire','frost','electric','nano','telekinesis','cloning','infinity','anomaly'];
+        for (const id of ACTIVE_WORLD_IDS) {
+          await ASSETS.prepareMineImages(mineImageSet(id, id === currentWorld().id ? forms : []));
+          TERRAIN_FX?.prewarm(id);
+          window.SlimeWorldBackground.prewarm(ensureWorldBackgroundLayers(id,0));
+        }
+      }
+    });
     drawMenuSlime(performance.now());
     restoreTutorial();
     checkOnboardingProgress();

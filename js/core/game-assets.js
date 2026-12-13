@@ -15,6 +15,50 @@
   const worldSprites = {};
   const projectSprites = {};
   const thumbnailFitCache = new Map();
+  const decodingImages = new WeakMap();
+  const failedImages = new WeakSet();
+
+  function decodeMineImage(image) {
+    if (!image?.getAttribute('src')) return Promise.resolve();
+    if (decodingImages.has(image)) return decodingImages.get(image);
+    // Retrying a failed launch must also retry the cached Image, not just
+    // attach another load listener to an already failed request.
+    if (failedImages.delete(image) && image.complete && !image.naturalWidth) {
+      const source = image.getAttribute('src');
+      image.removeAttribute('src');
+      image.src = source;
+    }
+    const job = new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => finish(new Error('Mine image timed out')), 15000);
+      function finish(error) {
+        clearTimeout(timeout);
+        image.removeEventListener('load', onLoad);
+        image.removeEventListener('error', onError);
+        error ? reject(error) : resolve();
+      }
+      const onError = () => finish(new Error('Mine image unavailable: ' + image.src));
+      const onLoad = () => {
+        if (!image.naturalWidth) return onError();
+        if (image.decode) image.decode().then(() => finish(), error => finish(error));
+        else finish();
+      };
+      if (image.complete) onLoad();
+      else {
+        image.addEventListener('load', onLoad, {once:true});
+        image.addEventListener('error', onError, {once:true});
+      }
+    }).catch(error => {
+      decodingImages.delete(image);
+      failedImages.add(image);
+      throw error;
+    });
+    decodingImages.set(image, job);
+    return job;
+  }
+
+  function prepareMineImages(images) {
+    return Promise.all([...new Set(images.filter(Boolean))].map(decodeMineImage));
+  }
 
   const worldBackgroundNames = Object.freeze({ 1: 'slime', 3: 'candy', 4: 'magma', 5: 'sky', 6: 'asteroid' });
   const worldBackgrounds = {};
@@ -96,6 +140,7 @@
     worldSprites[worldId] = Object.fromEntries(WORLD_SPRITE_NAMES[worldId].map(name => {
       const image = new Image();
       const catalogSource = window.SlimeWorldCatalog?.assetSource?.(worldId, name);
+      image.decoding = 'async';
       image.src = versionedAsset(catalogSource || `assets/world${worldId}/${name}.webp`);
       return [name, image];
     }));
@@ -265,6 +310,7 @@
     VFX_SPRITES: vfxSprites,
     versionedAsset,
     ensureWorldSprites,
+    prepareMineImages,
     projectSprite,
     foodImageSource,
     foodArtMarkup,

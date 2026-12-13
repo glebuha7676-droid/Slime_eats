@@ -53,6 +53,14 @@ for file in bootstrap:
     outputs[file] = transform((ROOT / file).read_text(encoding='utf-8')).encode()
 for file in asset_files:
     outputs[renames.get(file, file)] = (ROOT / file).read_bytes()
+asset_hash = hashlib.sha256()
+for file in sorted(asset_files):
+    asset_hash.update(file.encode())
+    asset_hash.update(hashlib.sha256(outputs[renames.get(file, file)]).digest())
+asset_revision = asset_hash.hexdigest()[:20]
+manifest_name = 'js/core/boot-manifest.js'
+outputs[manifest_name] += f'window.SlimeBootManifest.release = "{asset_revision}";\n'.encode()
+outputs['asset-cache-sw.js'] = (ROOT / 'asset-cache-sw.js').read_bytes()
 total_bytes = sum(map(len, outputs.values()))
 assert total_bytes < 100_000_000, f'Yandex uncompressed size limit exceeded: {total_bytes}'
 assert all(re.fullmatch(r'[A-Za-z0-9_./-]+', name) for name in outputs), 'Unsafe archive filename'

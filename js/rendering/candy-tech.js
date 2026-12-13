@@ -19,6 +19,7 @@
       if(sprites[k])continue;
       const image=new Image();image.decoding='async';image.src=assets()?.versionedAsset(path)||path;sprites[k]=image;
     }
+    return Object.values(sprites);
   }
   const ready=k=>sprites[k]?.complete&&sprites[k].naturalWidth>0;
   function stamp(c,key,x,y,w,h=w){

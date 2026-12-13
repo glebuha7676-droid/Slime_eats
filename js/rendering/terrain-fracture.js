@@ -212,9 +212,21 @@ function brush(row,kind){
   }
   brushes.set(key,art);return art;
 }
+const warmedWorlds=new Set();
 function prewarm(world){
+  if(warmedWorlds.has(world))return;
   const kinds=rows[world];
-  if(kinds)window.SlimeCrackOverlays?.prewarm(kinds.map(row=>row.kind));
+  if(!kinds)return;
+  window.SlimeCrackOverlays?.prewarm(kinds.map(row=>row.kind));
+  // Bake exactly the authored paint strokes for this biome before the player
+  // hits a wall; do not generate or spawn any gameplay particles here.
+  const probes=[];
+  for(const row of kinds){
+    probes.length=0;
+    sculptBreak(row,probes,1873,28);
+    for(const particle of probes)if(particle.kind!=='tile')brush(row,particle.kind);
+  }
+  warmedWorlds.add(world);
 }
 const empty=Object.freeze({particles:Object.freeze([]),impact:null});
 function emit(block,row,{sprite,budget,delay=0,low=false,accent=true,normalX=0,normalY=-1}){
