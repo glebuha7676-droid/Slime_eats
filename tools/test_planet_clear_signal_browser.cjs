@@ -24,11 +24,18 @@ fs.mkdirSync(dest,{recursive:true});
      const dot=gift.locator('.rewards-notification');
      await dot.waitFor();
      const g=await gift.boundingBox(),d=await dot.boundingBox();
-     assert(d.width>=12&&d.x>g.x+g.width/2&&d.x+d.width<=g.x+g.width+.5&&d.y>=g.y);
+     const rim=g.x+g.width;
+     assert(d.width>=8&&d.width<=10&&d.x<rim&&d.x+d.width>=rim+2&&d.y>=g.y&&d.y<g.y+8);
+     const icon=await gift.locator('img').boundingBox();
+     assert(d.x>icon.x+icon.width-2,JSON.stringify({d,icon,g}));
+     assert.equal(await gift.evaluate(el=>getComputedStyle(el).overflow),'visible');
      assert.match(await gift.getAttribute('aria-label'),/доступна бесплатная награда/);
      await p.screenshot({path:dest+'/home-'+w+'.png'});
      if(w===390){
-       for(const [name,node] of [['cleared',cleared],['gift',gift]])await node.screenshot({path:dest+'/'+name+'.png'});
+       await cleared.screenshot({path:dest+'/cleared.png'});
+       await p.screenshot({path:dest+'/gift.png',clip:{
+         x:Math.floor(g.x-6),y:Math.floor(g.y-4),width:Math.ceil(g.width+14),height:Math.ceil(g.height+8)
+       }});
        await gift.click();await p.locator('.rewards-hub').waitFor();
      }
      assert.deepEqual(errors,[]);

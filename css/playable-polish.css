@@ -151,8 +151,11 @@ html body #homeScreen .world-terminal-arrow.has-new-world::before {
 html body #homeScreen .mutation-lab-badge {--signal-x:83%;--signal-y:21%}
 html body #homeScreen .form-index-badge {--signal-x:87%;--signal-y:15%}
 html body .rewards-notification {--signal-x:83%;--signal-y:18%}
+html body[data-screen="home"] #app .world-summary .header-rewards-btn {overflow:visible!important}
 html body .header-rewards-btn .rewards-notification {
-  --signal-x:calc(100% - 8px);--signal-y:8px;width:13px;height:13px;
+  --signal-x:100%;--signal-y:5px;width:9px;height:9px;
+  background:radial-gradient(circle at 34% 26%,#fff5ed 0 11%,#ffb19b 14%,transparent 34%),linear-gradient(155deg,#ff604f,#ff223d 60%,#df133f)!important;
+  box-shadow:0 0 0 .65px #713246,0 0 4px #ff355e80;
 }
 html body #homeScreen .world-terminal-arrow.has-new-world::before {--signal-x:82%;--signal-y:19%;content:"";display:block}
 html body :is(.mutation-lab-badge,.form-index-badge,.rewards-notification)[hidden] {display:none!important}
