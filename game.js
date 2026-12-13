@@ -40,6 +40,8 @@
   const PLANETS = window.SlimePlanetCampaign;
   const PLANET_HAZARDS = window.SlimePlanetHazards;
   const PLANET_HAZARD_ART = window.SlimePlanetHazardVisuals;
+  const TERRAIN_FX = window.SlimeTerrainFracture;
+  const TERRAIN_CRACKS = window.SlimeCrackOverlays;
   const CORE = window.SlimeCoreEncounter;
   const PURIFICATION = window.SlimeCorePurification;
   const ENERGY = window.SlimeAnomalyEnergy;
@@ -4499,6 +4501,7 @@
       persist({captureDraft:false,refreshUI:false});
     }
     ensureWorldSprites(baseWorld.id);
+    TERRAIN_FX?.prewarm(baseWorld.id);
     ensureWorldBackgroundLayers(baseWorld.id);
     const level = endless ? LEVEL_COUNT : selectedLevelForWorld(baseWorld.id);
     const world = {
@@ -9778,6 +9781,9 @@
         createDebris(block, 5, false);
       }
       else if (cause === 'snowPass' || cause === 'cosmosPass') createDebris(block, 5, false);
+      else if (cause === 'impact' && createTerrainFracture(block, timestamp)) {
+        // Only ordinary collisions use the material break. Powers keep their own VFX.
+      }
       else if (cause !== 'telekinesisLift' && cause !== 'electricStorm' && cause !== 'nanoDisintegrate') createDebris(block, block.special === 'geyser' ? 0 : ['sporeGiant','telekinesisStorm','psionicBarrier'].includes(cause) ? 3 : cause === 'mech' ? 5 : block.special === 'bomb' ? 8 : 9, true);
     }
 
@@ -10162,6 +10168,25 @@
     appendTransientEffect(contact.impact, 36, ramDamage ? 5 : 7);
   }
 
+  function createTerrainFracture(block, timestamp) {
+    const row = TERRAIN_FX?.material(run.worldId, block);
+    if (!row || blockIsGolden(block, timestamp) || fireCharringProgress(block, timestamp) > .05) return false;
+    if (block.y + block.h < run.cameraY - 90 || block.y > run.cameraY + VIEW_H + 90) return true;
+    const density = effectDensity(), low = menuReducedMotion || graphicsBudget < .8 || isLowPowerDevice();
+    const pose = block.rockBreakPose;
+    const vfx = TERRAIN_FX.emit(block, row, {
+      sprite: worldBlockArtwork(block, timestamp)?.sprite,
+      budget: takeDecorativeParticles(Math.min(low ? 10 : 24, Math.max(5, Math.round(24 * density)))),
+      low, delay: pose ? pose.duration / 1000 : 0,
+      normalX: pose?.nx, normalY: pose?.ny
+    });
+    run.particles.push(...vfx.particles);
+    if (vfx.impact) appendTransientEffect(vfx.impact, 36, low ? 4 : 7);
+    if (vfx.particles.length) run.shake = Math.max(run.shake, isMobileDevice() ? 2.3 : 2.9);
+    trimParticles(240);
+    return true;
+  }
+
   function createDebris(block, count, strong, pushX = 0) {
     if (!count || block.y + block.h < run.cameraY - 90 || block.y > run.cameraY + VIEW_H + 90) return;
     const color = terrainDebrisColor(block, run.world);
@@ -10212,7 +10237,9 @@
     if (!run) return;
     for (const p of run.particles) {
       if (p.delay > 0) { p.delay = Math.max(0, p.delay - dt); continue; }
-      if (p.kind === 'portal' && p.suction) {
+      if (p.kind === 'terrainFracture') {
+        TERRAIN_FX.tick(p, dt);
+      } else if (p.kind === 'portal' && p.suction) {
         const previousX = p.x;
         const previousY = p.y;
         p.angle += p.angularSpeed * dt;
@@ -11337,7 +11364,9 @@
       if (sy < -30 || sy > VIEW_H + 30) continue;
       ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
       ctx.fillStyle = p.color;
-      if (p.kind === 'debris') {
+      if (p.kind === 'terrainFracture') {
+        TERRAIN_FX.drawParticle(ctx, p, sy);
+      } else if (p.kind === 'debris') {
         window.SlimeBlockBreakFeedback.drawParticle(ctx,p,sy);
       } else if (p.kind === 'portal' || p.kind === 'special') {
         ctx.shadowColor = p.color;
@@ -12117,10 +12146,12 @@
       const progress = 1 - clamp(effect.life / effect.maxLife, 0, 1);
       const alpha = Math.pow(1 - progress, .94);
       const y = effect.y - run.cameraY;
-      if (['blockBreak','blockAsh','rockSpeedImpact','rockContact','essenceCollect','frostTouch','frostPulse','firePulse','freeze','cryo','heal','bomb','electricShock','electricDashBurst'].includes(effect.type)
+      if (['terrainFracture','blockBreak','blockAsh','rockSpeedImpact','rockContact','essenceCollect','frostTouch','frostPulse','firePulse','freeze','cryo','heal','bomb','electricShock','electricDashBurst'].includes(effect.type)
           && (y < -200 || y > VIEW_H + 200)) continue;
       ctx.save();
-      if (['blockBreak','blockAsh','rockSpeedImpact','rockContact','essenceCollect'].includes(effect.type)) {
+      if (effect.type === 'terrainFracture') {
+        TERRAIN_FX.drawImpact(ctx, effect, run.cameraY);
+      } else if (['blockBreak','blockAsh','rockSpeedImpact','rockContact','essenceCollect'].includes(effect.type)) {
         window.SlimeBlockBreakFeedback.drawImpact(ctx,effect,run.cameraY);
       } else if (effect.type === 'snowballKnockback') {
         const travel = effect.maxLife * progress;
@@ -12776,8 +12807,18 @@
     const x = block.x + block.w * .5, y = sy + block.h * .5;
     const sideways = Math.abs(pose.nx) > Math.abs(pose.ny);
     ctx.save();
-    ctx.translate(x - pose.nx * block.w * .10 * t, y - pose.ny * block.h * .10 * t);
-    ctx.scale(1 - t * (sideways ? .21 : .04), 1 - t * (sideways ? .04 : .24));
+    const material = TERRAIN_FX?.material(run.worldId, block)?.kind;
+    const jelly = material === 'gel', cloud = material === 'cloud', heavy = material === 'basalt';
+    if (jelly || cloud) {
+      const along = jelly ? .41 : .27, across = jelly ? .25 : .18, push = jelly ? .136 : .095;
+      ctx.translate(x - pose.nx * block.w * push * t, y - pose.ny * block.h * push * t);
+      ctx.scale(1 + t * (sideways ? -along : across), 1 + t * (sideways ? across : -along));
+    } else {
+      ctx.translate(x - pose.nx * block.w * (heavy ? .028 : .10) * t,
+        y - pose.ny * block.h * (heavy ? .028 : .10) * t);
+      ctx.scale(1 - t * (heavy ? (sideways ? .045 : .007) : (sideways ? .21 : .04)),
+        1 - t * (heavy ? (sideways ? .007 : .045) : (sideways ? .04 : .24)));
+    }
     ctx.translate(-x, -y);
     drawBlock(block, sy, timestamp, pose.hpRatio);
     ctx.restore();
@@ -13058,11 +13099,25 @@
   }
 
   function drawCrackStage(block, sy, hpRatio, timestamp) {
-    const stage = crackStageFor(hpRatio);
+    const pose = block.dead ? block.rockBreakPose : null;
+    const legacy = crackStageFor(hpRatio);
+    const row = (legacy || pose) ? TERRAIN_FX?.material(run.worldId, block) : null;
+    const material = row && TERRAIN_CRACKS && !blockIsGolden(block, timestamp)
+      && fireCharringProgress(block, timestamp) <= .05 ? row : null;
+    const stage = material ? (pose ? 3 : (legacy ? clamp(Math.ceil((1 - hpRatio) * Math.min(3, block.maxHp) - .001), 1, 2) : 0)) : legacy;
     if (block.visualCrackStage !== stage) {
       const previous = block.visualCrackStage;
+      block.visualCrackFrom = previous < stage ? previous || 0 : 0;
       block.visualCrackStage = stage;
       block.visualCrackChangedAt = block.visualCrackAt ?? (previous === undefined || previous > stage ? timestamp - 280 : timestamp);
+    }
+    if (material && stage) {
+      const age = timestamp - (pose ? pose.at : block.visualCrackChangedAt);
+      const duration = pose ? pose.duration * .75 : 118;
+      const motion = age < duration && !menuReducedMotion && graphicsBudget >= .72
+        ? {age, duration, from: block.visualCrackFrom || 0} : undefined;
+      TERRAIN_CRACKS.paint(ctx, material.kind, block.x, sy, block.w, stage, motion);
+      return true;
     }
     if (!stage || !window.BlockEffectDraft?.drawCrackedBlock) return false;
     window.BlockEffectDraft.drawCrackedBlock(ctx, block.x, sy, block.w, stage,
