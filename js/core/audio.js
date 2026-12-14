@@ -221,6 +221,9 @@
     electricDischarge: { file: 'assets/powers/electric/audio/arc-break.wav', volume: .64, size: 1 },
     technoShot: { file: 'assets/powers/techno/audio/techno-shot.wav', volume: .48, size: 2 },
     technoPierceShot: { file: 'assets/powers/techno/audio/techno-pierce-shot.wav', volume: .55, size: 2 },
+    slimePoke: { file:'arcade-foley/slime-poke.ogg', volume:.49, size:2 },
+    slimeGrump: { file:'arcade-foley/slime-grump.ogg', volume:.57, size:1 },
+    slimeScold: { file:'arcade-foley/slime-scold.ogg', volume:.55, size:1 },
     happy: { file: 'happy.ogg', volume: .36, size: 2 },
     reroll: { file: 'reroll.ogg', volume: .32, size: 2 },
     bounce: { file: 'bounce.ogg', volume: .36, size: 2 },
@@ -248,7 +251,7 @@
     thunderCharge: .82, thunderWarning: .61, thunderStrike: .79, thunderFinale: .82
   };
   const SEEKABLE_ULTIMATE_CUES = new Set(Object.keys(ELEMENTAL_CUE_LEVELS));
-  const INTERFACE_CUES = ['uiPress', 'uiTab', 'uiSelect', 'uiOpen', 'uiClose', 'mealSwitch', 'mealBeam', 'mealFlash', 'uiWorld', 'machineFill', 'machineProcess', 'machineReady', 'evolutionReady', 'homeRewardBurst', 'homeRewardCollect', 'eatSwallow', 'evolutionCharge', 'portalOpen', 'portalPass'];
+  const INTERFACE_CUES = ['slimePoke','slimeGrump','slimeScold','uiPress', 'uiTab', 'uiSelect', 'uiOpen', 'uiClose', 'mealSwitch', 'mealBeam', 'mealFlash', 'uiWorld', 'machineFill', 'machineProcess', 'machineReady', 'evolutionReady', 'homeRewardBurst', 'homeRewardCollect', 'eatSwallow', 'evolutionCharge', 'portalOpen', 'portalPass'];
   const ACTIVE_ABILITY_CUES = ['fireWindup', 'fireRelease', 'frostThrow', 'frostBurst', 'electricDash', 'electricDischarge'];
   const MUSIC = {
     menu: { file: 'cozy-stage-menu', volume: .12 },

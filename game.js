@@ -414,6 +414,7 @@
   };
   const menuGaze = { x: 0, y: 0 };
   const menuTapEmotion=window.SlimeTapEmotions.create();
+  const menuSlimePlay=window.HomeSlimePlay.create();
   const menuPetpet = window.MenuPetpet.create({ reducedMotion: matchMedia('(prefers-reduced-motion:reduce)').matches });
   const SAVE_BACKUP_KEY = `${SAVE_KEY}_backup`;
   const ADMIN_INFINITE_ABILITIES_KEY = `${SAVE_KEY}_admin_infinite_abilities`;
@@ -2797,6 +2798,8 @@
 
   function clearMenuSlimeInteraction() {
     window.MenuPetpet.cancel(menuPetpet);
+    window.HomeSlimePlay.calm(menuSlimePlay);
+    delete els.slime.dataset.reaction;
     window.SlimeTapEmotions.clear(menuTapEmotion);
     els.slime.classList.remove(...MENU_SLIME_STATES);
     if (slimePointer) {
@@ -2808,17 +2811,19 @@
     resetMenuGaze();
   }
 
-  function beginMenuPetpet() {
-    const now = performance.now();
+  function pokeMenuSlime(now, clientX, clientY) {
+    const rect=els.slime.getBoundingClientRect();
+    const x=Number.isFinite(clientX)?clamp((clientX-rect.left)/rect.width-.5,-.5,.5)*120:8;
+    const y=Number.isFinite(clientY)?clamp((clientY-rect.top)/rect.height-.5,-.5,.5)*99:4;
     window.MenuPetpet.cancel(menuPetpet);
-    window.SlimeTapEmotions.trigger(menuTapEmotion,save.wardrobe?.emotion,now);
-    els.slime.classList.remove('booped','petted','petting');
-    menuGaze.x = menuGaze.y = 0;
-    if (now - menuPetSoundAt > 230) {
-      menuPetSoundAt = now;
-      sound(window.SlimeAudio.isLabTrial ? 'pet' : 'happy');
-      feedback(5);
+    els.slime.classList.remove('petting','petted');
+    const cue=window.HomeSlimePlay.poke(menuSlimePlay,now,{x,y});
+    if (cue && now-menuPetSoundAt>(cue==='slimePoke'?96:24)) {
+      menuPetSoundAt=now;
+      sound(cue);
+      feedback(cue==='slimeScold'?[13,24,8]:cue==='slimeGrump'?13:7);
     }
+    if (save.wardrobe?.emotion==='love') window.SlimeTapEmotions.trigger(menuTapEmotion,'love',now);
     startMenuSlimeLoop();
   }
 
@@ -2827,35 +2832,76 @@
       if (slimePointer || menuSlimeIsBusy() || (event.pointerType === 'mouse' && event.button !== 0)) return;
       event.preventDefault();
       els.slime.setPointerCapture?.(event.pointerId);
-      slimePointer = { id: event.pointerId };
-      beginMenuPetpet();
+      slimePointer = { id:event.pointerId, rect:els.slime.getBoundingClientRect(),
+        lastX:event.clientX,lastY:event.clientY,at:performance.now(),
+        distance:0,strokeDistance:0,lastTravel:0,lastHeart:0,stroke:false,inside:true };
     });
 
     els.slime.addEventListener('pointermove', event => {
-      if (!slimePointer || slimePointer.id !== event.pointerId || menuSlimeIsBusy()) return;
+      const pointer=slimePointer;
+      if (!pointer || pointer.id!==event.pointerId || menuSlimeIsBusy()) return;
       event.preventDefault();
+      const distance=Math.hypot(event.clientX-pointer.lastX,event.clientY-pointer.lastY);
+      if(distance<1.6)return;
+      const {rect}=pointer,now=performance.now();
+      pointer.lastX=event.clientX; pointer.lastY=event.clientY;
+      pointer.distance+=distance;
+      pointer.inside=event.clientX>=rect.left-5&&event.clientX<=rect.right+5&&event.clientY>=rect.top-5&&event.clientY<=rect.bottom+5;
+      if (!pointer.inside) {
+        if(menuPetpet.held)window.MenuPetpet.release(menuPetpet,now);
+        pointer.strokeDistance=0;
+        return;
+      }
+      pointer.strokeDistance+=Math.min(36,distance);
+      if (!pointer.stroke && pointer.strokeDistance < Math.max(13,rect.width*.10)) return;
+      if (!pointer.stroke) {
+        pointer.stroke=true;
+        pointer.lastHeart=now;
+        window.HomeSlimePlay.calm(menuSlimePlay);
+        window.SlimeTapEmotions.clear(menuTapEmotion);
+      }
+      if (!menuPetpet.held) {
+        window.MenuPetpet.press(menuPetpet,now);
+        els.slime.classList.add('petting');
+        if (now-menuPetSoundAt>410) {
+          menuPetSoundAt=now;
+          sound(window.SlimeAudio.isLabTrial?'pet':'happy');
+          feedback(5);
+        }
+      }
+      pointer.lastTravel=now;
+      pointer.handX=clamp((event.clientX-rect.left)/rect.width-.5,-.5,.5)*29;
+      if (now-pointer.lastHeart>=520 && pointer.strokeDistance>=Math.max(51,rect.width*.45)) {
+        pointer.lastHeart=now;
+        pointer.strokeDistance=0;
+        window.SlimeTapEmotions.trigger(menuTapEmotion,'love',now);
+      }
+      startMenuSlimeLoop();
     });
 
-    const endPointer = event => {
-      if (!slimePointer || slimePointer.id !== event.pointerId) return;
-      slimePointer = null;
-      try { els.slime.releasePointerCapture?.(event.pointerId); } catch (_) { /* pointer already released */ }
-      window.MenuPetpet.release(menuPetpet, performance.now());
+    const endPointer = (event, allowTap) => {
+      const pointer=slimePointer;
+      if (!pointer || pointer.id!==event.pointerId) return;
+      slimePointer=null;
+      try { els.slime.releasePointerCapture?.(event.pointerId); } catch (_) { /* capture already released */ }
+      const now=performance.now();
+      window.MenuPetpet.release(menuPetpet,now);
+      if (allowTap && !pointer.stroke && pointer.distance<12 && now-pointer.at<490 && !menuSlimeIsBusy()) {
+        pokeMenuSlime(now,event.clientX,event.clientY);
+      }
     };
-    els.slime.addEventListener('pointerup', endPointer);
-    els.slime.addEventListener('pointercancel', () => clearMenuSlimeInteraction());
-    els.slime.addEventListener('lostpointercapture', endPointer);
+    els.slime.addEventListener('pointerup', event=>endPointer(event,true));
+    els.slime.addEventListener('pointercancel', event=>endPointer(event,false));
+    els.slime.addEventListener('lostpointercapture', event=>endPointer(event,false));
     els.slime.addEventListener('keydown', event => {
-      if (!['Enter', ' '].includes(event.key) || menuSlimeIsBusy()) return;
+      if (!['Enter',' '].includes(event.key) || menuSlimeIsBusy()) return;
       event.preventDefault();
-      if (!event.repeat) beginMenuPetpet();
+      if (!event.repeat) pokeMenuSlime(performance.now());
     });
-    els.slime.addEventListener('keyup', event => {
-      if (!['Enter', ' '].includes(event.key)) return;
-      event.preventDefault();
-      window.MenuPetpet.release(menuPetpet, performance.now());
+    els.slime.addEventListener('click', event => {
+      // A synthesized accessibility click has no pointer-up counterpart.
+      if (event.detail===0 && !menuSlimeIsBusy()) pokeMenuSlime(performance.now());
     });
-    els.slime.addEventListener('blur', () => { if (!slimePointer) window.MenuPetpet.release(menuPetpet, performance.now()); });
     window.addEventListener('blur', clearMenuSlimeInteraction);
   }
 
@@ -14400,17 +14446,24 @@
 
   function drawMenuSlime(timestamp) {
     const paintStartedAt = performance.now();
+    if (menuPetpet.held && slimePointer && timestamp-slimePointer.lastTravel>255) window.MenuPetpet.release(menuPetpet,timestamp);
     const petPose = window.MenuPetpet.sample(menuPetpet, timestamp);
+    const reaction = window.HomeSlimePlay.sample(menuSlimePlay,timestamp,menuReducedMotion);
     if (!petPose.active && els.slime.classList.contains('petting')) els.slime.classList.remove('petting');
     menuSlimeCtx.clearRect(0, 0, 260, 260);
     const menuVisual = updateMenuCategoryVisuals(timestamp);
     const infinity = menuVisual.infinity > 0 && !tutorialActive();
     const categoryVisual = infinity ? {mass:menuVisual.mass} : menuVisual;
-    const tapPose=window.SlimeTapEmotions.sample(menuTapEmotion,timestamp);
-    const emotion = tapPose.active&&!menuSlimeIsBusy({ignoreModal:true})?tapPose.emotion:menuSlimeEmotion();
+    window.SlimeTapEmotions.sample(menuTapEmotion,timestamp);
+    const interactive = !menuSlimeIsBusy({ignoreModal:true});
+    const emotion = !interactive ? menuSlimeEmotion() : petPose.active ? 'petting'
+      : reaction.active ? reaction.emotion : menuSlimeEmotion();
+    const previousReaction=els.slime.dataset.reaction;
+    if (previousReaction!==emotion && (petPose.active || reaction.active) && interactive) els.slime.dataset.reaction=emotion;
+    else if(previousReaction && (!interactive || (!petPose.active && !reaction.active))) delete els.slime.dataset.reaction;
     const emotionTime = emotion === 'chewing' && menuChewStartedAt
       ? Math.max(0, timestamp - menuChewStartedAt)
-      : 0;
+      : reaction.active ? reaction.age : 0;
     const blinkPhase = timestamp % 4700;
     const selected = skinById(save.selectedSkin);
     const baseRadius = 70;
@@ -14430,12 +14483,12 @@
       timestamp
     };
     const showAvatar = !menuMutationReveal || window.MenuMutationReveal.needsCurrent(menuMutationReveal, timestamp);
-    const petAnchor = { x:130, top:slimeY-radius*.98, bottom:restingBottom, radius };
+    const petAnchor = { x:130+(slimePointer?.handX||0)*petPose.opacity, top:slimeY-radius*.98, radius };
     if (showAvatar) {
       menuSlimeCtx.save();
-      menuSlimeCtx.translate(130 + petPose.shakeX, restingBottom + petPose.shakeY);
-      menuSlimeCtx.rotate(petPose.tilt);
-      menuSlimeCtx.scale(petPose.scaleX*tapPose.scaleX, petPose.scaleY*tapPose.scaleY);
+      menuSlimeCtx.translate(130 + petPose.shakeX + reaction.x, restingBottom + petPose.shakeY + reaction.y);
+      menuSlimeCtx.rotate(petPose.tilt+reaction.tilt);
+      menuSlimeCtx.scale(petPose.scaleX*reaction.scaleX, petPose.scaleY*reaction.scaleY);
       menuSlimeCtx.translate(-130, -restingBottom);
       if(categoryVisual.phantom>=2.5){
         for(let i=0;i<2;i++){
@@ -14461,9 +14514,9 @@
     // The particle edge mask must not erase the planets or their nearby stars.
     if (showAvatar && categoryVisual.cosmos >= .5) {
       menuSlimeCtx.save();
-      menuSlimeCtx.translate(130 + petPose.shakeX, restingBottom + petPose.shakeY);
-      menuSlimeCtx.rotate(petPose.tilt);
-      menuSlimeCtx.scale(petPose.scaleX*tapPose.scaleX, petPose.scaleY*tapPose.scaleY);
+      menuSlimeCtx.translate(130 + petPose.shakeX + reaction.x, restingBottom + petPose.shakeY + reaction.y);
+      menuSlimeCtx.rotate(petPose.tilt+reaction.tilt);
+      menuSlimeCtx.scale(petPose.scaleX*reaction.scaleX, petPose.scaleY*reaction.scaleY);
       menuSlimeCtx.translate(-130, -restingBottom);
       const orbitState = {x:130,y:slimeY,radius,level:2,
         clock:timestamp,compact:true,alpha:Math.min(1,categoryVisual.cosmos)};
@@ -14478,8 +14531,10 @@
         if(p.front)window.SlimePhantomEffects.spirit(menuSlimeCtx,p,radius*.5,i,timestamp,Math.min(1,categoryVisual.phantom));
       }
     }
-    if (showAvatar && !menuSlimeIsBusy({ignoreModal:true})) {
-      if (menuAvatarOptions.accessory !== 'emojiFace') window.SlimeTapEmotions.draw(menuSlimeCtx,menuTapEmotion,{x:130,y:slimeY,radius,now:timestamp,reducedMotion:menuReducedMotion});
+    if (showAvatar && interactive) {
+      if (petPose.active && !menuReducedMotion) window.MenuPetpet.drawHand(menuSlimeCtx,petPose,petAnchor);
+      window.SlimeTapEmotions.draw(menuSlimeCtx,menuTapEmotion,{x:130,y:slimeY,radius,now:timestamp,reducedMotion:menuReducedMotion});
+      window.HomeSlimePlay.draw(menuSlimeCtx,menuSlimePlay,reaction,{x:130,y:slimeY,radius,now:timestamp,reduced:menuReducedMotion});
     }
     if (menuMutationReveal) window.MenuMutationReveal.draw(menuSlimeCtx, menuMutationReveal, timestamp);
     trackGraphicsCost(performance.now() - paintStartedAt);
@@ -14493,7 +14548,7 @@
     }
     menuSlimeAnimationId = requestAnimationFrame(menuSlimeFrame);
     const menuFrameInterval = menuMutationReveal ? (isLowPowerDevice() ? 24 : 15)
-      : menuPetpet.active || menuTapEmotion.clicks.length || menuTapEmotion.pet.active ? 15
+      : menuPetpet.active || menuTapEmotion.clicks.length || timestamp<menuSlimePlay.until ? (isLowPowerDevice()?24:15)
       : isMobileDevice() ? 42 : isLowPowerDevice() ? 36 : 32;
     if (document.hidden || platformSuspended || windowSuspended || timestamp - menuSlimeLastFrame < menuFrameInterval) return;
     menuSlimeLastFrame = timestamp;

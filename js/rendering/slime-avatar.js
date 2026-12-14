@@ -494,6 +494,30 @@
     return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
   }
 
+  function drawGrumpyBrows(ctx,radius,eyeX,eyeY,ink,hiddenSide) {
+    ctx.save();ctx.strokeStyle=ink;ctx.lineWidth=radius*.051;ctx.lineCap='round';
+    for (const side of [-1,1]) {
+      if (hiddenSide===side) continue;
+      const x=side*eyeX, y=eyeY-radius*.30;
+      ctx.beginPath();ctx.moveTo(x+side*radius*.14,y-radius*.055);
+      ctx.quadraticCurveTo(x,y-radius*.025,x-side*radius*.13,y+radius*.075);ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawGrumpyMouth(ctx,radius,y,emotion,time) {
+    const biting=emotion==='scolding'&&time<580;
+    const syllable=biting?Math.max(0,Math.sin(time/48))**.86:0;
+    ctx.beginPath();
+    if(syllable>.12){
+      ctx.ellipse(0,y,radius*(.104+syllable*.047),radius*(.029+syllable*.073),0,0,Math.PI*2);ctx.fill();
+      ctx.save();ctx.fillStyle='#ff9da7';ctx.beginPath();
+      ctx.ellipse(0,y+radius*.041,radius*.073,radius*.018*(.6+syllable),0,0,Math.PI*2);ctx.fill();ctx.restore();
+    }else{
+      ctx.moveTo(-radius*.13,y+.035*radius);ctx.quadraticCurveTo(0,y-.071*radius,radius*.13,y+.035*radius);ctx.stroke();
+    }
+  }
+
   function drawCuteFaceV2(targetCtx, {
     radius, emotion, faceInk, alpha: faceAlpha, gazeX, gazeY, blink, timestamp, emotionTime = 0,
     useReferenceFace = false, irisTint = '', cheekFilter = '', mouthStyle = '', nanoEyeOpenness = null,
@@ -534,6 +558,7 @@
     const closed = blink || closedHappy || emotion === 'chewing' || emotion === 'savoring' || emotion === 'anticipating';
     const squint = emotion === 'impact' || emotion === 'power';
     const surprised = emotion === 'surprised' || emotion === 'hungry';
+    const grumpy = emotion==='annoyed' || emotion==='scolding';
     const joyful = emotion === 'joy' || closedHappy;
     const eyeW = radius * (surprised ? .248 : .238);
     const eyeH = radius * (surprised ? .265 : .255);
@@ -877,6 +902,7 @@
       targetCtx.rect(hiddenEyeSide < 0 ? 0 : -radius * 2, -radius * 2, radius * 2, radius * 4);targetCtx.clip();
       drawPreparedEyes();targetCtx.restore();
     } else drawPreparedEyes();
+    if (grumpy && !hideEyes) drawGrumpyBrows(targetCtx,radius,eyeX,eyeY,faceInk,hiddenEyeSide);
 
     alpha = faceAlpha;
     targetCtx.globalAlpha = alpha * .82;
@@ -904,6 +930,8 @@
     targetCtx.lineWidth = Math.max(3.2, radius * .068);
     if (hideMouth) {
       // Keep the canvas save/restore balanced while a moustache covers the mouth.
+    } else if (grumpy) {
+      drawGrumpyMouth(targetCtx,radius,radius*.39,emotion,emotionTime);
     } else if (mouthStyle === 'concentrated') {
       const y=radius*.37;targetCtx.lineWidth=Math.max(1.3,radius*.046);targetCtx.beginPath();targetCtx.moveTo(-radius*.12,y);targetCtx.bezierCurveTo(-radius*.04,y-radius*.015,radius*.04,y-radius*.015,radius*.12,y);targetCtx.stroke();
     } else if (mouthStyle === 'pursed') {
@@ -1463,11 +1491,15 @@
       }
 
       targetCtx.restore();
+      const grumpy=emotion==='annoyed'||emotion==='scolding';
+      if(grumpy&&!hideAccessoryEyes&&nativeEyes>=.5)drawGrumpyBrows(targetCtx,radius,eyeX,eyeY+radius*.04,faceInk,hiddenEyeSide);
       targetCtx.strokeStyle = faceInk;
       targetCtx.fillStyle = faceInk;
       targetCtx.lineWidth = Math.max(2.3, radius * .075);
       if ((hideAccessoryMouth || nativeMouth<.5)) {
         // Covered by the wearable, not an additional mouth sprite.
+      } else if (grumpy) {
+        drawGrumpyMouth(targetCtx,radius,radius*.27,emotion,emotionTime);
       } else if (mouthStyle==='concentrated') {
         targetCtx.lineWidth=Math.max(1.3,radius*.046);targetCtx.beginPath();targetCtx.moveTo(-radius*.12,radius*.27);targetCtx.quadraticCurveTo(0,radius*.255,radius*.12,radius*.27);targetCtx.stroke();
       } else if (emotion === 'surprised' || emotion === 'hungry') {
