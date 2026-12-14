@@ -25,7 +25,9 @@ const key='slime_feed_and_fall_save';
    if(folder){fs.mkdirSync(folder,{recursive:true});await page.screenshot({path:folder+'/'+viewport.width+'-face-studio.png',fullPage:true});}
    await page.locator('[data-do=chewing]').click();await page.waitForFunction(()=>document.getElementById('reaction').textContent==='Жуёт');
    await page.locator('[data-do=power]').click();await page.waitForFunction(()=>document.getElementById('reaction').textContent==='Применяет силу');
-   await page.evaluate(async()=>{for(let i=0;i<8;i++){document.querySelector('[data-do=poke]').click();await new Promise(r=>setTimeout(r,99));}});
+   if(viewport.width===1280){
+    await page.evaluate(async()=>{for(let i=0;i<8;i++){document.querySelector('[data-do=poke]').click();await new Promise(r=>setTimeout(r,99));}});
+   }else await page.locator('[data-do=scolding]').click();
    await page.waitForFunction(()=>document.getElementById('reaction').textContent==='Слайм ворчит');
    for(const form of ['frostUltra','psionicsUltra','infinity','sporesUltra','anomalyAbsolute','glitchUltra']){
     await page.locator('#form').selectOption(form);
@@ -59,7 +61,7 @@ const key='slime_feed_and_fall_save';
      return (i,cols)=>{pixels.clearRect(0,0,224,192);pixels.drawImage(image,i%cols*224,Math.floor(i/cols)*192,224,192,0,0,224,192);return pixels.getImageData(0,0,224,192).data;};
     };
     const em=await atlas('emoji-classic-clean.webp'),glam=await atlas('glam-brows-clean.webp');
-    const sigmaTone=await atlas('sigma-portraits-balanced.webp');
+    const sigmaTone=await atlas('sigma-portraits-crisp.webp');
     const inkMass=p=>{
      let light=0,shadow=0;
      for(let k=0;k<p.length;k+=4){if(p[k+3]){if(p[k]>120)light+=p[k+3];else shadow+=p[k+3];}}
