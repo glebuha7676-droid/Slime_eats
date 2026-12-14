@@ -74,6 +74,33 @@ assert.equal(run.energy,70);assert.equal(run.energyStats.hazardSpent,30);
   step(r,.21,hooks);assert(hits.some(e=>e[0]===5&&e[1]==='skyShard'));
   assert.equal(hits.filter(e=>e[1]==='crust').length,1);
 }
+// A full shaft and both walls still get three distinct landing spots and a
+// short-lived sharp hazard. Cover different scatter patterns, not just one fan.
+{
+  const signatures=new Set();
+  for(let col=0;col<6;col++)for(let seed=1;seed<=20;seed++){
+    const bomb=block('crust',col*70,210),rocks=[];
+    for(let row=4;row<=7;row++)for(let j=0;j<6;j++)rocks.push(block(null,j*70,row*70));
+    const r=fixture([bomb,...rocks],5),hits=[];
+    r.slime.x=0;r.slime.y=-400;
+    let rng=seed*310221;
+    const hooks={random:()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/4294967296),hurt:(x,y,n,kind)=>hits.push([n,kind])};
+    H.breakCrust(r,bomb,hooks);
+    const trio=r.planetHazardState.projectiles;
+    assert.equal(new Set(trio.map(p=>Math.floor(p.tx/70))).size,3);
+    assert(trio.every(p=>p.tx>0&&p.tx<420&&p.ty>bomb.y+bomb.h));
+    if(col===2)signatures.add(trio.map(p=>[Math.floor(p.tx/70),Math.round(p.ty/70)]).join('|'));
+    step(r,.82,hooks);
+    assert.equal(trio.length,3);assert(trio.every(p=>p.landed&&p.x===p.tx&&p.y===p.ty));
+    const p=trio[1];r.slime.x=p.x;r.slime.y=p.y;
+    step(r,.01,hooks);assert.deepEqual(hits,[[5,'skyShard']]);
+    assert.equal(trio.length,2);
+    step(r,1.1,hooks);
+    assert.equal(trio.length,0);
+    assert(rocks.every(b=>!b.dead&&b.hp===3));
+  }
+  assert(signatures.size>=8);
+}
 assert.equal(Terrain.build({worldId:4,planetInfluence:100}).hazards.length,0);
 
 for(const [offset,expected] of [[0,20],[65,10],[110,0]]){

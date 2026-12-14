@@ -285,11 +285,25 @@
     h.spent=true;
     const x=cx(b),y=cy(b),c=run.cellSize,state=run.planetHazardState;
     emit(run,'crustFracture',x,y,.57,{radius:b.w*1.10,large:true});
-    for(const [i,a] of [-.68,0,.68].entries()){
-      // Three sharp fragments fan downward. The center one drops farther.
-      const speed=c*(i===1?4.65:4.15);
-      state.projectiles.push({kind:'skyShard',source:b,x:x+Math.sin(a)*c*.17,y:y+c*.19,
-        vx:Math.sin(a)*speed,vy:Math.cos(a)*speed,r:c*.097,age:0,life:.67+i*.035});
+    const rand=hooks.random||Math.random,left=run.gridOffsetX??0,cols=run.columns??6;
+    const column=clamp(Math.floor((x-left)/c),0,cols-1);
+    const lanes=[];
+    // Distinct nearby landing columns, sampled without replacement, even at a side wall.
+    for(let d=-2;d<=2;d++)if(column+d>=0&&column+d<cols)lanes.push(column+d);
+    const first=lanes.splice(Math.floor(rand()*lanes.length),1)[0];
+    const chosen=[first];
+    for(let i=0;i<2;i++)chosen.push(lanes.splice(Math.floor(rand()*lanes.length),1)[0]);
+    const depths=[1,2,3],mapBottom=run.rowCount==null?Infinity:(run.blockRowOrigin??0)+run.rowCount*c;
+    for(const [i,col] of chosen.sort((a,b)=>a-b).entries()){
+      const depth=depths.splice(Math.floor(rand()*depths.length),1)[0];
+      const tx=left+(col+.29+rand()*.42)*c;
+      const ty=Math.max(y+c*.68,Math.min(mapBottom-c*.30,y+c*(depth*.71+.31+rand()*.23)));
+      const travel=.36+depth*.097+rand()*.105;
+      const ox=x+(i-1)*c*.12,oy=y+c*.13;
+      const spin=(i===1?-1:1)*(2.9+rand()*2.9);
+      state.projectiles.push({kind:'skyShard',source:b,x:ox,y:oy,ox,oy,tx,ty,travel,
+        bend:.49+rand()*.48,spin,tilt:(rand()-.5)*.84,r:c*(.123+rand()*.027),
+        vx:(tx-ox)/travel,vy:(ty-oy)*.45/travel,age:0,life:travel+1.06,landed:false});
     }
     // Preserve each fresh trio while bounding older particles in a chain.
     if(state.projectiles.length>18)state.projectiles.splice(0,state.projectiles.length-18);
@@ -539,13 +553,24 @@
       p.age+=dt;
       if(p.kind==='skyShard'){
         if(p.age>=p.life)continue;
-        const end=rayEnd(run,x,y,dx,dy,p.source,p.age<.20);
-        if(distanceToSegment(s.x,s.y,x,y,end.endX,end.endY)<=s.radius*.78+p.r){
-          hooks.hurt?.(x,y,CONFIG.crystalSplinterDamage,'skyShard');
-          emit(run,'crystalGraze',x,y,.24,{radius:c*.26});continue;
+        if(!p.landed){
+          const q=Math.min(1,p.age/p.travel),horizontal=q*(p.bend+(1-p.bend)*q);
+          p.x=p.ox+(p.tx-p.ox)*horizontal;
+          p.y=p.oy+(p.ty-p.oy)*q*(.42+.58*q);
+          p.vx=(p.x-x)/dt;p.vy=(p.y-y)/dt;
+          if(q===1){
+            p.x=p.tx;p.y=p.ty;
+            p.landed=true;
+            emit(run,'crystalGraze',p.x,p.y,.27,{radius:c*.31});
+          }
         }
-        if(end.t<1){emit(run,'crystalGraze',end.endX,end.endY,.24,{radius:c*.27});continue;}
-        p.x+=dx;p.y+=dy;p.vy+=c*3.1*dt;
+        // The shards are foreground hazards; nearby terrain is untouched so
+        // all three stay visible and reach their landing spots in a packed shaft.
+        if(distanceToSegment(s.x,s.y,x,y,p.x,p.y)<=s.radius*.78+p.r){
+          if(hooks.hurt?.(p.x,p.y,CONFIG.crystalSplinterDamage,'skyShard')!==false){
+            emit(run,'crystalGraze',p.x,p.y,.24,{radius:c*.26});continue;
+          }
+        }
         state.projectiles[n++]=p;continue;
       }
       if(p.age>=p.life)continue;

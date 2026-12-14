@@ -44,10 +44,12 @@
     const h=b.planetHazard,w=b.w,t=run.planetHazardState.time,beat=reduced?.28:.28+.25*Math.sin(t*3.1+b.id*.3);
     const x=b.x+w*.5,y=sy+b.h*.5;
     c.save();c.translate(x,y);
-    glow(c,0,w*.23,w*.99,w*.64,beat*.47);
-    if(!reduced){c.rotate((h.variant===1?-.06:.04)+(h.recoil||0)*.05);if(h.variant===1)c.scale(-1,1);}
-    if(!art(c,'bomb',0,-w*.16,w*1.05,b.h*1.29,true))fallback(c,0,0,w,b.h);
-    glow(c,h.variant===1?-w*.16:w*.16,-w*.22,w*.50,w*.46,.2+beat*.38);
+    glow(c,0,b.h*.24,w*.92,b.h*.43,beat*.42);
+    if(h.variant===1)c.scale(-1,1);
+    // Keep the approved painted cracks and cloud base, but compose it
+    // as a squat one-tile block with breathing room on all four sides.
+    if(!art(c,'bomb',0,b.h*.027,w*.79,b.h*.89))fallback(c,0,0,w,b.h);
+    glow(c,w*.07,-b.h*.12,w*.39,b.h*.40,.12+beat*.31);
     c.restore();
   }
   function cracks(c,w,hp,max){
@@ -142,12 +144,22 @@
     c.restore();
   }
   function projectile(c,p,cy,reduced){
-    const x=p.x,y=p.y-cy,a=Math.atan2(p.vy,p.vx),s=p.r;
-    const fade=1-smooth((p.age/p.life-.69)/.31);
-    glow(c,x-Math.cos(a)*s*1.15,y-Math.sin(a)*s*1.15,s*5.2,s*4.6,fade*.49);
-    c.save();c.translate(x,y);c.rotate(a+Math.PI*.50);c.globalAlpha*=fade;
-    if(!reduced){c.save();c.globalAlpha*=.25;art(c,'shard',0,s*1.3,s*1.8,s*4.3,true);c.restore();}
-    art(c,'shard',0,0,s*2.85,s*5.8,true);c.restore();
+    const x=p.x,y=p.y-cy,s=p.r;
+    const fade=1-smooth((p.age-p.life+.27)/.27);
+    const q=clamp(p.age/p.travel),settle=ease((p.age-p.travel)/.14);
+    const angle=Math.atan2(p.vy,p.vx);
+    if(p.landed){
+      glow(c,x,y+s*.50,s*3.35,s*1.48,fade*.58);
+      c.save();c.translate(x,y);c.globalAlpha*=fade;
+      c.rotate(p.tilt+(reduced?0:(1-settle)*p.spin*.12));
+      art(c,'shard',0,-s*.06,s*1.94,s*2.85,true);c.restore();
+      return;
+    }
+    const trail=reduced?0:.32;
+    glow(c,x-Math.cos(angle)*s*.87,y-Math.sin(angle)*s*.87,s*3.5,s*3.16,trail);
+    c.save();c.translate(x,y);c.globalAlpha*=fade;
+    c.rotate(p.tilt+(reduced?0:p.spin*q));
+    art(c,'shard',0,0,s*2.35,s*3.36,true);c.restore();
   }
   function effect(c,run,e,reduced){
     const x=e.x,y=e.y-run.cameraY,t=clamp(e.age/e.duration);

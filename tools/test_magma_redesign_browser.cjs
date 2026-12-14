@@ -44,6 +44,7 @@ const hook=prep+`window.__calderaQA={
   const p=this.block.planetHazard,z=run.planetHazardState;
   return {energy:run.energy,clock:z.time,dead:this.block.dead,phase:p.phase,marker:PLANET_HAZARDS.eruptionMarker(run,p),
    effects:z.effects.map(e=>({kind:e.kind,age:e.age,w:e.w,h:e.h})),shards:z.projectiles.filter(e=>e.kind==='skyShard').length,
+   spread:z.projectiles.filter(e=>e.kind==='skyShard').map(e=>({x:e.x,y:e.y,targetX:e.tx,targetY:e.ty,landed:e.landed})),cell:run.cellSize,bombBottom:this.block.y+this.block.h,
    pending:z.crystallizing.size,turn:z.skyHeartGroups.get(p.link)?.turn,wall:run.planetHazards.filter(b=>b.planetHazard.kind==='crystalWall'&&!b.dead).length,
    triplet:this.triplet?.map(b=>({hp:b.hp,dead:b.dead,kind:b.planetHazard?.kind??null,warned:!!b.skyCrystalWarning}))};
  },
@@ -57,6 +58,7 @@ const hook=prep+`window.__calderaQA={
   resolveBlockHit(b,{nx:0,ny:-1,penetration:1},performance.now());
   return this.draw();
  },
+ watchShards(){run.slime.y=this.block.y-run.cellSize*2;return this.tick(36);},
  liveness(){
    const b=this.block,s=run.slime;
    s.x=b.x+b.w*.5;s.y=b.y+run.cellSize*1.1;s.vx=s.vy=0;
@@ -89,7 +91,13 @@ const hook=prep+`window.__calderaQA={
    await launch('crust');await shot('bomb-before');
    let state=await page.evaluate(()=>__calderaQA.bumpBomb());
    assert(state.dead&&state.shards===3);assert.equal(state.energy,85);
-   await page.evaluate(()=>__calderaQA.tick(9));await shot('bomb-release');
+   assert.equal(new Set(state.spread.map(p=>Math.floor(p.targetX/state.cell))).size,3);
+   assert(state.spread.every(p=>p.targetY>state.bombBottom));
+   await page.evaluate(()=>__calderaQA.tick(13));await shot('bomb-release');
+   state=await page.evaluate(()=>__calderaQA.watchShards());
+   assert.equal(state.spread.length,3);
+   assert(state.spread.every(p=>p.landed&&p.x===p.targetX&&p.y===p.targetY));
+   await shot('bomb-landed');
 
    await launch('eruption');
    state=await page.evaluate(()=>__calderaQA.tick(43));
@@ -117,7 +125,7 @@ const hook=prep+`window.__calderaQA={
    state=await page.evaluate(()=>__calderaQA.tick(65));
    assert(state.dead&&state.wall===0&&state.pending===0);
    assert.deepEqual(errors,[]);
-   console.log(width+': touch shatters bomb, 3 descending shards, locked 2x2 eruption, repeated targeted waves, exact line cancellation, six-HP glass and heart collapse.');
+   console.log(width+': touch shatters bomb, 3 distinct shard landings, locked 2x2 eruption, repeated targeted waves, exact line cancellation, six-HP glass and heart collapse.');
    await page.close();
   }
  }finally{await b.close();}
