@@ -520,7 +520,7 @@
 
   function drawCuteFaceV2(targetCtx, {
     radius, emotion, faceInk, alpha: faceAlpha, gazeX, gazeY, blink, timestamp, emotionTime = 0,
-    useReferenceFace = false, irisTint = '', cheekFilter = '', mouthStyle = '', nanoEyeOpenness = null,
+    useReferenceFace = false, irisTint = '', cheekFilter = '', showCheeks = true, mouthStyle = '', nanoEyeOpenness = null,
     nanoEyeCount = 0, psionicsEyes = false, phantomEyes = false, sporesEyes = false,
     fireEyes = false, electricEyes = false, frostEyes = false, cosmosEyes = false, glitchEyes = false,
     glitchFaceLevel = 0, infinityEyes = false, anomalyEyes = false, hideEyes = false, hideMouth = false, eyeMagnification = 1, hiddenEyeSide = 0, eyeClosure = 0, eyesOpacity = 1, mouthOpacity = 1
@@ -906,10 +906,10 @@
 
     alpha = faceAlpha;
     targetCtx.globalAlpha = alpha * .82;
-    if (useReferenceFace) {
+    if (showCheeks && useReferenceFace) {
       targetCtx.globalAlpha = alpha;
       drawReferenceFaceLayer(tintedCheekLayer(cheekFilter), 0, radius * .035, .94);
-    } else {
+    } else if (showCheeks) {
       for (const side of [-1, 1]) {
         const cheekX = side * radius * .54;
         const cheekY = radius * .3;
@@ -1396,6 +1396,7 @@
     reactive?.drawBodyFront(targetCtx,accessory,accessoryOptions);
     const accessoryPose = reactive?.pose(targetCtx,accessory,accessoryOptions);
     const nativeEyes = accessoryPose?.nativeEyes ?? 1, nativeMouth = accessoryPose?.nativeMouth ?? 1;
+    const showCheeks = accessoryPose?.nativeCheeks !== false;
     const hideAccessoryEyes = Boolean(window.SlimeAccessories?.coversEyes(accessory));
     const hideAccessoryMouth = Boolean(window.SlimeAccessories?.coversMouth(accessory));
     targetCtx.translate(0, faceOffsetY);
@@ -1403,7 +1404,7 @@
     if (cuteV2) {
       drawCuteFaceV2(targetCtx, {
         radius, emotion, faceInk, alpha, gazeX, gazeY, blink, eyeClosure, timestamp, emotionTime,
-        useReferenceFace, irisTint, cheekFilter, mouthStyle, nanoEyeOpenness,
+        useReferenceFace, irisTint, cheekFilter, showCheeks, mouthStyle, nanoEyeOpenness,
         nanoEyeCount: bodyVariant === 'technoUltra' || nanoEyeOpenness != null ? 1 : 0,
         psionicsEyes, phantomEyes, sporesEyes, fireEyes, electricEyes, frostEyes, cosmosEyes, glitchEyes,
         glitchFaceLevel, infinityEyes: bodyVariant === 'infinity', anomalyEyes: bodyVariant === 'anomalyAbsolute',
@@ -1428,11 +1429,13 @@
     targetCtx.lineCap = 'round';
     targetCtx.lineJoin = 'round';
 
-    const cheekPuff = chewSquint ? 1 + (1 - chewPulse) * .16 : 1;
-    targetCtx.globalAlpha = alpha * (closedHappy ? .68 : chewSquint ? .58 + (1 - chewPulse) * .12 : .48);
-    targetCtx.fillStyle = '#f78591';
-    targetCtx.beginPath(); targetCtx.ellipse(-radius * .45, radius * .14, radius * .14 * cheekPuff, radius * .075 * cheekPuff, 0, 0, Math.PI * 2); targetCtx.fill();
-    targetCtx.beginPath(); targetCtx.ellipse(radius * .45, radius * .14, radius * .14 * cheekPuff, radius * .075 * cheekPuff, 0, 0, Math.PI * 2); targetCtx.fill();
+    if (showCheeks) {
+      const cheekPuff = chewSquint ? 1 + (1 - chewPulse) * .16 : 1;
+      targetCtx.globalAlpha = alpha * (closedHappy ? .68 : chewSquint ? .58 + (1 - chewPulse) * .12 : .48);
+      targetCtx.fillStyle = '#f78591';
+      targetCtx.beginPath(); targetCtx.ellipse(-radius * .45, radius * .14, radius * .14 * cheekPuff, radius * .075 * cheekPuff, 0, 0, Math.PI * 2); targetCtx.fill();
+      targetCtx.beginPath(); targetCtx.ellipse(radius * .45, radius * .14, radius * .14 * cheekPuff, radius * .075 * cheekPuff, 0, 0, Math.PI * 2); targetCtx.fill();
+    }
     targetCtx.globalAlpha = alpha;
 
     if (emotion === 'hurt') {

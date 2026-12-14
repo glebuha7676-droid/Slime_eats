@@ -14,7 +14,6 @@
   const files={
     ...approvedFiles,
     catFace:['cat-ear','cat-nose','cat-whiskers'],
-    sigmaFace:['sigma-left','sigma-right','sigma-mouth','sigma-chin'],
     ledMask:['led-base','led-neutral','led-blink','led-happy','led-surprised','led-hurt','led-power'],
     catHeadphones:window.SlimeHeadphonesFit?.files??['headphones-band','headphones-ear','headphones-cup','headphones-mic'],
     flowerCrown:['flower-crown-front','flower-crown-back'],
@@ -98,7 +97,6 @@
   const joy=new Set(['joy','petting','savoring','pleased']);
   function poseKey(id,o) {
     const e=o.emotion;
-    if(id==='sigmaFace')return 'signature';
     if(id==='ledMask') {
       return quick.has(e)?'hurt':e==='power'?'power':
         e==='hungry'||e==='surprised'?'surprised':joy.has(e)||e==='chewing'?'happy':'neutral';
@@ -106,7 +104,6 @@
     return '';
   }
   function available(id,key) {
-    if(id==='sigmaFace')return ['sigma-left','sigma-right','sigma-mouth'].every(has);
     return id==='ledMask'?has('led-base')&&has('led-'+key):id==='buttonEyes'?has('button-eye'):approvedFiles[id]?approvedFiles[id].every(has):true;
   }
 
@@ -114,7 +111,6 @@
     if(!ids.has(id))return null;
     whenReady(id);
     if(rig?.owned(id))return rig.pose(ctx,id,o);
-    if(id==='sigmaFace')return {nativeEyes:0,nativeMouth:0};
     const next=poseKey(id,o);
     if(!available(id,next))return null;
     if(id!=='ledMask')return {
@@ -135,18 +131,6 @@
     const elapsed=Math.max(0,t-timeline.since);
     const phase=motion?.matches||timeline.previous===next?1:fast?mix(.8,1,ease(elapsed/duration)):ease(elapsed/duration);
     return {current:next,previous:timeline.previous,phase,elapsed,nativeEyes:0,nativeMouth:1};
-  }
-
-  function drawSigma(ctx,o) {
-    const hue=o.bodyVariant==='fireUltra'?-115:o.bodyVariant==='frostUltra'?57:o.bodyVariant==='electricUltra'?-65:0;
-    const e=rig?.semantic(o.emotion),blink=o.blink||o.eyeClosure>.72;
-    const poke=e==='poke'||e==='annoyed'||e==='scold',chew=e==='chew'||e==='scold';
-    const squeeze=blink?.14:poke?1.12:1;
-    const y=poke?-4:0;
-    faceSprite(ctx,'sigma-left',o,326,411+y,97,{hue,scaleY:squeeze});
-    faceSprite(ctx,'sigma-right',o,434,399+y,98,{hue,scaleY:squeeze});
-    const pulse=chew&&!motion?.matches?(1-Math.cos((o.emotionTime||o.timestamp)/43))*.5:0;
-    faceSprite(ctx,'sigma-mouth',o,385,478,54,{scaleY:1+pulse*.78});
   }
 
   const lensPoints=[[63,102],[70,86],[86,66],[113,43],[132,40],[189,40],[208,47],[231,70],
@@ -193,13 +177,6 @@
     if(approvedFiles[id]){
       approvedA?.drawBodyFront?.(ctx,id,o,{fitSprite,faceSprite,has,motion});
       approvedB?.drawFront?.(ctx,id,o,{fitSprite,faceSprite,has,motion});
-      return;
-    }
-    if(id==='sigmaFace') {
-      whenReady(id);
-      ctx.save();ctx.globalCompositeOperation='soft-light';
-      fitSprite(ctx,'sigma-chin',o.radius,380,511,164,{opacity:.87});
-      ctx.restore();
       return;
     }
     if(id!=='pixelHearts')return;
@@ -257,10 +234,8 @@
       }
     } else if(rig?.owned(id)) {
       rig.draw(ctx,id,o,p);
-    } else if(id==='sigmaFace') {
-      drawSigma(ctx,o);
     }
   }
   window.SlimeReactiveAccessories=Object.freeze({whenReady,pose,drawBehind,drawBodyFront,drawFace,
-    coversEyes:(id,o)=>Boolean(rig?.owned(id)||id==='sigmaFace'||((id==='ledMask'||id==='buttonEyes'||approvedB?.coversEyes?.(id))&&available(id,poseKey(id,o)))),has:id=>ids.has(id)});
+    coversEyes:(id,o)=>Boolean(rig?.owned(id)||((id==='ledMask'||id==='buttonEyes'||approvedB?.coversEyes?.(id))&&available(id,poseKey(id,o)))),has:id=>ids.has(id)});
 })();

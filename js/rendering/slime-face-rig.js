@@ -5,9 +5,10 @@
   const tile={w:224,h:192,eye:108};
   const base='assets/ui/wardrobe/faces/';
   const configs={
-    animeFace:{file:base+'anime-rig.webp',columns:3,w:1.55,mouth:.365,map:{calm:0,blink:1,joy:2,power:3,poke:4,annoyed:5,hurt:6,chew:7,content:8}},
-    emojiFace:{file:base+'emoji-rig.webp',columns:3,w:1.43,mouth:.365,map:{calm:0,blink:1,joy:2,poke:3,annoyed:4,power:5,hurt:6,chew:7,content:8}},
-    robloxFace:{file:base+'glam-rig.webp',columns:2,w:1.48,mouth:.460,map:{calm:0,blink:1,chew:2,poke:3}}
+    animeFace:{file:base+'anime-rig.webp',columns:3,w:1.55,eyes:.061,mouth:.365,mouthScale:1.14,map:{calm:0,blink:1,joy:2,power:3,poke:4,annoyed:5,scold:5,hurt:6,chew:7,chewEyes:0,content:8}},
+    emojiFace:{file:base+'emoji-rig.webp',columns:3,w:1.43,eyes:.076,mouth:.373,nativeCheeks:false,detail:{tile:11,y:.277},map:{calm:0,blink:1,joy:2,poke:3,annoyed:4,scold:5,hurt:6,chew:7,chewEyes:0,content:8,power:9,chewClosed:10,talkClosed:9,talkOpen:5}},
+    robloxFace:{file:base+'glam-rig.webp',columns:2,w:1.48,eyes:.055,mouth:.460,mouthScale:.94,map:{calm:0,blink:1,chew:2,chewEyes:0,poke:3,annoyed:4,scold:4,talkOpen:5}},
+    sigmaFace:{file:base+'sigma-rig.webp',columns:3,w:1.53,eyes:.068,mouth:.396,nativeCheeks:false,detail:{tile:8,y:.58,scale:1.17},map:{calm:0,blink:1,chew:2,chewEyes:0,poke:3,hurt:3,annoyed:4,scold:4,chewClosed:5,talkOpen:2}}
   };
   const assets=new Map(),timeline=new WeakMap();
   const mq=window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -36,8 +37,8 @@
   }
   function frame(id,state){
     const map=configs[id].map;
-    if(state==='scold')return map.annoyed??map.poke;
-    if(state==='impact')return map.hurt??map.poke;
+    if(state==='scold')return map.scold??map.annoyed??map.poke??map.calm;
+    if(state==='impact')return map.hurt??map.poke??map.calm;
     if(state==='expect')return map.joy??map.calm;
     return map[state]??map.calm;
   }
@@ -51,11 +52,12 @@
     else if(previous.state!==state)previous={state,old:previous.state,at:now,last:now};
     previous.last=now;list.set(id,previous);
     // Always own both channels, including while its assets are loading.
-    return {...previous,nativeEyes:0,nativeMouth:0};
+    return {...previous,nativeEyes:0,nativeMouth:0,nativeCheeks:configs[id].nativeCheeks!==false};
   }
   function anchor(o,id){
     const f=o.cuteV2===false?.83:1,r=o.radius;
-    return {f,r,eyesY:r*(o.cuteV2===false?-.115:.008),mouthY:r*(configs[id].mouth+(o.cuteV2===false?-.12:0))};
+    const offset=o.cuteV2===false?-.123:0;
+    return {f,r,eyesY:r*(configs[id].eyes+offset),mouthY:r*(configs[id].mouth+offset)};
   }
   function paint(ctx,ref,cfg,i,eyes,x,y,unit,sx=1,sy=1){
     const h=eyes?tile.eye:tile.h-tile.eye;
@@ -69,31 +71,39 @@
     if(!ref?.ready)return; // Never show a different character's face.
     const {r,f,eyesY,mouthY}=anchor(o,id), motion=!mq?.matches;
     const age=Math.max(0,o.timestamp-p.at), state=p.state;
-    const snappy=state==='hurt'||state==='impact'||state==='poke';
+    const snappy=state==='hurt'||state==='impact'||state==='poke'||state==='annoyed';
     const windowMs=snappy?77:132,phase=motion?clamp(age/windowMs):1;
     const mouthing=state==='chew'||state==='scold';
     const active=phase<.30&&!snappy&&!mouthing?p.old:state;
     const settle=phase<1&&!mouthing?Math.sin(phase*Math.PI)*.07:0;
     const closing=Math.max(o.blink?1:0,clamp(o.eyeClosure||0));
     const blink=closing>.70;
-    const eyes=blink?cfg.map.blink:frame(id,active);
+    const eyes=blink?cfg.map.blink:active==='chew'?(cfg.map.chewEyes??cfg.map.calm):frame(id,active);
     const unit=r*cfg.w*f/tile.w;
     const gazeX=clamp(o.gazeX||0,-1,1)*r*.035, gazeY=clamp(o.gazeY||0,-1,1)*r*.022;
+    // Face details have their own fixed anchor, unaffected by gaze, blink or jaw squash.
+    const d=cfg.detail;
+    if(d){
+      const offset=o.cuteV2===false?-.123:0;
+      paint(ctx,ref,cfg,d.tile,false,0,r*(d.y+offset),unit,d.scale??1);
+    }
     paint(ctx,ref,cfg,eyes,true,gazeX,eyesY+gazeY,unit,1,blink?1:1-.51*closing-settle);
     let mouth=frame(id,active), stretch=1;
-    const clock=o.emotionTime>0?o.emotionTime:age;
+    // The local state clock resets for each reaction. It is always milliseconds.
     if(active==='chew'){
-      const chew=motion?(1-Math.cos(clock/255*Math.PI*2))*.5:1;
-      mouth=chew>.28?cfg.map.chew:cfg.map.calm;
-      stretch=.63+chew*.37;
+      const turn=motion?(age%322)/322:.6;
+      // Open to bite, close into a soft chew, then return to the bite.
+      mouth=turn<.39?cfg.map.chew:(cfg.map.chewClosed??cfg.map.calm);
+      const chew=(1+Math.cos(turn*Math.PI*2))*.5;
+      stretch=turn<.39?.81+chew*.19:.92+chew*.08;
     }else if(active==='scold'){
-      const talk=motion?(1-Math.cos(clock/129*Math.PI*2))*.5:1;
-      mouth=talk>.44?cfg.map.chew:(cfg.map.annoyed??cfg.map.poke);
-      stretch=.61+talk*.39;
+      const talk=motion?(1-Math.cos(age/174*Math.PI*2))*.5:0;
+      mouth=talk>.48?(cfg.map.talkOpen??cfg.map.chew):(cfg.map.talkClosed??frame(id,'scold'));
+      stretch=talk>.48?.86+talk*.14:1;
     }else if(active==='expect'&&cfg.map.joy!=null){
       mouth=cfg.map.poke;stretch=.8;
     }
-    paint(ctx,ref,cfg,mouth,false,0,mouthY,unit,1+settle*.12,stretch);
+    paint(ctx,ref,cfg,mouth,false,0,mouthY,unit,(cfg.mouthScale??1)*(1+settle*.12),stretch);
   }
   window.SlimeFaceRig=Object.freeze({owned,preload,pose,draw,semantic,anchor});
 })();

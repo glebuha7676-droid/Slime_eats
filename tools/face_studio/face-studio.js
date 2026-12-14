@@ -97,7 +97,8 @@
       if(accessory==='prismGlasses')reactive.drawFace(ctx,accessory,common,null,A.info(accessory));
       if(by('guide').checked){
         ctx.strokeStyle='#e3faff90';ctx.lineWidth=1;ctx.setLineDash([4,4]);
-        for(const py of [radius*.008,radius*(cosmetic==='robloxFace'?.46:.365)]){ctx.beginPath();ctx.moveTo(-radius*.86,py);ctx.lineTo(radius*.86,py);ctx.stroke();}
+        const placement=window.SlimeFaceRig.owned(cosmetic)?window.SlimeFaceRig.anchor(common,cosmetic):{eyesY:radius*.008,mouthY:radius*.365};
+        for(const py of [placement.eyesY,placement.mouthY]){ctx.beginPath();ctx.moveTo(-radius*.86,py);ctx.lineTo(radius*.86,py);ctx.stroke();}
         ctx.beginPath();ctx.moveTo(0,-radius*.68);ctx.lineTo(0,radius*.65);ctx.stroke();
         ctx.setLineDash([]);
       }

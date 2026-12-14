@@ -13,7 +13,7 @@
     {id:'infinityGlasses',rarity:'legendary',name:'Очки Бесконечности',description:'Сине-фиолетовые линзы с космическим бликом.',image:'assets/ui/wardrobe/accessories/infinity-glasses.webp'},
     {id:'prismGlasses',rarity:'prismatic',name:'Очки «Призма»',description:'Цветные грани преломляют свет, как маленькая радуга.',image:'assets/ui/wardrobe/accessories/prism-glasses.webp'},
     {id:'catFace',rarity:'rare',name:'Кошачья мордочка',description:'Бархатные ушки, носик и усики.',image:'assets/ui/wardrobe/reactive/catFace.webp'},
-    {id:'sigmaFace',rarity:'epic',name:'Сигма',description:'Невозмутимая ухмылка. Моргает, жуёт и реагирует на тычки.',image:'assets/ui/wardrobe/reactive/sigmaFace.webp'},
+    {id:'sigmaFace',rarity:'epic',name:'Сигма',description:'Невозмутимая ухмылка. Моргает, жуёт и реагирует на тычки.',image:'assets/ui/wardrobe/faces/sigma-icon.webp'},
     {id:'robloxFace',rarity:'epic',name:'Модное лицо',description:'Выразительные глаза, стрелки и розовая улыбка.',image:'assets/ui/wardrobe/faces/glam-icon.webp'},
     {id:'animeFace',rarity:'legendary',name:'Аниме-лицо',description:'Большие глаза и собственные выражения.',image:'assets/ui/wardrobe/faces/anime-icon.webp'},
     {id:'emojiFace',rarity:'legendary',name:'Эмодзи-лицо',description:'Свои мимика и реакции, даже когда слайм отдыхает.',image:'assets/ui/wardrobe/faces/emoji-icon.webp'},

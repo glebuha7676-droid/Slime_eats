@@ -73,16 +73,23 @@ const key='slime_feed_and_fall_save';
        const o={radius:100,cuteV2:true,emotion,blink,timestamp,emotionTime,bodyVariant};
        const p=SlimeReactiveAccessories.pose(c,id,o);SlimeReactiveAccessories.drawFace(c,id,o,p);
        c.drawImage=draw;c.restore();
-       if(calls.length!==(id==='sigmaFace'?3:2))throw Error('Missing or duplicate face channel for '+id);
-       return [JSON.stringify(calls.slice(0,-1)),JSON.stringify(calls.at(-1))];
+       if(calls.length!==(['sigmaFace','emojiFace'].includes(id)?3:2))throw Error('Missing or duplicate face channel for '+id);
+       return [JSON.stringify(calls.at(-2)),JSON.stringify(calls.at(-1)),calls.length===3?JSON.stringify(calls[0]):null];
       };
       const awake=faceOnly('focused',false,12000,0),blink=faceOnly('focused',true,12200,0);
-      if(awake[0]===blink[0]||awake[1]!==blink[1])throw Error('Blink must only change eyes: '+id+' '+bodyVariant);
-      const bite=faceOnly('chewing',false,13200,132), relax=faceOnly('chewing',false,13300,256);
-      if(bite[0]!==relax[0]||bite[1]===relax[1])throw Error('Chew must only move mouth: '+id+' '+bodyVariant);
+      if(awake[0]===blink[0]||awake[1]!==blink[1]||awake[2]!==blink[2])throw Error('Blink must only change eyes: '+id+' '+bodyVariant);
+      const bite=faceOnly('chewing',false,13200,0), relax=faceOnly('chewing',false,13385,185);
+      if(bite[0]!==awake[0]||bite[0]!==relax[0]||bite[1]===relax[1]||bite[2]!==relax[2])throw Error('Chew must only move mouth: '+id+' '+bodyVariant);
+      const annoyed=faceOnly('annoyed',false,14500,0),scold=faceOnly('scolding',false,15000,0);
+      if(annoyed[0]===awake[0]||scold[0]===awake[0]||scold[2]!==awake[2])throw Error('Scolding must frown without drifting stamped detail: '+id);
+      if(id==='emojiFace'){
+       const y=faceOnly('joy',false,15800,0), h=faceOnly('hurt',false,16500,0);
+       if(annoyed[0]===scold[0]||y[0]===h[0]||y[1]===h[1]||y[2]!==h[2])throw Error('Emoji reactions must stay distinct with fixed cheeks');
+      }
       for(const emotion of states){
        const props={emotion,radius:100,timestamp:14000,cuteV2:true};
        const p=SlimeReactiveAccessories.pose(c,id,props);
+       if(p.nativeCheeks===['sigmaFace','emojiFace'].includes(id))throw Error('Incorrect native blush ownership: '+id);
        if(p.nativeEyes!==0||p.nativeMouth!==0)throw Error('Native face leakage: '+id+' '+emotion);
       }
      }
