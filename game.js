@@ -5090,11 +5090,12 @@
 
   function planetaryHazardCue(kind,x,y) {
     if(y<run.cameraY-36||y>run.cameraY+VIEW_H+36)return;
-    const cue={seed:'fireRelease',saliva:'feedThrow',gasPop:'slimePoke',beam:'electricDischarge',eruption:'hit-caramel',crustFracture:'hit-caramel',gravPulse:'bounce',vortexBurst:'bounce',mineBlast:'hitHard'}[kind];
+    const cue={seed:'fireRelease',saliva:'feedThrow',gasPop:'slimePoke',mineArm:'uiPress',beam:'electricDischarge',eruption:'hit-caramel',crustFracture:'hit-caramel',gravPulse:'bounce',vortexBurst:'bounce',mineBlast:'hitHard'}[kind];
     if(cue)sound(cue);
     if(['beam','eruption','gravPulse','mineBlast','gasPop'].includes(kind)) {
-      run.shake=Math.max(run.shake,menuReducedMotion?.75:kind==='mineBlast'?6:kind==='eruption'?4:kind==='gasPop'?1.5:2.6);
+      run.shake=Math.max(run.shake,menuReducedMotion?.75:kind==='mineBlast'?6:kind==='eruption'?4:kind==='gasPop'?1.5:kind==='beam'?4.1:2.6);
       if(kind==='mineBlast')feedback([9,17,9]);
+      else if(kind==='beam')feedback([6,10,7]);
       else if(kind==='gasPop')feedback(7);
       if(kind==='eruption')feedback([7,13,9]);
     }
@@ -6679,7 +6680,7 @@
     const honeyAtStart = mechSlowZoneImmune(timestamp) ? null : honeyZoneForSlime(s);
     const planetMotion=!ghost&&!drillActive&&!frozen&&!mechSuitActive()&&!electricFlight;
     const planetLowGravity=planetMotion&&PLANET_HAZARDS.inLowGravity(run);
-    const planetSlow=planetLowGravity?PLANET_HAZARDS.CONFIG.lowSpeed : planetMotion&&PLANET_HAZARDS.isWeakened(run)?PLANET_HAZARDS.CONFIG.weakenSpeed:1;
+    const planetSlow=planetLowGravity?PLANET_HAZARDS.CONFIG.lowSpeed:1;
     const techSlow=ghost||drillActive||mechSuitActive()?1:planetSlow;
     const honeyDrag = Boolean(honeyAtStart);
     const jellyAtStart = mechSlowZoneImmune(timestamp) ? null : jellyZoneForSlime(s);
@@ -9228,7 +9229,7 @@
     const phantomBlast = cause === 'phantomBurst' || cause === 'phantomUltimateBurst';
     const fireTick = cause === 'fire' || cause === 'fireUltimate';
     const outgoing = Math.max(0, block.phantomMarked && amount > 0 && !phantomBlast && !fireTick ? Math.max(2,amount) : amount);
-    const damage = PLANET_HAZARDS.weakenedDamage(run,block,outgoing);
+    const damage = outgoing;
     if (cause !== 'glitchEcho') shareGlitchHit(block, damage, timestamp);
     const hpBefore = block.hp;
     block.hp = Math.max(0, block.hp - damage);
@@ -9558,7 +9559,17 @@
     const activePlanetKind=PLANET_HAZARDS.awake(block)?block.planetHazard.kind:'';
     if(activePlanetKind){
       const hooks=run.planetHazardServices||planetaryHazardServices(timestamp);
-      if(PLANET_HAZARDS.contact(run,block,collision,hooks)||run.ended||run.evacuation)return false;
+      const contact=PLANET_HAZARDS.contact(run,block,collision,hooks);
+      if(run.ended||run.evacuation)return false;
+      if(contact){
+        if(activePlanetKind!=='mine'||block.dead)return false;
+        // The pad stays solid until the fuse expires; rebound gives room to dodge.
+        s.x+=collision.nx*(Math.max(0,collision.penetration)+4);
+        s.y+=collision.ny*(Math.max(0,collision.penetration)+4);
+        applyBlockBounce(s,collision,{hazard:false,timestamp});
+        run.flightDistance=0;
+        return true;
+      }
     }
     if (block.glitchNeutralized && block.hazard) return transformGlitchHazard(block, collision, timestamp);
     if (block.sporePod) detonateSporePod(block.sporePod, timestamp);
@@ -9566,7 +9577,24 @@
 
     const fireLevel = elementalLevel('fire');
     const electricLevel = elementalLevel('electric');
-    if (fireLevel >= 1) igniteBlock(block, timestamp);
+    const directAbility=drillActive||mechSuitActive()||cosmosHeavyActive(run,timestamp)
+      ||run.electricDash?.endedAt===null||run.geyserBreaksLeft>0
+      ||(run.elementalAbilityActive==='mass'&&timestamp<run.elementalAbilityUntil);
+    if (!directAbility && PLANET_HAZARDS.resistContact(run,block)) {
+      // Keep native impact/bounce while the field absorbs this contact.
+      const {x,y}=blockCenter(block);
+      PLANET_HAZARDS.contactGuardCue(run,x,y,block.w*.48);
+      createRockContactEffect(block,collision);
+      s.x+=collision.nx*(Math.max(0,collision.penetration)+4);
+      s.y+=collision.ny*(Math.max(0,collision.penetration)+4);
+      applyBlockBounce(s,collision,{hazard:false,timestamp,rock:true});
+      run.flightDistance=0;
+      sound(terrainContactSound(block));
+      feedback(5);
+      return true;
+    }
+    const contactFragile=block.hp<=1&&!block.hazard&&!block.special&&['soft','dense'].includes(block.tier);
+    if (fireLevel >= 1&&!contactFragile) igniteBlock(block, timestamp);
     if (electricLevel >= 1 && run.electricDash?.endedAt !== null) dischargeFromImpact(block, timestamp);
     if (block.dead) {
       if (!drillActive) applyBreakResistance(block, timestamp);
@@ -9657,11 +9685,8 @@
       createRockContactEffect(block, collision, Math.min(3, ramDamage));
       if (!cosmosImpact) spendFallMomentum(run, ramDamage, !frostContact && damage >= hpBefore);
     }
-    const weakened=PLANET_HAZARDS.weakenedDamage(run,block,damage);
-    const weakenedHit=weakened<damage;
-    damage=weakened;
     shareGlitchHit(block, damage, timestamp);
-    const destroysImmediately = !frostContact && !unbreakable && ((!weakenedHit&&(breaksOnTouch||piercing)) || damage >= hpBefore);
+    const destroysImmediately = !frostContact && !unbreakable && (breaksOnTouch || piercing || damage >= hpBefore);
     const reacting = timestamp < run.emotionUntil && ['hurt','power','joy'].includes(run.emotion);
     if (!frozenSlime && !reacting) {
       run.healthFlash=1;run.healthFlashTime=.22;
@@ -9750,8 +9775,6 @@
     const hitsLabel = hitsLeft === 1 ? 'ЕЩЁ 1 УДАР' : `ЕЩЁ ${hitsLeft} УДАРА`;
     impact(frozeOnContact
       ? 'БЛОК ЗАМОРОЖЕН'
-      : weakenedHit && damage === 0
-      ? 'ОСЛАБЛЕНИЕ · УДАР СДЕРЖАН'
       : goldTransformed
       ? 'БЛОК СТАЛ ЗОЛОТЫМ · ЕЩЁ 1 УДАР'
       : block.special === 'spring'
@@ -9901,9 +9924,6 @@
     if (run.worldId === 3 && block.planetHazard?.kind === 'weaken' && run.planetHazardState) {
       block.planetHazard.weakenDissolveAt = run.planetHazardState.time;
       PLANET_HAZARDS.refreshFields(run);
-    }
-    if (block.planetHazard?.kind==='mine' && !glitchRemoval) {
-      PLANET_HAZARDS.detonateMine(run,block,planetaryHazardServices(timestamp));
     }
     if (run.pixelAuraEnabled && !['planetMineContact','planetMineBlast','glitchHack','glitchNeutralize','crystalCollapse','crystalEnvironmentalBlast'].includes(cause)) {
       recordPixelAuraDamage(hpBeforeRemoval, timestamp, block.special === 'boss' || block.hazard ? 'enemy' : 'terrain');

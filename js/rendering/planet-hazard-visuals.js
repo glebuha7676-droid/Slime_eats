@@ -424,22 +424,24 @@
     c.restore();
   }
   function spitWarning(c,run,line,charge,reduced){
-    const dx=line.endX-line.x,dy=line.endY-line.y,len=Math.hypot(dx,dy);
+    const dx=line.endX-line.x,dy=line.endY-line.y,len=Math.hypot(dx,dy),q=clamp(charge);
     if(len<5||!inView(run,Math.min(line.y,line.endY)-8,Math.abs(dy)+16))return;
+    const rise=reduced?1:1-(1-clamp(q/.5))**2;
+    const front=len*rise;
+    if(front<3)return;
     c.save();c.translate(line.x,line.y-run.cameraY);c.rotate(line.angle);
-    c.globalAlpha=.54+.44*clamp(charge);
+    c.globalAlpha=reduced?.92:rise*(.47+.51*q);
     c.lineCap='round';c.lineJoin='round';
-    c.setLineDash([6,7]);
-    c.lineDashOffset=reduced?0:-charge*19;
-    c.beginPath();c.moveTo(2,0);c.lineTo(len-2,0);
-    c.strokeStyle='#50223a';c.lineWidth=5.1;c.stroke();
-    c.strokeStyle='#ffae49';c.lineWidth=2.65;c.stroke();
-    c.strokeStyle='#fff0c0';c.lineWidth=1.05;c.stroke();
+    c.setLineDash([5,7]);
+    c.lineDashOffset=reduced?0:-q*12;
+    c.beginPath();c.moveTo(2,0);c.lineTo(front,0);
+    c.strokeStyle='#542939';c.lineWidth=4.0;c.stroke();
+    c.strokeStyle='#ffd27e';c.lineWidth=1.82;c.stroke();
     c.setLineDash([]);
-    for(let i=33;i<len-7;i+=42){
+    for(let i=43;i<front-6;i+=52){
       c.beginPath();c.moveTo(i-5,-3.3);c.lineTo(i,0);c.lineTo(i-5,3.3);
-      c.strokeStyle='#572138';c.lineWidth=4.5;c.stroke();
-      c.strokeStyle='#ffd579';c.lineWidth=2;c.stroke();
+      c.strokeStyle='#572138';c.lineWidth=3.6;c.stroke();
+      c.strokeStyle='#ffe6a1';c.lineWidth=1.62;c.stroke();
     }
     c.restore();
   }
@@ -469,6 +471,8 @@
         }
         continue;
       }
+      if(run.worldId===3&&h.kind==='mine'&&h.armedAt!=null&&live(b)&&inView(run,b.y-w*2,w*5))
+        window.SlimeCandyTech?.mineWarning(c,run,b,reduced);
       if(run.worldId===3&&h.kind==='weaken'&&window.SlimeCandyTech){
         if((b.dead||live(b))&&h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeCandyTech.field(c,run,b,reduced,true);
         continue;
@@ -558,6 +562,7 @@
       if(run.worldId===3&&window.SlimeCandyTech){
         if(e.kind==='beam'){window.SlimeCandyTech.ray(c,run,e,t,reduced,true);continue;}
         if(e.kind==='mineBlast'){window.SlimeCandyTech.blast(c,run,e,reduced);continue;}
+        if(e.kind==='weakenResist'){window.SlimeCandyTech.guard(c,run,e);continue;}
       }
       if(e.kind==='beam'){
         const p=palette.red;

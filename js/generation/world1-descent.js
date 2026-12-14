@@ -11,6 +11,7 @@
     {dense:30,hard:28,reinforced:42}
   ]);
   const values={dense:1,hard:3,reinforced:5};
+  const clampCenter=(col,columns)=>Math.max(Math.floor((columns-1)/2),Math.min(col,Math.ceil((columns-1)/2)));
   const planetKits=Object.freeze({
     1:['vine','spitter','perfume'],3:['mine','turret','weaken'],
     4:['crust','eruption','crystalHeart'],5:['vortex','gravPulse','lowGravity']
@@ -81,10 +82,10 @@
         for(let y=row-1;y<=row+1;y++)for(let d=0;d<=2;d++)if(y!==row||d!==0)clear(y,col+d*inward);
         apply(row,col,kind,{direction:inward});firstRow=row-1;lastRow=row+1;
       } else if(kind==='weaken'||kind==='perfume'||kind==='lowGravity'){
-        // A bounded field shares the guide side with its pair but cannot
-        // fill the horizontal shaft: there is always open air to either flank.
+        // Gravity keeps its flank; the Candy projector sits near the center.
         const inward=Math.floor(slot/3)%2?-1:1;
         col=Math.max(1,Math.min(columns-2,guide+inward));
+        if(kind==='weaken'&&worldId===3)col=clampCenter(guide,columns);
         apply(row,col,kind);
       } else {
         col=Math.max(0,Math.min(columns-1,guide+(slot%2?1:-1)));

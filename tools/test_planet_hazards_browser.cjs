@@ -76,7 +76,10 @@ const hook=prep+`window.__hazardQA={
    const b=this.target,p=b.planetHazard.zone;
    run.slime.x=p.x+p.w/2;run.slime.y=p.y+p.h/2;
    const nearby=blocksNearY(run.slime.y,run.cellSize*2).find(rock=>!rock.dead&&!rock.hazard&&rock.maxHp===1);
-   const holds=!damageBlockByElement(nearby,1,'qa');const breaks=damageBlockByElement(nearby,1,'qa');
+   const c={nx:0,ny:-1,penetration:1},t=this.frameTime??performance.now();
+   const before=nearby.hp;
+   resolveBlockHit(nearby,c,t);const holds=!nearby.dead&&nearby.hp===before;
+   resolveBlockHit(nearby,c,t+280);const breaks=nearby.dead;
    return {holds,breaks,state:this.draw()};
  },
  fieldScene(action){
@@ -218,7 +221,8 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
   const palette=await page.evaluate(()=>__hazardQA.candyChipPalette());
   assert.deepEqual(palette,{cookie:'#e2a04b',chocolate:'#925233',peppermint:'#d34f6b',snow:'#bdefff'});
   await page.evaluate(()=>{window.__chipReceipts.length=0;});
-  s=await page.evaluate(()=>__hazardQA.electricMine());assert.equal(s.energy,80);assert(s.dead&&s.blocks>1);assert(s.effects.includes('mineBlast'));
+  s=await page.evaluate(()=>__hazardQA.electricMine());assert.equal(s.energy,100);assert(!s.dead&&!s.effects.includes('mineBlast'));
+  s=await page.evaluate(()=>__hazardQA.advance(1));assert(s.blocks>1&&s.effects.includes('mineBlast'));
   const receipts=await page.evaluate(()=>window.__chipReceipts.filter(row=>row.ordinary&&!row.frozen));
   assert(receipts.some(row=>row.amount>0),'Standard terrain fragments are still emitted');
   for(const row of receipts){

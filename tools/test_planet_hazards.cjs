@@ -103,13 +103,18 @@ for(const [pick,expected] of [[.23,4],[.88,3]]){
   c.dead=true;step(r,.9);assert(!H.awake(c)&&!r.planetHazardState.crustGrowth.size);
 }
 
-b=block('mine',140,140);const near=block(null,210,140),far=block(null,350,140);
-run=fixture([b,near,far]);run.slime.x=175;run.slime.y=90;
-step(run,4,{hurt:()=>assert.fail('proximity damage')});assert(!b.dead);assert.equal(run.planetHazardState.effects.length,0);
-hits=[];const broken=[];
-assert(H.detonateMine(run,b,{hurt:(x,y,a)=>hits.push(a),breakRock:rock=>broken.push(rock)}));
-assert.deepEqual(hits,[20]);assert.deepEqual(broken,[near]);assert(!H.detonateMine(run,b,{}));
-assert.equal(run.planetHazardState.effects[0].kind,'mineBlast');
+for(const [offset,expected] of [[0,20],[65,10],[110,0]]){
+ b=block('mine',140,140);const near=block(null,210,140),far=block(null,350,140);
+ run=fixture([b,near,far],3);run.slime.x=175+offset;run.slime.y=175;
+ step(run,2,{hurt:()=>assert.fail('Unarmed mine only reacts to touch')});
+ const damaged=[],broken=[],cues=[];
+ const hooks={hurt:(x,y,a)=>damaged.push(a),cue:id=>cues.push(id),breakRock:rock=>broken.push(rock),consumeMine:tile=>tile.dead=true};
+ assert(H.contact(run,b,{nx:0,ny:-1},hooks));const fuse=b.planetHazard.armedAt;
+ step(run,.5,hooks);assert(H.contact(run,b,{},hooks));assert.equal(b.planetHazard.armedAt,fuse);
+ step(run,.49,hooks);assert(!b.dead);assert.deepEqual(damaged,[]);assert.deepEqual(cues,['mineArm']);
+ step(run,.01,hooks);assert(b.dead);assert.deepEqual(damaged,expected?[expected]:[]);
+ assert.deepEqual(cues,['mineArm','mineBlast']);assert.deepEqual(broken,[near]);assert(!H.detonateMine(run,b,{}));
+}
 
 b=block('turret',70,210);run=fixture([b]);const fireTimes=[];
 run.slime.x=295;run.slime.y=245;
@@ -132,21 +137,22 @@ for(const length of [14,100,440]){
   assert.equal(span(length,port,1,false).alpha,0);
   assert.equal(span(length,port,.02,true).front,length);
 }
-const optical=block('turret',70,210),stopTile=block(null,350,210);
+const optical=block('turret',70,210),stopTile=block(null,210,210);
 const controlled=fixture([optical,stopTile],3);
 controlled.slime.x=295;controlled.slime.y=245;
 const firedHits=[];
 const fired={hurt:(x,y,d)=>firedHits.push(d)};
 step(controlled,.40,fired);
 assert.equal(optical.planetHazard.phase,'aim');
-assert.equal(optical.planetHazard.beam.endX,stopTile.x);
-controlled.slime.y=190;
+assert.equal(optical.planetHazard.beam.endX,420);
 step(controlled,.34,fired);
 const afterglow=controlled.planetHazardState.effects.find(e=>e.kind==='beam');
-assert(afterglow&&afterglow.duration===C.beamVisualTime&&afterglow.endX===stopTile.x);
-controlled.slime.y=245;
+assert(afterglow&&afterglow.duration===C.beamVisualTime&&afterglow.endX===420);
+assert.deepEqual(firedHits,[15],'Candy laser passes through intact rock');
+assert.equal(stopTile.hp,3);
 step(controlled,.30,fired);
-assert.deepEqual(firedHits,[],'Walking into the fading light does not hurt');
+assert.deepEqual(firedHits,[15],'Afterglow cannot deal repeat damage');
+
 
 
 b=block('spitter',70,210);run=fixture([b]);run.slime.x=275;run.slime.y=245;hits=[];
@@ -269,39 +275,29 @@ assert(run.planetHazardState.effects.some(e=>e.kind==='salivaImpact'&&!e.surface
 step(run,.55,{hurt:()=>assert.fail('Impact overlay caused repeat damage')});
 assert(!run.planetHazardState.effects.some(e=>e.kind==='salivaImpact'));
 
-b=block('weaken',70,210);run=fixture([b]);run.slime.x=105;run.slime.y=245;
-const ordinary=block(null,140,210);
-assert.equal(H.weakenedDamage(run,ordinary,1),0);
-assert.equal(H.weakenedDamage(run,ordinary,1),1);
-assert.equal(H.weakenedDamage(run,ordinary,3),2);
-const second=block(null,210,210);
-assert.equal(H.weakenedDamage(run,second,3),2);
-assert.equal(H.weakenedDamage(run,second,1),1);
-assert.equal(H.weakenedDamage(run,b,2),1);
-run.slime.x=405;assert.equal(H.weakenedDamage(run,ordinary,3),3);
-// Candy's projector uses a shaft-wide 13-row footprint and only changes
-// mining while the player is inside the same rectangle the renderer draws.
 for(const col of [0,2,5]){
   const emitter=block('weaken',col*70,1400),tile=block(null,140,1260);
   const candy=fixture([emitter,tile],3),z=emitter.planetHazard.zone;
-  assert.deepEqual(z,{x:0,y:980,w:420,h:910});
-  for(let col=0;col<6;col++)for(let row=0;row<13;row++)
-    assert.equal(H.fieldAt(candy,'weaken',(col+.5)*70,z.y+(row+.5)*70),emitter);
-  for(const [x,y] of [[15,z.y-.01],[25,z.y+z.h+.01],[-.01,1400],[420.01,1400]])
-    assert.equal(H.fieldAt(candy,'weaken',x,y),null);
-  candy.slime.x=370;candy.slime.y=z.y+1;
-  assert.equal(H.weakenedDamage(candy,tile,1),0);
-  assert.equal(H.weakenedDamage(candy,tile,1),1);
-  candy.slime.y=z.y+z.h+1;
-  assert.equal(H.weakenedDamage(candy,tile,1),1);
-  candy.slime.y=z.y+1;emitter.dead=true;
+  const x=col*70+35,y=1435;
+  assert.deepEqual(z,{x:x-280,y:y-280,w:560,h:560,radius:280,ellipse:true});
+  for(const [dx,dy] of [[0,0],[280,0],[0,-280],[0,280],[-280,0],[104,-140]])
+    assert.equal(H.fieldAt(candy,'weaken',x+dx,y+dy),emitter);
+  for(const [dx,dy] of [[200,200],[281,0],[0,281],[-281,0],[0,-281]])
+    assert.equal(H.fieldAt(candy,'weaken',x+dx,y+dy),null);
+  candy.slime.x=x;candy.slime.y=y;
+  for(const hp of [1,3,5]){
+    const rock={...tile,hp};
+    assert.equal(H.resistContact(candy,rock),true);
+    assert.equal(rock.hp,hp);
+    assert.equal(H.resistContact(candy,rock),false);
+  }
+  assert.equal(H.resistContact(candy,{...tile,special:'geyser'}),false);
+  candy.slime.y=y+281;
+  assert.equal(H.resistContact(candy,tile),false);
+  candy.slime.y=y;emitter.dead=true;
   assert.equal(H.isWeakened(candy),false);
+  assert.equal(H.resistContact(candy,tile),false);
 }
-const wideEmitter=block('weaken',560,1400);
-const wide=fixture([wideEmitter],3);wide.columns=18;H.init(wide);
-assert.equal(wideEmitter.planetHazard.zone.x,140);
-assert.equal(wideEmitter.planetHazard.zone.w,13*70);
-
 
 b=block('eruption',70,210);run=fixture([b]);run.slime.x=250;run.slime.y=245;
 step(run,.68,{hurt:()=>assert.fail('No hits while telegraphed')});assert.equal(b.planetHazard.phase,'aim');

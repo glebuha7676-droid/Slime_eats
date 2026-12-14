@@ -2,14 +2,14 @@
 (() => {
   'use strict';
   const CONFIG = Object.freeze({
-    vineDamage:10, seedDamage:12, mineDamage:20, beamDamage:15, crustDamage:15, crystalSplinterDamage:8,
+    vineDamage:10, seedDamage:12, mineDamage:10, mineCoreDamage:20, beamDamage:15, crustDamage:15, crystalSplinterDamage:8,
     eruptionDamage:14, vortexDamage:12, gravityPulseDamage:10,
-    mineBlast:1.55, seedAim:.54, seedPeriod:2.55, seedSpeed:2.9,
+    mineBlast:1.55, mineCore:.64, mineFuse:1, seedAim:.54, seedPeriod:2.55, seedSpeed:2.9,
     spitTrack:.44, spitInflate:.60, spitPeriod:2.26, spitSpeed:4.10, spitLife:1.75, gasDaze:3, gasDissolve:.34, gasInflate:.85, gasRefill:3.85,
-    beamAim:.68, beamPeriod:2, beamRange:6.7, beamWidth:.13, beamVisualTime:.42,
+    beamAim:.68, beamPeriod:2, beamRange:8.2, beamWidth:.175, beamVisualTime:.56,
     eruptionAim:.75, eruptionPeriod:3.1, gravityPulseAim:.72, gravityPulsePeriod:3,
     vortexRange:1.48, vortexMouth:.37, lowGravity:.27, lowSpeed:.48,
-    weakenSpeed:.74, weakenReach:6
+    weakenReach:4
   });
   const BLOCK_HP = Object.freeze({mine:1,spitter:2,perfume:2,turret:2,weaken:2,eruption:3,crystalHeart:5,crystalWall:5,gravPulse:2});
   const TARGET_DEFS = Object.freeze({
@@ -88,11 +88,8 @@
   function fitZone(run,b,kind){
     const c=run.cellSize, left=run.gridOffsetX, right=left+run.columns*c;
     if(kind==='weaken'&&run.worldId===3){
-      // Six complete rows outward from the source tile. A wider shaft
-      // keeps the same six-cell reach from the tile on each side.
-      const reach=CONFIG.weakenReach*c;
-      const x=Math.max(left,b.x-reach),end=Math.min(right,b.x+b.w+reach);
-      return {x,y:b.y-reach,w:end-x,h:b.h+2*reach};
+      const radius=CONFIG.weakenReach*c;
+      return {x:cx(b)-radius,y:cy(b)-radius,w:radius*2,h:radius*2,radius,ellipse:true};
     }
     if(kind==='perfume'&&b.planetHazard.cellPlant){
       // Choose the grid vertex immediately above and inward from the
@@ -121,6 +118,7 @@
     for(const b of run.planetHazards){
       const h=b.planetHazard;
       Object.assign(h,{phase:'idle',charge:0,recoil:0,angle:h.direction===-1?Math.PI:0,visualAngle:h.direction===-1?Math.PI:0,readyAt:0,aimAt:0,spent:false});
+      if(h.kind==='mine')h.armedAt=null;
       if(FIELD_KINDS.includes(h.kind)){
         h.zone=fitZone(run,b,h.kind);run.planetHazardFields[h.kind].push(b);
         if(h.zone.gas){h.bubbleAt=null;h.bubbleNext=0;delete h.fogDissolveAt;}
@@ -191,12 +189,13 @@
     if(!perfumeConfused(run,run.slime.x,run.slime.y))return input;
     return {...input,x:-input.x,y:input.y?-input.y:0,up:input.down,down:input.up};
   }
-  function weakenedDamage(run,block,damage){
-    if(!(damage>0)||block.special||block.hazard||!fieldAt(run,'weaken',run.slime.x,run.slime.y))return damage;
-    // Normal one-damage hits still excavate. Absorb the first point per block,
-    // otherwise a naturally one-hit tile would become impossible to break.
-    if(!block.planetWeaknessSpent){block.planetWeaknessSpent=true;return Math.max(0,damage-1);}
-    return Math.max(1,damage-1);
+  function resistContact(run,block){
+    if(!block||block.dead||block.unbreakable||block.special||(block.hazard&&!block.breakableHazard)||block.planetWeaknessSpent
+      ||!fieldAt(run,'weaken',run.slime.x,run.slime.y))return false;
+    // Spend one guard on the player's first physical mining strike, without
+    // modifying the block's HP or any directly activated ability.
+    block.planetWeaknessSpent=true;
+    return true;
   }
   const inLowGravity=(run,s=run.slime)=>!!fieldAt(run,'lowGravity',s.x,s.y);
   const isWeakened=(run,s=run.slime)=>!!fieldAt(run,'weaken',s.x,s.y);
@@ -208,6 +207,7 @@
       if(oldest>=0)effects.splice(oldest,1);
     }
   }
+  function contactGuardCue(run,x,y,radius){emit(run,'weakenResist',x,y,.27,{radius});}
   function crustHost(b){
     return !!(b&&!b.dead&&b.hp>0&&!b.unbreakable&&!b.hazard&&!b.planetHazard&&!b.special&&
       !b.flaskTier&&b.tier!=='ore'&&!b.frozenOre&&!b.sporePod&&!b.energyPocket&&
@@ -326,7 +326,7 @@
   function contact(run,block,collision,hooks={}){
     if(off(run)||!awake(block))return false;
     const h=block.planetHazard;
-    if(h.kind==='mine'){hooks.consumeMine?.(block);return true;}
+    if(h.kind==='mine'){armMine(run,block,hooks);return true;}
     if(h.kind==='vine'||h.kind==='crust'){
       h.recoil=1;
       const amount=h.kind==='vine'?CONFIG.vineDamage:h.offshoot?CONFIG.crystalSplinterDamage:CONFIG.crustDamage;
@@ -344,17 +344,29 @@
     }
     return false;
   }
+  function mineRing(run,block){
+    const c=run.cellSize;
+    return {x:cx(block),y:cy(block),radius:c*CONFIG.mineBlast,coreRadius:c*CONFIG.mineCore};
+  }
+  function armMine(run,block,hooks={}){
+    const h=block?.planetHazard;
+    if(off(run)||!run.planetHazardState||h?.kind!=='mine'||!awake(block)||h.armedAt!=null)return false;
+    h.armedAt=run.planetHazardState.time;
+    hooks.cue?.('mineArm',cx(block),cy(block));
+    return true;
+  }
   function detonateMine(run,block,hooks={}){
-    if(off(run)||block?.planetHazard?.kind!=='mine'||block.planetHazard.spent||block.glitchNeutralized||block.frozen||block.elementalSnow||block.elementalSnowflake)return false;
-    const {planetHazard:h}=block,x=cx(block),y=cy(block),radius=run.cellSize*CONFIG.mineBlast;
+    if(off(run)||block?.planetHazard?.kind!=='mine'||block.planetHazard.spent||block.dead)return false;
+    const h=block.planetHazard,{x,y,radius,coreRadius}=mineRing(run,block);
     h.spent=true;
-    emit(run,'mineBlast',x,y,.61,{radius});
+    emit(run,'mineBlast',x,y,.61,{radius,coreRadius});
     hooks.cue?.('mineBlast',x,y);
-    const s=run.slime;
-    if(Math.hypot(s.x-x,s.y-y)<=radius+s.radius*.72)hooks.hurt?.(x,y,CONFIG.mineDamage,'mine');
+    const s=run.slime,d=Math.hypot(s.x-x,s.y-y);
+    if(d<=radius)hooks.hurt?.(x,y,d<=coreRadius?CONFIG.mineCoreDamage:CONFIG.mineDamage,'mine');
     for(const rock of nearby(run,y,radius)){
-      if(rock!==block&&!rock.dead&&inRect(x,y,rock,radius))hooks.breakRock?.(rock);
+      if(rock!==block&&!rock.dead&&rock.planetHazard?.kind!=='mine'&&inRect(x,y,rock,radius))hooks.breakRock?.(rock);
     }
+    hooks.consumeMine?.(block);
     return true;
   }
   function pressGravity(run,dt,hooks={}){
@@ -393,11 +405,12 @@
     if(h.wallPlant&&h.kind==='spitter'&&dx*origin.dir < -c*.08)return false;
     h.angle=Math.atan2(dy,dx);
     if(h.kind==='spitter'||h.kind==='turret'){
-      // An unlit turret does not fire through solid terrain. Once charged, a
-      // locked trajectory is stable and freshly punched openings affect the shot.
+      // Candy laser ignores rock. Like the preview, the shot clips only at
+      // the shaft sides and at maximum range. Legacy seed spit stays blocked.
+      const through=h.kind==='turret'&&run.worldId===3;
       const range=def.range*c;
       const bx=Math.cos(h.angle)*range,by=Math.sin(h.angle)*range;
-      const end=rayEnd(run,x,y,bx,by,b);
+      const end=rayEnd(run,x,y,bx,by,b,through);
       if(end.t*range+s.radius*.55<distance)return false;
       h.beam={x,y,endX:end.endX,endY:end.endY,width:c*CONFIG.beamWidth};
     }else{
@@ -443,14 +456,13 @@
       if(state.projectiles.length<6)state.projectiles.push({kind:'seed',source:b,x:mouth.x+vx*c*n,y:mouth.y+vy*c*n,vx:vx*c*CONFIG.seedSpeed,vy:vy*c*CONFIG.seedSpeed,r:c*.125,age:0,life:2.4});
       hooks.cue?.('seed',mouth.x,mouth.y);
     }else if(h.kind==='turret'){
-      // Never extend a shot past its announced endpoint, even if a player
-      // breaks a far wall during the last frame of the warning.
-      const end=rayEnd(run,x,y,h.beam.endX-x,h.beam.endY-y,b);
+      const through=run.worldId===3,beam=h.beam;
+      const end=through?beam:rayEnd(run,x,y,beam.endX-x,beam.endY-y,b);
       const width=c*CONFIG.beamWidth;
       emit(run,'beam',x,y,CONFIG.beamVisualTime,{endX:end.endX,endY:end.endY,width});
       hooks.cue?.('beam',x,y);
       if(distanceToSegment(s.x,s.y,x,y,end.endX,end.endY)<=s.radius*.78+width/2
-        && rayEnd(run,x,y,s.x-x,s.y-y,b).t>=.99)hooks.hurt?.(x,y,CONFIG.beamDamage,'beam');
+        &&(through||rayEnd(run,x,y,s.x-x,s.y-y,b).t>=.99))hooks.hurt?.(x,y,CONFIG.beamDamage,'beam');
     }else{
       const w=h.targetW,hh=h.targetH,tx=h.targetX,ty=h.targetY;
       if(h.kind==='eruption')emit(run,'eruptionDischarge',x,y,.36,{radius:c*.93});
@@ -577,6 +589,9 @@
         h.crystalCollapseAt=null;
         if(hooks.crumbleCrystal){hooks.crumbleCrystal(b);continue;}
       }
+      if(h.kind==='mine'&&!b.dead&&h.armedAt!=null&&!h.spent&&state.time-h.armedAt>=CONFIG.mineFuse-1e-8){
+        detonateMine(run,b,hooks);if(off(run))break;continue;
+      }
       if(!awake(b)){
         if(b.dead&&h?.cellPlant&&h.kind==='perfume')h.fogDissolveAt??=state.time;
         if(b.dead&&h?.kind==='weaken'&&run.worldId===3)h.weakenDissolveAt??=state.time;
@@ -602,7 +617,7 @@
       if(off(run))break;
     }
   }
-  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,spitLine,gasBubble,steer,weakenedDamage,isWeakened,inLowGravity,contact,detonateMine,pressGravity,CRYSTAL_SAFE_FADE,crystalGrowth,crystalWallBroken,eruptionMarker,breakCrust:shatterCrust,crustHost});
+  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,spitLine,gasBubble,steer,resistContact,isWeakened,inLowGravity,contact,contactGuardCue,armMine,detonateMine,mineRing,pressGravity,CRYSTAL_SAFE_FADE,crystalGrowth,crystalWallBroken,eruptionMarker,breakCrust:shatterCrust,crustHost});
   if(typeof window!=='undefined')window.SlimePlanetHazards=api;
   if(typeof module!=='undefined')module.exports=api;
 })();
