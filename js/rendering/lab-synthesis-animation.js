@@ -53,7 +53,7 @@
 
   const CONDUIT_TAIL_OPACITY = [.95, .60, .46, .32, .20];
 
-  const LAST_CORE_PACKETS = [.08, .31, .56];
+  const LAST_CORE_PACKETS = [.12, .55, 1.02, 1.50];
   function drawConduit(context, geometry, light, time, finalCharge) {
     const release = 1 - smooth(2.03, REVEAL + .16, time);
     if (time < .08 || release <= 0) return;

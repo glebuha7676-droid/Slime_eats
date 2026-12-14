@@ -42,18 +42,25 @@ const pane = '#labSynthesisPane';
     assert.equal(await p.locator('[data-unlock-mutation]').getAttribute('data-unlock-mutation'),'anomaly');
     await capture(p,'reactor-before');
     await p.locator('#labUnlockMutation').click();
-    await p.waitForFunction(()=>document.querySelector('#labSynthesisPane')?.dataset.reactorState==='shutdown');
-    assert(await p.locator('#labSynthesisTab').isDisabled());
-    assert.equal(await p.locator(pane).getAttribute('data-synthesis-revealed'),null);
+    const timing = await p.evaluate(() => new Promise(resolve => {
+      const target = document.querySelector('#labSynthesisPane');
+      const phases = {};
+      const observer = new MutationObserver(() => {
+        if (target.dataset.synthesisRevealed && phases.reveal === undefined) phases.reveal=performance.now();
+        const state = target.dataset.reactorState;
+        if (state && phases[state] === undefined) phases[state]=performance.now();
+        if (state==='spent') { observer.disconnect(); resolve(phases); }
+      });
+      observer.observe(target,{attributes:true});
+    }).then(t=>t));
+    assert(timing.charging < timing.reveal,JSON.stringify(timing));
+    assert(Math.abs(timing.shutdown - timing.reveal) < 35,JSON.stringify(timing));
+    assert(timing.spent - timing.reveal >= 500,JSON.stringify(timing));
     const scale=await p.locator(art).evaluate(e=>{
       const t=new DOMMatrix(getComputedStyle(e).transform);
       return [Math.hypot(t.a,t.b),Math.hypot(t.c,t.d)];
     });
     assert(scale.every(v=>Math.abs(v-1)<.001),JSON.stringify(scale));
-    await p.waitForFunction(()=>document.querySelector('.lab-core-reactor img')?.getAnimations()[0]?.currentTime >= 430);
-    await capture(p,'reactor-flash');
-    await p.waitForFunction(()=>document.querySelector('#labSynthesisPane')?.dataset.reactorState==='spent');
-    assert.equal(await p.locator(pane).getAttribute('data-synthesis-revealed'),null);
     await p.locator('#labEquipSynthesized').waitFor();
     assert.equal(await p.locator(pane).getAttribute('data-reactor-state'),'spent');
     assert.equal(await p.locator('.lab-synthesis-status').textContent(),'Ядро иссякло');

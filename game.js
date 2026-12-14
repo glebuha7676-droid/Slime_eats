@@ -17090,15 +17090,23 @@
     const progress = synthButton.querySelector('[role="progressbar"]');
     const isActive = () => token === mutationAnimationToken && pane.isConnected;
     const finalSynthesis = allSynthesesUnlocked();
-    let reactorFinish;
-    const startReactorExhaustion = () => {
-      if (!finalSynthesis || reactorFinish) return;
-      const core = pane.querySelector('.lab-core-reactor img');
-      const seat = pane.querySelector('.lab-core-seat');
+    const core = finalSynthesis ? pane.querySelector('.lab-core-reactor img') : null;
+    const captureCorePose = () => {
       const pose = getComputedStyle(core);
       core.style.setProperty('--core-release-pose', pose.transform);
       core.style.setProperty('--core-release-light', pose.filter);
+    };
+    let reactorFinish;
+    const chargeFinalReactor = () => {
+      if (!core || pane.dataset.reactorState) return;
+      captureCorePose();
+      pane.dataset.reactorState = 'charging';
       status.textContent = 'Передаём последнюю силу';
+    };
+    const startReactorExhaustion = () => {
+      if (!core || reactorFinish) return;
+      const seat = pane.querySelector('.lab-core-seat');
+      captureCorePose();
       pane.dataset.reactorState = 'shutdown';
       const animation = core.getAnimations().find(item => item.animationName === 'lab-core-shutdown');
       const contact = event => {
@@ -17123,7 +17131,8 @@
       if (pane.dataset.synthesisRevealed) return;
       pane.dataset.synthesisRevealed = 'true';
       buttonLabel.textContent = 'Сила открыта!';
-      if (!finalSynthesis) status.textContent = 'Сила синтезирована!';
+      if (finalSynthesis) startReactorExhaustion();
+      else status.textContent = 'Сила синтезирована!';
       pane.querySelector('.lab-synth-hint').textContent = 'Блюдо будет ждать на главном экране';
       stopSynthMotor();
       sound('machineReady');
@@ -17145,7 +17154,7 @@
           bar.style.transform = `scaleX(${fraction})`;
           const percent = String(Math.floor(fraction * 100));
           if (progress.getAttribute('aria-valuenow') !== percent) progress.setAttribute('aria-valuenow', percent);
-          if (finalSynthesis && fraction >= .07) startReactorExhaustion();
+          if (fraction >= .83) chargeFinalReactor();
           if (!forming && fraction >= .30) {
             forming = true;
             pane.dataset.synthesisFlow = 'transfer';
@@ -17159,12 +17168,11 @@
       if (!isActive()) return;
     }
 
-    if (finalSynthesis) {
-      startReactorExhaustion();
+    reveal();
+    if (reactorFinish) {
       await reactorFinish;
       if (!isActive()) return;
     }
-    reveal();
     const hasCandidates = !finalSynthesis;
     pane.querySelector(`[data-synthesis-candidate="${id}"]`)?.remove();
     pane.querySelectorAll('[data-synthesis-step], [data-synthesis-chooser]').forEach(button => { button.disabled = !hasCandidates; });

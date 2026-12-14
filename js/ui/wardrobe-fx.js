@@ -17,11 +17,14 @@
     legendary:'assets/ui/wardrobe/fx/mote-legendary.webp',
     prismatic:'assets/ui/wardrobe/fx/mote-prismatic.webp'
   });
-  // Alternate lanes and show the five silhouettes before the last tight turn.
+  // The fabrication display is decorative and never reads the reserved prize.
+  // Three balanced passes, increasing in rarity, with only one prism on-axis.
   const scanFlights=[
-    {side:-1,start:176,span:648,level:.25},{side:1,start:245,span:635,level:.10},
-    {side:-1,start:363,span:630,level:-.12},{side:1,start:439,span:579,level:-.21},
-    {side:-1,start:556,span:530,level:-.44}
+    {side:-1,start:350,span:398,tier:'common'},{side:1,start:350,span:398,tier:'rare'},
+    {side:-1,start:520,span:379,tier:'epic'},{side:1,start:520,span:379,tier:'common'},
+    {side:-1,start:690,span:353,tier:'rare'},{side:1,start:690,span:353,tier:'epic'},
+    {side:0,start:700,span:400,tier:'prismatic'},
+    {side:-1,start:786,span:294,tier:'legendary'},{side:1,start:786,span:294,tier:'legendary'}
   ];
   const formations={
     common:[[-.72,.24],[.72,.16],[-.60,-.41],[.57,-.48]],
@@ -99,42 +102,11 @@
     return mix(travelTable[i],travelTable[i+1],f-i);
   };
   const quality=['common','rare','epic','legendary','prismatic'];
-  // The fabrication carousel is a visual sample of the whole catalog, not
-  // a reroll or a hint. It never receives odds, ownership or the reserved prize.
   const scanInk=Object.freeze({
     common:['56,244,160','202,255,225'],rare:['48,200,255','217,248,255'],
     epic:['192,89,255','243,214,255'],legendary:['255,185,42','255,245,179'],
     prismatic:['245,110,218','182,247,255']
   });
-  const scanRoll=new Uint32Array(1);
-  function visualIndex(length){
-    if(globalThis.crypto?.getRandomValues)return crypto.getRandomValues(scanRoll)[0]%length;
-    return Math.floor(performance.now()*1000)%length;
-  }
-  function shuffled(list){
-    const deck=list.slice();
-    for(let i=deck.length-1;i>0;i--){
-      const j=visualIndex(i+1);[deck[i],deck[j]]=[deck[j],deck[i]];
-    }
-    return deck;
-  }
-  let previousSamples=new Map();
-  function sampleCatalog(){
-    const catalog=window.SlimeWardrobe?.catalogs.accessories??[];
-    const next=new Map();
-    const entries=shuffled(quality).flatMap(tier=>{
-      const all=catalog.filter(e=>e.rarity===tier&&!e.comingSoon&&e.image);
-      const fresh=all.filter(e=>e.id!==previousSamples.get(tier));
-      const pool=fresh.length?fresh:all,entry=pool.length?pool[visualIndex(pool.length)]:null;
-      if(!entry)return [];
-      next.set(tier,entry.id);
-      const image=new Image();image.decoding='async';
-      image.src=window.SlimeGameAssets?.versionedAsset(entry.image)??entry.image;
-      return [{tier,image}];
-    });
-    previousSamples=next;
-    return entries;
-  }
   const flare={common:'18,255,140',rare:'0,183,255',epic:'194,62,255',legendary:'255,166,19',prismatic:'100,168,255'};
   // These textures are only memoized analytic gradients, not artwork. The
   // color, aspect, falloff, placement and timing stay independent.
@@ -169,7 +141,7 @@
     const capsule=$('.wardrobe-capsule'),shell=$('.wardrobe-capsule-shell');
     const imprint=$('.wardrobe-case-imprint'),cap=$('.wardrobe-capsule-top'),base=$('.wardrobe-capsule-bottom');
     const prizeTile=$('.wardrobe-prize-tile'),banner=$('.wardrobe-prize-banner'),mouth=$('.wardrobe-cavity-point');
-    let award=null,emitter=null,ornamentGuard=null,nextSamples=null;
+    let award=null,emitter=null,ornamentGuard=null;
     const platform=$('.wardrobe-platform'),shadow=$('.wardrobe-chest-shadow');
     const canvas=$('.wardrobe-energy');let c=canvas.getContext('2d',{alpha:true});
     const live=new Map();let frame=0,paint=null,dock=null;
@@ -315,64 +287,33 @@
       c.lineTo(0,-Math.max(.7,size*.105));c.lineTo(size,0);
       c.lineTo(0,Math.max(.7,size*.105));c.closePath();c.fill();c.restore();
     }
-    function flySamples(t,x,y,r,sockets,w,samples){
-      for(const [i,spec] of scanFlights.entries()){
-        const {side,start,span,level}=spec,q=(t-start)/span,sample=samples[i];
-        if(q<=0||q>1.16||!sample)continue;
-        const [hue,ink]=scanInk[sample.tier];
-        const [sx,sy]=sockets[side<0?1:2];
-        const rise=1-(1-clamp(q/.53))**2.12,pass=smooth((q-.46)/.51),pull=clamp((q-.56)/.44)**1.64;
-        const size=Math.max(30,Math.min(w*.17,57,r*.40));
-        // Open into a readable profile, then tip and tuck into the cavity.
-        const shoulder=x+side*Math.min(w*.36,r*(.79+Math.abs(level)*.18));
-        const hover=y-r*level;
-        const flightX=mix(mix(sx,shoulder,rise),x+side*r*.105,pull);
-        const py=mix(mix(sy-r*.07,hover,rise),y,pull)-Math.sin(pass*Math.PI)*r*.115;
+    function feedGems(t,x,y,r,w){
+      for(const {side,start,span,tier} of scanFlights){
+        const q=(t-start)/span;
+        if(q<=0||q>1.31)continue;
+        const [hue,ink]=scanInk[tier],prism=tier==='prismatic';
         if(q<1){
-          const a=smooth(q/.18)*(1-smooth((q-.84)/.16));
-          const width=size*(.35+.65*smooth(q/.34))*(1-.82*pull);
-          const px=Math.max(width*.60+5,Math.min(w-width*.60-5,flightX));
-          const roll=side*(mix(-.30,-.045,rise)+pull*.48);
-          const trails=.74*Math.sin(Math.PI*clamp(q));
-          for(let j=1;j<=2;j++){
-            const offset=j*5;
-            spark(px+side*offset,py+offset*.67,1.05-j*.13,side*4,2,hue,a*trails/j,ink);
-          }
-          halo(px,py,width*.75,.67,hue,a*.51);
-          if(sample.tier==='prismatic')halo(px+width*.24,py-width*.04,width*.58,.69,ink,a*.37);
-          // Keep the actual colours and dark silhouette instead of additive
-          // blending the accessory into the light.
+          const u=smooth(q),shrink=smooth((q-.73)/.27);
+          const size=Math.max(16,Math.min(w*(prism?.115:.088),r*(prism?.32:.26)));
+          const inset=Math.min(x,w-x)-size*.80;
+          const dx=side*Math.max(0,Math.min(w*.31,r*1.04,inset));
+          const dy=-Math.min(r*(prism*.30+.52),Math.max(0,y-size*.78));
+          // Both wings and the prism follow straight lines to one shared mouth.
+          // Only ease, opacity and scale change; no side-offset survives arrival.
+          const px=x+dx*(1-u),py=y+dy*(1-u),a=smooth(q/.17)*(1-smooth((q-.94)/.06));
+          const shown=size*(.87+.13*smooth(q/.24))*(1-.82*shrink);
+          halo(px,py,shown*.84,.84,hue,a*.63,true);
+          if(prism)halo(px,py,shown*.64,.63,ink,a*.51);
+          spark(px,py,1.3,-dx*.067,-dy*.067,hue,a*Math.sin(q*Math.PI)*.79,ink);
           c.globalCompositeOperation='source-over';
-          flightSprite(sample.image,px,py,width,roll,a);
+          star(tier,px,py,shown,0,a);
           c.globalCompositeOperation='lighter';
-          const shine=pulse(q,.28,.48,.68);
-          edgeSpark(px-side*width*.33,py-width*.15,width*.22,roll-.50,ink,a*shine*.77);
-          const far=(1-smooth(q/.22))*smooth(q/.045);
-          edgeSpark(sx,sy,width*.35,-1.3,ink,a*far*.72);
+          const shine=pulse(q,.10,.26,.48);
+          edgeSpark(px-shown*.17,py-shown*.18,shown*.27,-.55,ink,shine*a*.80);
         }
-        const caught=pulse(q,.86,1.01,1.16);
-        const cx=x+side*r*.105,cy=y;
-        glassLight(cx,cy,r*.23,.49,hue,caught*.49);
-        edgeSpark(cx,cy,r*.23,side*.09,ink,caught*.87);
-        for(let j=0;j<3;j++){
-          const u=clamp((q-.92)/.23),sx=cx+side*(4+j*4+u*r*.21),sy=cy-(j*5+u*r*.19);
-          spark(sx,sy,1+j*.35,side*3,-5,hue,caught*(1-u)*.74,ink);
-        }
-      }
-      // Real rarity gems accompany the staged samples, never the prize roll.
-      for(let i=0;i<6;i++){
-        const side=i%2===0?-1:1,[sx,sy]=sockets[side<0?1:2];
-        const q=(t-236-i*86)/(655-i*17);
-        if(q<=0||q>=1)continue;
-        const u=smooth(q),a=pulse(q,0,.33,1);
-        const px=mix(sx,x,u)+side*Math.sin(q*Math.PI)*r*.05;
-        const py=mix(sy-r*.12,y,u)-Math.sin(q*Math.PI)*r*(.25+(i%3)*.10);
-        const tier=samples[i%samples.length]?.tier;
-        if(!tier)continue;
-        halo(px,py,8,.78,scanInk[tier][0],a*.30);
-        c.globalCompositeOperation='source-over';
-        star(tier,px,py,(9+i%3*3)*(1-.45*u),q*.37*side,a*.95);
-        c.globalCompositeOperation='lighter';
+        const caught=pulse(q,.91,1.04,1.31);
+        glassLight(x,y,r*(prism?.30:.19),.44,hue,caught*(prism?.79:.54));
+        edgeSpark(x,y,r*(prism?.30:.19),0,ink,caught*.80);
       }
     }
     function beamLeaf(x,y,r,angle,width,color,a){
@@ -735,24 +676,26 @@
             }
           }
         }
-        for(const [i,sample] of paint.samples.entries()){
-          const {side,start,span}=scanFlights[i],point=(dock?.front??[])[i%3];
-          const response=pulse(t,start+span*.43,start+span*.75,start+span+210);
-          const [hue,ink]=scanInk[sample.tier];
-          const [sx,sy]=sockets[side<0?1:2];
-          halo(sx,sy,r*.16,.60,hue,response*.73);
+        for(const [i,{side,start,span,tier}] of scanFlights.entries()){
+          const point=(dock?.front??[])[i%3];
+          const response=pulse(t,start+span*.43,start+span*.78,start+span+170);
+          const [hue,ink]=scanInk[tier],index=side===0?0:side<0?1:2;
+          const [sx,sy]=sockets[index];
+          halo(sx,sy,r*.16,.60,hue,response*.64);
           if(point){
-            halo(...point,r*.13,.67,hue,response*.79);
-            halo(...point,r*.051,.58,ink,response*.78);
+            halo(...point,r*.11,.67,hue,response*.74);
+            halo(...point,r*.048,.58,ink,response*.78);
           }
         }
-        // Painted lips of the animated lid and base, in canvas CSS coordinates.
+        // Follow the painted lid and base in their animated coordinates. The
+        // projected middle marker gives the exact common horizontal centre.
         const view=canvas.getBoundingClientRect(),lid=cap.getBoundingClientRect(),bin=base.getBoundingClientRect();
-        if(view.height && view.width){
-          const gapX=(bin.left+bin.width*.5-view.left)*w/view.width;
+        if(view.height&&view.width){
+          const marker=mouth.getBoundingClientRect();
+          const gapX=(marker.left+marker.width*.5-view.left)*w/view.width;
           const gapY=((lid.top+lid.height*.633+bin.top+bin.height*.68)*.5-view.top)*h/view.height;
-          flySamples(t,gapX,gapY,r,sockets,w,paint.samples);
-          glassLight(gapX,gapY,r*.78,.69,neutral,pulse(t,420,751,1210)*.62);
+          feedGems(t,gapX,gapY,r,w);
+          glassLight(gapX,gapY,r*.60,.63,neutral,pulse(t,420,751,1210)*.44);
         }
         glassLight(x,floor,r*.78,.25,neutral,hot*.43);
         // A single short registration glow, not a fully white duplicate.
@@ -825,14 +768,8 @@
       capsule.style.transform=still?pose(0):poseFor(taps);
       cap.style.transform=hing(0);
     }
-    function prepare(){
-      preload();
-      if(!reduce.matches&&!nextSamples)nextSamples=sampleCatalog();
-    }
     function synthesize(){
-      prepare();restore(0,false);const at=time();lit('synth','common',0,at);
-      if(paint)paint.samples=nextSamples??[];
-      nextSamples=null;
+      preload();restore(0,false);const at=time();lit('synth','common',0,at);
       const run=(node,frames,duration,easing)=>play(node,frames,duration,easing,at);
       const high=lift(), hang=pose(-high),step=ms=>ms/chargeMs;
       run(platform,[{filter:'brightness(1)',transform:'none'},{filter:'brightness(1.11)',transform:'none',offset:.21},
@@ -976,7 +913,7 @@
     }
     document.addEventListener('visibilitychange',resumeReward);
     reduce.addEventListener('change',resumeReward);
-    return {preload:prepare,synthesize,restore,tap,open,present,idleReward,stop,destroy(){
+    return {preload,synthesize,restore,tap,open,present,idleReward,stop,destroy(){
       stop();resize.disconnect();
       document.removeEventListener('visibilitychange',resumeReward);
       reduce.removeEventListener('change',resumeReward);
