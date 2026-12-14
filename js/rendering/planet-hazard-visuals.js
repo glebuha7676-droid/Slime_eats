@@ -440,7 +440,6 @@
             if(inView(run,h.zone.y-w*.18,h.zone.h+w*.36))window.SlimeFloraArt?.gas(c,run,b,reduced,opacity);
             if(inView(run,b.y-w,w*3)){
               if(ended==null)window.SlimeFloraArt?.cellPlant(c,run,b,b.y-cy,reduced);
-              window.SlimeFloraArt?.ventPlume(c,run,b,reduced,ended,opacity);
             }
           }
         }

@@ -66,27 +66,17 @@
   function gas(c,run,b,reduced,opacity=1){
     window.SlimeGasArt?.field(c,run,b,reduced,opacity,sprites['puff-cloud']);
   }
-  function ventPlume(c,run,b,reduced,ended,opacity){
-    if(reduced||ended!=null)return;
-    const t=tOf(run)+(b.id||0)*.087;
-    const f=fract(t*.71);
-    if(f>.60)return;
-    const k=f/.60,life=Math.sin(k*pi)**1.35;
-    const o=window.SlimePlanetHazards.plantMouth(b),w=b.w;
-    // A small pale tuft trails up from the throat and fades into the next
-    // cloud, never a new solid cloud with a different contact footprint.
-    stamp(c,'puff-cloud',o.x+Math.sin(k*pi)*w*.15,o.y-run.cameraY-w*.55*k,
-      w*(.22+.29*k),w*(.15+.22*k),-.22*k,opacity*life*.47);
-  }
   function cellPlant(c,run,b,sy,reduced) {
     const h=b.planetHazard,w=b.w,height=b.h,x=b.x+w*.5,y=sy+height*.5,t=tOf(run);
     if(h.kind==='vine'){
       const variant=((b.id||0)+(h.variant||0))&3;
-      return stamp(c,'thorn-'+variant,x,y,w*.995,height*.995);
+      // A painted transparent vine, not a replacement rock. The native
+      // fragile/normal/strong tile is already underneath it.
+      return stamp(c,'thorn-'+variant,x,y,w*.984,height*.984);
     }
     if(h.kind==='perfume'){
       const breath=reduced?0:Math.sin(t*4+(b.id||0)*.62)*.036;
-      return stamp(c,'puff-plant',x,y+height*(.01-breath*.38),w*(.97-breath*.49),height*(.86+breath));
+      return stamp(c,'puff-plant',x,y+height*(.027-breath*.38),w*(.96-breath*.49),height*(.844+breath));
     }
     return cellSpitter(c,b,x,y,t,reduced);
   }
@@ -258,5 +248,5 @@
     }
     c.restore();
   }
-  window.SlimeFloraArt=Object.freeze({preload,vine,plant,field,projectile,impact,cellPlant,gas,ventPlume,spit,spitMuzzle,spitImpact,dazed});
+  window.SlimeFloraArt=Object.freeze({preload,vine,plant,field,projectile,impact,cellPlant,gas,spit,spitMuzzle,spitImpact,dazed});
 })();

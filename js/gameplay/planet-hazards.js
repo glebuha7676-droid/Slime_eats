@@ -95,15 +95,12 @@
       return {x,y:b.y-reach,w:end-x,h:b.h+2*reach};
     }
     if(kind==='perfume'&&b.planetHazard.cellPlant){
-      // A 2 by 2 arrangement, not a zone hitbox. The four soft shapes are
-      // used by both contact and the painter; the transparent gaps are safe.
-      const w=c*2.12,h=c*1.74,dir=b.planetHazard.direction===-1?-1:1;
-      const x=clamp(cx(b)+dir*c*.25-w*.5,left,Math.max(left,right-w));
-      const y=Math.max(run.blockRowOrigin??0,b.y-c*1.06);
-      const clouds=[[.25,.25,0],[.75,.28,1],[.27,.73,1],[.74,.76,0]].map(([u,v,flip])=>({
-        x:x+w*u,y:y+h*v,rx:c*.52,ry:c*.39,flip
-      }));
-      return {x,y,w,h,gas:true,clouds};
+      // One cloud two cells across and two high. Its soft corners do not
+      // count as contact; there are no smaller clouds or gaps in its center.
+      const w=c*2,h=c*2,dir=b.planetHazard.direction===-1?-1:1;
+      const x=clamp(cx(b)+dir*c*.26-w*.5,left,Math.max(left,right-w));
+      const y=Math.max(run.blockRowOrigin??0,b.y-c*1.38);
+      return {x,y,w,h,gas:true,ellipse:true};
     }
     if(kind==='perfume'&&b.planetHazard.wallPlant){
       const o=plantMouth(b),w=c*2.35,h=c*1.86;
@@ -127,12 +124,7 @@
   }
   function fieldAt(run,kind,x,y){
     if(off(run))return null;
-    return (run.planetHazardFields?.[kind]||[]).find(b=>{
-      const z=b.planetHazard.zone;
-      if(!awake(b)||!inside(x,y,z))return false;
-      if(!z.clouds)return true;
-      return z.clouds.some(p=>((x-p.x)/p.rx)**2+((y-p.y)/p.ry)**2<=1);
-    })||null;
+    return (run.planetHazardFields?.[kind]||[]).find(b=>awake(b)&&inside(x,y,b.planetHazard.zone))||null;
   }
   function perfumeConfused(run, x, y) {
     if (off(run)) return false;

@@ -30,7 +30,7 @@ const hook=prep+`window.__floraQA={
    const h=b.planetHazard,c=b.w,s=run.slime,state=run.planetHazardState;
    run.cameraY=Math.max(0,b.y+c*.5-362);state.time=.7;state.dazeUntil=0;state.disorientation=0;state.effects=[];state.projectiles=[];
    this.hits=[];this.shield=null;
-   if(kind==='perfume'&&h.zone){s.x=h.zone.clouds[1].x;s.y=h.zone.clouds[1].y;}
+   if(kind==='perfume'&&h.zone){s.x=h.zone.x+h.zone.w*.54;s.y=h.zone.y+h.zone.h*.35;}
    else if(kind==='spitter'){
      const d=b.col<=2?1:-1;
      s.x=b.x+c*.5+d*c*1.82;s.y=b.y+c*.42;
@@ -103,6 +103,20 @@ const hook=prep+`window.__floraQA={
     this.advance(18);
     return Math.sign(Math.cos(b.planetHazard.visualAngle));
  },
+ thornStrip(){
+   const row=run.blocksByRow.get(this.block.row);
+   const fields=['tier','visualId','hazard','dead','flaskTier','special','planetHazard','hp','maxHp'];
+   const snapshots=[];
+   ['soft','hard','reinforced'].forEach((tier,i)=>{
+     const tile=row[i+1];
+     snapshots.push([tile,Object.fromEntries(fields.map(k=>[k,tile[k]]))]);
+     Object.assign(tile,{tier,visualId:tier,hazard:true,dead:false,flaskTier:0,special:null,hp:3,maxHp:3,
+       planetHazard:{kind:'vine',cellPlant:true,variant:i}});
+   });
+   this.restoreStrip=()=>{for(const [tile,props] of snapshots)Object.assign(tile,props);};
+   this.paint();
+   return row.slice(1,4).map(tile=>worldBlockArtwork(tile,performance.now()).sprite?.src);
+ },
  vineContact(){
    const b=this.block,s=run.slime,t=performance.now()+1200;
    s.y=b.y-s.radius+1;s.vx=0;s.vy=120;
@@ -132,10 +146,6 @@ const hook=prep+`window.__floraQA={
            gas(c,run,block,reduced,opacity){
              window.__gasDraws.push({id:block.id,layer:'field',opacity});
              return value.gas(c,run,block,reduced,opacity);
-           },
-           ventPlume(c,run,block,reduced,ended,opacity){
-             window.__gasDraws.push({id:block.id,layer:'plume',ended,opacity});
-             return value.ventPlume(c,run,block,reduced,ended,opacity);
            }
          };
        }
@@ -157,7 +167,11 @@ const hook=prep+`window.__floraQA={
     assert(s.single,'Each visible flora casts one single-cell model');
     if(kind==='vine'){
      const art=await p.evaluate(()=>__floraQA.thornMotion());
-     assert(art.static&&art.covered>9500,'Complete painted thorn tile from its first frame, including reduced motion');
+     assert(art.static&&art.covered>3600&&art.covered<12500,'Painted thorns are static and leave native terrain visible');
+     const faces=await p.evaluate(()=>__floraQA.thornStrip());
+     assert.deepEqual(faces.map(url=>url?.match(/(fragile|normal|strong)\.webp/)?.[1]),['fragile','normal','strong']);
+     await shot('thorn-three-faces');
+     await p.evaluate(()=>{__floraQA.restoreStrip();__floraQA.paint();});
      const before=s.damageBefore;
      s=await p.evaluate(()=>__floraQA.vineContact());
      assert.equal(s.energy,90);assert.equal(before-s.damageBefore,1);
@@ -185,7 +199,8 @@ const hook=prep+`window.__floraQA={
     }
     if(kind==='perfume'){
      assert(s.zone.gas&&s.confused&&s.solidNear>=4);
-     assert(s.zone.clouds.length===4&&s.zone.w/s.cell<2.2&&s.zone.h/s.cell<2);
+     assert(s.zone.ellipse&&!s.zone.clouds&&s.zone.w===s.cell*2&&s.zone.h===s.cell*2);
+     assert.equal(s.gasDraws.length,1,'One painted cloud, no detached fog sprites');
      assert.equal(s.steer,-1);
      s=await p.evaluate(()=>__floraQA.advance(22));
      assert(s.disorientation>.85,'Local status reaches its steady strength');
@@ -231,6 +246,7 @@ const hook=prep+`window.__floraQA={
        const ctx=stage.getContext('2d'),frames=[];
        for(const kind of ['vine','spitter','perfume']){
          __floraQA.focus(kind);
+         if(kind==='vine')__floraQA.thornStrip();
          for(let i=0;i<(kind==='perfume'?140:kind==='vine'?66:83);i++){
            if(kind==='spitter'&&i<7)__floraQA.move(.9);
            if(kind==='spitter'&&i===16)__floraQA.move(-12);
@@ -239,6 +255,7 @@ const hook=prep+`window.__floraQA={
            ctx.drawImage(src,0,src.height*.18,src.width,src.height*.60,0,0,stage.width,stage.height);
            frames.push(stage.toDataURL('image/jpeg',.91).split(',')[1]);
          }
+         if(kind==='vine')__floraQA.restoreStrip();
        }
        return frames;
      });
@@ -250,6 +267,6 @@ const hook=prep+`window.__floraQA={
   }
   assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
   fs.writeFileSync(dir+'/report.json',JSON.stringify({record,errors,failures},null,2));
-  console.log('Slime world: two mobile starts, exact vine damage, one hit through intact rock, four unframed clouds, three-second control recovery and a soft dissolve without rock fragments, zero game errors.');
+  console.log('Slime world: two mobile starts, exact vine damage, one hit through intact rock, one unframed 2×2 cloud, three-second control recovery and a soft dissolve without rock fragments, zero game errors.');
  }finally{await b.close();}
 })().catch(err=>{console.error(err);process.exit(1);});

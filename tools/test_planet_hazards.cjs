@@ -159,20 +159,20 @@ assert.equal(H.steer(run,{x:1,y:0}).x,-1);
 run.slime.x=412;assert.equal(H.steer(run,{x:1,y:0}).x,1);
 b.dead=true;run.slime.x=105;step(run,.3);assert(!run.planetHazardState.confused);
 
-// Exactly four discrete cloud contacts in a 2 by 2 formation at both walls.
+// One contiguous two-by-two cloud, including both shaft edges.
+const cloudCenter=b=>{const z=b.planetHazard.zone;return [z.x+z.w/2,z.y+z.h/2];};
 for(const [col,direction] of [[0,1],[2,-1],[5,-1]]){
   b=block('perfume',col*70,490,{planetHazard:{kind:'perfume',direction,cellPlant:true}});
   const neighbors=[0,2,5].filter(i=>i!==col).map(i=>block(null,i*70,b.y));
   run=fixture([b,...neighbors]);
   const z=b.planetHazard.zone;
-  assert.equal(z.clouds.length,4);
-  assert(z.x>=0&&z.x+z.w<=420&&z.w<70*2.2&&z.h<2*70);
-  assert(z.clouds[0].y<z.clouds[2].y&&z.clouds[0].x<z.clouds[1].x);
-  for(const cloud of z.clouds)
-    assert.equal(H.fieldAt(run,'perfume',cloud.x,cloud.y),b);
+  assert(z.gas&&z.ellipse&&!z.clouds);
+  assert(z.x>=0&&z.x+z.w<=420&&z.w===2*70&&z.h===2*70);
+  for(const u of [.25,.5,.75])for(const v of [.25,.5,.75])
+    assert.equal(H.fieldAt(run,'perfume',z.x+z.w*u,z.y+z.h*v),b);
   assert.equal(H.fieldAt(run,'perfume',z.x+.01,z.y+.01),null,'No invisible corner');
-  assert.equal(H.fieldAt(run,'perfume',z.x+z.w*.5,z.y+z.h*.5),null,'No invisible center between puffs');
-  run.slime.x=z.clouds[0].x;run.slime.y=z.clouds[0].y;
+  assert.equal(H.fieldAt(run,'perfume',z.x+z.w*.5,z.y-.01),null);
+  [run.slime.x,run.slime.y]=cloudCenter(b);
   assert.equal(H.steer(run,{x:1,y:0}).x,-1);
   assert(neighbors.every(t=>!t.dead&&t.hp===3));
   // A steering sample alone records even one-frame exposure. Leaving or
@@ -188,10 +188,10 @@ for(const [col,direction] of [[0,1],[2,-1],[5,-1]]){
 const firstVent=block('perfume',0,490,{planetHazard:{kind:'perfume',cellPlant:true}});
 const secondVent=block('perfume',350,700,{planetHazard:{kind:'perfume',cellPlant:true}});
 run=fixture([firstVent,secondVent]);
-assert.equal(H.fieldAt(run,'perfume',firstVent.planetHazard.zone.clouds[0].x,firstVent.planetHazard.zone.clouds[0].y),firstVent);
+assert.equal(H.fieldAt(run,'perfume',...cloudCenter(firstVent)),firstVent);
 firstVent.dead=true;
 assert.equal(H.fieldAt(run,'perfume',200,100),null);
-assert.equal(H.fieldAt(run,'perfume',secondVent.planetHazard.zone.clouds[0].x,secondVent.planetHazard.zone.clouds[0].y),secondVent);
+assert.equal(H.fieldAt(run,'perfume',...cloudCenter(secondVent)),secondVent);
 step(run,.04);
 const firstDissolve=firstVent.planetHazard.fogDissolveAt;
 assert(firstDissolve>0);
