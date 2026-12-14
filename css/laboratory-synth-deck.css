@@ -268,3 +268,92 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
   .lab-synthesis-station .lab-synth-button .lab-price { padding-inline: 3px; font-size: 13px; }
   .lab-synthesis-station .lab-synth-button .lab-price img { width: 18px; height: 18px; }
 }
+
+/* The final core loses lift inside the left glass, not over the dish tray. */
+.lab-core-reactor .lab-core-seat,
+.lab-core-reactor .lab-core-flare {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+.lab-core-reactor .lab-core-seat {
+  top: 100%; left: 12%; width: 76%; height: 13%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #07182cbd 12%, #0c2e5166 48%, transparent 76%);
+}
+.lab-core-reactor .lab-core-flare {
+  inset: -22%;
+  background: radial-gradient(ellipse, #fff 5%, #eafdffdc 21%, #9da2ffc7 36%, #7e9bf148 53%, transparent 72%);
+}
+[data-reactor-state='spent'] .lab-synthesis-machine[data-refit] .lab-core-reactor img {
+  transform: translate(3%,36%) rotate(16deg) scale(1.03,.76);
+  filter: grayscale(1) brightness(.66) contrast(1.08);
+  opacity: 1;
+  animation: none;
+}
+[data-reactor-state='spent'] .lab-core-reactor i { opacity: 0; animation: none; }
+[data-reactor-state='spent'] .lab-core-reactor .lab-core-seat { opacity: .8; }
+[data-reactor-state='shutdown'] .lab-synthesis-machine[data-refit] .lab-core-reactor img {
+  animation: lab-core-shutdown 1.53s linear both;
+}
+[data-reactor-state='shutdown'] .lab-core-reactor .lab-core-flare { animation: lab-core-flare .39s ease-out .59s both; }
+[data-reactor-state='shutdown'] .lab-core-reactor .lab-core-seat { animation: lab-core-contact .49s ease-out 1.04s both; }
+[data-reactor-state='shutdown'] .lab-synthesis-machine[data-refit] .lab-core-reactor i {
+  animation: lab-core-lift-off .28s ease-out .59s both;
+}
+:is([data-reactor-state='spent'], [data-reactor-state='shutdown']) .lab-synthesis-machine[data-refit] .lab-dock-lamp {
+  opacity: .35;
+}
+:is([data-reactor-state='spent'], [data-reactor-state='shutdown']) .lab-synthesis-machine[data-refit] .lab-dock-lamp::before,
+:is([data-reactor-state='spent'], [data-reactor-state='shutdown']) .lab-synthesis-machine[data-refit] .lab-dock-lamp::after {
+  opacity: 0;
+  animation: none;
+}
+@keyframes lab-core-shutdown {
+  0% { transform: translateY(0) rotate(-2deg); filter: brightness(1.06) saturate(1.1); }
+  12% { transform: translate(-2%,-5%) rotate(-5deg); filter: brightness(1.24) saturate(1.16); }
+  19% { transform: translate(4%,-7%) rotate(5deg); }
+  24% { transform: translate(-5%,-8%) rotate(-6deg); }
+  29% { transform: translate(5%,-9%) rotate(7deg); }
+  34% { transform: translate(-5%,-11%) rotate(-7deg); filter: brightness(1.72) saturate(1.34); }
+  39% { transform: translateY(-13%) rotate(0) scale(1.09); filter: brightness(2.5) saturate(.9); }
+  48% { transform: translateY(-11%) rotate(9deg) scale(1); filter: grayscale(1) brightness(.66) contrast(1.08); animation-timing-function: cubic-bezier(.49,.04,.86,.46); }
+  68% { transform: translate(1%,39%) rotate(12deg) scale(1.08,.67); filter: grayscale(1) brightness(.66) contrast(1.08); animation-timing-function: ease-out; }
+  77% { transform: translate(2%,24%) rotate(21deg) scale(.98,.88); animation-timing-function: ease-in; }
+  88% { transform: translate(3%,37%) rotate(15deg) scale(1.05,.73); }
+  100% { transform: translate(3%,36%) rotate(16deg) scale(1.03,.76); filter: grayscale(1) brightness(.66) contrast(1.08); }
+}
+@keyframes lab-core-lift-off { 0% { opacity: .88; } 100% { opacity: 0; } }
+@keyframes lab-core-flare {
+  0% { opacity: 0; transform: scale(.63); }
+  17% { opacity: .93; transform: scale(.9); }
+  100% { opacity: 0; transform: scale(1.17); }
+}
+@keyframes lab-core-contact {
+  0% { opacity: .31; transform: scaleX(.58); }
+  19% { opacity: .95; transform: scaleX(1.16); }
+  100% { opacity: .8; transform: none; }
+}
+
+/* Slightly bigger sculpted caps, with separate physical press and rebound. */
+html body #panelOverlay .mutation-lab-v2.lab-redesign.lab-refit {
+  grid-template-rows: 48px minmax(0,1fr) !important;
+}
+html body #panelOverlay .mutation-lab-v2.lab-refit .lab-view-tabs,
+html body #panelOverlay .mutation-lab-v2.lab-refit .lab-view-tabs button { height: 48px !important; }
+.lab-synthesis-station .lab-synth-selection {
+  grid-template-columns: 50px minmax(0,1fr) 50px;
+}
+html body #panelOverlay .lab-refit .lab-synthesis-station button.lab-synth-arrow {
+  background-size: 49px 49px;
+  height: 50px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html body #panelOverlay .lab-refit :is(.lab-view-tabs button, .lab-synthesis-station button.lab-synth-arrow):active:not(:disabled) {
+    transform: translateY(2px) scale(.94,.92);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reactor-state='shutdown'] .lab-synthesis-machine[data-refit] .lab-core-reactor img,
+  [data-reactor-state='shutdown'] .lab-core-reactor :is(i,.lab-core-flare,.lab-core-seat) { animation: none; }
+}

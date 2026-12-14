@@ -130,7 +130,9 @@ html body #homeScreen .world-start-v2.ready{filter:drop-shadow(0 3px 8px #eaa93a
 /* One molded signal light for actionable news, rather than a loose red pixel. */
 html body :is(.mutation-lab-badge,.form-index-badge,.rewards-notification),
 html body #homeScreen .world-terminal-arrow.has-new-world::before,
-html body #homeScreen .world-carousel-dot.new-world {
+html body #homeScreen .world-carousel-dot.new-world,
+html body .wardrobe-collection-dock.has-prize::before,
+html body .wardrobe-card.is-prize::after {
   box-sizing:border-box;
   background:radial-gradient(ellipse at 34% 23%,#fff0e4 0 12%,#ffd1b6 15%,transparent 41%),linear-gradient(155deg,#ff795f 2%,#f82d40 52%,#cf123f 92%)!important;
   border:0!important;

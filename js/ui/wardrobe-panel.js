@@ -11,7 +11,7 @@
     const tapEmotion=window.SlimeTapEmotions.create();
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
     const artUrl=entry=>window.SlimeGameAssets.versionedAsset(entry.image);
-    const shortNames={infinityGlasses:'Очки ∞',pixel:'Пикс. очки',prismGlasses:'Очки Призма',prankGlasses:'Розыгрыш',royalCirclet:'Корона',catHeadphones:'Наушники',flowerCrown:'Венок'};
+    const shortNames={infinityGlasses:'Очки ∞',pixel:'Пикс. очки',prismGlasses:'Очки Призма',prankGlasses:'Розыгрыш',royalCirclet:'Корона',catHeadphones:'Наушники'};
     const lock='<img class="wardrobe-lock" src="assets/ui/lock.webp" alt="" draggable="false">';
     const flask='<img src="assets/worlds/shared/ores/currency.webp?v=20261022-v700" alt="" aria-hidden="true">';
     root.innerHTML=`<section class="wardrobe" aria-label="Гардероб слайма">

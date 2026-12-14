@@ -696,6 +696,13 @@
         && value.wardrobe.accessories.some(id => id === 'pixel' || id === 'aura100')) {
       merged.researchUnits += window.SlimeWardrobe.costs.accessories;
     }
+    // Refund a paid, unclaimed wreath or pixel-hearts capsule; normalization
+    // removes the retired reservation so the persisted save cannot be refunded twice.
+    const retiredPendingAccessory = value.wardrobe?.pendingAccessory;
+    if ((retiredPendingAccessory === 'flowerCrown' || retiredPendingAccessory === 'pixelHearts')
+        && !value.wardrobe?.accessories?.includes?.(retiredPendingAccessory)) {
+      merged.researchUnits += window.SlimeWardrobe.costs.accessories;
+    }
     merged.wardrobe = window.SlimeWardrobe.normalize(value.wardrobe);
     merged.unlockedTrails = Array.isArray(value.unlockedTrails)
       ? [...new Set(value.unlockedTrails.filter(id => TRAILS.some(trail => trail.id === id)))]
@@ -4624,9 +4631,6 @@
     if(anomalyPool)anomalyPool.forEach(warmRunEffectArt);
     else warmRunEffectArt(elementalAbilityType);
     if (infinityStage) window.SlimeAvatarRenderer.preloadAppearance({bodyVariant:'infinity'});
-    if (elementalAbilityType === 'cloning' || elementalAbilityType === 'anomaly') {
-      for (const bodyVariant of ['sporesStage2', 'sporesUltra']) window.SlimeAvatarRenderer.preloadAppearance({ bodyVariant });
-    }
     if (anomalyPool) {
       void window.SlimeAvatarRenderer.preloadAppearance({ bodyVariant: elementalBodyVariant(categoryVisuals) });
       for (const type of anomalyPool) projectSprite(abilityEmblemPath(type));
@@ -8677,7 +8681,7 @@
       run.nextSporeChargeAt = timestamp + SPORE_CHARGE_MS;
     }
     run.sporeCast = { tier, borrowed, startedAt: timestamp, releaseAt: timestamp + windupMs, pairs: 0 };
-    run.sporeTransform = { tier, startedAt: timestamp, windupMs, initialWeight, recoverAt: null };
+    run.sporeTransform = { tier, borrowed, startedAt: timestamp, windupMs, initialWeight, recoverAt: null };
   }
 
   function releaseSporeBurst(timestamp) {
@@ -15719,9 +15723,9 @@
   }
 
   function sporeTransformPose(timestamp) {
-    if (run.elementalAbilityType !== 'cloning' || run.portalEntry || run.coreEncounter || run.evacuation) return null;
+    if (run.portalEntry || run.coreEncounter || run.evacuation) return null;
     const morph = run.sporeTransform;
-    if (!morph) return null;
+    if (!morph || (run.elementalAbilityType !== 'cloning' && !morph.borrowed)) return null;
     const { tier, startedAt, windupMs, initialWeight, recoverAt } = morph;
     if (recoverAt === null || timestamp < recoverAt) {
       return { tier, weight: lerp(initialWeight, 1, smoothFireVisual((timestamp - startedAt) / windupMs)), settle: 0 };
@@ -15996,11 +16000,7 @@
       y: screenY,
       radius: radius * heavyScale * sporeScale,
       cosmosHeavy: heavyTimeLeft > 0,
-      bodyBlend: sporeWeight > 0 ? {
-        variant: run.ultimateStage === 1 && sporePose.tier < 3 ? 'sporesStage2' : 'sporesUltra',
-        amount: sporeWeight,
-        retract: !menuReducedMotion
-      } : null,
+      // A charged cast changes the pose and glow, not the equipped form.
       emotion,
       eyeClosure: Math.max(corePose.eyeClosure || 0, !frozen && !hurtActive ? sporeWeight * .68 : 0),
       mouthStyle:corePose.mouthStyle,
@@ -17013,6 +17013,7 @@
     const id = mutation?.id;
     const result = !exhausted && id === laboratorySynthesisResult;
     const canBrowse = candidates.length > (result ? 0 : 1);
+    const reactorSpent = exhausted || (result && !candidates.length);
     const cost = currentMutationCost();
     const available = save.researchUnits + save.mutationProgress;
     const canBuy = adminInfiniteResearch || available >= cost;
@@ -17025,7 +17026,7 @@
         <span><b>${candidate.name}</b><small>${description}</small></span>
       </button>`;
     }).join('');
-    return `<section id="labSynthesisPane" class="lab-synthesis-simple lab-synthesis-station" data-lab-pane="synthesis" data-synthesis-phase="${exhausted ? 'exhausted' : result ? 'ready' : 'idle'}" role="tabpanel" aria-labelledby="labSynthesisTab">
+    return `<section id="labSynthesisPane" class="lab-synthesis-simple lab-synthesis-station" data-lab-pane="synthesis" data-synthesis-phase="${exhausted ? 'exhausted' : result ? 'ready' : 'idle'}" ${reactorSpent ? 'data-reactor-state="spent"' : ''} role="tabpanel" aria-labelledby="labSynthesisTab">
       ${exhausted ? '<div class="lab-synth-summary lab-synth-complete"><h3>Все способности открыты</h3></div>' : `<div class="lab-synth-selection">
         <button class="lab-synth-arrow is-prev" data-synthesis-step="-1" type="button" aria-label="Предыдущая сила" ${canBrowse ? '' : 'disabled'}></button>
         <div class="lab-synth-summary"><h3>${mutation.name}</h3><p>${description}</p></div>
@@ -17034,7 +17035,7 @@
       <div class="lab-synthesis-devices">
         <div class="lab-synthesis-machine" data-refit>
           <div class="lab-synthesis-housing" aria-hidden="true"></div>
-          <span class="lab-core-reactor" aria-hidden="true"><i></i><img src="${versionedAsset('assets/powers/anomaly/food/core.webp')}" alt=""></span>
+          <span class="lab-core-reactor" aria-hidden="true"><i></i><b class="lab-core-seat"></b><img src="${versionedAsset('assets/powers/anomaly/food/core.webp')}" alt=""><b class="lab-core-flare"></b></span>
           ${exhausted ? '' : `<button class="lab-synth-socket" data-emblem="${id}" data-synthesis-chooser type="button" aria-label="Выбрать силу. Сейчас ${mutation.name}${result ? '' : ', закрыта'}" aria-haspopup="dialog" ${candidates.length ? '' : 'disabled'}><img class="lab-dock-emblem" src="${laboratoryEmblem(id)}" alt=""><img class="lab-synth-lock" src="${versionedAsset('assets/ui/lock.webp')}" alt=""></button>`}
           ${candidates.length ? '<button class="lab-synth-change" data-synthesis-chooser type="button" aria-label="Выбрать другую силу" aria-haspopup="dialog"></button>' : ''}
           <i class="lab-dock-lamp" aria-hidden="true"></i><i class="lab-dock-lamp is-lower" aria-hidden="true"></i>
@@ -17045,7 +17046,7 @@
           </div>`}
         </div>
       </div>
-      <p class="lab-synthesis-status" role="status" aria-live="polite">${exhausted ? 'Сила исчерпана' : result ? 'Сила синтезирована!' : 'Сила ещё закрыта'}</p>
+      <p class="lab-synthesis-status" role="status" aria-live="polite">${exhausted ? 'Ядро исчерпано' : reactorSpent ? 'Последняя сила открыта · Ядро исчерпано' : result ? 'Сила синтезирована!' : 'Сила ещё закрыта'}</p>
       ${exhausted ? '<div class="lab-synth-shutdown">Аппарат закрыт</div>' : `<div class="lab-synth-action">${result
         ? `<button class="lab-action lab-synth-button" id="labEquipSynthesized" type="button" data-synthesized="${id}"><b>Выбрать силу</b></button>`
         : `<button class="lab-action lab-synth-button" id="labUnlockMutation" type="button" data-unlock-mutation="${id}" ${canBuy ? '' : 'disabled'}><b>Синтезировать</b>${laboratoryCurrency(cost)}</button>`}
@@ -17127,7 +17128,27 @@
     }
 
     reveal();
-    const hasCandidates = availableSyntheses().some(option => !mutationLevel(option.id));
+    const hasCandidates = !allSynthesesUnlocked();
+    if (!hasCandidates) {
+      status.textContent = 'Последняя сила открыта';
+      pane.dataset.reactorState = 'shutdown';
+      const core = pane.querySelector('.lab-core-reactor img');
+      const landing = pane.querySelector('.lab-core-seat').getAnimations()[0];
+      landing?.ready.then(() => {
+        if (!isActive()) return;
+        // The small seat pulse starts on contact, not when the levitation ends.
+        const delay = Math.max(0, landing.effect.getTiming().delay - (landing.currentTime || 0));
+        setTimeout(() => {
+          if (!isActive() || document.hidden) return;
+          sound('hitHard');
+          feedback(16);
+        }, delay);
+      }, () => {});
+      await core.getAnimations().find(animation => animation.animationName === 'lab-core-shutdown')?.finished.catch(() => {});
+      if (!isActive()) return;
+      pane.dataset.reactorState = 'spent';
+      status.textContent = 'Последняя сила открыта · Ядро исчерпано';
+    }
     pane.querySelector(`[data-synthesis-candidate="${id}"]`)?.remove();
     pane.querySelectorAll('[data-synthesis-step], [data-synthesis-chooser]').forEach(button => { button.disabled = !hasCandidates; });
     const socket = pane.querySelector('.lab-synth-socket');
@@ -17145,6 +17166,17 @@
     $$('[data-lab-view]').forEach(button => { button.disabled = false; });
     synthButton.focus({ preventScroll:true });
     queueTutorialRender();
+  }
+
+  function springLaboratoryButton(button) {
+    if (!button || menuReducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    button.getAnimations().find(animation => animation.id === 'lab-button-spring')?.cancel();
+    button.animate([
+      { transform:'translateY(2px) scale(.94,.92)' },
+      { transform:'translateY(-1px) scale(1.035,1.055)', offset:.56 },
+      { transform:'translateY(.4px) scale(.994,.988)', offset:.79 },
+      { transform:'none' }
+    ], { id:'lab-button-spring', duration:255, easing:'ease-out' });
   }
 
   function renderRecipesPanel() {
@@ -17284,7 +17316,11 @@
       const index = remaining.findIndex(option => option.id === synthesisMutation?.id);
       const nextIndex = index < 0 ? (step > 0 ? 0 : remaining.length - 1) : (index + step + remaining.length) % remaining.length;
       const next = remaining[nextIndex];
-      if (next) selectSynthesis(next.id, `[data-synthesis-step="${step}"]`);
+      if (next) {
+        const selector = `[data-synthesis-step="${step}"]`;
+        selectSynthesis(next.id, selector);
+        springLaboratoryButton($(selector));
+      }
     }));
     const picker = $('#labMutationPicker');
     $$('[data-lab-chooser]').forEach(button => button.addEventListener('click', () => {
@@ -17307,8 +17343,11 @@
     }));
     $$('[data-lab-view]').forEach(button => {
       button.addEventListener('click', () => {
-        if (laboratoryView === button.dataset.labView) return;
-        sound('uiTab'); setLaboratoryView(button.dataset.labView);
+        const view = button.dataset.labView;
+        if (laboratoryView !== view) {
+          sound('uiTab'); setLaboratoryView(view);
+        }
+        springLaboratoryButton($(`[data-lab-view="${view}"]`));
       });
       button.addEventListener('keydown', event => {
         if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key) || tutorialActive() || mutationAnimating) return;
