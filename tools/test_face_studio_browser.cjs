@@ -1,0 +1,99 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {chromium}=require('playwright');
+const address=process.env.FACE_URL||'http://127.0.0.1:8760/';
+const folder=process.env.FACE_PROOF;
+const key='slime_feed_and_fall_save';
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
+ try{
+  for(const viewport of [{width:1280,height:840},{width:390,height:844},{width:320,height:568}]){
+   const context=await browser.newContext({viewport,hasTouch:viewport.width!==1280,isMobile:viewport.width!==1280,deviceScaleFactor:1});
+   const page=await context.newPage(),errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   page.on('response',r=>{if(r.status()>=400&&r.url().startsWith(address))errors.push(r.status()+' '+r.url());});
+   await context.addInitScript(key=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({schemaVersion:29,tutorialStep:'done',onboarding:{version:7,enabled:false},world:1,unlockedMutations:['fire'],mutationLevels:{fire:3},activeMutationPool:['fire'],researchUnits:900,sound:false,wardrobe:{accessories:['animeFace','emojiFace','robloxFace','sigmaFace','catHeadphones']}}));
+   },key);
+   await page.goto(address+'preview/faces/');
+   await page.waitForFunction(()=>document.documentElement.dataset.ready==='true',null,{timeout:13000});
+   const before=await page.evaluate(key=>localStorage.getItem(key),key);
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow');
+   assert.equal(await page.locator('#form option').count(),12);
+   await page.locator('#form').selectOption('fireUltra');
+   await page.locator('#wear').selectOption('catHeadphones');await page.waitForTimeout(300);
+   if(folder){fs.mkdirSync(folder,{recursive:true});await page.screenshot({path:folder+'/'+viewport.width+'-face-studio.png',fullPage:true});}
+   await page.locator('[data-do=chewing]').click();await page.waitForFunction(()=>document.getElementById('reaction').textContent==='Жуёт');
+   await page.locator('[data-do=power]').click();await page.waitForFunction(()=>document.getElementById('reaction').textContent==='Применяет силу');
+   await page.evaluate(async()=>{for(let i=0;i<8;i++){document.querySelector('[data-do=poke]').click();await new Promise(r=>setTimeout(r,99));}});
+   await page.waitForFunction(()=>document.getElementById('reaction').textContent==='Слайм ворчит');
+   for(const form of ['frostUltra','psionicsUltra','infinity','sporesUltra','anomalyAbsolute','glitchUltra']){
+    await page.locator('#form').selectOption(form);
+    await page.locator('#face').selectOption(form==='infinity'?'emojiFace':'robloxFace');
+    await page.waitForTimeout(65);
+   }
+   await page.locator('#wear').selectOption('prismGlasses');await page.waitForTimeout(140);
+   assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),before,'Studio never edits progress');
+   await page.goto(address);
+   await page.waitForFunction(()=>document.documentElement.classList.contains('app-ready'),null,{timeout:80000});
+   await page.locator('#wardrobeBtn').click();
+   await page.locator('#wardrobeAccessoriesTab').click();
+   for(const [id,rarity] of [['animeFace','legendary'],['emojiFace','legendary'],['robloxFace','epic'],['sigmaFace','epic']]){
+    await page.locator('[data-item='+id+']').click();
+    await page.locator('#wardrobeEquip').click();
+    assert.equal(await page.evaluate(key=>{const s=JSON.parse(localStorage.getItem(key));return (s.data||s).wardrobe.accessory;},key),id);
+    assert.equal(await page.evaluate(id=>SlimeWardrobe.catalogs.accessories.find(x=>x.id===id).rarity,id),rarity);
+   }
+   const result=await page.evaluate(async()=>{
+    const canvas=document.createElement('canvas');canvas.width=360;canvas.height=300;
+    const c=canvas.getContext('2d',{willReadFrequently:true});
+    const states=['focused','anticipating','chewing','savoring','petting','pleased','surprised','annoyed','scolding','impact','power','hurt','joy'];
+    const avatars=['','fireUltra','frostUltra','electricUltra','infinity','sporesUltra','psionicsUltra','anomalyAbsolute'];
+    const ids=['animeFace','emojiFace','robloxFace','sigmaFace'], counts={};
+    const hash=(x,y,w,h)=>c.getImageData(x,y,w,h).data.reduce((a,n)=>Math.imul(a^n,16777619),2166136261)>>>0;
+    for(const id of ids){
+     const decoded=await SlimeReactiveAccessories.whenReady(id);
+     if(!decoded?.every(Boolean))throw Error('Missing art for '+id);
+     counts[id]=[];
+     for(const bodyVariant of avatars){
+      await SlimeAvatarRenderer.preloadAppearance({bodyVariant});
+      const paint=(emotion,blink,timestamp,emotionTime)=>{
+       c.clearRect(0,0,360,300);SlimeAvatarRenderer.drawSlimeAvatar(c,{x:180,y:150,radius:100,appearance:'cute-v2',accessory:id,bodyVariant,emotion,blink,timestamp,emotionTime});
+       return [hash(112,111,136,68),hash(126,180,108,46)];
+      };
+      counts[id].push(new Set(states.map((e,i)=>paint(e,false,500+i*550,150).join(':'))).size);
+      const faceOnly=(emotion,blink,timestamp,emotionTime)=>{
+       c.clearRect(0,0,360,300);c.save();c.translate(180,140);
+       const calls=[],draw=c.drawImage;
+       c.drawImage=function(image,...args){
+        const m=this.getTransform();
+        calls.push([image.src,...args,m.a,m.d,m.e,m.f]);
+        return draw.call(this,image,...args);
+       };
+       const o={radius:100,cuteV2:true,emotion,blink,timestamp,emotionTime,bodyVariant};
+       const p=SlimeReactiveAccessories.pose(c,id,o);SlimeReactiveAccessories.drawFace(c,id,o,p);
+       c.drawImage=draw;c.restore();
+       if(calls.length!==(id==='sigmaFace'?3:2))throw Error('Missing or duplicate face channel for '+id);
+       return [JSON.stringify(calls.slice(0,-1)),JSON.stringify(calls.at(-1))];
+      };
+      const awake=faceOnly('focused',false,12000,0),blink=faceOnly('focused',true,12200,0);
+      if(awake[0]===blink[0]||awake[1]!==blink[1])throw Error('Blink must only change eyes: '+id+' '+bodyVariant);
+      const bite=faceOnly('chewing',false,13200,132), relax=faceOnly('chewing',false,13300,256);
+      if(bite[0]!==relax[0]||bite[1]===relax[1])throw Error('Chew must only move mouth: '+id+' '+bodyVariant);
+      for(const emotion of states){
+       const props={emotion,radius:100,timestamp:14000,cuteV2:true};
+       const p=SlimeReactiveAccessories.pose(c,id,props);
+       if(p.nativeEyes!==0||p.nativeMouth!==0)throw Error('Native face leakage: '+id+' '+emotion);
+      }
+     }
+    }
+    return counts;
+   });
+   assert(result.animeFace.every(n=>n>=8));assert(result.emojiFace.every(n=>n>=8));
+   assert(result.robloxFace.every(n=>n>=3));assert(result.sigmaFace.every(n=>n>=3));
+   assert.deepEqual(errors,[]);
+   console.log(viewport.width+': owned cosmetics, 8 forms, calibrated blink and chewing, no native leakage, isolated preview');
+   await context.close();
+  }
+ }finally{await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});

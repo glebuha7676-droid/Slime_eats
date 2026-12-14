@@ -55,6 +55,8 @@ jobs:
           preview=.wardrobe-preview-source
           revision="$(git -C "$preview" rev-parse HEAD)"
           python tools/stage_wardrobe_preview.py "$preview/dist/yandex" dist/yandex "$revision"
+      - name: Add isolated face studio
+        run: python tools/stage_face_studio.py dist/yandex
       - name: Upload game
         uses: actions/upload-pages-artifact@v4
         with:

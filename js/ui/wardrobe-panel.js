@@ -541,7 +541,7 @@
         emotion:reaction.active?reaction.emotion:now<happyUntil?'pleased':'focused',
         blink:!reaction.active&&now>=happyUntil&&blinkPhase>4420&&blinkPhase<4530,timestamp:now},now);
       ctx.restore();
-      if(fitted!=='emojiFace')window.SlimeTapEmotions.draw(ctx,tapEmotion,{x:w/2,y,radius,now,reducedMotion:reduce.matches});
+      window.SlimeTapEmotions.draw(ctx,tapEmotion,{x:w/2,y,radius,now,reducedMotion:reduce.matches});
     }
     const wake=()=>{if(tab==='accessories'&&!destroyed&&!frame&&window.SlimeUIActivity.isActive(root))frame=requestAnimationFrame(draw)};
     document.addEventListener('slime:ui-visibility',wake);

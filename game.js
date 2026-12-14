@@ -5083,7 +5083,7 @@
 
   function planetaryHazardCue(kind,x,y) {
     if(y<run.cameraY-36||y>run.cameraY+VIEW_H+36)return;
-    const cue={seed:'fireRelease',saliva:'feedThrow',beam:'electricDischarge',eruption:'hit-caramel',crustFracture:'hit-caramel',gravPulse:'bounce',vortexBurst:'bounce',mineBlast:'hitHard'}[kind];
+    const cue={seed:'fireRelease',saliva:'feedThrow',gasPop:'slimePoke',beam:'electricDischarge',eruption:'hit-caramel',crustFracture:'hit-caramel',gravPulse:'bounce',vortexBurst:'bounce',mineBlast:'hitHard'}[kind];
     if(cue)sound(cue);
     if(['beam','eruption','gravPulse','mineBlast'].includes(kind)) {
       run.shake=Math.max(run.shake,menuReducedMotion?.75:kind==='mineBlast'?6:kind==='eruption'?4:2.6);

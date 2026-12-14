@@ -159,39 +159,41 @@ assert.equal(H.steer(run,{x:1,y:0}).x,-1);
 run.slime.x=412;assert.equal(H.steer(run,{x:1,y:0}).x,1);
 b.dead=true;run.slime.x=105;step(run,.3);assert(!run.planetHazardState.confused);
 
-// One contiguous two-by-two cloud, including both shaft edges.
-const cloudCenter=b=>{const z=b.planetHazard.zone;return [z.x+z.w/2,z.y+z.h/2];};
+// One chance per bubble. Contact consumes it and starts an exact 3 s
+// timer. Empty space and the old rectangular footprint cannot apply gas.
+const arm=(run,b)=>{b.planetHazard.bubbleAt=run.planetHazardState.time-1;return H.gasBubble(run,b);};
 for(const [col,direction] of [[0,1],[2,-1],[5,-1]]){
   b=block('perfume',col*70,490,{planetHazard:{kind:'perfume',direction,cellPlant:true}});
   const neighbors=[0,2,5].filter(i=>i!==col).map(i=>block(null,i*70,b.y));
   run=fixture([b,...neighbors]);
   const z=b.planetHazard.zone;
-  assert(z.gas&&z.ellipse&&!z.clouds);
-  assert(z.x>=0&&z.x+z.w<=420&&z.w===2*70&&z.h===2*70);
-  for(const u of [.25,.5,.75])for(const v of [.25,.5,.75])
-    assert.equal(H.fieldAt(run,'perfume',z.x+z.w*u,z.y+z.h*v),b);
-  assert.equal(H.fieldAt(run,'perfume',z.x+.01,z.y+.01),null,'No invisible corner');
-  assert.equal(H.fieldAt(run,'perfume',z.x+z.w*.5,z.y-.01),null);
-  [run.slime.x,run.slime.y]=cloudCenter(b);
+  assert(z.gas&&z.ellipse&&z.x>=0&&z.x+z.w<=420&&z.w<140&&z.h<140);
+  assert.equal(H.fieldAt(run,'perfume',z.x+z.w*.5,z.y+z.h*.5),null,'No hidden trap before emission');
+  const q=arm(run,b);
+  assert.equal(H.fieldAt(run,'perfume',q.x,q.y),b);
+  assert.equal(H.fieldAt(run,'perfume',q.x-q.radius-30,q.y),null);
+  run.slime.x=q.x;run.slime.y=q.y;
   assert.equal(H.steer(run,{x:1,y:0}).x,-1);
+  assert.equal(H.gasBubble(run,b),null,'The hit consumes the same bubble that was visible');
+  assert.equal(run.planetHazardState.effects.filter(e=>e.kind==='gasPop').length,1);
   assert(neighbors.every(t=>!t.dead&&t.hp===3));
-  // A steering sample alone records even one-frame exposure. Leaving or
-  // removing the source leaves a single exact three-second countdown.
-  run.slime.x=z.x+z.w+1;
-  b.dead=true;assert.equal(H.steer(run,{x:1,y:0}).x,-1);
+  assert.equal(H.steer(run,{x:1,y:0}).x,-1);
+  assert.equal(run.planetHazardState.effects.filter(e=>e.kind==='gasPop').length,1,'No repeated pop');
   step(run,2.99);assert(run.planetHazardState.confused);
   assert.equal(H.steer(run,{x:1,y:0}).x,-1);
   run.paused=true;step(run,.5);assert.equal(H.steer(run,{x:1,y:0}).x,1);run.paused=false;
   step(run,.01);assert(!run.planetHazardState.confused);
   assert.equal(H.steer(run,{x:1,y:0}).x,1);
+  step(run,.92);assert(H.gasBubble(run,b)?.progress<.47,'Refill starts small at the plant');
 }
 const firstVent=block('perfume',0,490,{planetHazard:{kind:'perfume',cellPlant:true}});
 const secondVent=block('perfume',350,700,{planetHazard:{kind:'perfume',cellPlant:true}});
 run=fixture([firstVent,secondVent]);
-assert.equal(H.fieldAt(run,'perfume',...cloudCenter(firstVent)),firstVent);
+const firstCloud=arm(run,firstVent),secondCloud=arm(run,secondVent);
+assert.equal(H.fieldAt(run,'perfume',firstCloud.x,firstCloud.y),firstVent);
 firstVent.dead=true;
-assert.equal(H.fieldAt(run,'perfume',200,100),null);
-assert.equal(H.fieldAt(run,'perfume',...cloudCenter(secondVent)),secondVent);
+assert.equal(H.fieldAt(run,'perfume',firstCloud.x,firstCloud.y),null);
+assert.equal(H.fieldAt(run,'perfume',secondCloud.x,secondCloud.y),secondVent);
 step(run,.04);
 const firstDissolve=firstVent.planetHazard.fogDissolveAt;
 assert(firstDissolve>0);

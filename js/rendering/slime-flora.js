@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const folder='assets/worlds/slime/hazards/redesign/';
-  const native=['thorn-0','thorn-1','thorn-2','thorn-3','puff-plant','puff-cloud',
+  const native=['thorn-0','thorn-1','thorn-2','thorn-3','puff-plant','puff-cloud','gas-bubble',
     'spitter-watch','spitter-puff','spitter-release','spitter-pedestal','amber-spit'];
   const paths={
     ...Object.fromEntries(native.map(key=>[key,folder+key+'.webp'])),
@@ -64,7 +64,7 @@
     c.fillStyle=g;c.fillRect(0,0,144,144);return haze;
   }
   function gas(c,run,b,reduced,opacity=1){
-    window.SlimeGasArt?.field(c,run,b,reduced,opacity,sprites['puff-cloud']);
+    window.SlimeGasArt?.field(c,run,b,reduced,opacity,sprites['gas-bubble']);
   }
   function cellPlant(c,run,b,sy,reduced) {
     const h=b.planetHazard,w=b.w,height=b.h,x=b.x+w*.5,y=sy+height*.5,t=tOf(run);
@@ -75,7 +75,10 @@
       return stamp(c,'thorn-'+variant,x,y,w*.984,height*.984);
     }
     if(h.kind==='perfume'){
-      const breath=reduced?0:Math.sin(t*4+(b.id||0)*.62)*.036;
+      const age=t-(h.bubbleAt??-100);
+      const inflate=age>=0&&age<.48?Math.sin(age/.48*pi):0;
+      const breath=reduced?0:Math.sin(t*4+(b.id||0)*.62)*.024+inflate*.075;
+
       return stamp(c,'puff-plant',x,y+height*(.027-breath*.38),w*(.96-breath*.49),height*(.844+breath));
     }
     return cellSpitter(c,b,x,y,t,reduced);
@@ -96,8 +99,10 @@
     const kick=reduced?0:r*(1-r)*.18;
     const width=w*(.57+.16*Math.abs(dx))*(1+.075*swell+.07*snap);
     const height=z*(.68+breath+.038*swell-.056*snap);
-    const root=stamp(c,'spitter-pedestal',x,y+z*.268,w*.79,z*.447);
-    c.save();c.translate(x-dx*w*kick,y+z*.162-dy*z*kick-z*breath);c.scale(side,1);c.rotate(pitch);
+    // From this overhead view the low root rosette is embedded in the
+    // terrain, not a stand under a vertically posed character.
+    const root=stamp(c,'spitter-pedestal',x,y+z*.149,w*.947,z*.605);
+    c.save();c.translate(x-dx*w*kick,y+z*.238-dy*z*kick-z*breath);c.scale(side,1);c.rotate(pitch);
     // All three painted poses are attached to one neck point.
     if(snap<.995&&close<.995)stamp(c,'spitter-watch',width*.045,-height*.405,width,height,0,1-snap);
     if(close>.005)stamp(c,'spitter-puff',width*.045,-height*.405,width,height,0,close);
@@ -136,6 +141,17 @@
       const d=r*(.16+f*(.57+(i%3)*.22));
       gel(c,x+Math.cos(tilt)*d,y+Math.sin(tilt)*d+r*q*q*.32,
         r*(.51-.17*q),r*(.30-.09*q),tilt,(1-q)**1.25*.87);
+    }
+  }
+  function gasPop(c,e,cy,reduced){
+    const q=clamp(e.age/e.duration),f=1-(1-q)**2,r=e.radius,x=e.x,y=e.y-cy;
+    if(q<.25)stamp(c,'gas-bubble',x,y,r*(2+.27*q),r*(2+.27*q),0,(1-q/.25)*.46);
+    stamp(c,'puff-cloud',x,y-r*.13*f,r*(1.15+f*.79),r*(.78+f*.68),0,Math.sin(pi*clamp(q+.14))*.68);
+    if(reduced)return;
+    for(let i=0;i<4;i++){
+      const a=i*pi*.5-.34,d=r*(.26+f*.85);
+      stamp(c,'puff-cloud',x+Math.cos(a)*d,y+Math.sin(a)*d-r*.16*f,
+        r*(.24+.32*f),r*(.22+.24*f),a*.22,(1-q)**1.35*.48);
     }
   }
   function dazed(c,run,x,y,r,reduced){
@@ -248,5 +264,5 @@
     }
     c.restore();
   }
-  window.SlimeFloraArt=Object.freeze({preload,vine,plant,field,projectile,impact,cellPlant,gas,spit,spitMuzzle,spitImpact,dazed});
+  window.SlimeFloraArt=Object.freeze({preload,vine,plant,field,projectile,impact,cellPlant,gas,spit,spitMuzzle,spitImpact,gasPop,dazed});
 })();

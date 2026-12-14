@@ -1,0 +1,99 @@
+/* Faces use two independently anchored channels. An expression never replaces
+ * this cosmetic with the native face, and changing a mouth never moves eyes. */
+(() => {
+  'use strict';
+  const tile={w:224,h:192,eye:108};
+  const base='assets/ui/wardrobe/faces/';
+  const configs={
+    animeFace:{file:base+'anime-rig.webp',columns:3,w:1.55,mouth:.365,map:{calm:0,blink:1,joy:2,power:3,poke:4,annoyed:5,hurt:6,chew:7,content:8}},
+    emojiFace:{file:base+'emoji-rig.webp',columns:3,w:1.43,mouth:.365,map:{calm:0,blink:1,joy:2,poke:3,annoyed:4,power:5,hurt:6,chew:7,content:8}},
+    robloxFace:{file:base+'glam-rig.webp',columns:2,w:1.48,mouth:.460,map:{calm:0,blink:1,chew:2,poke:3}}
+  };
+  const assets=new Map(),timeline=new WeakMap();
+  const mq=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
+  const owned=id=>Object.hasOwn(configs,id);
+  const event={
+    focused:'calm',idle:'calm',
+    // Legacy "hungry" is emitted during a dish throw, not a hunger system.
+    anticipating:'expect',hungry:'expect',chewing:'chew',savoring:'content',
+    petting:'content',pleased:'content',joy:'joy',surprised:'poke',
+    annoyed:'annoyed',scolding:'scold',hurt:'hurt',impact:'impact',power:'power'
+  };
+  const semantic=e=>event[e]||'calm';
+  function preload(id){
+    if(!owned(id))return;
+    if(!assets.has(id)){
+      const image=new Image(),ref={image,ready:false};assets.set(id,ref);
+      image.decoding='async';
+      ref.done=new Promise(resolve=>{
+        image.onload=()=>{ref.ready=true;resolve([true]);};
+        image.onerror=()=>resolve([false]);
+        image.src=window.SlimeGameAssets.versionedAsset(configs[id].file);
+      });
+    }
+    return assets.get(id).done;
+  }
+  function frame(id,state){
+    const map=configs[id].map;
+    if(state==='scold')return map.annoyed??map.poke;
+    if(state==='impact')return map.hurt??map.poke;
+    if(state==='expect')return map.joy??map.calm;
+    return map[state]??map.calm;
+  }
+  function pose(ctx,id,o){
+    preload(id);
+    const now=o.timestamp||0,state=semantic(o.emotion);
+    let list=timeline.get(ctx);
+    if(!list){list=new Map();timeline.set(ctx,list);}
+    let previous=list.get(id);
+    if(!previous||now<previous.last||now-previous.last>350)previous={state,old:state,at:now,last:now};
+    else if(previous.state!==state)previous={state,old:previous.state,at:now,last:now};
+    previous.last=now;list.set(id,previous);
+    // Always own both channels, including while its assets are loading.
+    return {...previous,nativeEyes:0,nativeMouth:0};
+  }
+  function anchor(o,id){
+    const f=o.cuteV2===false?.83:1,r=o.radius;
+    return {f,r,eyesY:r*(o.cuteV2===false?-.115:.008),mouthY:r*(configs[id].mouth+(o.cuteV2===false?-.12:0))};
+  }
+  function paint(ctx,ref,cfg,i,eyes,x,y,unit,sx=1,sy=1){
+    const h=eyes?tile.eye:tile.h-tile.eye;
+    const px=i%cfg.columns*tile.w,py=Math.floor(i/cfg.columns)*tile.h+(eyes?0:tile.eye);
+    const w=tile.w*unit*sx, hh=h*unit*sy;
+    ctx.drawImage(ref.image,px,py,tile.w,h,x-w/2,y-(eyes?tile.eye*.61*unit*sy:hh/2),w,hh);
+  }
+  function draw(ctx,id,o,p){
+    if(!p)return;
+    const ref=assets.get(id),cfg=configs[id];
+    if(!ref?.ready)return; // Never show a different character's face.
+    const {r,f,eyesY,mouthY}=anchor(o,id), motion=!mq?.matches;
+    const age=Math.max(0,o.timestamp-p.at), state=p.state;
+    const snappy=state==='hurt'||state==='impact'||state==='poke';
+    const windowMs=snappy?77:132,phase=motion?clamp(age/windowMs):1;
+    const mouthing=state==='chew'||state==='scold';
+    const active=phase<.30&&!snappy&&!mouthing?p.old:state;
+    const settle=phase<1&&!mouthing?Math.sin(phase*Math.PI)*.07:0;
+    const closing=Math.max(o.blink?1:0,clamp(o.eyeClosure||0));
+    const blink=closing>.70;
+    const eyes=blink?cfg.map.blink:frame(id,active);
+    const unit=r*cfg.w*f/tile.w;
+    const gazeX=clamp(o.gazeX||0,-1,1)*r*.035, gazeY=clamp(o.gazeY||0,-1,1)*r*.022;
+    paint(ctx,ref,cfg,eyes,true,gazeX,eyesY+gazeY,unit,1,blink?1:1-.51*closing-settle);
+    let mouth=frame(id,active), stretch=1;
+    const clock=o.emotionTime>0?o.emotionTime:age;
+    if(active==='chew'){
+      const chew=motion?(1-Math.cos(clock/255*Math.PI*2))*.5:1;
+      mouth=chew>.28?cfg.map.chew:cfg.map.calm;
+      stretch=.63+chew*.37;
+    }else if(active==='scold'){
+      const talk=motion?(1-Math.cos(clock/129*Math.PI*2))*.5:1;
+      mouth=talk>.44?cfg.map.chew:(cfg.map.annoyed??cfg.map.poke);
+      stretch=.61+talk*.39;
+    }else if(active==='expect'&&cfg.map.joy!=null){
+      mouth=cfg.map.poke;stretch=.8;
+    }
+    paint(ctx,ref,cfg,mouth,false,0,mouthY,unit,1+settle*.12,stretch);
+  }
+  window.SlimeFaceRig=Object.freeze({owned,preload,pose,draw,semantic,anchor});
+})();

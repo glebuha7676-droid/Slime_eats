@@ -80,7 +80,7 @@ const hook=seed+`window.__bootQA={
   await c.setOffline(true);
   const requests=await p.evaluate(async()=>{
     const paths=['assets/worlds/magma/blocks/normal.webp?v=mine-art-1','assets/worlds/sky/hazards/gravity-stabilizer.webp?art=grape1&v=20261022-v700',
-      'assets/ui/wardrobe/reactive/animeFace.webp?test=version','assets/audio/coin.ogg?v=range-test'];
+      'assets/ui/wardrobe/faces/anime-rig.webp?test=version','assets/audio/coin.ogg?v=range-test'];
     return await Promise.all(paths.map(async (url,i)=>{
       const response=await fetch(url,i===3?{headers:{range:'bytes=0-63'}}:{});
       return [response.status,(await response.arrayBuffer()).byteLength];

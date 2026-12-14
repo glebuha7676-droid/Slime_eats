@@ -81,7 +81,7 @@ fs.mkdirSync(directory,{recursive:true});
    const squint=frame('sigmaFace',form,'hurt',14500,null,{blink:true,eyeClosure:1});
    const chew=frame('sigmaFace',form,'chewing',14500,null,{emotionTime:320});
    const sigmaArea=(a,b)=>delta(a,b,[292,360,470,448])+delta(a,b,[348,468,413,539]);
-   combined[form].sigmaUnchanged=Math.max(sigmaArea(sigma,squint),sigmaArea(sigma,chew));
+   combined[form].sigmaReaction=Math.min(sigmaArea(sigma,squint),sigmaArea(sigma,chew));
    combined[form].retiredRamen=delta(frame('buldakCup',form),baseline);
    const ledLeft=frame('ledMask',form,'focused',15220,null,{gazeX:-.68});
    const ledRight=frame('ledMask',form,'focused',15540,null,{gazeX:.68});
@@ -93,11 +93,10 @@ fs.mkdirSync(directory,{recursive:true});
   combined.hearts={damage:delta(full,hurt,[240,120,520,243]),recovery:delta(hurt,recovered,[240,120,520,243])};
   return combined;
  },expected);
- // Emoji intentionally uses the original face during a neutral/focused beat.
  for(const form of ['classic','fire','frost','storm']){
-  for(const id of expected.filter(x=>x!=='emojiFace'))assert(checks[form][id]>120,`${form} ${id} paints visible pixels`);
+  for(const id of expected)assert(checks[form][id]>120,`${form} ${id} paints visible pixels`);
   for(const id of ['emojiFace','animeFace','ledMask'])assert(checks[form][id+'Reaction']>120,`${form} ${id} reacts`);
-  assert.equal(checks[form].sigmaUnchanged,0,`${form} Sigma keeps one signature expression`);
+  assert(checks[form].sigmaReaction>30,`${form} Sigma blinks and chews without replacing its eyes or smile`);
   assert.equal(checks[form].retiredRamen,0,`${form} retired cup has no renderer`);
   assert(checks[form].ledGaze>60,`${form} visor tracks live gaze`);
   assert.equal(checks[form].ledMaskMouth,0,`${form} LED leaves native mouth untouched`);

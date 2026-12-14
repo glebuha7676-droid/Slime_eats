@@ -30,7 +30,11 @@ const hook=prep+`window.__floraQA={
    const h=b.planetHazard,c=b.w,s=run.slime,state=run.planetHazardState;
    run.cameraY=Math.max(0,b.y+c*.5-362);state.time=.7;state.dazeUntil=0;state.disorientation=0;state.effects=[];state.projectiles=[];
    this.hits=[];this.shield=null;
-   if(kind==='perfume'&&h.zone){s.x=h.zone.x+h.zone.w*.54;s.y=h.zone.y+h.zone.h*.35;}
+   if(kind==='perfume'&&h.zone){
+     h.bubbleAt=state.time-1;h.bubbleNext=0;
+     s.x=h.zone.x>run.gridOffsetX+c*1.6?h.zone.x-c*.45:h.zone.x+h.zone.w+c*.45;
+     s.y=h.zone.y+h.zone.h*.5;
+   }
    else if(kind==='spitter'){
      const d=b.col<=2?1:-1;
      s.x=b.x+c*.5+d*c*1.82;s.y=b.y+c*.42;
@@ -61,9 +65,13 @@ const hook=prep+`window.__floraQA={
     fragments:run.particles.filter(p=>p.kind==='debris').length, hasRockPose:!!b.rockBreakPose,
     gasDraws:window.__gasDraws.filter(draw=>draw.id===b.id) };
  },
+ enterBubble(){
+   const q=PLANET_HAZARDS.gasBubble(run,this.block),s=run.slime;
+   s.x=q.x;s.y=q.y;PLANET_HAZARDS.refreshFields(run);return this.paint();
+ },
  edge(){
    const z=this.block.planetHazard.zone,s=run.slime;
-   s.x=z.x+z.w*.39;s.y=z.y+z.h+.02;
+   s.x=z.x+z.w*.39;s.y=z.y+z.h+this.block.h*.65;
    run.cameraY=Math.max(0,s.y-350);
    PLANET_HAZARDS.refreshFields(run);return this.paint();
  },
@@ -198,43 +206,37 @@ const hook=prep+`window.__floraQA={
      await shot('spitter-other-side');
     }
     if(kind==='perfume'){
-     assert(s.zone.gas&&s.confused&&s.solidNear>=4);
-     assert(s.zone.ellipse&&!s.zone.clouds&&s.zone.w===s.cell*2&&s.zone.h===s.cell*2);
-     assert.equal(s.gasDraws.length,1,'One painted cloud, no detached fog sprites');
-     assert.equal(s.steer,-1);
-     s=await p.evaluate(()=>__floraQA.advance(22));
-     assert(s.disorientation>.85,'Local status reaches its steady strength');
-     await shot('perfume-in-field');
-
+     assert(s.zone.gas&&!s.confused&&s.solidNear>=4);
+     assert(s.zone.ellipse&&s.zone.w<s.cell*2&&s.zone.h===s.zone.w);
+     assert.equal(s.gasDraws.length,1,'One full trap emitted');
+     assert.equal(s.steer,1,'The clear flank is safe');
      if(viewport.width===390){
        const left=await p.evaluate(()=>__floraQA.focus('perfume',1));
        await shot('perfume-opposite');assert.notEqual(left.direction,s.direction);
        await p.evaluate(()=>__floraQA.focus('perfume'));
      }
-     s=await p.evaluate(()=>__floraQA.edge());
+     s=await p.evaluate(()=>__floraQA.enterBubble());
      assert.equal(s.steer,-1);assert(s.confused);
-     await shot('perfume-boundary');
-     s=await p.evaluate(()=>__floraQA.advance(179));
-     assert(s.confused&&s.steer===-1,'Daze still holds just before three seconds');
-     assert(s.gasDraws.some(draw=>draw.layer==='field'&&draw.opacity===1));
+     assert.equal(s.gasDraws.length,0,'Bubble is removed on touch');
+     assert.equal(s.effects.filter(e=>e.kind==='gasPop').length,1);
+     s=await p.evaluate(()=>__floraQA.advance(6));await shot('perfume-pop');
+     s=await p.evaluate(()=>__floraQA.advance(173));
+     assert(s.confused&&s.steer===-1,'Daze still holds just before three seconds without repeat exposure');
      s=await p.evaluate(()=>__floraQA.advance(1));
-     assert(!s.confused&&s.steer===1,'Controls recover exactly at three seconds from last contact');
-     s=await p.evaluate(()=>__floraQA.advance(30));
-     assert(s.disorientation<.06,'Local status fades after the effect clears');
-
+     assert(!s.confused&&s.steer===1,'Controls recover exactly at three seconds from the pop');
      s=await p.evaluate(()=>__floraQA.focus('perfume'));
      const gone=await p.evaluate(impact=>__floraQA.clearGas(impact),viewport.width===390);
-     assert(gone.dead&&gone.confused&&gone.steer===-1);
+     assert(gone.dead&&!gone.confused&&gone.steer===1);
      assert.equal(gone.fragments,0,'No rock fragments on impact or fire');
      assert.equal(gone.hasRockPose,false);
      await shot('perfume-dissolve-first');
      await p.evaluate(()=>__floraQA.advance(10));
      await shot('perfume-dissolve-mid');
      assert(gone.gasDraws.some(draw=>draw.layer==='field'&&draw.opacity===1));
-     const fading=await p.evaluate(()=>__floraQA.advance(20));
+     const fading=await p.evaluate(()=>__floraQA.advance(5));
      assert(fading.gasDraws.some(draw=>draw.layer==='field'&&draw.opacity>0&&draw.opacity<1));
      const expired=await p.evaluate(()=>__floraQA.advance(34));
-     assert.deepEqual(expired.gasDraws,[]);assert(expired.confused,'Destroying the plant does not cure the existing effect');
+     assert.deepEqual(expired.gasDraws,[]);assert(!expired.confused,'Destroying an unpopped plant does not cause confusion');
     }
     record.push({width:viewport.width,state:s});
    }
@@ -247,10 +249,12 @@ const hook=prep+`window.__floraQA={
        for(const kind of ['vine','spitter','perfume']){
          __floraQA.focus(kind);
          if(kind==='vine')__floraQA.thornStrip();
+         if(kind==='perfume')__floraQA.block.planetHazard.bubbleAt=__floraQA.state().clock;
          for(let i=0;i<(kind==='perfume'?140:kind==='vine'?66:83);i++){
            if(kind==='spitter'&&i<7)__floraQA.move(.9);
            if(kind==='spitter'&&i===16)__floraQA.move(-12);
-           if(kind==='perfume'&&i===36)__floraQA.edge();
+           if(kind==='perfume'&&i===53)__floraQA.enterBubble();
+           if(kind==='perfume'&&i===68)__floraQA.edge();
            __floraQA.advance(2);
            ctx.drawImage(src,0,src.height*.18,src.width,src.height*.60,0,0,stage.width,stage.height);
            frames.push(stage.toDataURL('image/jpeg',.91).split(',')[1]);
@@ -267,6 +271,6 @@ const hook=prep+`window.__floraQA={
   }
   assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
   fs.writeFileSync(dir+'/report.json',JSON.stringify({record,errors,failures},null,2));
-  console.log('Slime world: two mobile starts, exact vine damage, one hit through intact rock, one unframed 2×2 cloud, three-second control recovery and a soft dissolve without rock fragments, zero game errors.');
+  console.log('Slime world: two mobile starts, exact vine damage, one hit through intact rock, one emitted and popped bubble, three-second control recovery and a soft dissolve without rock fragments, zero game errors.');
  }finally{await b.close();}
 })().catch(err=>{console.error(err);process.exit(1);});

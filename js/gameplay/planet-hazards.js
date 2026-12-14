@@ -5,7 +5,7 @@
     vineDamage:10, seedDamage:12, mineDamage:20, beamDamage:15, crustDamage:15, crystalSplinterDamage:8,
     eruptionDamage:14, vortexDamage:12, gravityPulseDamage:10,
     mineBlast:1.55, seedAim:.54, seedPeriod:2.55, seedSpeed:2.9,
-    spitTrack:.44, spitInflate:.56, spitPeriod:2, spitSpeed:4.65, gasDaze:3, gasDissolve:.64,
+    spitTrack:.44, spitInflate:.56, spitPeriod:2, spitSpeed:4.65, gasDaze:3, gasDissolve:.34, gasInflate:.85, gasRefill:3.85,
     beamAim:.68, beamPeriod:2, beamRange:6.7, beamWidth:.13, beamVisualTime:.42,
     eruptionAim:.75, eruptionPeriod:3.1, gravityPulseAim:.72, gravityPulsePeriod:3,
     vortexRange:1.48, vortexMouth:.37, lowGravity:.27, lowSpeed:.48,
@@ -81,7 +81,7 @@
     if(block.planetHazard?.cellPlant){
       if(block.planetHazard.kind==='perfume')return {x:cx(block),y:block.y+block.h*.28,dir};
       const y=Math.sin(angle),x=Math.cos(angle);
-      return {x:cx(block)+x*block.w*.33,y:cy(block)-block.h*.11+y*block.h*.29,dir};
+      return {x:cx(block)+x*block.w*.33,y:cy(block)-block.h*.085+y*block.h*.24,dir};
     }
     return {x:cx(block)+dir*block.w*.69,y:cy(block)-block.h*.22,dir};
   }
@@ -95,11 +95,11 @@
       return {x,y:b.y-reach,w:end-x,h:b.h+2*reach};
     }
     if(kind==='perfume'&&b.planetHazard.cellPlant){
-      // One cloud two cells across and two high. Its soft corners do not
-      // count as contact; there are no smaller clouds or gaps in its center.
-      const w=c*2,h=c*2,dir=b.planetHazard.direction===-1?-1:1;
-      const x=clamp(cx(b)+dir*c*.26-w*.5,left,Math.max(left,right-w));
-      const y=Math.max(run.blockRowOrigin??0,b.y-c*1.38);
+      // One visible bubble can occupy up to 2 × 2 cells. Keep it
+      // over the approach, with room to steer around it on both flanks.
+      const w=c*1.94,h=w,dir=b.planetHazard.direction===-1?-1:1;
+      const x=clamp(cx(b)+dir*c*.52-w*.5,left,Math.max(left,right-w));
+      const y=Math.max(run.blockRowOrigin??0,b.y-c*1.48);
       return {x,y,w,h,gas:true,ellipse:true};
     }
     if(kind==='perfume'&&b.planetHazard.wallPlant){
@@ -118,22 +118,48 @@
     for(const b of run.planetHazards){
       const h=b.planetHazard;
       Object.assign(h,{phase:'idle',charge:0,recoil:0,angle:h.direction===-1?Math.PI:0,visualAngle:h.direction===-1?Math.PI:0,readyAt:0,aimAt:0,spent:false});
-      if(FIELD_KINDS.includes(h.kind)){h.zone=fitZone(run,b,h.kind);run.planetHazardFields[h.kind].push(b);}
+      if(FIELD_KINDS.includes(h.kind)){
+        h.zone=fitZone(run,b,h.kind);run.planetHazardFields[h.kind].push(b);
+        if(h.zone.gas){h.bubbleAt=null;h.bubbleNext=0;delete h.fogDissolveAt;}
+      }
       if(h.kind==='vortex')h.radius=CONFIG.vortexRange*c;
     }
   }
+  function gasBubble(run,b,clock=run.planetHazardState?.time??0){
+    const h=b.planetHazard,z=h.zone;
+    if(!z?.gas||h.bubbleAt==null)return null;
+    const age=Math.max(0,clock-h.bubbleAt),p=clamp(age/CONFIG.gasInflate,0,1);
+    const k=1-(1-p)**2.1,source=plantMouth(b);
+    const bob=p===1?Math.sin((age-CONFIG.gasInflate)*2.65)*b.h*.025:0;
+    return {
+      x:source.x+(z.x+z.w*.5-source.x)*k,
+      y:source.y+(z.y+z.h*.5-source.y)*k+bob,
+      radius:z.w*(.066+.434*k),progress:p,age
+    };
+  }
   function fieldAt(run,kind,x,y){
     if(off(run))return null;
-    return (run.planetHazardFields?.[kind]||[]).find(b=>awake(b)&&inside(x,y,b.planetHazard.zone))||null;
+    return (run.planetHazardFields?.[kind]||[]).find(b=>{
+      if(!awake(b))return false;
+      const z=b.planetHazard.zone;
+      if(!z?.gas)return inside(x,y,z);
+      const q=gasBubble(run,b);
+      if(!q||q.progress<.47)return false;
+      const reach=q.radius*.94+(run.slime.radius||0)*.67;
+      return (x-q.x)**2+(y-q.y)**2<=reach**2;
+    })||null;
   }
   function perfumeConfused(run, x, y) {
-    if (off(run)) return false;
+    if(off(run))return false;
     const state=run.planetHazardState;
     const source=fieldAt(run,'perfume',x,y);
     if(!state)return !!source;
-    // Keep the last clear contact, not the emitter. Exiting, freezing or
-    // breaking the plant never instantly removes the player's timed state.
-    if(run.worldId===1&&source?.planetHazard.zone?.gas)state.dazeUntil=state.time+CONFIG.gasDaze;
+    if(source?.planetHazard.zone?.gas){
+      const h=source.planetHazard,q=gasBubble(run,source);
+      h.bubbleAt=null;h.bubbleNext=state.time+CONFIG.gasRefill;
+      state.dazeUntil=state.time+CONFIG.gasDaze;
+      emit(run,'gasPop',q.x,q.y,.52,{radius:q.radius,direction:h.direction});
+    }
     return !!source||state.time<state.dazeUntil-1e-8;
   }
   function refreshFields(run){
@@ -428,6 +454,7 @@
     for(const e of state.effects){
       const before=e.age;e.age+=dt;
       if(e.age>=e.duration)continue;
+      if(e.kind==='gasPop'&&before===0)hooks.cue?.('gasPop',e.x,e.y);
       if(e.kind==='eruption'){
         if(!e.hit&&e.age>=.085&&e.age<CRYSTAL_SAFE_FADE&&crystalWedgeHit(s,e)){
           e.hit=true;hooks.hurt?.(e.x,e.y+e.h/2,CONFIG.eruptionDamage,'eruption');
@@ -512,6 +539,13 @@
     const state=run?.planetHazardState;
     if(!state||!(dt>0)||off(run)||!run.planetHazards?.length)return;
     state.time+=dt;
+    for(const b of run.planetHazardFields?.perfume||[]){
+      const h=b.planetHazard;
+      if(h.zone?.gas&&awake(b)&&h.bubbleAt==null&&state.time>=h.bubbleNext&&
+        b.y>=run.slime.y-run.cellSize*3&&b.y<=run.slime.y+run.cellSize*8){
+        h.bubbleAt=state.time;
+      }
+    }
     refreshFields(run);
     state.disorientation+=(Number(state.confused)-state.disorientation)*(1-Math.exp(-dt*(state.confused?8:6)));
     state.gravityStrength+=(Number(state.lowGravity)-state.gravityStrength)*(1-Math.exp(-dt*7));
@@ -551,7 +585,7 @@
       if(off(run))break;
     }
   }
-  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,steer,weakenedDamage,isWeakened,inLowGravity,contact,detonateMine,pressGravity,CRYSTAL_SAFE_FADE,crystalGrowth,crystalWallBroken,eruptionMarker,breakCrust:shatterCrust,crustHost});
+  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,gasBubble,steer,weakenedDamage,isWeakened,inLowGravity,contact,detonateMine,pressGravity,CRYSTAL_SAFE_FADE,crystalGrowth,crystalWallBroken,eruptionMarker,breakCrust:shatterCrust,crustHost});
   if(typeof window!=='undefined')window.SlimePlanetHazards=api;
   if(typeof module!=='undefined')module.exports=api;
 })();

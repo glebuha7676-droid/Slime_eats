@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<base href="../../">
+<link rel="stylesheet" href="preview/faces/face-studio.css">
+<title>Стенд мимики · Slime Eats</title>
+<script defer src="preview/faces/renderer.js"></script>
+<script defer src="preview/faces/face-studio.js"></script>
+</head>
+<body>
+<main>
+<header class="mast"><div><p class="eyebrow"><span></span> SLIME EATS / ТЕСТОВЫЙ СТЕНД</p><h1>Лаборатория мимики</h1><p class="intro">Одно движение, разные лица. Потыкать, покормить и примерить аксессуары на любой форме.</p></div><a href="./">В игру ↗</a></header>
+<section class="config" aria-label="Примерка">
+<label>Форма <select id="form"></select></label>
+<label>Лицо <select id="face"></select></label>
+<label>Аксессуар <select id="wear"></select></label>
+</section>
+<section class="pair" aria-label="Сравнение мимики">
+ <article><header><span>01</span><strong>Родное лицо</strong></header><canvas id="original" width="360" height="300" aria-label="Слайм с родным лицом"></canvas></article>
+ <article><header><span>02</span><strong id="look">Аниме-лицо</strong><small id="tier">Легендарное</small></header><canvas id="styled" width="360" height="300" aria-label="Слайм с выбранным лицом"></canvas></article>
+</section>
+<section class="control"><div class="state"><span class="meter"></span><strong id="reaction">Спокойствие</strong><label class="guides"><input type="checkbox" id="guide"> Ориентиры посадки</label></div>
+<div class="commands" aria-label="Реакции">
+<button type="button" data-do="demo" class="play">▶ Показать по очереди</button>
+<button type="button" data-do="poke">Тыкнуть</button><button type="button" data-do="petting">Погладить</button>
+<button type="button" data-do="chewing">Покормить</button><button type="button" data-do="blink">Моргнуть</button>
+<button type="button" data-do="impact">Удар о блок</button><button type="button" data-do="power">Сила</button><button type="button" data-do="hurt">Урон</button><button type="button" data-do="joy">Радость</button>
+</div></section>
+<p class="footnote">Стенд не открывает предметы и не трогает сохранение. На обоих слаймах проигрывается одна и та же реакция. Чтобы увидеть, как слайм начинает сердиться, тыкни несколько раз подряд.</p>
+</main>
+</body></html>

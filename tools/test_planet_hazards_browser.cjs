@@ -35,7 +35,10 @@ const hook=prep+`window.__hazardQA={
    run.cameraY=Math.max(0,b.y-345);run.slime.x=Math.min(420,Math.max(20,b.x+b.w/2+dx));run.slime.y=b.y+b.h/2+dy;
    if(kind==='perfume'){
      const z=b.planetHazard.zone;
-     if(z?.ellipse){run.slime.x=z.x+z.w*.5;run.slime.y=z.y+z.h*.39;}
+     if(z?.gas){
+       b.planetHazard.bubbleAt=run.planetHazardState.time-1;
+       const q=PLANET_HAZARDS.gasBubble(run,b);run.slime.x=q.x;run.slime.y=q.y;
+     }else if(z?.ellipse){run.slime.x=z.x+z.w*.5;run.slime.y=z.y+z.h*.39;}
    }
    run.slime.vx=run.slime.vy=0;this.target=b;
    return this.draw();

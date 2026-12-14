@@ -437,7 +437,7 @@
           const fade=1-clamp(age/window.SlimePlanetHazards.CONFIG.gasDissolve);
           if(fade>0){
             const opacity=fade*fade*(3-2*fade);
-            if(inView(run,h.zone.y-w*.18,h.zone.h+w*.36))window.SlimeFloraArt?.gas(c,run,b,reduced,opacity);
+            if(h.bubbleAt!=null&&inView(run,h.zone.y-w*.20,h.zone.h+w*.80))window.SlimeFloraArt?.gas(c,run,b,reduced,opacity);
             if(inView(run,b.y-w,w*3)){
               if(ended==null)window.SlimeFloraArt?.cellPlant(c,run,b,b.y-cy,reduced);
             }
@@ -525,6 +525,7 @@
       const top=e.kind==='crustGrowth'?Math.min(e.fromY,e.y)-r:e.y-r;
       if(!Number.isFinite(t)||!inView(run,top,e.y+r-top))continue;
       if(run.worldId===4&&window.SlimeMagmaCrystal?.effect(c,run,e,reduced))continue;
+      if(e.kind==='gasPop'){window.SlimeFloraArt?.gasPop(c,e,cy,reduced);continue;}
       if(e.kind==='salivaMuzzle'){window.SlimeFloraArt?.spitMuzzle(c,e,cy,reduced);continue;}
       if(e.kind==='salivaImpact'){window.SlimeFloraArt?.spitImpact(c,e,cy,reduced);continue;}
       if(e.kind==='seedImpact'&&run.worldId===1&&window.SlimeFloraArt){
