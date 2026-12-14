@@ -169,7 +169,9 @@ for(const [col,direction] of [[0,1],[2,-1],[5,-1]]){
   const z=b.planetHazard.zone;
   assert(z.gas&&z.ellipse&&z.x>=0&&z.x+z.w<=420&&z.w<140&&z.h<140);
   assert.equal(H.fieldAt(run,'perfume',z.x+z.w*.5,z.y+z.h*.5),null,'No hidden trap before emission');
-  const q=arm(run,b);
+  const q=arm(run,b),later=H.gasBubble(run,b,run.planetHazardState.time+.76);
+  assert.equal(q.x,70*Math.min(5,Math.max(1,col+Number(direction===1))));
+  assert.equal(q.y,b.y);assert.equal(q.x,later.x);assert.equal(q.y,later.y);
   assert.equal(H.fieldAt(run,'perfume',q.x,q.y),b);
   assert.equal(H.fieldAt(run,'perfume',q.x-q.radius-30,q.y),null);
   run.slime.x=q.x;run.slime.y=q.y;
@@ -177,15 +179,25 @@ for(const [col,direction] of [[0,1],[2,-1],[5,-1]]){
   assert.equal(H.gasBubble(run,b),null,'The hit consumes the same bubble that was visible');
   assert.equal(run.planetHazardState.effects.filter(e=>e.kind==='gasPop').length,1);
   assert(neighbors.every(t=>!t.dead&&t.hp===3));
+  assert.equal(run.energy,100);assert(run.slime.vy<0&&run.slime.vy> -50);
+  const popVy=run.slime.vy,gasCues=[];
+  step(run,.01,{cue:(id)=>gasCues.push(id)});
+  assert.deepEqual(gasCues,['gasPop']);assert.equal(run.slime.vy,popVy);
+  step(run,.01,{cue:(id)=>gasCues.push(id)});
+  assert.deepEqual(gasCues,['gasPop']);
   assert.equal(H.steer(run,{x:1,y:0}).x,-1);
   assert.equal(run.planetHazardState.effects.filter(e=>e.kind==='gasPop').length,1,'No repeated pop');
-  step(run,2.99);assert(run.planetHazardState.confused);
+  step(run,2.97);assert(run.planetHazardState.confused);
   assert.equal(H.steer(run,{x:1,y:0}).x,-1);
   run.paused=true;step(run,.5);assert.equal(H.steer(run,{x:1,y:0}).x,1);run.paused=false;
   step(run,.01);assert(!run.planetHazardState.confused);
   assert.equal(H.steer(run,{x:1,y:0}).x,1);
   step(run,.92);assert(H.gasBubble(run,b)?.progress<.47,'Refill starts small at the plant');
 }
+const offsetVent=block('perfume',140,285+490,{row:7,col:2,planetHazard:{kind:'perfume',direction:1,cellPlant:true}});
+const offsetRun=fixture([offsetVent]);delete offsetRun.blockRowOrigin;H.init(offsetRun);
+const offsetCloud=arm(offsetRun,offsetVent);
+assert.equal(offsetCloud.x,210);assert.equal(offsetCloud.y,775,'Initialization before row indexing uses the actual grid origin');
 const firstVent=block('perfume',0,490,{planetHazard:{kind:'perfume',cellPlant:true}});
 const secondVent=block('perfume',350,700,{planetHazard:{kind:'perfume',cellPlant:true}});
 run=fixture([firstVent,secondVent]);
@@ -209,6 +221,10 @@ const cues={cue(kind){
   if(kind==='saliva'){
     const p=run.planetHazardState.projectiles.at(-1),o=H.plantMouth(b,cellSpit.angle);
     assert.equal(p.x,o.x);assert.equal(p.y,o.y);assert.equal(p.kind,'saliva');
+    assert(Math.abs(Math.hypot(p.vx,p.vy)-70*C.spitSpeed)<1e-8);
+    assert(C.spitSpeed<4.65&&C.spitPeriod>2);
+    const line=H.spitLine(run,b);assert(line&&line.x===p.x&&line.y===p.y);
+    assert(Math.abs((line.endX-p.x)*p.vy-(line.endY-p.y)*p.vx)<1e-7);
     assert(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h);
     assert(Math.abs(Math.atan2(p.vy,p.vx)-cellSpit.angle)<1e-8);
     assert.equal(cellSpit.recoilAngle,cellSpit.angle,'The rendered recoil keeps the actual shot direction');
@@ -220,8 +236,8 @@ step(run,.12,cues);assert.equal(cellSpit.phase,'track');const aimingFrom=cellSpi
 run.slime.y=191;step(run,.30,cues);assert(cellSpit.visualAngle<aimingFrom-.14);
 step(run,.06,cues);assert.equal(cellSpit.phase,'aim');const locked=cellSpit.angle;
 run.slime.y=310;step(run,.42,cues);assert.equal(cellSpit.angle,locked);assert.equal(shots.length,0);
-step(run,4.2,cues);assert.equal(shots.length,3);assert.equal(shots[0].angle,locked);
-assert(shots.slice(1).every((p,i)=>Math.abs(p.t-shots[i].t-2)<.011));
+step(run,4.75,cues);assert.equal(shots.length,3);assert.equal(shots[0].angle,locked);
+assert(shots.slice(1).every((p,i)=>Math.abs(p.t-shots[i].t-C.spitPeriod)<.011));
 assert(shots[1].angle>locked+.3);
 const obstruction=block(null,210,210),secondRock=block(null,280,210);
 run=fixture([b,obstruction,secondRock]);run.slime.x=390;run.slime.y=239;

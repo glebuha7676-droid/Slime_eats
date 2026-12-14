@@ -31,7 +31,7 @@ const hook=`window.__depthQA={
  normalize() {
   const tests=[
    {worldBest:{1:499,6:500}},
-   {worldBest:{1:500,6:650},unlockedWorlds:[1,3,4,5,6],planetCampaign:{unlocked:['home','candy','magma','desert','source'],cores:{source:80}}},
+   {worldBest:{1:500,6:700},unlockedWorlds:[1,3,4,5,6],planetCampaign:{unlocked:['home','candy','magma','desert','source'],cores:{source:80}}},
    {planetCampaign:{unlocked:['home','source'],cores:{source:0}}},
    {gameCompleted:true,planetCampaign:{cores:{source:100}}}
   ];
@@ -46,7 +46,7 @@ const hook=`window.__depthQA={
   await page.route('**/game-runtime.js*',r=>r.fulfill({contentType:'application/javascript',body:source.replace('  init().catch(error => {',()=>hook+'  init().catch(error => {')}));
   const ready=()=>page.waitForFunction(()=>window.__depthQA&&document.documentElement.classList.contains('app-ready'),null,{timeout:85000});
   await page.goto(address);await ready();
-  const expected=[[1,450,95],[3,500,105],[4,550,116],[5,600,126],[6,650,137]];
+  const expected=[[1,500,105],[3,550,116],[4,600,126],[5,650,137],[6,700,147]];
   for(const [world,meters,rows] of expected){
    await page.evaluate(id=>__depthQA.setWorld(id),world);
    assert.equal((await page.locator('#worldHint').textContent()).trim(),meters+' М');

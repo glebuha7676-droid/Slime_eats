@@ -6,7 +6,7 @@ const box={window:{},Image:class{}};
 vm.runInNewContext(fs.readFileSync(require.resolve('../js/config/game-config.js'),'utf8'),box);
 vm.runInNewContext(fs.readFileSync(require.resolve('../js/gameplay/energy-pickups.js'),'utf8'),box);
 const worlds=box.window.SlimeGameConfig.WORLDS.filter(w=>w.active!==false);
-const expected=[[1,450,95],[3,500,105],[4,550,116],[5,600,126],[6,650,137]];
+const expected=[[1,500,105],[3,550,116],[4,600,126],[5,650,137],[6,700,147]];
 const seedRandom=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 assert.deepEqual(Array.from(worlds,w=>[w.id,w.targetDepth,Descent.rowsForDepth(w.targetDepth)]),expected);
 for(const [id,targetDepth,rows] of expected){
@@ -31,4 +31,4 @@ for(const phase of [1,2]){
  const layout=Tutorial.build({phase,normal:Descent.build({random:seedRandom(33)}),columns:6});
  assert.equal(layout.rows,Tutorial.ROWS[phase]);
 }
-console.log('450/500/550/600/650 m, actual row counts, 150 generated mines, pickups, four hazard kits, unchanged tutorial.');
+console.log('500/550/600/650/700 m, actual row counts, 150 generated mines, pickups, four hazard kits, unchanged tutorial.');

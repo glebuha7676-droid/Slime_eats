@@ -66,7 +66,7 @@ fs.mkdirSync(out, {recursive:true});
     await page.screenshot({path:out+'/after-reset.png'});
     await page.locator('#worldStartBtn').click();
     await page.waitForFunction(()=>document.body.dataset.screen==='drop',null,{timeout:15000});
-    const launched=await page.evaluate(()=>__resetQA.state());assert.equal(launched.phase,0);assert.equal(launched.target,450);
+    const launched=await page.evaluate(()=>__resetQA.state());assert.equal(launched.phase,0);assert.equal(launched.target,500);
     assert.deepEqual(errors,[]);
     fs.writeFileSync(out+'/checks.json',JSON.stringify({fresh:true,reset:true,reload:true,oldLessonMigration:true,launchedWithoutLesson:true,errors},null,2));
     console.log('Fresh start, admin reset, reload, interrupted lesson migration, menu input and real feed/launch passed.');

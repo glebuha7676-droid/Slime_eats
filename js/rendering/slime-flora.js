@@ -144,14 +144,28 @@
     }
   }
   function gasPop(c,e,cy,reduced){
-    const q=clamp(e.age/e.duration),f=1-(1-q)**2,r=e.radius,x=e.x,y=e.y-cy;
-    if(q<.25)stamp(c,'gas-bubble',x,y,r*(2+.27*q),r*(2+.27*q),0,(1-q/.25)*.46);
-    stamp(c,'puff-cloud',x,y-r*.13*f,r*(1.15+f*.79),r*(.78+f*.68),0,Math.sin(pi*clamp(q+.14))*.68);
-    if(reduced)return;
-    for(let i=0;i<4;i++){
-      const a=i*pi*.5-.34,d=r*(.26+f*.85);
-      stamp(c,'puff-cloud',x+Math.cos(a)*d,y+Math.sin(a)*d-r*.16*f,
-        r*(.24+.32*f),r*(.22+.24*f),a*.22,(1-q)**1.35*.48);
+    const q=clamp(e.age/e.duration),f=1-(1-q)**2,r=e.radius,x=e.x,y=e.y-cy,a=e.angle??-pi/2;
+    // The thin film breaks into curved, luminous pink strips before the
+    // painted mist takes over; the intact bubble never lingers after contact.
+    const film=clamp(1-q/.31);
+    if(film>0){
+      const size=r*(.88+.48*(1-film));
+      c.save();c.lineCap='round';
+      for(let i=0;i<4;i++){
+        const theta=a+i*pi*.5-.25,arc=.30+.30*film;
+        c.globalAlpha=film*.89;c.beginPath();c.arc(x,y,size,theta-arc,theta+arc);
+        c.strokeStyle='#ff83b7';c.lineWidth=2.7;c.stroke();
+        c.strokeStyle='#fff0db';c.lineWidth=1.05;c.stroke();
+      }
+      c.restore();
+    }
+    const burst=clamp(1-q)*clamp(q*7+.43);
+    stamp(c,'puff-cloud',x,y-r*.23*f,r*(1.07+f*1.31),r*(.78+f*.79),0,burst*.95);
+    for(let i=0;i<(reduced?2:5);i++){
+      const tilt=a+i*pi*2/(reduced?2:5)-.28;
+      const d=r*(.25+f*(.65+(i%3)*.10));
+      stamp(c,'puff-cloud',x+Math.cos(tilt)*d,y+Math.sin(tilt)*d-r*.19*f,
+        r*(.24+.47*f),r*(.23+.40*f),tilt*.20,burst*(.63-i*.041));
     }
   }
   function dazed(c,run,x,y,r,reduced){

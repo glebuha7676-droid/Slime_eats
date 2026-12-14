@@ -423,6 +423,26 @@
     }
     c.restore();
   }
+  function spitWarning(c,run,line,charge,reduced){
+    const dx=line.endX-line.x,dy=line.endY-line.y,len=Math.hypot(dx,dy);
+    if(len<5||!inView(run,Math.min(line.y,line.endY)-8,Math.abs(dy)+16))return;
+    c.save();c.translate(line.x,line.y-run.cameraY);c.rotate(line.angle);
+    c.globalAlpha=.54+.44*clamp(charge);
+    c.lineCap='round';c.lineJoin='round';
+    c.setLineDash([6,7]);
+    c.lineDashOffset=reduced?0:-charge*19;
+    c.beginPath();c.moveTo(2,0);c.lineTo(len-2,0);
+    c.strokeStyle='#50223a';c.lineWidth=5.1;c.stroke();
+    c.strokeStyle='#ffae49';c.lineWidth=2.65;c.stroke();
+    c.strokeStyle='#fff0c0';c.lineWidth=1.05;c.stroke();
+    c.setLineDash([]);
+    for(let i=33;i<len-7;i+=42){
+      c.beginPath();c.moveTo(i-5,-3.3);c.lineTo(i,0);c.lineTo(i-5,3.3);
+      c.strokeStyle='#572138';c.lineWidth=4.5;c.stroke();
+      c.strokeStyle='#ffd579';c.lineWidth=2;c.stroke();
+    }
+    c.restore();
+  }
   function draw(c,run,reduced=false){
     const s=run.planetHazardState;if(!s)return;
     const cy=run.cameraY,w=run.cellSize;
@@ -431,6 +451,10 @@
       const h=b.planetHazard;
       if(!h)continue;
       if(h.cellPlant){
+        if(h.kind==='spitter'){
+          const line=window.SlimePlanetHazards.spitLine(run,b);
+          if(line)spitWarning(c,run,line,h.charge,reduced);
+        }
         if(h.kind==='perfume'&&h.zone&&(b.dead||live(b))){
           const ended=b.dead?(h.fogDissolveAt??s.time):null;
           const age=ended==null?0:Math.max(0,s.time-ended);
@@ -521,7 +545,7 @@
     }
     for(const e of s.effects||[]){
       const x=e.x,y=e.y-cy,t=clamp(e.age/e.duration);
-      const r=e.h||e.radius||w;
+      const r=e.kind==='gasPop'?(e.radius||w)*1.6:e.h||e.radius||w;
       const top=e.kind==='crustGrowth'?Math.min(e.fromY,e.y)-r:e.y-r;
       if(!Number.isFinite(t)||!inView(run,top,e.y+r-top))continue;
       if(run.worldId===4&&window.SlimeMagmaCrystal?.effect(c,run,e,reduced))continue;

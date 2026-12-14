@@ -5092,9 +5092,10 @@
     if(y<run.cameraY-36||y>run.cameraY+VIEW_H+36)return;
     const cue={seed:'fireRelease',saliva:'feedThrow',gasPop:'slimePoke',beam:'electricDischarge',eruption:'hit-caramel',crustFracture:'hit-caramel',gravPulse:'bounce',vortexBurst:'bounce',mineBlast:'hitHard'}[kind];
     if(cue)sound(cue);
-    if(['beam','eruption','gravPulse','mineBlast'].includes(kind)) {
-      run.shake=Math.max(run.shake,menuReducedMotion?.75:kind==='mineBlast'?6:kind==='eruption'?4:2.6);
+    if(['beam','eruption','gravPulse','mineBlast','gasPop'].includes(kind)) {
+      run.shake=Math.max(run.shake,menuReducedMotion?.75:kind==='mineBlast'?6:kind==='eruption'?4:kind==='gasPop'?1.5:2.6);
       if(kind==='mineBlast')feedback([9,17,9]);
+      else if(kind==='gasPop')feedback(7);
       if(kind==='eruption')feedback([7,13,9]);
     }
   }
@@ -15935,6 +15936,9 @@
     const sporeSettle = menuReducedMotion || frozen ? 0 : (sporePose?.settle ?? 0) * (.018 + (sporePose?.tier ?? 0) * .006);
     const hitAge = timestamp - (run.lastHeartLossAt || 0);
     const hitSquash = hurtActive ? Math.sin(Math.PI * clamp(hitAge / 240, 0, 1)) : 0;
+    const gasAge = (run.planetHazardState?.time || 0) - (run.planetHazardState?.gasPopAt ?? -10);
+    const gasSpring = !menuReducedMotion && gasAge < .27
+      ? Math.sin((gasAge/.27)*Math.PI*2)*Math.exp(-gasAge*7)*.09 : 0;
     const radius = s.radius;
     const emotion = frozen
       ? run.frozenEmotion
@@ -16066,8 +16070,8 @@
           : selected.colors,
       phantomActive: ghost,
       preservePhantomBody: true,
-      scaleX: scaleX * (1 + hitSquash * .16 + (run.coreEncounter?.impactSquash || 0)) * (1 - cloneCharge * .16 + cloneRelease * .19) * portalScale * launchScale * (run.coreEncounter?.slimeScale ?? 1) * (dashPose ? .92 : 1) * (1 + fireRecoil * .09) * (1 + sporeSettle),
-      scaleY: scaleY * (1 - hitSquash * .19 - (run.coreEncounter?.impactSquash || 0) * .75) * (1 + cloneCharge * .13 - cloneRelease * .12) * portalScale * launchScale * (run.coreEncounter?.slimeScale ?? 1) * (dashPose ? 1.19 : 1) * (1 - fireRecoil * .10) * (1 - sporeSettle),
+      scaleX: scaleX * (1 + gasSpring + hitSquash * .16 + (run.coreEncounter?.impactSquash || 0)) * (1 - cloneCharge * .16 + cloneRelease * .19) * portalScale * launchScale * (run.coreEncounter?.slimeScale ?? 1) * (dashPose ? .92 : 1) * (1 + fireRecoil * .09) * (1 + sporeSettle),
+      scaleY: scaleY * (1 - gasSpring - hitSquash * .19 - (run.coreEncounter?.impactSquash || 0) * .75) * (1 + cloneCharge * .13 - cloneRelease * .12) * portalScale * launchScale * (run.coreEncounter?.slimeScale ?? 1) * (dashPose ? 1.19 : 1) * (1 - fireRecoil * .10) * (1 - sporeSettle),
       rotation: (dashPose ? -dashPose.dx * .59 : cosmosPose?.bodyTilt ?? (frozen ? clamp(s.vx / 1600, -.09, .09) : clamp(s.vx / 850, -.24, .24))) + portalProgress * 1.8,
       alpha: (run.portalEntry ? Math.pow(1 - vanishProgress, .72) : 1) * launchAlpha * (run.coreEncounter?.slimeAlpha ?? 1),
       timestamp

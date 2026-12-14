@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const CAMPAIGN_DEPTHS = Object.freeze({1:450,3:500,4:550,5:600,6:650});
+  const CAMPAIGN_DEPTHS = Object.freeze({1:500,3:550,4:600,5:650,6:700});
   const LEGACY_CAMPAIGN_DEPTH = 500;
   const WORLD_LEVELS = Object.fromEntries([1, 3, 4, 5, 6].map(id => [id, [
       ...Array.from({ length: 5 }, () => ({

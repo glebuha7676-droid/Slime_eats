@@ -5,7 +5,7 @@
     vineDamage:10, seedDamage:12, mineDamage:20, beamDamage:15, crustDamage:15, crystalSplinterDamage:8,
     eruptionDamage:14, vortexDamage:12, gravityPulseDamage:10,
     mineBlast:1.55, seedAim:.54, seedPeriod:2.55, seedSpeed:2.9,
-    spitTrack:.44, spitInflate:.56, spitPeriod:2, spitSpeed:4.65, gasDaze:3, gasDissolve:.34, gasInflate:.85, gasRefill:3.85,
+    spitTrack:.44, spitInflate:.60, spitPeriod:2.26, spitSpeed:4.10, spitLife:1.75, gasDaze:3, gasDissolve:.34, gasInflate:.85, gasRefill:3.85,
     beamAim:.68, beamPeriod:2, beamRange:6.7, beamWidth:.13, beamVisualTime:.42,
     eruptionAim:.75, eruptionPeriod:3.1, gravityPulseAim:.72, gravityPulsePeriod:3,
     vortexRange:1.48, vortexMouth:.37, lowGravity:.27, lowSpeed:.48,
@@ -95,12 +95,15 @@
       return {x,y:b.y-reach,w:end-x,h:b.h+2*reach};
     }
     if(kind==='perfume'&&b.planetHazard.cellPlant){
-      // One visible bubble can occupy up to 2 × 2 cells. Keep it
-      // over the approach, with room to steer around it on both flanks.
+      // Choose the grid vertex immediately above and inward from the
+      // emitter. The two-by-two footprint remains inside the shaft at edges.
       const w=c*1.94,h=w,dir=b.planetHazard.direction===-1?-1:1;
-      const x=clamp(cx(b)+dir*c*.52-w*.5,left,Math.max(left,right-w));
-      const y=Math.max(run.blockRowOrigin??0,b.y-c*1.48);
-      return {x,y,w,h,gas:true,ellipse:true};
+      const col=b.col??Math.round((b.x-left)/c);
+      const origin=run.blockRowOrigin??(Number.isInteger(b.row)?b.y-b.row*c:0);
+      const row=b.row??Math.round((b.y-origin)/c);
+      const centerX=left+clamp(col+Number(dir===1),1,run.columns-1)*c;
+      const centerY=row>0?b.y:origin+c;
+      return {x:centerX-w*.5,y:centerY-h*.5,w,h,centerX,centerY,gas:true,ellipse:true};
     }
     if(kind==='perfume'&&b.planetHazard.wallPlant){
       const o=plantMouth(b),w=c*2.35,h=c*1.86;
@@ -130,10 +133,10 @@
     if(!z?.gas||h.bubbleAt==null)return null;
     const age=Math.max(0,clock-h.bubbleAt),p=clamp(age/CONFIG.gasInflate,0,1);
     const k=1-(1-p)**2.1,source=plantMouth(b);
-    const bob=p===1?Math.sin((age-CONFIG.gasInflate)*2.65)*b.h*.025:0;
+    const travel=1-(1-clamp(p/.42,0,1))**2.5;
     return {
-      x:source.x+(z.x+z.w*.5-source.x)*k,
-      y:source.y+(z.y+z.h*.5-source.y)*k+bob,
+      x:source.x+(z.centerX-source.x)*travel,
+      y:source.y+(z.centerY-source.y)*travel,
       radius:z.w*(.066+.434*k),progress:p,age
     };
   }
@@ -158,7 +161,14 @@
       const h=source.planetHazard,q=gasBubble(run,source);
       h.bubbleAt=null;h.bubbleNext=state.time+CONFIG.gasRefill;
       state.dazeUntil=state.time+CONFIG.gasDaze;
-      emit(run,'gasPop',q.x,q.y,.52,{radius:q.radius,direction:h.direction});
+      state.gasPopAt=state.time;
+      const s=run.slime,dx=x-q.x,dy=y-q.y;
+      const dist=Math.hypot(dx,dy);
+      const side=dist>run.cellSize*.08?dx/dist:(Math.sign(s.vx)||h.direction||1)*.52;
+      // A tiny upward spring and steerable shove, with no energy loss.
+      s.vx=clamp((s.vx||0)*.78+side*run.cellSize*1.02,-run.cellSize*2.7,run.cellSize*2.7);
+      s.vy=Math.min(s.vy||0,-run.cellSize*.62);
+      emit(run,'gasPop',q.x,q.y,.64,{radius:q.radius,angle:dist>1?Math.atan2(dy,dx):Math.atan2(-.8,side)});
     }
     return !!source||state.time<state.dazeUntil-1e-8;
   }
@@ -468,6 +478,13 @@
     }
     state.effects.length=n;
   }
+  function spitLine(run,b){
+    const h=b.planetHazard;
+    if(h?.kind!=='spitter'||!h.cellPlant||h.phase!=='aim'||!awake(b))return null;
+    const {x,y}=plantMouth(b,h.angle),reach=run.cellSize*CONFIG.spitSpeed*CONFIG.spitLife;
+    const end=rayEnd(run,x,y,Math.cos(h.angle)*reach,Math.sin(h.angle)*reach,b,run.worldId===1);
+    return {x,y,angle:h.angle,...end};
+  }
   function tickCellSpitter(run,b,h,dt,hooks){
     const s=run.slime,state=run.planetHazardState,t=state.time,c=run.cellSize;
     const dx=s.x-cx(b),dy=s.y-(cy(b)-c*.08);
@@ -485,7 +502,7 @@
       if(fired){
         h.recoilAngle=h.angle;
         state.projectiles.push({kind:'saliva',source:b,x:mouth.x,y:mouth.y,
-          vx:vx*c*CONFIG.spitSpeed,vy:vy*c*CONFIG.spitSpeed,r:c*.122,age:0,life:1.75});
+          vx:vx*c*CONFIG.spitSpeed,vy:vy*c*CONFIG.spitSpeed,r:c*.122,age:0,life:CONFIG.spitLife});
         emit(run,'salivaMuzzle',mouth.x,mouth.y,.19,{radius:c*.26,angle:h.angle});
         hooks.cue?.('saliva',mouth.x,mouth.y);
       }
@@ -585,7 +602,7 @@
       if(off(run))break;
     }
   }
-  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,gasBubble,steer,weakenedDamage,isWeakened,inLowGravity,contact,detonateMine,pressGravity,CRYSTAL_SAFE_FADE,crystalGrowth,crystalWallBroken,eruptionMarker,breakCrust:shatterCrust,crustHost});
+  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,spitLine,gasBubble,steer,weakenedDamage,isWeakened,inLowGravity,contact,detonateMine,pressGravity,CRYSTAL_SAFE_FADE,crystalGrowth,crystalWallBroken,eruptionMarker,breakCrust:shatterCrust,crustHost});
   if(typeof window!=='undefined')window.SlimePlanetHazards=api;
   if(typeof module!=='undefined')module.exports=api;
 })();

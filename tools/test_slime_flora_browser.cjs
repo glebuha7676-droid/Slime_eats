@@ -57,7 +57,7 @@ const hook=prep+`window.__floraQA={
  state(){
    const b=this.block,h=b.planetHazard,s=run.slime,z=run.planetHazardState;
    return {kind:h.kind,direction:h.direction,mount:!!h.wallPlant,phase:h.phase,energy:run.energy,damageBefore:b.hp,dead:b.dead,
-    single:!!h.cellPlant,cell:b.w,col:b.col,blockY:b.y,angle:h.angle,clock:z.time,effects:z.effects.map(e=>({kind:e.kind,surface:e.surface===true})),
+    single:!!h.cellPlant,cell:b.w,col:b.col,blockY:b.y,angle:h.angle,aimLine:PLANET_HAZARDS.spitLine(run,b),xSpeed:s.vx,ySpeed:s.vy,clock:z.time,effects:z.effects.map(e=>({kind:e.kind,surface:e.surface===true})),
     charge:h.charge,shot:z.projectiles.filter(p=>p.source===b).map(p=>[p.x,p.y,p.kind,Math.atan2(p.vy,p.vx)]),recoil:h.recoil,
     hits:this.hits.slice(),shield:this.shield&&{hp:this.shield.hp,dead:this.shield.dead},
     solidNear:run.blocksByRow.get(b.row).filter(k=>k!==b&&!k.dead).length,
@@ -191,11 +191,11 @@ const hook=prep+`window.__floraQA={
      assert.equal(s.phase,'aim');assert.notEqual(s.angle,earlier);const locked=s.angle;
      await p.evaluate(()=>__floraQA.move(22));
      s=await p.evaluate(()=>__floraQA.advance(18));assert.equal(s.phase,'aim');
-     assert.equal(s.angle,locked);assert(!s.shot.length&&s.charge>.5);
+     assert.equal(s.angle,locked);assert(!s.shot.length&&s.charge>.5);assert(s.aimLine&&s.aimLine.angle===locked);
      await shot('spitter-charge');
-     s=await p.evaluate(()=>__floraQA.advance(16));
+     s=await p.evaluate(()=>__floraQA.advance(19));
      assert.equal(s.phase,'cooldown');assert(s.shot.some(row=>row[2]==='saliva')&&s.recoil>0);
-     assert(s.effects.some(e=>e.kind==='salivaMuzzle'));
+     assert(s.effects.some(e=>e.kind==='salivaMuzzle'));assert.equal(s.aimLine,null);
      const pShot=s.shot.find(row=>row[2]==='saliva');
      assert(Math.abs(Math.atan2(Math.sin(pShot[3]-locked),Math.cos(pShot[3]-locked)))<1e-8);await shot('spitter-shot');
      s=await p.evaluate(()=>__floraQA.advance(49));
@@ -208,6 +208,8 @@ const hook=prep+`window.__floraQA={
     if(kind==='perfume'){
      assert(s.zone.gas&&!s.confused&&s.solidNear>=4);
      assert(s.zone.ellipse&&s.zone.w<s.cell*2&&s.zone.h===s.zone.w);
+     assert(Math.abs(s.zone.centerX/s.cell-Math.round(s.zone.centerX/s.cell))<1e-8);
+     assert.equal(s.zone.centerY,s.blockY);
      assert.equal(s.gasDraws.length,1,'One full trap emitted');
      assert.equal(s.steer,1,'The clear flank is safe');
      if(viewport.width===390){
@@ -216,7 +218,7 @@ const hook=prep+`window.__floraQA={
        await p.evaluate(()=>__floraQA.focus('perfume'));
      }
      s=await p.evaluate(()=>__floraQA.enterBubble());
-     assert.equal(s.steer,-1);assert(s.confused);
+     assert.equal(s.steer,-1);assert(s.confused&&s.ySpeed<0&&s.energy===100);
      assert.equal(s.gasDraws.length,0,'Bubble is removed on touch');
      assert.equal(s.effects.filter(e=>e.kind==='gasPop').length,1);
      s=await p.evaluate(()=>__floraQA.advance(6));await shot('perfume-pop');
