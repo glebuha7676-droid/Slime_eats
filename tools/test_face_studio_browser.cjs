@@ -60,7 +60,7 @@ const key='slime_feed_and_fall_save';
      const pixels=page.getContext('2d',{willReadFrequently:true});
      return (i,cols)=>{pixels.clearRect(0,0,224,192);pixels.drawImage(image,i%cols*224,Math.floor(i/cols)*192,224,192,0,0,224,192);return pixels.getImageData(0,0,224,192).data;};
     };
-    const em=await atlas('emoji-reactions-stars.webp'),glam=await atlas('glam-brows-clean.webp');
+    const em=await atlas('emoji-reactions-clean.webp'),glam=await atlas('glam-brows-clean.webp');
     const sigmaTone=await atlas('sigma-portraits-lids.webp');
     const inkMass=p=>{
      let light=0,shadow=0;
@@ -86,8 +86,8 @@ const key='slime_feed_and_fall_save';
      return false;
     };
     if(!visible(strip(em(2,3),38,108),(r,g,b)=>r>230&&g>150&&b<170)||
-       !visible(em(15,3),(r,g,b)=>r>200&&g<85)||!visible(em(16,3),(r,g,b)=>r>180&&g<120))
-      throw Error('Emoji gold stars, red flush or anger mark missing');
+       em(15,3).some((n,i)=>i%4===3&&n>0)||!visible(em(16,3),(r,g,b)=>r>180&&g<120))
+      throw Error('Emoji stars and mark must be visible without a red flush overlay');
     if(strip(em(6,3),94,108).some(v=>v!==0))throw Error('Emoji hurt contains leftover paint between eyes and mouth');
     // Keep the eye and liner pixels intact below the two newly painted eyebrows.
     if(!equal(strip(glam(0,2),36,108),strip(glam(4,2),36,108))||!equal(strip(glam(4,2),0,108),strip(glam(5,2),0,108)))
@@ -121,9 +121,9 @@ const key='slime_feed_and_fall_save';
         return JSON.stringify(calls[0]);
        }
        const angry=id==='emojiFace'&&['annoyed','scolding'].includes(emotion);
-       if(calls.length!==(id==='emojiFace'?(angry?5:3):2))throw Error('Missing or duplicate face channel for '+id);
-       const core=angry?calls.slice(1,-1):calls;
-       return [JSON.stringify(core.at(-2)),JSON.stringify(core.at(-1)),core.length===3?JSON.stringify(core[0]):null];
+       if(calls.length!==(id==='emojiFace'?(angry?4:3):2))throw Error('Missing or duplicate face channel for '+id);
+       const core=angry?calls.slice(0,-1):calls;
+       return [JSON.stringify(core.at(-2)),JSON.stringify(core.at(-1)),core.length===3?JSON.stringify(core[0]):null,angry?calls.at(-1):null];
       };
       const awake=faceOnly('focused',false,12000,0),blink=faceOnly('focused',true,12200,0);
       const bite=faceOnly('chewing',false,13200,0), relax=faceOnly('chewing',false,13340,140);
@@ -144,6 +144,10 @@ const key='slime_feed_and_fall_save';
        if(bite[0]!==awake[0]||bite[0]!==relax[0]||bite[1]===relax[1]||bite[2]!==relax[2])throw Error('Chew must only move mouth: '+id+' '+bodyVariant);
        if(annoyed[0]===awake[0]||scold[0]===awake[0]||scold[2]!==awake[2])throw Error('Scolding must frown without drifting stamped detail: '+id);
        if(id==='emojiFace'){
+        const beginning=faceOnly('scolding',false,15400,0);
+        const sprung=faceOnly('scolding',false,15510,0);
+        if(!beginning[3]||!sprung[3]||sprung[3][7]<=beginning[3][7]+4)
+         throw Error('Emoji anger badge must pop visibly without adding a face overlay');
         const y=faceOnly('joy',false,15800,0), h=faceOnly('hurt',false,16500,0);
         if(annoyed[0]===scold[0]||y[0]===h[0]||y[1]===h[1]||y[2]!==h[2])throw Error('Emoji reactions must stay distinct with fixed cheeks');
        }

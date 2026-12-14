@@ -5,7 +5,7 @@ const address=process.env.FACE_URL||'http://127.0.0.1:8760/';
 const payload=fs.readFileSync(process.env.FACE_OLD_EMOJI).toString('base64');
 const {createHash}=require('node:crypto');
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
-const correct=hash(fs.readFileSync('assets/ui/wardrobe/faces/emoji-reactions-stars.webp'));
+const correct=hash(fs.readFileSync('assets/ui/wardrobe/faces/emoji-reactions-clean.webp'));
 assert.notEqual(correct,hash(Buffer.from(payload,'base64')));
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
@@ -29,7 +29,7 @@ assert.notEqual(correct,hash(Buffer.from(payload,'base64')));
   assert.equal(hash(Buffer.from(old)),hash(Buffer.from(payload,'base64')));
   for(const route of ['preview/faces/','preview/face-studio/']){
    const responses=[];
-   const onResponse=async r=>{if(r.url().includes('emoji-reactions-stars.webp'))responses.push(r);};
+   const onResponse=async r=>{if(r.url().includes('emoji-reactions-clean.webp'))responses.push(r);};
    page.on('response',onResponse);
    await page.goto(address+route);
    await page.waitForFunction(()=>document.documentElement.dataset.ready==='true'&&navigator.serviceWorker.controller);

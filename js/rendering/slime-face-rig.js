@@ -6,7 +6,7 @@
   const base='assets/ui/wardrobe/faces/';
   const configs={
     animeFace:{file:base+'anime-rig.webp',columns:3,w:1.55,eyes:.061,mouth:.365,mouthScale:1.14,map:{calm:0,blink:1,joy:2,power:3,poke:4,annoyed:5,scold:5,hurt:6,chew:7,chewEyes:0,content:8}},
-    emojiFace:{file:base+'emoji-reactions-stars.webp',columns:3,w:1.43,eyes:.008,mouth:.365,nativeCheeks:false,detail:{tile:11,y:.282},anger:{wash:15,badge:16},map:{calm:0,blink:1,joy:2,poke:3,annoyed:4,scold:5,hurt:6,chew:7,chewEyes:0,content:8,power:13,chewClosed:10,talkClosed:9,talkOpen:5,expect:12}},
+    emojiFace:{file:base+'emoji-reactions-clean.webp',columns:3,w:1.43,eyes:.008,mouth:.365,nativeCheeks:false,detail:{tile:11,y:.282},anger:16,map:{calm:0,blink:1,joy:2,poke:3,annoyed:4,scold:5,hurt:6,chew:7,chewEyes:0,content:8,power:13,chewClosed:10,talkClosed:9,talkOpen:5,expect:12}},
     robloxFace:{file:base+'glam-brows-clean.webp',columns:2,w:1.48,eyes:.055,mouth:.460,mouthScale:.94,map:{calm:0,blink:1,chew:2,chewEyes:0,chewClosed:6,poke:3,annoyed:4,scold:4,talkOpen:5,hurt:7,expect:3}},
     sigmaFace:{file:base+'sigma-portraits-lids.webp',columns:3,w:1.64,eyes:.016,mouth:.586,nativeCheeks:false,whole:true,map:{calm:0,blink:1,chew:2,chewClosed:5,poke:3,hurt:7,annoyed:4,scold:4,talkOpen:6,joy:8,content:8,power:4,expect:9}}
   };
@@ -104,17 +104,6 @@
     const gazeX=clamp(o.gazeX||0,-1,1)*r*.035;
     const gazeY=clamp(o.gazeY||0,-1,1)*r*.022;
     // Face details have their own fixed anchor, unaffected by gaze, blink or jaw squash.
-    const anger=cfg.anger&&(active==='annoyed'||active==='scold');
-    const angerOpacity=(active==='annoyed'?.62:1)*(motion?.66+.34*phase:1);
-    const paintAnger=(part,opacity)=>{
-      const i=cfg.anger[part];
-      ctx.save();
-      ctx.globalAlpha*=opacity;
-      ctx.drawImage(ref.image,i%cfg.columns*tile.w,Math.floor(i/cfg.columns)*tile.h,
-        tile.w,tile.h,-tile.w*unit/2,eyesY-tile.eye*.61*unit,tile.w*unit,tile.h*unit);
-      ctx.restore();
-    };
-    if(anger)paintAnger('wash',angerOpacity);
     const d=cfg.detail;
     if(d){
       const offset=o.cuteV2===false?-.123:0;
@@ -138,7 +127,23 @@
       stretch=.85;
     }
     paint(ctx,ref,cfg,mouth,false,0,mouthY,unit,(cfg.mouthScale??1)*(1+settle*.12),stretch);
-    if(anger)paintAnger('badge',angerOpacity);
+    if(cfg.anger&&(state==='annoyed'||state==='scold')){
+      const i=cfg.anger;
+      // Manga mark: fast spring-in, then two small throbs above the temple.
+      // Keep the color change isolated to this mark, never the slime's face.
+      const rise=clamp(age/205);
+      const pop=1+2.55*(rise-1)**3+1.55*(rise-1)**2;
+      const beat=t=>Math.max(0,1-Math.abs(t));
+      const pulse=motion?.10*(beat((age-315)/85)+beat((age-505)/103)):0;
+      const size=r*f*.51*(motion?(.49+.51*pop+pulse):1);
+      const x=r*f*.708,y=eyesY-r*f*.50;
+      ctx.save();
+      ctx.translate(x,y);
+      if(motion)ctx.rotate(-.16*(1-rise)+.06*Math.sin(age*.028)*Math.max(0,1-age/530));
+      ctx.drawImage(ref.image,i%cfg.columns*tile.w+80,Math.floor(i/cfg.columns)*tile.h+64,
+        64,64,-size/2,-size/2,size,size);
+      ctx.restore();
+    }
   }
   window.SlimeFaceRig=Object.freeze({owned,preload,pose,draw,semantic,anchor});
 })();

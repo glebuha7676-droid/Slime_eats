@@ -96,7 +96,7 @@
     'assets/ui/wardrobe/faces/anime-icon.webp': 'slime-face-paint-3',
     'assets/ui/wardrobe/faces/anime-rig.webp': 'slime-face-paint-3',
     'assets/ui/wardrobe/faces/emoji-icon.webp': 'slime-face-emoji-restore',
-    'assets/ui/wardrobe/faces/emoji-reactions-stars.webp': 'slime-reactions-1',
+    'assets/ui/wardrobe/faces/emoji-reactions-clean.webp': 'slime-emoji-expression-2',
     'assets/ui/wardrobe/faces/glam-icon.webp': 'slime-face-paint-3',
     'assets/ui/wardrobe/faces/glam-brows-clean.webp': 'slime-face-trim-1',
     'assets/ui/wardrobe/faces/sigma-icon.webp': 'slime-face-paint-3',
