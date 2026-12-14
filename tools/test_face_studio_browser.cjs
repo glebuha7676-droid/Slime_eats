@@ -13,7 +13,7 @@ const key='slime_feed_and_fall_save';
    page.on('pageerror',e=>errors.push(e.message));
    page.on('response',r=>{if(r.status()>=400&&r.url().startsWith(address))errors.push(r.status()+' '+r.url());});
    await context.addInitScript(key=>{
-    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({schemaVersion:29,tutorialStep:'done',onboarding:{version:7,enabled:false},world:1,unlockedMutations:['fire'],mutationLevels:{fire:3},activeMutationPool:['fire'],researchUnits:900,sound:false,wardrobe:{accessories:['animeFace','emojiFace','robloxFace','sigmaFace','catHeadphones']}}));
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({schemaVersion:29,tutorialStep:'done',onboarding:{version:7,enabled:false},world:1,unlockedMutations:['fire'],mutationLevels:{fire:3},activeMutationPool:['fire'],researchUnits:900,sound:false,wardrobe:{accessory:'makeup',accessories:['makeup','animeFace','emojiFace','robloxFace','sigmaFace','catHeadphones']}}));
    },key);
    await page.goto(address+'preview/face-studio/');
    await page.waitForFunction(()=>document.documentElement.dataset.ready==='true',null,{timeout:13000});
@@ -38,8 +38,26 @@ const key='slime_feed_and_fall_save';
    assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),before,'Studio never edits progress');
    await page.goto(address);
    await page.waitForFunction(()=>document.documentElement.classList.contains('app-ready'),null,{timeout:80000});
+   await page.waitForFunction(()=>document.querySelector('#slime').dataset.restForm==='classic');
+   assert.equal(await page.locator('#slime').evaluate(el=>getComputedStyle(el).animationName),'none');
    await page.locator('#wardrobeBtn').click();
    await page.locator('#wardrobeAccessoriesTab').click();
+   assert.equal(await page.locator('#wardrobePet canvas').evaluate(el=>getComputedStyle(el).animationName),'none');
+   assert.equal(await page.locator('[data-item=makeup]').count(),0);
+   const patched=await page.evaluate(()=>{
+    const w=SlimeWardrobe;
+    const migrated=w.normalize({accessory:'makeup',accessories:['makeup','sigmaFace'],pendingAccessory:'makeup'});
+    const effect=MutationEffectDraft;
+    const c=document.createElement('canvas').getContext('2d');
+    const before=c.getImageData(0,0,90,90).data;
+    effect.drawFront(c,{x:40,y:40,radius:28,timestamp:2500,levels:{frost:1}});
+    const during=c.getImageData(0,0,90,90).data;
+    return {migrated,inPool:w.remaining(migrated,'accessories').some(entry=>entry.id==='makeup'),
+      noBreath:before.every((v,i)=>v===during[i]),rendererOwns:SlimeReactiveAccessories.has('makeup')};
+   });
+   assert.equal(patched.migrated.accessory,'none');
+   assert.deepEqual(patched.migrated.accessories,['sigmaFace']);
+   assert(!patched.migrated.pendingAccessory&&!patched.inPool&&patched.noBreath&&!patched.rendererOwns);
    for(const [id,rarity] of [['animeFace','legendary'],['emojiFace','legendary'],['robloxFace','epic'],['sigmaFace','epic']]){
     await page.locator('[data-item='+id+']').click();
     await page.locator('#wardrobeEquip').click();
@@ -61,7 +79,7 @@ const key='slime_feed_and_fall_save';
      return (i,cols)=>{pixels.clearRect(0,0,224,192);pixels.drawImage(image,i%cols*224,Math.floor(i/cols)*192,224,192,0,0,224,192);return pixels.getImageData(0,0,224,192).data;};
     };
     const em=await atlas('emoji-reactions-clean.webp'),glam=await atlas('glam-brows-clean.webp');
-    const sigmaTone=await atlas('sigma-portraits-lids.webp');
+    const sigmaTone=await atlas('sigma-portraits-soft.webp');
     const inkMass=p=>{
      let light=0,shadow=0;
      for(let k=0;k<p.length;k+=4){if(p[k+3]){if(p[k]>120)light+=p[k+3];else shadow+=p[k+3];}}

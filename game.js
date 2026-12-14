@@ -697,10 +697,10 @@
         && value.wardrobe.accessories.some(id => id === 'pixel' || id === 'aura100')) {
       merged.researchUnits += window.SlimeWardrobe.costs.accessories;
     }
-    // Refund a paid, unclaimed wreath or pixel-hearts capsule; normalization
+    // Refund a paid, unclaimed retired accessory capsule; normalization
     // removes the retired reservation so the persisted save cannot be refunded twice.
     const retiredPendingAccessory = value.wardrobe?.pendingAccessory;
-    if ((retiredPendingAccessory === 'flowerCrown' || retiredPendingAccessory === 'pixelHearts')
+    if (['flowerCrown', 'pixelHearts', 'makeup'].includes(retiredPendingAccessory)
         && !value.wardrobe?.accessories?.includes?.(retiredPendingAccessory)) {
       merged.researchUnits += window.SlimeWardrobe.costs.accessories;
     }
@@ -14002,38 +14002,13 @@
     target.stroke(); target.restore();
   }
 
-  function drawColdFace(target, radius, amount, timestamp) {
+  function drawColdFace(target, radius, amount) {
     if (amount < .01) return;
     target.save();
     target.globalAlpha *= amount * .62; target.fillStyle = '#65c9f4';
     target.beginPath();
     target.ellipse(-radius * .45, radius * .14, radius * .14, radius * .075, 0, 0, Math.PI * 2);
     target.ellipse(radius * .45, radius * .14, radius * .14, radius * .075, 0, 0, Math.PI * 2); target.fill();
-    const cycleMs = 3350;
-    const cycle = (timestamp % cycleMs) / cycleMs;
-    const breathPhase = clamp((cycle - .62) / .27, 0, 1);
-    if (breathPhase > 0 && breathPhase < 1) {
-      target.shadowColor = '#8fe6ff';
-      target.shadowBlur = radius * .055;
-      for (let index = 0; index < 4; index += 1) {
-        const phase = clamp(breathPhase * 1.38 - index * .13, 0, 1);
-        if (phase <= 0 || phase >= 1) continue;
-        const puff = Math.sin(phase * Math.PI);
-        target.globalAlpha = amount * puff * (.64 - index * .055);
-        target.fillStyle = index % 2 ? '#d7f7ff' : '#f4feff';
-        target.beginPath();
-        target.ellipse(
-          radius * (.1 + phase * .53),
-          radius * (.2 - phase * .2 + Math.sin(phase * Math.PI * 2 + index) * .025),
-          radius * (.055 + phase * .07),
-          radius * (.032 + phase * .048),
-          -.12,
-          0,
-          Math.PI * 2
-        );
-        target.fill();
-      }
-    }
     target.restore();
   }
 
@@ -14312,7 +14287,6 @@
           : bodyVariant === 'fireUltra' ? '#ff9a22' : bodyVariant === 'psionicsUltra' ? '#8d5cff'
           : bodyVariant === 'sporesUltra' ? '#ce782f' : bodyVariant === 'glitchUltra' ? '#d8ff50' : '',
         cheekFilter: frostLevel ? 'hue-rotate(195deg) saturate(.85) brightness(1.08) contrast(1.06)' : '',
-        mouthStyle: options.mouthStyle || (frostLevel && window.MutationEffectDraft.isFrostBreathing(timestamp) ? 'pursed' : ''),
         bodyFilter: options.bodyFilter || (options.ghostTint ? 'sepia(.45) hue-rotate(105deg) saturate(1.6) brightness(1.3)' : ''),
         outlineColor: options.ghostTint ? '#bdffe8' : options.outlineColor,
         frontLayer: options.frontLayer
@@ -14367,7 +14341,7 @@
         afterLayer: (layerTarget, state) => {
           if (typeof originalAfterLayer === 'function') originalAfterLayer(layerTarget, state);
           drawFrostRim(layerTarget, state.radius, frostDominant);
-          if (!options.hideFace) drawColdFace(layerTarget, state.radius, frostAmount, timestamp);
+          if (!options.hideFace) drawColdFace(layerTarget, state.radius, frostAmount);
           drawSnowCap(layerTarget, state.radius, frostDominant, timestamp);
           drawLightningMark(layerTarget, state.radius, electricMarked);
           drawFireTip(layerTarget, 0, 0, state.radius, Math.min(fireLevel, 2), timestamp);
@@ -14453,6 +14427,8 @@
     const menuVisual = updateMenuCategoryVisuals(timestamp);
     const infinity = menuVisual.infinity > 0 && !tutorialActive();
     const categoryVisual = infinity ? {mass:menuVisual.mass} : menuVisual;
+    const restForm = !infinity && !elementalBodyVariant(categoryVisual) ? 'classic' : 'elemental';
+    if (els.slime.dataset.restForm !== restForm) els.slime.dataset.restForm = restForm;
     window.SlimeTapEmotions.sample(menuTapEmotion,timestamp);
     const interactive = !menuSlimeIsBusy({ignoreModal:true});
     const emotion = !interactive ? menuSlimeEmotion() : petPose.active ? 'petting'
@@ -18078,6 +18054,7 @@
     save.wardrobe = window.SlimeWardrobe.normalize(save.wardrobe);
     wardrobePanel = window.SlimeWardrobePanel.mount({
       root:els.panelContent,title:els.panelTitle,getSave:()=>save,
+      stillIdle:!menuCategoryLevels().infinity&&!elementalBodyVariant(menuCategoryLevels()),
       commit:()=>persist({refreshUI:false}),onChange:()=>updatePersistentUI(),sound,primeSound:preloadWardrobeAudio,formatBalance:formatCompactNumber,
       drawAvatar:(target,options,timestamp)=>{
         if (menuCategoryLevels().infinity) {

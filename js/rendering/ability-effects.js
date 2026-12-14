@@ -55,11 +55,6 @@
     return promise;
   }
   const ready = image => image.complete && image.naturalWidth > 0;
-  const frostBreathPhase = timestamp => Math.max(0, Math.min(1, (((timestamp % 3350) / 3350) - .62) / .27));
-  const isFrostBreathing = timestamp => {
-    const phase = frostBreathPhase(timestamp);
-    return phase > 0 && phase < 1;
-  };
 
   function flame(ctx, {x, y, radius, timestamp, levels}) {
     const stronger = levels.fire >= 2;
@@ -187,37 +182,6 @@
       ctx.fillStyle = '#fffbd6';
       ctx.beginPath();
       ctx.ellipse(px - size * .13, py + size * .26, size * .27, size * .39, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  function frostFace(ctx, {x, y, radius, timestamp}) {
-    // Cold breath starts at the mouth and expands into a visible, fading plume.
-    const breathPhase = frostBreathPhase(timestamp);
-    if (breathPhase <= 0 || breathPhase >= 1) return;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.shadowColor = '#62dcff';
-    ctx.shadowBlur = radius * .105;
-    ctx.globalAlpha = Math.sin(Math.min(1, breathPhase * 3) * Math.PI / 2) * (1 - breathPhase) * .8;
-    ctx.fillStyle = '#f2ffff';
-    ctx.beginPath();
-    ctx.ellipse(radius * .11, radius * .31, radius * .083, radius * .044, -.16, 0, Math.PI * 2);
-    ctx.fill();
-    for (let index = 0; index < 6; index++) {
-      const phase = Math.max(0, Math.min(1, breathPhase * 1.5 - index * .105));
-      if (phase <= 0 || phase >= 1) continue;
-      ctx.globalAlpha = Math.sin(phase * Math.PI) * (.91 - index * .055);
-      ctx.fillStyle = index % 2 ? '#c4f5ff' : '#f4ffff';
-      ctx.beginPath();
-      ctx.ellipse(
-        radius * (.12 + phase * .58),
-        radius * (.31 - phase * .24 + Math.sin(phase * Math.PI * 2 + index) * .028),
-        radius * (.064 + phase * .095),
-        radius * (.042 + phase * .062),
-        -.12, 0, Math.PI * 2
-      );
       ctx.fill();
     }
     ctx.restore();
@@ -608,7 +572,6 @@
     if (state.levels.telekinesis >= 3) psionicsHornTips(ctx, state, true);
     if (state.levels.phantom >= 2) phantomParticles(ctx, state);
     if (state.levels.frost >= 2) frostSnowflakes(ctx, state);
-    if (state.levels.frost) frostFace(ctx, state);
     if (!state.suppressElectricAccents && state.levels.electric >= 2) electricBodyBolts(ctx, state);
     if (!state.suppressElectricAccents && state.levels.electric && state.levels.electric < 3) electricMark(ctx, state);
     if (state.levels.fire >= 3) fireBodyParticles(ctx, state);
@@ -627,5 +590,5 @@
 
   function drawComposite() {}
 
-  window.MutationEffectDraft = Object.freeze({ preload, drawBehind, drawInside, drawFront, drawComposite, isFrostBreathing, nanoEyeOpenness, psionicsMotion });
+  window.MutationEffectDraft = Object.freeze({ preload, drawBehind, drawInside, drawFront, drawComposite, nanoEyeOpenness, psionicsMotion });
 })();

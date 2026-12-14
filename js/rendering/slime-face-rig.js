@@ -8,7 +8,7 @@
     animeFace:{file:base+'anime-rig.webp',columns:3,w:1.55,eyes:.061,mouth:.365,mouthScale:1.14,map:{calm:0,blink:1,joy:2,power:3,poke:4,annoyed:5,scold:5,hurt:6,chew:7,chewEyes:0,content:8}},
     emojiFace:{file:base+'emoji-reactions-clean.webp',columns:3,w:1.43,eyes:.008,mouth:.365,nativeCheeks:false,detail:{tile:11,y:.282},anger:16,map:{calm:0,blink:1,joy:2,poke:3,annoyed:4,scold:5,hurt:6,chew:7,chewEyes:0,content:8,power:13,chewClosed:10,talkClosed:9,talkOpen:5,expect:12}},
     robloxFace:{file:base+'glam-brows-clean.webp',columns:2,w:1.48,eyes:.055,mouth:.460,mouthScale:.94,map:{calm:0,blink:1,chew:2,chewEyes:0,chewClosed:6,poke:3,annoyed:4,scold:4,talkOpen:5,hurt:7,expect:3}},
-    sigmaFace:{file:base+'sigma-portraits-lids.webp',columns:3,w:1.64,eyes:.016,mouth:.586,nativeCheeks:false,whole:true,map:{calm:0,blink:1,chew:2,chewClosed:5,poke:3,hurt:7,annoyed:4,scold:4,talkOpen:6,joy:8,content:8,power:4,expect:9}}
+    sigmaFace:{file:base+'sigma-portraits-soft.webp',columns:3,w:1.64,eyes:.016,mouth:.586,nativeCheeks:false,whole:true,map:{calm:0,blink:1,chew:2,chewClosed:5,poke:3,hurt:7,annoyed:4,scold:4,talkOpen:6,joy:8,content:8,power:4,expect:9}}
   };
   const assets=new Map(),timeline=new WeakMap();
   const mq=window.matchMedia?.('(prefers-reduced-motion: reduce)');

@@ -100,7 +100,7 @@
     'assets/ui/wardrobe/faces/glam-icon.webp': 'slime-face-paint-3',
     'assets/ui/wardrobe/faces/glam-brows-clean.webp': 'slime-face-trim-1',
     'assets/ui/wardrobe/faces/sigma-icon.webp': 'slime-face-paint-3',
-    'assets/ui/wardrobe/faces/sigma-portraits-lids.webp': 'slime-reactions-1',
+    'assets/ui/wardrobe/faces/sigma-portraits-soft.webp': 'slime-quiet-forms-1',
     'assets/worlds/slime/planet-influence-50.webp': 'planet-silhouette-1',
     'assets/worlds/candy/planet-influence-50.webp': 'planet-silhouette-1',
     'assets/worlds/magma/planet-influence-50.webp': 'planet-silhouette-1',

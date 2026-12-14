@@ -201,6 +201,7 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}.hidden{
 .slime-playground .slime:focus-visible{outline:4px solid rgba(80,200,139,.34);outline-offset:3px}
 .menu-slime-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .menu-slime-mouth-target{position:absolute;z-index:5;left:50%;top:61%;width:20px;height:22px;transform:translate(-50%,-50%);pointer-events:none}
+.slime-playground .slime[data-rest-form="classic"]:not(.eat,.chewing,.savoring,.pleased,.booped,.petting,.petted){animation:none}
 @keyframes slimeWait{0%,100%{transform:translateY(0) scale(1)}42%{transform:translateY(-3px) scaleX(.985) scaleY(1.018)}50%{transform:translateY(0) scaleX(1.018) scaleY(.985)}58%{transform:translateY(-1px) scale(1)}}
 .slime.eat{animation:slimeCatch var(--catch-time,.3s) cubic-bezier(.3,.7,.25,1)}
 .slime.chewing{animation:slimeChew var(--chew-time,.3s) ease-in-out var(--chew-count,2)}

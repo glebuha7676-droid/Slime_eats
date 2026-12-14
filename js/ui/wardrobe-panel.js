@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  function mount({root,title,getSave,commit,onChange,drawAvatar,sound,primeSound,formatBalance=String}) {
+  function mount({root,title,getSave,commit,onChange,drawAvatar,stillIdle=false,sound,primeSound,formatBalance=String}) {
     const model=window.SlimeWardrobe, catalog=model.catalogs.accessories, cost=model.costs.accessories;
     const initial=getSave().wardrobe;
     let tab=initial.pendingAccessory?'synthesis':'accessories',viewId=(initial.lastPrize?.category==='accessories'?initial.lastPrize.id:initial.accessory);
@@ -22,7 +22,7 @@
       <section id="wardrobeCollection" class="wardrobe-accessories" role="tabpanel" aria-labelledby="wardrobeAccessoriesTab">
         <div class="wardrobe-scene">
           <img class="wardrobe-room" src="assets/ui/wardrobe/room-pedestal.webp?v=687" alt="">
-          <button type="button" id="wardrobePet" aria-label="Погладить слайма в примерочной"><canvas width="720" height="480"></canvas></button>
+          <button type="button" id="wardrobePet" data-rest-form="${stillIdle?'classic':'elemental'}" aria-label="Погладить слайма в примерочной"><canvas width="720" height="480"></canvas></button>
           <span class="wardrobe-preview-note">ПРИМЕРОЧНАЯ</span>
           <div class="wardrobe-preview-status" role="status"></div>
         </div>

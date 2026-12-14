@@ -64,7 +64,7 @@
     const age=poke.active?poke.age:Math.max(0,elapsed-step[0]);
     const f=reduce.matches?0:Math.exp(-age/260);
     const hit=!poke.active&&['impact','hurt'].includes(name)?f*Math.sin(age/36)*.10:0;
-    const idle=reduce.matches?0:Math.sin(now/600)*.014;
+    const idle=reduce.matches||form==='classic'?0:Math.sin(now/600)*.014;
     const twist=poke.active?poke.tilt:name==='petting'&&!reduce.matches?Math.sin(age/230)*.060:0;
     const blink=name==='blink'||name==='focused'&&(now%4550)>4380&&(now%4550)<4484;
     look=look.map((v,i)=>v+(target[i]-v)*.19);

@@ -529,7 +529,7 @@ body[data-world="4"]{--launch-glow:#ff7840;--launch-core:#ffd369;--launch-rim:#8
   position:relative!important;z-index:6!important;margin-bottom:0!important;
   transform-origin:50% 91%!important;
 }
-#homeScreen .slime-stage:not(.launch-opening) .slime-playground .slime:not(.eat):not(.chewing):not(.savoring):not(.booped):not(.petting):not(.petted):not(.pleased){
+#homeScreen .slime-stage:not(.launch-opening) .slime-playground .slime:not([data-rest-form="classic"]):not(.eat):not(.chewing):not(.savoring):not(.booped):not(.petting):not(.petted):not(.pleased){
   animation:roomSlimeStand 3.4s ease-in-out infinite!important;
 }
 

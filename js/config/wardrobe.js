@@ -23,7 +23,6 @@
     {id:'mouseEars',rarity:'common',name:'Круглые ушки',description:'Мягкие тёмные ушки без ободка.',image:'assets/ui/wardrobe/reactive/legacy-mouse-icon.webp'},
     {id:'sideBows',rarity:'common',name:'Парные бантики',description:'Два небольших банта с лентами.',image:'assets/ui/wardrobe/reactive/legacy-bows-icon.webp'},
     {id:'clownNose',rarity:'common',name:'Клоунский нос',description:'Весёлый красный носик.',image:'assets/ui/wardrobe/reactive/legacy-clown-nose.webp'},
-    {id:'makeup',rarity:'rare',name:'Лёгкий макияж',description:'Ягодная улыбка и тонкая подводка.',image:'assets/ui/wardrobe/reactive/legacy-makeup-icon.webp'},
     {id:'prankGlasses',rarity:'rare',name:'Очки для розыгрыша',description:'Смешной нос, брови и усы.',image:'assets/ui/wardrobe/reactive/legacy-prank.webp'},
     {id:'hypnoGlasses',rarity:'epic',name:'Очки-гипноз',description:'Две фиолетовые спирали.',image:'assets/ui/wardrobe/reactive/legacy-hypno-icon.webp'},
     {id:'devilHorns',rarity:'epic',name:'Чертёнок',description:'Бордовые рожки и завитой хвост.',image:'assets/ui/wardrobe/reactive/legacy-devil-icon.webp'},

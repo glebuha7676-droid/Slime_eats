@@ -115,7 +115,7 @@
     if(!available(id,next))return null;
     if(id!=='ledMask')return {
       nativeEyes:id==='buttonEyes'||approvedB?.coversEyes?.(id)?0:1,
-      nativeMouth:has('legacy-makeup-lip')&&approvedA?.nativeMouth?.(id,o)===false?0:1
+      nativeMouth:1
     };
     const t=o.timestamp;
     let timeline=poses.get(ctx);
@@ -215,7 +215,6 @@
     if(!ids.has(id))return;
     whenReady(id);
     if(approvedFiles[id]){
-      approvedA?.drawFace?.(ctx,id,o,{fitSprite,faceSprite,has,motion});
       approvedB?.drawFace?.(ctx,id,o,{fitSprite,faceSprite,has,motion});
       return;
     }

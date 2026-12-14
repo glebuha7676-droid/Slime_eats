@@ -4,7 +4,6 @@
   const files = Object.freeze({
     angelHalo: Object.freeze(['legacy-angel-halo','legacy-angel-wing','legacy-angel-glint']),
     devilHorns: Object.freeze(['legacy-devil-horn-left','legacy-devil-horn-right','legacy-devil-tail']),
-    makeup: Object.freeze(['legacy-makeup-lash','legacy-makeup-lip']),
     mouseEars: Object.freeze(['legacy-mouse-ear'])
   });
   // Approved round-ear reference, stored in the original [center X, top Y, width]
@@ -112,10 +111,6 @@
       h.fitSprite(ctx,'legacy-mouse-ear',o.radius,x2+shift,y2,w,{angle:.13,mirror:true});
     }
   }
-  const restingSmile = new Set(['idle','focused','pleased','petting','savoring','joy']);
-  function nativeMouth(id,o) {
-    return id !== 'makeup' || !o?.cuteV2 || !!o.mouthStyle || !restingSmile.has(o.emotion);
-  }
   function drawBodyFront(ctx,id,o,h) {
     if (!h?.fitSprite || !(o.radius > 0)) return;
     if (id==='devilHorns') {
@@ -125,26 +120,5 @@
       h.fitSprite(ctx,'legacy-devil-horn-right',o.radius,x2+shift,y2,w);
     }
   }
-  function drawFace(ctx,id,o,h) {
-    if (id!=='makeup' || !h?.faceSprite || !(o.radius > 0)) return;
-    const isNano = o.bodyVariant==='technoUpgraded'||o.bodyVariant==='technoUltra';
-    const closed = o.blink || o.eyeClosure > .55 ||
-      o.emotion==='anticipating'||o.emotion==='petting'||o.emotion==='pleased'||o.emotion==='savoring'||o.emotion==='chewing';
-    if (o.emotion!=='hurt' && o.emotion!=='impact') {
-      const y = o.cuteV2 ? (closed ? 394 : 373) : (closed ? 409 : 394);
-      const width = closed ? 54 : o.cuteV2 ? 86 : 74;
-      const x = o.cuteV2 ? 323 : 329;
-      h.faceSprite(ctx,'legacy-makeup-lash',o,x,y,width,
-        {angle:closed ? .055 : .035,opacity:closed ? .8 : 1,scaleY:closed ? .64 : 1});
-      // Techno wears the familiar left lash but keeps the right cyber eye clear.
-      if (!isNano) h.faceSprite(ctx,'legacy-makeup-lash',o,760-x,y,width,
-        {angle:closed ? -.055 : -.035,mirror:true,opacity:closed ? .8 : 1,scaleY:closed ? .64 : 1});
-    }
-    if (!nativeMouth(id,o) && (!h.has || h.has('legacy-makeup-lip'))) {
-      const lift=o.emotion==='joy'||o.emotion==='petting'||o.emotion==='pleased';
-      h.faceSprite(ctx,'legacy-makeup-lip',o,380,lift?475:478,lift?72:62,
-        {scaleY:o.emotion==='savoring' ? .61 : 1});
-    }
-  }
-  window.SlimeApprovedWearablesA = Object.freeze({files,drawBehind,drawBodyFront,drawFace,nativeMouth});
+  window.SlimeApprovedWearablesA = Object.freeze({files,drawBehind,drawBodyFront});
 })();
