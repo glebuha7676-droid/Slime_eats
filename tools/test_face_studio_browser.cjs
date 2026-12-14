@@ -59,6 +59,16 @@ const key='slime_feed_and_fall_save';
      return (i,cols)=>{pixels.clearRect(0,0,224,192);pixels.drawImage(image,i%cols*224,Math.floor(i/cols)*192,224,192,0,0,224,192);return pixels.getImageData(0,0,224,192).data;};
     };
     const em=await atlas('emoji-classic-clean.webp'),glam=await atlas('glam-brows-clean.webp');
+    const sigmaTone=await atlas('sigma-portraits-balanced.webp');
+    const inkMass=p=>{
+     let light=0,shadow=0;
+     for(let k=0;k<p.length;k+=4){if(p[k+3]){if(p[k]>120)light+=p[k+3];else shadow+=p[k+3];}}
+     return [light/(224*192*255),shadow/(224*192*255)];
+    };
+    const basetone=inkMass(sigmaTone(0,3));
+    for(let i=1;i<10;i++){
+     if(inkMass(sigmaTone(i,3)).some((a,j)=>Math.abs(a-basetone[j])>.0015))throw Error('Sigma portrait tone drifted at '+i);
+    }
     const strip=(p,a,b)=>p.slice(a*224*4,b*224*4);
     const equal=(a,b)=>a.every((v,i)=>v===b[i]);
     if(!equal(strip(em(0,3),37,108),strip(em(5,3),37,108))||!equal(strip(em(0,3),37,108),strip(em(9,3),37,108)))
