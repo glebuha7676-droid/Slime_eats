@@ -2817,14 +2817,16 @@
     const y=Number.isFinite(clientY)?clamp((clientY-rect.top)/rect.height-.5,-.5,.5)*99:4;
     window.MenuPetpet.cancel(menuPetpet);
     els.slime.classList.remove('petting','petted');
-    const cue=window.HomeSlimePlay.poke(menuSlimePlay,now,{x,y});
-    if (cue && now-menuPetSoundAt>(cue==='slimePoke'?96:24)) {
-      menuPetSoundAt=now;
-      sound(cue);
-      feedback(cue==='slimeScold'?[13,24,8]:cue==='slimeGrump'?13:7);
-    }
+    window.HomeSlimePlay.poke(menuSlimePlay,now,{x,y});
     if (save.wardrobe?.emotion==='love') window.SlimeTapEmotions.trigger(menuTapEmotion,'love',now);
     startMenuSlimeLoop();
+  }
+
+  function onMenuPokeContact(cue,now) {
+    if (now-menuPetSoundAt<=(cue==='slimePoke'?96:24)) return;
+    menuPetSoundAt=now;
+    sound(cue);
+    feedback(cue==='slimeScold'?[13,24,8]:cue==='slimeGrump'?13:7);
   }
 
   function bindMenuSlimeInteractions() {
@@ -14448,7 +14450,7 @@
     const paintStartedAt = performance.now();
     if (menuPetpet.held && slimePointer && timestamp-slimePointer.lastTravel>255) window.MenuPetpet.release(menuPetpet,timestamp);
     const petPose = window.MenuPetpet.sample(menuPetpet, timestamp);
-    const reaction = window.HomeSlimePlay.sample(menuSlimePlay,timestamp,menuReducedMotion);
+    const reaction = window.HomeSlimePlay.sample(menuSlimePlay,timestamp,menuReducedMotion,menuSlimeIsBusy({ignoreModal:true})?null:onMenuPokeContact);
     if (!petPose.active && els.slime.classList.contains('petting')) els.slime.classList.remove('petting');
     menuSlimeCtx.clearRect(0, 0, 260, 260);
     const menuVisual = updateMenuCategoryVisuals(timestamp);
@@ -14548,7 +14550,7 @@
     }
     menuSlimeAnimationId = requestAnimationFrame(menuSlimeFrame);
     const menuFrameInterval = menuMutationReveal ? (isLowPowerDevice() ? 24 : 15)
-      : menuPetpet.active || menuTapEmotion.clicks.length || timestamp<menuSlimePlay.until ? (isLowPowerDevice()?24:15)
+      : menuPetpet.active || menuTapEmotion.clicks.length || menuSlimePlay.hits.length || timestamp<Math.max(menuSlimePlay.until,menuSlimePlay.captionAt+menuSlimePlay.captionFor) ? (isLowPowerDevice()?24:15)
       : isMobileDevice() ? 42 : isLowPowerDevice() ? 36 : 32;
     if (document.hidden || platformSuspended || windowSuspended || timestamp - menuSlimeLastFrame < menuFrameInterval) return;
     menuSlimeLastFrame = timestamp;

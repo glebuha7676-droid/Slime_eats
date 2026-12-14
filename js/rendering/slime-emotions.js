@@ -64,5 +64,12 @@
     }
     ctx.restore();
   }
-  window.SlimeTapEmotions=Object.freeze({create,clear,trigger,sample,draw});
+  function drawPointer(ctx,{x,y,angle,size,alpha}) {
+    const finger=images.finger;
+    if(!finger.complete||!finger.naturalWidth||alpha<=0)return;
+    ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.rotate(angle-Math.PI/4);
+    // The tapered tip is at (17%, 12%) in the original transparent sprite.
+    ctx.drawImage(finger,-size*.17,-size*.12,size,size);ctx.restore();
+  }
+  window.SlimeTapEmotions=Object.freeze({create,clear,trigger,sample,draw,drawPointer});
 })();
