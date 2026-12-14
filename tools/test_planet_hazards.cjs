@@ -75,7 +75,7 @@ assert.equal(run.energy,70);assert.equal(run.energyStats.hazardSpent,30);
   assert.equal(hits.filter(e=>e[1]==='crust').length,1);
 }
 // A full shaft and both walls still get three distinct landing spots and a
-// short-lived sharp hazard. Cover different scatter patterns, not just one fan.
+// lasting spike inside the host, with different scatter patterns.
 {
   const signatures=new Set();
   for(let col=0;col<6;col++)for(let seed=1;seed<=20;seed++){
@@ -90,16 +90,33 @@ assert.equal(run.energy,70);assert.equal(run.energyStats.hazardSpent,30);
     assert.equal(new Set(trio.map(p=>Math.floor(p.tx/70))).size,3);
     assert(trio.every(p=>p.tx>0&&p.tx<420&&p.ty>bomb.y+bomb.h));
     if(col===2)signatures.add(trio.map(p=>[Math.floor(p.tx/70),Math.round(p.ty/70)]).join('|'));
-    step(r,.82,hooks);
-    assert.equal(trio.length,3);assert(trio.every(p=>p.landed&&p.x===p.tx&&p.y===p.ty));
-    const p=trio[1];r.slime.x=p.x;r.slime.y=p.y;
-    step(r,.01,hooks);assert.deepEqual(hits,[[5,'skyShard']]);
-    assert.equal(trio.length,2);
-    step(r,1.1,hooks);
-    assert.equal(trio.length,0);
+    const hosts=trio.map(p=>p.host);
+    step(r,.84,hooks);
+    assert.equal(trio.length,0);assert(hosts.every(b=>b.skyShardEmbed));
+    step(r,2,hooks);
+    assert(hosts.every(b=>b.skyShardEmbed));
+    const host=hosts[1];r.slime.x=host.x+35;r.slime.y=host.y-10;
+    H.contact(r,host,{},hooks);assert.deepEqual(hits,[[5,'skyShard']]);
     assert(rocks.every(b=>!b.dead&&b.hp===3));
+    host.dead=true;H.blockBroken(r,host,hooks);
+    assert(!host.skyShardEmbed&&trio.length===0);
+    H.contact(r,host,{},hooks);assert.equal(hits.length,1);
+    assert(hosts.filter(b=>b.skyShardEmbed).length===2);
+    assert(r.planetHazardState.effects.some(e=>e.kind==='crystalEmbedBreak'));
+
   }
   assert(signatures.size>=8);
+}
+for(const [kind,id,fx] of [['perfume',1,'perfumeDeath'],['spitter',1,'spitterDeath'],['vine',1,'vineDeath'],
+ ['turret',3,'machineDeath'],['weaken',3,'machineDeath'],['eruption',5,'crystalVentBreak']]){
+  const tile=block(kind,140,210),r=fixture([tile],id),cues=[];
+  tile.dead=true;
+  const hooks={cue:k=>cues.push(k),hurt:()=>assert.fail('Break effects must not deal damage')};
+  assert(H.blockBroken(r,tile,hooks)); step(r,.15,hooks);
+  assert.deepEqual(cues,[fx]);
+  assert.equal(r.planetHazardState.effects.some(e=>e.kind===fx),true);
+  assert.equal(r.planetHazardState.confused,false);
+  assert.equal(r.planetHazardState.projectiles.length,0);
 }
 assert.equal(Terrain.build({worldId:4,planetInfluence:100}).hazards.length,0);
 

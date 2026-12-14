@@ -3,11 +3,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=requ
 const source=fs.readFileSync('dist/yandex/game-runtime.js','utf8');
 const prep=fs.readFileSync('tools/test_home_console_browser.cjs','utf8').match(/const hook=\x60([\s\S]*?)\x60;/)[1];
 const hook=prep+`window.__calderaQA={
- home(){
+ home(world=5){
   this.build??=window.SlimeWorld1Descent.build;const original=this.build;
   window.SlimeWorld1Descent={...window.SlimeWorld1Descent,build(options){let s=3;return original({...options,random:()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)});}};
-  __consoleQA.home('fire',1);save.world=5;carouselWorldId=5;
-  save.planetCampaign=PLANETS.normalize({selected:'desert',unlocked:[...PLANETS.ids]});
+  __consoleQA.home('fire',1);save.world=world;carouselWorldId=world;
+  save.planetCampaign=PLANETS.normalize({selected:world===1?'home':world===3?'candy':'desert',unlocked:[...PLANETS.ids]});
   updatePersistentUI();renderDraft();
  },
  freeze(kind){
@@ -39,12 +39,19 @@ const hook=prep+`window.__calderaQA={
   }
   return this.draw();
  },
- draw(){renderCanvas(performance.now());return this.state();},
+ draw(){
+   const base=window.SlimeSkyCrystal,drawn=new Set();
+   window.SlimeSkyCrystal={...base,embedded(...args){drawn.add(args[2]);return base.embedded(...args);}};
+   try{renderCanvas(performance.now());}finally{window.SlimeSkyCrystal=base;}
+   this.embeddedDrawn=drawn.size;
+   return this.state();
+ },
  state(){
   const p=this.block.planetHazard,z=run.planetHazardState;
   return {energy:run.energy,clock:z.time,dead:this.block.dead,phase:p.phase,marker:PLANET_HAZARDS.eruptionMarker(run,p),
    effects:z.effects.map(e=>({kind:e.kind,age:e.age,w:e.w,h:e.h})),shards:z.projectiles.filter(e=>e.kind==='skyShard').length,
    spread:z.projectiles.filter(e=>e.kind==='skyShard').map(e=>({x:e.x,y:e.y,targetX:e.tx,targetY:e.ty,landed:e.landed})),cell:run.cellSize,bombBottom:this.block.y+this.block.h,
+   embeddedDrawn:this.embeddedDrawn,embedded:run.blocks.filter(b=>b.skyShardEmbed&&!b.dead).map(b=>({hp:b.hp,x:b.x,y:b.y})),
    pending:z.crystallizing.size,turn:z.skyHeartGroups.get(p.link)?.turn,wall:run.planetHazards.filter(b=>b.planetHazard.kind==='crystalWall'&&!b.dead).length,
    triplet:this.triplet?.map(b=>({hp:b.hp,dead:b.dead,kind:b.planetHazard?.kind??null,warned:!!b.skyCrystalWarning}))};
  },
@@ -59,6 +66,27 @@ const hook=prep+`window.__calderaQA={
   return this.draw();
  },
  watchShards(){run.slime.y=this.block.y-run.cellSize*2;return this.tick(36);},
+ hitEmbed(){
+   const b=run.blocks.find(b=>b.skyShardEmbed&&!b.dead);
+   const s=run.slime,z=run.planetHazardState,now=performance.now()+3000;
+   run.planetHazardServices=planetaryHazardServices(now);run.damageInvulnerableUntil=0;
+   s.x=b.x+b.w*.5;s.y=b.y-s.radius+1;s.vy=80;
+   this.hitHost=b;
+   resolveBlockHit(b,{nx:0,ny:-1,penetration:1},now);
+   return this.draw();
+ },
+ breakEmbed(){
+   if(!this.hitHost.dead)destroyBlock(this.hitHost,'telekinesisPress',performance.now());
+   return this.draw();
+ },
+ breakHazard(){
+   const now=performance.now();
+   run.planetHazardServices=planetaryHazardServices(now);
+   const b=this.block;
+   if(b.planetHazard.kind==='mine'){PLANET_HAZARDS.armMine(run,b,run.planetHazardServices);return this.tick(62);}
+   destroyBlock(b,'impact',now);
+   return this.tick(9);
+ },
  liveness(){
    const b=this.block,s=run.slime;
    s.x=b.x+b.w*.5;s.y=b.y+run.cellSize*1.1;s.vx=s.vy=0;
@@ -83,8 +111,8 @@ const hook=prep+`window.__calderaQA={
    await page.route('**/game-runtime.js*',r=>r.fulfill({contentType:'application/javascript',body:source.replace('  init().catch(error => {',()=>hook+'  init().catch(error => {')}));
    await page.goto(url);await page.waitForFunction(()=>window.__calderaQA&&document.documentElement.classList.contains('app-ready'),null,{timeout:85000});
    const shot=async label=>{if(dir){await page.waitForTimeout(330);await page.screenshot({path:dir+'/'+width+'-'+label+'.png'});}};
-   const launch=async kind=>{
-    await page.evaluate(()=>__calderaQA.home());await page.locator('#worldStartBtn').tap();
+   const launch=async (kind,world=5)=>{
+    await page.evaluate(world=>__calderaQA.home(world),world);await page.locator('#worldStartBtn').tap();
     await page.waitForFunction(()=>document.body.dataset.screen==='drop');
     await page.evaluate(kind=>__calderaQA.freeze(kind),kind);
    };
@@ -95,9 +123,16 @@ const hook=prep+`window.__calderaQA={
    assert(state.spread.every(p=>p.targetY>state.bombBottom));
    await page.evaluate(()=>__calderaQA.tick(13));await shot('bomb-release');
    state=await page.evaluate(()=>__calderaQA.watchShards());
-   assert.equal(state.spread.length,3);
-   assert(state.spread.every(p=>p.landed&&p.x===p.targetX&&p.y===p.targetY));
+   assert.equal(state.embedded.length,3);assert.equal(state.embeddedDrawn,3);
+   assert.equal(state.spread.filter(p=>!p.landed).length,0);
    await shot('bomb-landed');
+   const priorEnergy=state.energy;
+   state=await page.evaluate(()=>__calderaQA.hitEmbed());
+   assert.equal(state.energy,priorEnergy-5);
+   state=await page.evaluate(()=>__calderaQA.breakEmbed());
+   assert.equal(state.embedded.length,2);
+   assert.equal(state.spread.length,0);
+   assert(state.effects.some(e=>e.kind==='crystalEmbedBreak'));
 
    await launch('eruption');
    state=await page.evaluate(()=>__calderaQA.tick(43));
@@ -124,6 +159,13 @@ const hook=prep+`window.__calderaQA={
    await page.evaluate(()=>__calderaQA.tick(15));await shot('heart-collapse');
    state=await page.evaluate(()=>__calderaQA.tick(65));
    assert(state.dead&&state.wall===0&&state.pending===0);
+   for(const [kind,world,fx] of [['perfume',1,'perfumeDeath'],['spitter',1,'spitterDeath'],['vine',1,'vineDeath'],
+    ['turret',3,'machineDeath'],['weaken',3,'machineDeath'],['mine',3,'mineBlast'],['eruption',5,'crystalVentBreak']]){
+     await launch(kind,world);
+     state=await page.evaluate(()=>__calderaQA.breakHazard());
+     assert(state.dead&&state.effects.some(e=>e.kind===fx),kind+' death VFX');
+     await shot('death-'+kind);
+   }
    assert.deepEqual(errors,[]);
    console.log(width+': touch shatters bomb, 3 distinct shard landings, locked 2x2 eruption, repeated targeted waves, exact line cancellation, six-HP glass and heart collapse.');
    await page.close();

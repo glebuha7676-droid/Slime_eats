@@ -555,6 +555,8 @@
       const top=e.y-r;
       if(!Number.isFinite(t)||!inView(run,top,e.y+r-top))continue;
       if(run.worldId===5&&window.SlimeSkyCrystal?.effect(c,run,e,reduced))continue;
+      if(['perfumeDeath','spitterDeath','vineDeath'].includes(e.kind)){window.SlimeFloraArt?.death(c,e,cy,reduced);continue;}
+      if(e.kind==='machineDeath'){window.SlimeCandyTech?.wreck(c,run,e,reduced);continue;}
       if(e.kind==='gasPop'){window.SlimeFloraArt?.gasPop(c,e,cy,reduced);continue;}
       if(e.kind==='salivaMuzzle'){window.SlimeFloraArt?.spitMuzzle(c,e,cy,reduced);continue;}
       if(e.kind==='salivaImpact'){window.SlimeFloraArt?.spitImpact(c,e,cy,reduced);continue;}

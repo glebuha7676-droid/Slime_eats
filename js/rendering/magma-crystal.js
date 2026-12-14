@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const base='assets/worlds/sky/hazards/canopy-crystal-';
-  const paths={bomb:base+'bomb.webp',vent:base+'vent.webp',spires:base+'spires.webp',
+  const paths={bomb:base+'druse.webp',vent:base+'vent.webp',spires:base+'spires.webp',
     heart:base+'heart.webp',tile:base+'candy.webp',shard:base+'shard.webp'};
   const sprites={},TAU=Math.PI*2;
   const clamp=x=>Math.max(0,Math.min(1,x));
@@ -48,7 +48,7 @@
     if(h.variant===1)c.scale(-1,1);
     // Keep the approved painted cracks and cloud base, but compose it
     // as a squat one-tile block with breathing room on all four sides.
-    if(!art(c,'bomb',0,b.h*.027,w*.79,b.h*.89))fallback(c,0,0,w,b.h);
+    if(!art(c,'bomb',0,b.h*.027,w*.94,b.h*.92))fallback(c,0,0,w,b.h);
     glow(c,w*.07,-b.h*.12,w*.39,b.h*.40,.12+beat*.31);
     c.restore();
   }
@@ -143,6 +143,23 @@
     }
     c.restore();
   }
+  function embedded(c,run,b,sy,reduced){
+    const p=b.skyShardEmbed,w=b.w,h=b.h,age=run.planetHazardState.time-p.at;
+    const x=b.x+w*p.u,y=sy+h*p.v;
+    const flash=1-smooth(age/.31),size=1+(reduced?0:Math.sin(clamp(age/.19)*Math.PI)*.11);
+    c.save();c.translate(x,y);
+    // Dark socket and short stress lines make it read as stuck into the tile,
+    // not another reward floating in front of it.
+    c.rotate(p.tilt);
+    c.fillStyle='#153943bb';c.beginPath();c.ellipse(-w*.064,h*.143,w*.171,h*.068,-.31,0,TAU);c.fill();
+    c.beginPath();c.moveTo(-w*.04,h*.143);c.lineTo(-w*.19,h*.13);c.lineTo(-w*.27,h*.17);
+    c.moveTo(-w*.09,h*.143);c.lineTo(-w*.18,h*.27);
+    c.moveTo(-w*.01,h*.14);c.lineTo(w*.13,h*.20);c.lineTo(w*.21,h*.17);
+    c.lineWidth=Math.max(1,w*.019);c.lineCap='round';c.strokeStyle='#294355';c.stroke();
+    if(!art(c,'shard',w*.018,-h*.043,w*.56*size,h*.65*size))fallback(c,0,0,w*.5,h*.55);
+    glow(c,w*.08,-h*.08,w*.59,h*.62,flash*.53);
+    c.restore();
+  }
   function projectile(c,p,cy,reduced){
     const x=p.x,y=p.y-cy,s=p.r;
     const fade=1-smooth((p.age-p.life+.27)/.27);
@@ -159,7 +176,7 @@
     glow(c,x-Math.cos(angle)*s*.87,y-Math.sin(angle)*s*.87,s*3.5,s*3.16,trail);
     c.save();c.translate(x,y);c.globalAlpha*=fade;
     c.rotate(p.tilt+(reduced?0:p.spin*q));
-    art(c,'shard',0,0,s*2.35,s*3.36,true);c.restore();
+    art(c,'shard',0,0,s*2.84,s*3.80,true);c.restore();
   }
   function effect(c,run,e,reduced){
     const x=e.x,y=e.y-run.cameraY,t=clamp(e.age/e.duration);
@@ -177,16 +194,24 @@
       if(!reduced)sparks(c,x,bottom-6,w*.77,t,8,true);
       return true;
     }
-    if(!['crustFracture','crystalGraze','crystalHeartBreak','crystalWallBreak','eruptionDischarge','crystalForm'].includes(e.kind))return false;
-    const r=e.radius||run.cellSize*.52,large=e.kind==='crustFracture'||e.kind==='crystalHeartBreak';
+    if(!['crustFracture','crystalGraze','crystalHeartBreak','crystalWallBreak','crystalVentBreak','crystalEmbedBreak','crystalEmbedSet','eruptionDischarge','crystalForm'].includes(e.kind))return false;
+    const r=e.radius||run.cellSize*.52,large=['crustFracture','crystalHeartBreak','crystalVentBreak'].includes(e.kind);
     const flash=(1-t)**2.4;
     glow(c,x,y,r*(.86+t*1.83),r*(.78+t*1.65),flash*(large?.95:.61),e.kind==='crustFracture');
     if(large&&t<.58){
       c.save();c.globalAlpha*=flash;c.lineWidth=2.3;c.strokeStyle='#fff3c9';
       c.beginPath();c.arc(x,y,r*(.26+ease(t*1.7)),0,TAU);c.stroke();c.restore();
     }
-    sparks(c,x,y,r*(large?1.05:1.35),t,reduced?3:large?10:5,e.kind==='eruptionDischarge'||e.kind==='crystalForm');
+    if(['crystalEmbedBreak','crystalVentBreak','crystalWallBreak'].includes(e.kind)){
+      const n=reduced?3:e.kind==='crystalVentBreak'?8:5;
+      for(let i=0;i<n;i++){
+        const a=i*2.4+.22,d=r*ease(t)*(i%3*.22+.54),h=r*(.19+(i%3)*.10);
+        c.save();c.translate(x+Math.cos(a)*d,y+Math.sin(a)*d+r*t*t*.39);
+        c.rotate(a+(i%2?1:-1)*t*2.3);c.globalAlpha*=(1-t)**1.14;
+        art(c,'shard',0,0,h*.72,h,true);c.restore();
+      }
+    }else sparks(c,x,y,r*(large?1.05:1.35),t,reduced?3:large?10:5,e.kind==='eruptionDischarge'||e.kind==='crystalForm');
     return true;
   }
-  window.SlimeSkyCrystal=Object.freeze({preload,crust,block,warning,telegraphs,projectile,effect});
+  window.SlimeSkyCrystal=Object.freeze({preload,crust,block,warning,telegraphs,projectile,embedded,effect});
 })();

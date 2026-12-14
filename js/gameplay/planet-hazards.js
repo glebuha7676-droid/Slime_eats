@@ -212,7 +212,7 @@
   function contactGuardCue(run,x,y,radius){emit(run,'weakenResist',x,y,.27,{radius});}
   function canCrystalize(b){
     return !!(b&&!b.dead&&b.hp>0&&!b.unbreakable&&!b.hazard&&!b.planetHazard&&!b.special&&
-      !b.flaskTier&&!b.energyPocket&&!b.frozen&&!b.elementalSnow&&!b.elementalSnowflake&&!b.glitchNeutralized);
+      !b.flaskTier&&!b.energyPocket&&!b.skyShardEmbed&&!b.frozen&&!b.elementalSnow&&!b.elementalSnowflake&&!b.glitchNeutralized);
   }
   function heartPlanner(){
     return typeof module!=='undefined'&&module.exports
@@ -279,6 +279,40 @@
       emit(run,'crystalForm',cx(b),cy(b),.32,{radius:b.w*.52});
     }
   }
+  function breakEmbed(run,b){
+    const spike=b?.skyShardEmbed;
+    if(!spike)return;
+    delete b.skyShardEmbed;
+    if(run.planetHazardState)emit(run,'crystalEmbedBreak',b.x+b.w*spike.u,b.y+b.h*spike.v,.39,{radius:b.w*.65});
+  }
+  function blockBroken(run,b,hooks=run.planetHazardServices||{}){
+    const h=b.planetHazard,state=run.planetHazardState;
+    breakEmbed(run,b);
+    if(!h||!state||b.frozen||b.elementalSnow||b.elementalSnowflake||b.glitchNeutralized)return false;
+    const k=h.kind;
+    const effect=run.worldId===1?{perfume:'perfumeDeath',spitter:'spitterDeath',vine:'vineDeath'}[k]:
+      run.worldId===3&&['turret','weaken'].includes(k)?'machineDeath':
+      run.worldId===5&&k==='eruption'?'crystalVentBreak':null;
+    if(!effect)return false;
+    if(k==='perfume')h.fogDissolveAt=state.time;
+    const source=k==='spitter'&&h.cellPlant?plantMouth(b,h.visualAngle):{x:cx(b),y:cy(b)};
+    emit(run,effect,source.x,source.y,k==='perfume'?.83:k==='vine'?.51:.59,
+      {radius:b.w*.75,angle:h.visualAngle||0,variant:h.variant||0,machine:k});
+    hooks.cue?.(effect,source.x,source.y);
+    return true;
+  }
+  const shardHost=b=>!!b&&!b.dead&&b.hp>0&&!b.unbreakable&&!b.hazard&&!b.planetHazard&&!b.special&&!b.skyShardEmbed&&!b.frozen;
+  function findShardHost(run,source,col,depth){
+    const c=run.cellSize, left=run.gridOffsetX??0, candidates=nearby(run,source.y+c*2.7,c*2.65);
+    const wanted=source.y+c*depth;
+    let host=null,best=Infinity;
+    for(const b of candidates){
+      if(!shardHost(b)||b.y<source.y+c*.75||b.y>source.y+c*5.2||Math.floor((cx(b)-left)/c)!==col)continue;
+      const score=Math.abs(b.y-wanted);
+      if(score<best){best=score;host=b;}
+    }
+    return host;
+  }
   function shatterCrust(run,b,hooks=run?.planetHazardServices||{}){
     const h=b?.planetHazard,s=run?.slime;
     if(run?.worldId!==5||!run.planetHazardState||off(run)||h?.kind!=='crust'||!awake(b))return;
@@ -296,14 +330,15 @@
     const depths=[1,2,3],mapBottom=run.rowCount==null?Infinity:(run.blockRowOrigin??0)+run.rowCount*c;
     for(const [i,col] of chosen.sort((a,b)=>a-b).entries()){
       const depth=depths.splice(Math.floor(rand()*depths.length),1)[0];
-      const tx=left+(col+.29+rand()*.42)*c;
-      const ty=Math.max(y+c*.68,Math.min(mapBottom-c*.30,y+c*(depth*.71+.31+rand()*.23)));
+      const host=findShardHost(run,b,col,depth),u=.37+rand()*.26,v=.26+rand()*.14;
+      const tx=host?host.x+host.w*u:left+(col+u)*c;
+      const ty=host?host.y+host.h*v:Math.max(y+c*.68,Math.min(mapBottom-c*.30,y+c*(depth*.71+.31+rand()*.23)));
       const travel=.36+depth*.097+rand()*.105;
       const ox=x+(i-1)*c*.12,oy=y+c*.13;
       const spin=(i===1?-1:1)*(2.9+rand()*2.9);
-      state.projectiles.push({kind:'skyShard',source:b,x:ox,y:oy,ox,oy,tx,ty,travel,
-        bend:.49+rand()*.48,spin,tilt:(rand()-.5)*.84,r:c*(.123+rand()*.027),
-        vx:(tx-ox)/travel,vy:(ty-oy)*.45/travel,age:0,life:travel+1.06,landed:false});
+      state.projectiles.push({kind:'skyShard',source:b,host,u,v,x:ox,y:oy,ox,oy,tx,ty,travel,
+        bend:.49+rand()*.48,spin,tilt:(rand()-.5)*.70,r:c*.17,
+        vx:(tx-ox)/travel,vy:(ty-oy)*.45/travel,age:0,life:travel+.19,landed:false});
     }
     // Preserve each fresh trio while bounding older particles in a chain.
     if(state.projectiles.length>18)state.projectiles.splice(0,state.projectiles.length-18);
@@ -350,7 +385,12 @@
     return Math.hypot(px-(x+t*dx),py-(y+t*dy));
   }
   function contact(run,block,collision,hooks={}){
-    if(off(run)||!awake(block))return false;
+    if(off(run)||block.dead)return false;
+    if(run.worldId===5&&block.skyShardEmbed){
+      const p=block.skyShardEmbed;
+      hooks.hurt?.(block.x+block.w*p.u,block.y+block.h*p.v,CONFIG.crystalSplinterDamage,'skyShard',collision);
+    }
+    if(!awake(block))return false;
     const h=block.planetHazard;
     if(h.kind==='mine'){armMine(run,block,hooks);return true;}
     if(h.kind==='vine'){
@@ -561,15 +601,16 @@
           if(q===1){
             p.x=p.tx;p.y=p.ty;
             p.landed=true;
-            emit(run,'crystalGraze',p.x,p.y,.27,{radius:c*.31});
+            if(shardHost(p.host)&&Math.abs(p.host.x+p.host.w*p.u-p.tx)<c*.1&&Math.abs(p.host.y+p.host.h*p.v-p.ty)<c*.1){
+              p.host.skyShardEmbed={u:p.u,v:p.v,tilt:p.tilt,at:state.time};
+              emit(run,'crystalEmbedSet',p.x,p.y,.28,{radius:c*.57});
+              continue;
+            }
+            emit(run,'crystalGraze',p.x,p.y,.27,{radius:c*.34});
           }
         }
-        // The shards are foreground hazards; nearby terrain is untouched so
-        // all three stay visible and reach their landing spots in a packed shaft.
-        if(distanceToSegment(s.x,s.y,x,y,p.x,p.y)<=s.radius*.78+p.r){
-          if(hooks.hurt?.(p.x,p.y,CONFIG.crystalSplinterDamage,'skyShard')!==false){
-            emit(run,'crystalGraze',p.x,p.y,.24,{radius:c*.26});continue;
-          }
+        if(!p.landed&&!p.grazed&&distanceToSegment(s.x,s.y,x,y,p.x,p.y)<=s.radius*.78+p.r){
+          if(hooks.hurt?.(p.x,p.y,CONFIG.crystalSplinterDamage,'skyShard')!==false)p.grazed=true;
         }
         state.projectiles[n++]=p;continue;
       }
@@ -647,7 +688,7 @@
       if(off(run))break;
     }
   }
-  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,spitLine,gasBubble,steer,resistContact,isWeakened,inLowGravity,contact,contactGuardCue,armMine,detonateMine,mineRing,pressGravity,CRYSTAL_SAFE_FADE,crystalGrowth,crystalWallBroken,eruptionMarker,breakCrust:shatterCrust,canCrystalize});
+  const api=Object.freeze({CONFIG,BLOCK_HP,awake,virtual,init,update,refreshFields,fieldAt,plantMouth,spitLine,gasBubble,steer,resistContact,isWeakened,inLowGravity,contact,contactGuardCue,armMine,detonateMine,mineRing,pressGravity,CRYSTAL_SAFE_FADE,crystalGrowth,crystalWallBroken,eruptionMarker,breakCrust:shatterCrust,blockBroken,breakEmbed,canCrystalize});
   if(typeof window!=='undefined')window.SlimePlanetHazards=api;
   if(typeof module!=='undefined')module.exports=api;
 })();

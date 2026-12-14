@@ -278,5 +278,54 @@
     }
     c.restore();
   }
-  window.SlimeFloraArt=Object.freeze({preload,vine,plant,field,projectile,impact,cellPlant,gas,spit,spitMuzzle,spitImpact,gasPop,dazed});
+  function chip(c,key,x,y,size,angle,i,alpha){
+    const im=sprites[key];if(!im?.complete||!im.naturalWidth)return;
+    const w=im.naturalWidth,h=im.naturalHeight,sw=w*.40,sh=h*.40;
+    const sx=w*[.08,.44,.53,.27][i%4],sy=h*[.39,.17,.45,.51][i%4];
+    c.save();c.translate(x,y);c.rotate(angle);c.globalAlpha*=alpha;
+    c.beginPath();c.moveTo(-size*.56,-size*.15);c.lineTo(-size*.16,-size*.49);
+    c.lineTo(size*.59,-size*.27);c.lineTo(size*.34,size*.44);c.closePath();c.clip();
+    c.drawImage(im,sx,sy,sw,sh,-size*.59,-size*.50,size*1.18,size);
+    c.restore();
+  }
+  function death(c,e,cy,reduced){
+    const q=clamp(e.age/e.duration),f=1-(1-q)**2.4,r=e.radius,x=e.x,y=e.y-cy;
+    if(e.kind==='perfumeDeath'){
+      const opacity=clamp(q*9+.38)*(1-q)**.78;
+      const n=reduced?3:6;
+      // No film and no collision from the death cloud. Paint folds overlap
+      // at first, then peel upward and fade away from the broken stalk.
+      stamp(c,'puff-cloud',x,y-r*(.14+.52*f),r*(.86+1.72*f),r*(.78+1.03*f),.03,opacity);
+      for(let i=0;i<n;i++){
+        const t=i/(n-1)-.5,k=(i%3)*.12;
+        stamp(c,'puff-cloud',x+r*t*(.83+f*1.77),y-r*(.11+f*(.36+k))+Math.abs(t)*r*.29,
+          r*(.64+f*.50),r*(.55+f*.48),t*.46,opacity*(.92-k));
+      }
+      return;
+    }
+    const vine=e.kind==='vineDeath',n=reduced?4:8,life=(1-q)**1.14;
+    if(!vine){
+      const a=e.angle;
+      gel(c,x+Math.cos(a)*r*.24*f,y+Math.sin(a)*r*.24*f,r*(.77+.65*f),r*(.60+.28*f),a,life*.91);
+      for(let i=0;i<n;i++){
+        const t=a+(i/(n-1)-.5)*3.54,reach=r*(.07+f*(.55+(i%3)*.39));
+        gel(c,x+Math.cos(t)*reach,y+Math.sin(t)*reach+r*q*q*.43,
+          r*(.32+(i%3)*.092)*(1-q*.40),r*(.22+(i%2)*.07),t,life*.96);
+      }
+    }
+    for(let i=0;i<n;i++){
+      const side=i%2?1:-1,d=.17+f*(.54+(i%4)*.21),ripple=Math.sin(i*3.73);
+      const px=x+r*side*d,py=y+r*(ripple*d*.56 +q*q*.54-(vine?.12:.35));
+      chip(c,vine?'thorn-'+(e.variant%4):(i%3===0?'spitter-pedestal':'spitter-release'),px,py,
+        r*((vine?.37:.28)+(i%3)*.12),side*(ripple+q*3.9),i,life);
+    }
+    if(vine&&q<.46){
+      c.save();c.globalAlpha*=1-q/.46;c.lineCap='round';
+      c.beginPath();c.moveTo(x-r*(.37+f*.31),y+r*.22);c.lineTo(x-r*.11,y+r*.03);
+      c.moveTo(x+r*.16,y-r*.07);c.lineTo(x+r*(.37+f*.29),y-r*.27);
+      c.strokeStyle='#274226';c.lineWidth=r*.095;c.stroke();
+      c.strokeStyle='#d5fe76';c.lineWidth=r*.033;c.stroke();c.restore();
+    }
+  }
+  window.SlimeFloraArt=Object.freeze({preload,vine,plant,field,projectile,impact,cellPlant,gas,spit,spitMuzzle,spitImpact,gasPop,dazed,death});
 })();

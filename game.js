@@ -5090,10 +5090,10 @@
 
   function planetaryHazardCue(kind,x,y) {
     if(y<run.cameraY-36||y>run.cameraY+VIEW_H+36)return;
-    const cue={seed:'fireRelease',saliva:'feedThrow',gasPop:'slimePoke',mineArm:'uiPress',beam:'electricDischarge',eruption:'hit-caramel',crustFracture:'hit-caramel',crystalSet:'shard',gravPulse:'bounce',vortexBurst:'bounce',mineBlast:'hitHard'}[kind];
+    const cue={seed:'fireRelease',saliva:'feedThrow',gasPop:'slimePoke',mineArm:'uiPress',beam:'electricDischarge',eruption:'hit-caramel',crustFracture:'hit-caramel',perfumeDeath:'slimePoke',spitterDeath:'feedThrow',vineDeath:'hit-caramel',machineDeath:'hitHard',crystalVentBreak:'crystal',crystalSet:'shard',gravPulse:'bounce',vortexBurst:'bounce',mineBlast:'hitHard'}[kind];
     if(cue)sound(cue);
-    if(['beam','eruption','gravPulse','mineBlast','gasPop'].includes(kind)) {
-      run.shake=Math.max(run.shake,menuReducedMotion?.75:kind==='mineBlast'?6:kind==='eruption'?4:kind==='gasPop'?1.5:kind==='beam'?4.1:2.6);
+    if(['beam','eruption','gravPulse','mineBlast','gasPop','machineDeath','spitterDeath','crustFracture','crystalVentBreak'].includes(kind)) {
+      run.shake=Math.max(run.shake,menuReducedMotion?.75:kind==='mineBlast'?6:kind==='eruption'?4:kind==='gasPop'?1.5:kind==='beam'||kind==='machineDeath'?4.1:2.6);
       if(kind==='mineBlast')feedback([9,17,9]);
       else if(kind==='beam')feedback([6,10,7]);
       else if(kind==='gasPop')feedback(7);
@@ -9557,7 +9557,7 @@
     const s = run.slime;
     const drillActive = speedDrillActive(timestamp);
     const activePlanetKind=PLANET_HAZARDS.awake(block)?block.planetHazard.kind:'';
-    if(activePlanetKind){
+    if(activePlanetKind||block.skyShardEmbed){
       const hooks=run.planetHazardServices||planetaryHazardServices(timestamp);
       const contact=PLANET_HAZARDS.contact(run,block,collision,hooks);
       if(run.ended||run.evacuation)return false;
@@ -9919,13 +9919,10 @@
     const wasGolden = blockIsGolden(block, timestamp);
     const wasSnowflake = Boolean(block.elementalSnowflake);
     const glitchBreak = block.glitchInfected || block.glitchHitUntil > timestamp || cause === 'glitchEcho';
-    const dissolvesInFog = block.planetHazard?.cellPlant && block.planetHazard.kind === 'perfume';
     if(run.worldId===5&&block.planetHazard)PLANET_HAZARDS.breakCrust(run,block);
     block.dead = true;
+    const customHazardBreak=(block.planetHazard||block.skyShardEmbed)&&PLANET_HAZARDS.blockBroken(run,block,run.planetHazardServices||planetaryHazardServices(timestamp));
     if(run.worldId===5&&block.planetHazard)PLANET_HAZARDS.crystalWallBroken(run,block);
-    if (dissolvesInFog && run.planetHazardState) {
-      block.planetHazard.fogDissolveAt = run.planetHazardState.time;
-    }
     if (run.worldId === 3 && block.planetHazard?.kind === 'weaken' && run.planetHazardState) {
       block.planetHazard.weakenDissolveAt = run.planetHazardState.time;
       PLANET_HAZARDS.refreshFields(run);
@@ -9955,7 +9952,7 @@
     const customPressurePad = run.worldId === 3 && block.planetHazard?.kind === 'mine' && !glitchRemoval && window.SlimeCandyTech;
     const customSkyGlass = run.worldId===5 && !wasSnowflake && !block.frozen && !glitchRemoval && !glitchBreak
       && window.SlimeSkyCrystal && ['crust','crystalHeart','crystalWall'].includes(block.planetHazard?.kind);
-    if (!dissolvesInFog && !customPressurePad && !customSkyGlass) {
+    if (!customHazardBreak && !customPressurePad && !customSkyGlass) {
       if (cause === 'infinityRed') {
         const center = run.infinity.cast?.x ?? run.slime.x;
         createDebris(block, 5, true, block.x + block.w / 2 < center ? -190 : 190);
@@ -10258,6 +10255,7 @@
         }
         if(run.worldId===5&&block.planetHazard)PLANET_HAZARDS.breakCrust(run,block);
         block.dead = true;
+        if(block.planetHazard||block.skyShardEmbed)PLANET_HAZARDS.blockBroken(run,block);
         if (bySlime && run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.hazard ? 'enemy' : 'terrain');
         run.blocksDestroyed += 1;
         registerBrokenBlock(block, null, bySlime ? timestamp : null);
@@ -10283,6 +10281,7 @@
         continue;
       }
       block.dead = true;
+      if(block.planetHazard||block.skyShardEmbed)PLANET_HAZARDS.blockBroken(run,block);
       if (bySlime && run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.hazard ? 'enemy' : 'terrain');
       run.blocksDestroyed += 1;
       registerBrokenBlock(block, null, bySlime ? timestamp : null);
@@ -11499,7 +11498,7 @@
             1 + compression * (Math.abs(nx) * .018 - Math.abs(ny) * .045));
           ctx.translate(-x, -y);
         }
-        if (block.planetHazard || !plainTerrainSprites || movingWithPress || spectralShake || absorbsHit ||
+        if (block.planetHazard || block.skyShardEmbed || !plainTerrainSprites || movingWithPress || spectralShake || absorbsHit ||
             !drawPlainTerrain(block, sy, timestamp, plainTerrainSprites)) {
           drawBlock(block, sy, timestamp);
         }
@@ -13058,6 +13057,7 @@
 
     if (WORLD_SPRITES[run.worldId] && drawWorldSprite(block, sy, hpRatio, timestamp)) {
       if(block.planetHazard)PLANET_HAZARD_ART?.drawOverlay?.(ctx,run,block,sy,lowEffects);
+      if(block.skyShardEmbed)window.SlimeSkyCrystal?.embedded(ctx,run,block,sy,lowEffects);
       drawBlockElementalOverlay(block, sy, timestamp);
       ctx.restore();
       return;
@@ -13130,7 +13130,8 @@
         ctx.fillStyle = 'rgba(255,255,255,.92)';
         ctx.fillText('РУДА', block.x + block.w / 2, sy + block.h - 7);
       }
-      drawBlockElementalOverlay(block, sy, timestamp);
+      if(block.skyShardEmbed)window.SlimeSkyCrystal?.embedded(ctx,run,block,sy,lowEffects);
+    drawBlockElementalOverlay(block, sy, timestamp);
       ctx.restore();
       if(block.planetHazard)PLANET_HAZARD_ART?.drawOverlay?.(ctx,run,block,sy,lowEffects);
       return;
