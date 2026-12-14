@@ -1,7 +1,7 @@
-/* Painted Caldera sprites, with warnings owned by the collision simulation. */
+/* Painted Sky Planet sprites, with warnings owned by the collision simulation. */
 (() => {
   'use strict';
-  const base='assets/worlds/magma/hazards/caldera-crystal-';
+  const base='assets/worlds/sky/hazards/canopy-crystal-';
   const paths={bomb:base+'bomb.webp',vent:base+'vent.webp',spires:base+'spires.webp',
     heart:base+'heart.webp',tile:base+'candy.webp',shard:base+'shard.webp'};
   const sprites={},TAU=Math.PI*2;
@@ -26,7 +26,7 @@
     const cached=warm?heat:cold;if(cached)return cached;
     const im=document.createElement('canvas');im.width=im.height=96;
     const d=im.getContext('2d'),g=d.createRadialGradient(48,48,0,48,48,48);
-    const colors=warm?['#fff2c7','#ffab58aa','#ff626859','#eb397900']:['#eafffb','#80fff1c8','#35bff06b','#236bff00'];
+    const colors=warm?['#fff2c7','#ffab58aa','#ff626859','#eb397900']:['#eafffb','#b0ffb3c8','#33db916b','#126b5c00'];
     for(const [i,t] of [0,.23,.55,1].entries())g.addColorStop(t,colors[i]);
     d.fillStyle=g;d.fillRect(0,0,96,96);
     if(warm)heat=im;else cold=im;return im;
@@ -44,9 +44,9 @@
     const h=b.planetHazard,w=b.w,t=run.planetHazardState.time,beat=reduced?.28:.28+.25*Math.sin(t*3.1+b.id*.3);
     const x=b.x+w*.5,y=sy+b.h*.5;
     c.save();c.translate(x,y);
-    glow(c,0,w*.23,w*.88,w*.57,beat*.68,true);
+    glow(c,0,w*.23,w*.99,w*.64,beat*.47);
     if(!reduced){c.rotate((h.variant===1?-.06:.04)+(h.recoil||0)*.05);if(h.variant===1)c.scale(-1,1);}
-    if(!art(c,'bomb',0,0,w*.99,b.h*.96,true))fallback(c,0,0,w,b.h);
+    if(!art(c,'bomb',0,-w*.16,w*1.05,b.h*1.29,true))fallback(c,0,0,w,b.h);
     glow(c,h.variant===1?-w*.16:w*.16,-w*.22,w*.50,w*.46,.2+beat*.38);
     c.restore();
   }
@@ -57,7 +57,7 @@
     c.lineTo(-w*.065,w*.11);c.lineTo(w*.15,w*.39);
     if(hp<=max-2){c.moveTo(w*.025,-w*.075);c.lineTo(w*.24,-w*.23);c.lineTo(w*.38,-w*.17);}
     if(hp<=max-4){c.moveTo(-w*.065,w*.11);c.lineTo(-w*.27,w*.175);c.lineTo(-w*.39,w*.30);}
-    c.strokeStyle='#074985b9';c.lineWidth=w*.055;c.stroke();
+    c.strokeStyle='#084c49b9';c.lineWidth=w*.055;c.stroke();
     c.strokeStyle='#dcffffff';c.lineWidth=w*.026;c.stroke();
   }
   function block(c,run,b,sy,reduced){
@@ -72,7 +72,7 @@
       if(!art(c,'vent',0,w*(.07-.035*wind+.03*kick),w*(.97+.04*wind),height*.96,true))fallback(c,0,0,w,height);
       glow(c,0,-w*.015,w*(.37+.29*wind),w*.49,.14+wind*.53);
     }else if(k==='crystalHeart'){
-      const q=reduced?0:(t/1.26)%1;
+      const q=reduced?0:((t-(h.castAt??0))/1.26)%1;
       const beat=(1-clamp(Math.abs(q-.15)*7))**2+(1-clamp(Math.abs(q-.33)*11))**2*.46;
       glow(c,0,0,w*1.17,height*1.13,.14+beat*.24);
       if(!art(c,'heart',0,-w*.012,w*(.98+beat*.034),height*(.98+beat*.04),true))fallback(c,0,0,w,height);
@@ -100,14 +100,14 @@
     for(let i=0;i<4;i++){
       const left=f.x+i%2*p,top=y+Math.floor(i/2)*p,x=left+p*.5,cy=top+p*.5;
       const glowUp=reduced?.48:smooth(q*.82+.15+.09*Math.sin(q*15+i*.9));
-      c.fillStyle='rgba(243,79,51,'+(.18+glowUp*.22)+')';
+      c.fillStyle='rgba(54,211,162,'+(.15+glowUp*.28)+')';
       c.beginPath();c.roundRect(left+1,top+1,p-2,p-2,p*.09);c.fill();
       glow(c,x,cy,p*.96,p*.85,.18+glowUp*.32,true);
-      c.lineWidth=2.2;c.strokeStyle='#f29360';c.stroke();
+      c.lineWidth=2.2;c.strokeStyle='#9ff8c9';c.stroke();
       c.save();c.globalAlpha=.25+.51*glowUp;
       art(c,'shard',x,cy+p*.018,p*.28,p*.39,true);c.restore();
     }
-    c.strokeStyle='#ffddb0';c.lineWidth=2.8;
+    c.strokeStyle='#faeab1';c.lineWidth=2.8;
     c.beginPath();c.roundRect(f.x+.8,y+.8,f.w-1.6,f.h-1.6,p*.10);c.stroke();
     c.restore();
   }
@@ -122,8 +122,8 @@
       art(c,'tile',x+w*.5,y+h*.5,w*.94,h*.94);
       c.globalAlpha=bright;
       c.beginPath();c.roundRect(x+2,y+2,w-4,h-4,w*.11);
-      c.lineWidth=4;c.strokeStyle='#102f64';c.stroke();
-      c.lineWidth=1.8;c.strokeStyle='#adfff5';c.stroke();
+      c.lineWidth=4;c.strokeStyle='#16424e';c.stroke();
+      c.lineWidth=1.8;c.strokeStyle='#b7ffce';c.stroke();
       // Bead of light traces the tile's top edge as the glass fills.
       c.beginPath();c.moveTo(x+w*.16,y+2);c.lineTo(x+w*(.16+.68*q),y+2);
       c.lineWidth=3.1;c.lineCap='round';c.strokeStyle='#f7ffdf';c.stroke();
@@ -176,5 +176,5 @@
     sparks(c,x,y,r*(large?1.05:1.35),t,reduced?3:large?10:5,e.kind==='eruptionDischarge'||e.kind==='crystalForm');
     return true;
   }
-  window.SlimeMagmaCrystal=Object.freeze({preload,crust,block,warning,telegraphs,projectile,effect});
+  window.SlimeSkyCrystal=Object.freeze({preload,crust,block,warning,telegraphs,projectile,effect});
 })();

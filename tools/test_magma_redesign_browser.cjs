@@ -6,8 +6,8 @@ const hook=prep+`window.__calderaQA={
  home(){
   this.build??=window.SlimeWorld1Descent.build;const original=this.build;
   window.SlimeWorld1Descent={...window.SlimeWorld1Descent,build(options){let s=3;return original({...options,random:()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)});}};
-  __consoleQA.home('fire',1);save.world=4;carouselWorldId=4;
-  save.planetCampaign=PLANETS.normalize({selected:'magma',unlocked:[...PLANETS.ids]});
+  __consoleQA.home('fire',1);save.world=5;carouselWorldId=5;
+  save.planetCampaign=PLANETS.normalize({selected:'desert',unlocked:[...PLANETS.ids]});
   updatePersistentUI();renderDraft();
  },
  freeze(kind){
@@ -23,12 +23,19 @@ const hook=prep+`window.__calderaQA={
   s.x=b.x+b.w*.5;s.y=b.y-b.h*.63;s.vx=s.vy=0;
   if(kind==='eruption'){s.x=Math.max(c,Math.min(VIEW_W-c,s.x+c*.75));s.y=b.y-c*.72;}
   if(kind==='crystalHeart'){
-    const group=z.magmaGroups.get(b.planetHazard.link);
-    this.tiles=group.tiles;
-    this.triplet=group.tiles.map(tile=>[tile,...[1,2].map(d=>group.tiles.find(k=>k.row===tile.row&&k.col===tile.col+d))]).find(t=>t.every(Boolean));
-    const middle=this.triplet[1];
-    run.cameraY=Math.max(0,(middle.y+b.y)*.5-414);
-    s.y=b.y-c*5.7;s.x=b.x+b.w*.5;
+    let found=false;
+    for(let i=1;i<=220&&!found;i++){
+      PLANET_HAZARDS.init(run);
+      let seed=i*13739;
+      this.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+      s.x=c*(1.55+(i%5)*.51);s.y=b.y-c*(4.75-(i%3)*.65);
+      PLANET_HAZARDS.update(run,1/60,{random:this.random});
+      const targets=[...run.planetHazardState.crystallizing.keys()];
+      this.triplet=targets.map(tile=>[tile,...[1,2].map(d=>targets.find(k=>k.row===tile.row&&k.col===tile.col+d))]).find(t=>t.every(Boolean));
+      found=!!this.triplet;
+    }
+    if(!found)throw Error('No generated wave of three targets');
+    run.cameraY=Math.max(0,(this.triplet[1].y+b.y)*.5-431);
   }
   return this.draw();
  },
@@ -36,13 +43,13 @@ const hook=prep+`window.__calderaQA={
  state(){
   const p=this.block.planetHazard,z=run.planetHazardState;
   return {energy:run.energy,clock:z.time,dead:this.block.dead,phase:p.phase,marker:PLANET_HAZARDS.eruptionMarker(run,p),
-   effects:z.effects.map(e=>({kind:e.kind,age:e.age,w:e.w,h:e.h})),shards:z.projectiles.filter(e=>e.kind==='magmaShard').length,
-   pending:z.crystallizing.size,wall:run.planetHazards.filter(b=>b.planetHazard.kind==='crystalWall'&&!b.dead).length,
-   triplet:this.triplet?.map(b=>({hp:b.hp,dead:b.dead,kind:b.planetHazard?.kind??null,warned:!!b.magmaWarning}))};
+   effects:z.effects.map(e=>({kind:e.kind,age:e.age,w:e.w,h:e.h})),shards:z.projectiles.filter(e=>e.kind==='skyShard').length,
+   pending:z.crystallizing.size,turn:z.skyHeartGroups.get(p.link)?.turn,wall:run.planetHazards.filter(b=>b.planetHazard.kind==='crystalWall'&&!b.dead).length,
+   triplet:this.triplet?.map(b=>({hp:b.hp,dead:b.dead,kind:b.planetHazard?.kind??null,warned:!!b.skyCrystalWarning}))};
  },
  tick(frames){
   const at=performance.now()+1200;
-  for(let i=0;i<frames;i++)PLANET_HAZARDS.update(run,1/60,planetaryHazardServices(at+i*1000/60));
+  for(let i=0;i<frames;i++)PLANET_HAZARDS.update(run,1/60,{...planetaryHazardServices(at+i*1000/60),random:this.random});
   return this.draw();
  },
  bumpBomb(){
@@ -50,10 +57,10 @@ const hook=prep+`window.__calderaQA={
   resolveBlockHit(b,{nx:0,ny:-1,penetration:1},performance.now());
   return this.draw();
  },
- breakBomb(){
-  const b=this.block,s=run.slime;s.x=b.x+b.w*.5;s.y=b.y-s.radius+1;
-  damageBlockByElement(b,b.hp,'electric',performance.now());
-  return this.draw();
+ liveness(){
+   const b=this.block,s=run.slime;
+   s.x=b.x+b.w*.5;s.y=b.y+run.cellSize*1.1;s.vx=s.vy=0;
+   return this.tick(70);
  },
  dodge(){
   const m=PLANET_HAZARDS.eruptionMarker(run,this.block.planetHazard);
@@ -66,7 +73,7 @@ const hook=prep+`window.__calderaQA={
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
  const url=process.env.SLIME_URL||'http://127.0.0.1:8760/';
- const dir=process.env.MAGMA_PROOF;if(dir)fs.mkdirSync(dir,{recursive:true});
+ const dir=process.env.SKY_PROOF;if(dir)fs.mkdirSync(dir,{recursive:true});
  try {
   for(const width of [390,320]){
    const page=await b.newPage({viewport:{width,height:width===390?844:568},isMobile:true,hasTouch:true}),errors=[];
@@ -81,9 +88,7 @@ const hook=prep+`window.__calderaQA={
    };
    await launch('crust');await shot('bomb-before');
    let state=await page.evaluate(()=>__calderaQA.bumpBomb());
-   assert.equal(state.energy,100);assert(!state.dead&&state.shards===0);
-   state=await page.evaluate(()=>__calderaQA.breakBomb());
-   assert(state.dead&&[3,4].includes(state.shards));assert.equal(state.energy,85);
+   assert(state.dead&&state.shards===3);assert.equal(state.energy,85);
    await page.evaluate(()=>__calderaQA.tick(9));await shot('bomb-release');
 
    await launch('eruption');
@@ -97,21 +102,22 @@ const hook=prep+`window.__calderaQA={
 
    await launch('crystalHeart');
    state=await page.evaluate(()=>__calderaQA.tick(36));
-   assert(state.pending>4&&state.wall===0);
+   assert(state.pending>=3&&state.wall===0);
    assert(state.triplet.every(x=>x.kind===null&&!x.dead&&x.warned));
    await shot('heart-warning');
    await page.evaluate(()=>__calderaQA.cancelMiddle());
    state=await page.evaluate(()=>__calderaQA.tick(60));
-   assert(state.wall>3&&state.pending===0);
+   assert(state.wall>=2&&state.pending===0);
    assert.deepEqual(state.triplet.map(x=>[x.kind,x.dead]),[['crystalWall',false],[null,true],['crystalWall',false]]);
    assert(state.triplet[0].hp===6&&state.triplet[2].hp===6);
    await shot('heart-labyrinth');
+   state=await page.evaluate(()=>__calderaQA.liveness());assert(state.turn>=2&&state.pending>0);
    await page.evaluate(()=>__calderaQA.breakHeart());
    await page.evaluate(()=>__calderaQA.tick(15));await shot('heart-collapse');
    state=await page.evaluate(()=>__calderaQA.tick(65));
    assert(state.dead&&state.wall===0&&state.pending===0);
    assert.deepEqual(errors,[]);
-   console.log(width+': intact bomb contact, blast at break, flying shards, locked 2x2 eruption, exact line cancellation, six-HP glass and heart collapse.');
+   console.log(width+': touch shatters bomb, 3 descending shards, locked 2x2 eruption, repeated targeted waves, exact line cancellation, six-HP glass and heart collapse.');
    await page.close();
   }
  }finally{await b.close();}

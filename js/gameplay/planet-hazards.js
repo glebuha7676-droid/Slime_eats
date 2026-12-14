@@ -2,16 +2,16 @@
 (() => {
   'use strict';
   const CONFIG = Object.freeze({
-    vineDamage:10, seedDamage:12, mineDamage:10, mineCoreDamage:20, beamDamage:15, crustDamage:15, crystalSplinterDamage:8,
+    vineDamage:10, seedDamage:12, mineDamage:10, mineCoreDamage:20, beamDamage:15, crustDamage:15, crystalSplinterDamage:5,
     eruptionDamage:14, vortexDamage:12, gravityPulseDamage:10,
     mineBlast:1.55, mineCore:.64, mineFuse:1, seedAim:.54, seedPeriod:2.55, seedSpeed:2.9,
     spitTrack:.44, spitInflate:.60, spitPeriod:2.26, spitSpeed:4.10, spitLife:1.75, gasDaze:3, gasDissolve:.34, gasInflate:.85, gasRefill:3.85,
     beamAim:.68, beamPeriod:2, beamRange:8.2, beamWidth:.175, beamVisualTime:.56,
-    eruptionAim:.86, eruptionPeriod:3.25, gravityPulseAim:.72, gravityPulsePeriod:3,
+    eruptionAim:.86, eruptionPeriod:3.25, heartReach:8, heartCadence:2.2, heartWarning:.96, gravityPulseAim:.72, gravityPulsePeriod:3,
     vortexRange:1.48, vortexMouth:.37, lowGravity:.27, lowSpeed:.48,
     weakenReach:4
   });
-  const BLOCK_HP = Object.freeze({crust:3,mine:1,spitter:2,perfume:2,turret:2,weaken:2,eruption:3,crystalHeart:5,crystalWall:6,gravPulse:2});
+  const BLOCK_HP = Object.freeze({crust:1,mine:1,spitter:2,perfume:2,turret:2,weaken:2,eruption:3,crystalHeart:5,crystalWall:6,gravPulse:2});
   const TARGET_DEFS = Object.freeze({
     spitter:{aim:CONFIG.seedAim,period:CONFIG.seedPeriod,range:5.4},
     turret:{aim:CONFIG.beamAim,period:CONFIG.beamPeriod,range:CONFIG.beamRange},
@@ -47,15 +47,15 @@
   }
   function crystalWallBroken(run,b) {
     const h=b.planetHazard,state=run.planetHazardState;
-    if(run.worldId!==4||!state||!['crystalHeart','crystalWall'].includes(h?.kind))return;
+    if(run.worldId!==5||!state||!['crystalHeart','crystalWall'].includes(h?.kind))return;
     const heart=h.kind==='crystalHeart';
     if(!b.frozen&&!b.elementalSnow&&!b.elementalSnowflake&&!b.glitchNeutralized)
       emit(run,heart?'crystalHeartBreak':'crystalWallBreak',cx(b),cy(b),heart?.62:.33,{radius:b.w*(heart?.91:.50)});
     if(!heart||!Number.isFinite(h.link))return;
-    const group=state.magmaGroups?.get(h.link);
-    if(group)for(const tile of group.tiles){
+    for(const [tile,mark] of state.crystallizing){
+      if(mark.heart!==b)continue;
       state.crystallizing.delete(tile);
-      delete tile.magmaWarning;
+      delete tile.skyCrystalWarning;
     }
     for(const tile of run.planetHazards){
       const linked=tile.planetHazard;
@@ -113,16 +113,12 @@
   function init(run,blocks=run.blocks){
     run.planetHazards=blocks.filter(b=>b.planetHazard);
     run.planetHazardFields={perfume:[],weaken:[],lowGravity:[]};
-    run.planetHazardState={time:0,projectiles:[],effects:[],magmaGroups:new Map(),crystallizing:new Map(),confused:false,dazeUntil:0,disorientation:0,weakened:false,lowGravity:false,gravityStrength:0,vortexStrength:0,vortexGraceUntil:0,gravityField:null};
+    run.planetHazardState={time:0,projectiles:[],effects:[],skyHeartGroups:new Map(),crystallizing:new Map(),confused:false,dazeUntil:0,disorientation:0,weakened:false,lowGravity:false,gravityStrength:0,vortexStrength:0,vortexGraceUntil:0,gravityField:null};
     const c=run.cellSize;
-    if(run.worldId===4){
-      const groups=run.planetHazardState.magmaGroups;
-      for(const b of run.planetHazards)
-        if(b.planetHazard.kind==='crystalHeart')groups.set(b.planetHazard.link,{heart:b,tiles:[],started:false});
-      for(const tile of blocks){
-        const group=tile.magmaPlan&&groups.get(tile.magmaPlan.link);
-        if(group)group.tiles.push(tile);
-      }
+    if(run.worldId===5){
+      const groups=run.planetHazardState.skyHeartGroups;
+      for(const b of run.planetHazards)if(b.planetHazard.kind==='crystalHeart')
+        groups.set(b.planetHazard.link,{heart:b,nextCastAt:0,turn:0});
     }
     for(const b of run.planetHazards){
       const h=b.planetHazard;
@@ -218,25 +214,64 @@
     return !!(b&&!b.dead&&b.hp>0&&!b.unbreakable&&!b.hazard&&!b.planetHazard&&!b.special&&
       !b.flaskTier&&!b.energyPocket&&!b.frozen&&!b.elementalSnow&&!b.elementalSnowflake&&!b.glitchNeutralized);
   }
-  function growMonoliths(run){
+  function heartPlanner(){
+    return typeof module!=='undefined'&&module.exports
+      ?require('../generation/magma-heart-labyrinth.js'):window.SlimeSkyHeartLabyrinth;
+  }
+  function approachForHeart(run){
+    const s=run.slime,c=run.cellSize,origin=run.blockRowOrigin??0;
+    const from=Math.max(0,Math.floor((s.y-origin)/c));
+    const last=Math.min((run.rowCount??(from+25))-1,from+24);
+    const anchor=(s.x-run.gridOffsetX)/c;
+    return {from,last,anchor,aim:clamp(anchor+(s.vx||0)*.39/c-.5,0,run.columns-1),columns:run.columns};
+  }
+  function heartOccupancy(run,from,last){
+    const rows=new Map(),index=run.blocksByRow,pending=run.planetHazardState.crystallizing;
+    const occupy=(row,col)=>rows.set(row,(rows.get(row)||0)|(1<<col));
+    for(let row=from;row<=last;row++)for(const b of index?.get(row)||[]){
+      if(!b.dead&&(b.unbreakable||['crystalHeart','crystalWall'].includes(b.planetHazard?.kind)))occupy(row,b.col);
+    }
+    for(const [b] of pending)if(!b.dead&&b.row>=from&&b.row<=last)occupy(b.row,b.col);
+    return (row,col)=>!!((rows.get(row)||0)&(1<<col));
+  }
+  function growMonoliths(run,hooks){
     const state=run.planetHazardState,c=run.cellSize,pending=state.crystallizing;
-    for(const {heart,tiles,started} of state.magmaGroups.values()){
-      const group=state.magmaGroups.get(heart.planetHazard.link);
-      if(started||!tiles.length||!awake(heart))continue;
-      if(heart.y<run.slime.y-c*1.3||heart.y>run.slime.y+c*7.4)continue;
-      group.started=true;
-      for(const tile of tiles)if(canCrystalize(tile)){
-        const delay=(tile.magmaPlan?.order??0)*.087;
-        const mark={heart,at:state.time+delay,ready:state.time+delay+1.00};
-        pending.set(tile,mark);tile.magmaWarning=mark;
+    if(!run.blocksByRow)return;
+    const route=approachForHeart(run);
+    const reach=CONFIG.heartReach*c,reachSq=reach*reach,s=run.slime;
+    for(const group of state.skyHeartGroups.values()){
+      const {heart}=group;
+      if(state.time+1e-8<group.nextCastAt||!awake(heart)||(s.x-cx(heart))**2+(s.y-cy(heart))**2>reachSq)continue;
+      const inFlight=[...pending.values()].some(mark=>mark.heart===heart);
+      if(inFlight){group.nextCastAt=state.time+.65;continue;}
+      const standing=run.planetHazards.filter(b=>!b.dead&&b.row>=route.from&&b.planetHazard.kind==='crystalWall'&&b.planetHazard.link===heart.planetHazard.link).length;
+      const blocked=heartOccupancy(run,route.from,route.last);
+      const tileAt=(row,col)=>run.blocksByRow.get(row)?.find(tile=>tile.col===col);
+      const available=(row,col)=>{
+        const b=tileAt(row,col);
+        return canCrystalize(b)&&!pending.has(b)&&(cx(b)-cx(heart))**2+(cy(b)-cy(heart))**2<=reachSq;
+      };
+      const wave=heartPlanner().build({...route,blocked,available,limit:Math.min(6,14-standing),random:hooks.random??Math.random});
+      group.nextCastAt=state.time+(wave.length?CONFIG.heartCadence:.7);
+      if(!wave.length)continue;
+      group.turn++;
+      heart.planetHazard.castAt=state.time;
+      const first=wave[0].row;
+      for(const {row,col} of wave){
+        const tile=tileAt(row,col);
+        const delay=Math.abs(row-first)*.073;
+        const mark={heart,at:state.time+delay,ready:state.time+delay+CONFIG.heartWarning};
+        pending.set(tile,mark);tile.skyCrystalWarning=mark;
       }
     }
     for(const [b,mark] of pending){
-      if(!canCrystalize(b)||!awake(mark.heart)){pending.delete(b);delete b.magmaWarning;continue;}
+      if(!canCrystalize(b)||!awake(mark.heart)){pending.delete(b);delete b.skyCrystalWarning;continue;}
       if(state.time+1e-8<mark.ready)continue;
-      pending.delete(b);delete b.magmaWarning;
-      // Do not trap a slime using an active passage power inside a target.
-      if(inRect(run.slime.x,run.slime.y,b,(run.slime.radius||0)*.65))continue;
+      const blocked=heartOccupancy(run,route.from,route.last);
+      pending.delete(b);delete b.skyCrystalWarning;
+      // Re-test the reserved lane at the current position. Never form a
+      // block around the player or recreate one broken during the warning.
+      if(cy(b)<=s.y||inRect(s.x,s.y,b,(s.radius||0)*.72)||!heartPlanner().safe({...route,blocked}))continue;
       b.hp=b.maxHp=BLOCK_HP.crystalWall;b.tier='reinforced';
       b.planetHazard={kind:'crystalWall',link:mark.heart.planetHazard.link,grownAt:state.time,
         phase:'idle',recoil:0,angle:0,visualAngle:0};
@@ -246,16 +281,18 @@
   }
   function shatterCrust(run,b,hooks=run?.planetHazardServices||{}){
     const h=b?.planetHazard,s=run?.slime;
-    if(run?.worldId!==4||!run.planetHazardState||off(run)||h?.kind!=='crust'||!awake(b))return;
+    if(run?.worldId!==5||!run.planetHazardState||off(run)||h?.kind!=='crust'||!awake(b))return;
     h.spent=true;
     const x=cx(b),y=cy(b),c=run.cellSize,state=run.planetHazardState;
     emit(run,'crustFracture',x,y,.57,{radius:b.w*1.10,large:true});
-    const rng=hooks.random??Math.random,count=3+Number(rng()<.5),base=rng()*Math.PI*2;
-    for(let i=0;i<count&&state.projectiles.length<12;i++){
-      const a=base+i*Math.PI*2/count+(rng()-.5)*.24,speed=c*(3.25+rng()*1.60);
-      state.projectiles.push({kind:'magmaShard',source:b,x:x+Math.cos(a)*c*.12,y:y+Math.sin(a)*c*.12,
-        vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,r:c*.097,age:0,life:.67+i*.035});
+    for(const [i,a] of [-.68,0,.68].entries()){
+      // Three sharp fragments fan downward. The center one drops farther.
+      const speed=c*(i===1?4.65:4.15);
+      state.projectiles.push({kind:'skyShard',source:b,x:x+Math.sin(a)*c*.17,y:y+c*.19,
+        vx:Math.sin(a)*speed,vy:Math.cos(a)*speed,r:c*.097,age:0,life:.67+i*.035});
     }
+    // Preserve each fresh trio while bounding older particles in a chain.
+    if(state.projectiles.length>18)state.projectiles.splice(0,state.projectiles.length-18);
     hooks.cue?.('crustFracture',x,y);
     if(s&&Math.hypot(s.x-x,s.y-y)<=c*.84+(s.radius||0)*.70)
       hooks.hurt?.(x,y,CONFIG.crustDamage,'crust');
@@ -500,11 +537,11 @@
     for(const p of state.projectiles){
       const x=p.x,y=p.y,dx=p.vx*dt,dy=p.vy*dt;
       p.age+=dt;
-      if(p.kind==='magmaShard'){
+      if(p.kind==='skyShard'){
         if(p.age>=p.life)continue;
         const end=rayEnd(run,x,y,dx,dy,p.source,p.age<.20);
         if(distanceToSegment(s.x,s.y,x,y,end.endX,end.endY)<=s.radius*.78+p.r){
-          hooks.hurt?.(x,y,CONFIG.crystalSplinterDamage,'magmaShard');
+          hooks.hurt?.(x,y,CONFIG.crystalSplinterDamage,'skyShard');
           emit(run,'crystalGraze',x,y,.24,{radius:c*.26});continue;
         }
         if(end.t<1){emit(run,'crystalGraze',end.endX,end.endY,.24,{radius:c*.27});continue;}
@@ -546,7 +583,7 @@
     refreshFields(run);
     state.disorientation+=(Number(state.confused)-state.disorientation)*(1-Math.exp(-dt*(state.confused?8:6)));
     state.gravityStrength+=(Number(state.lowGravity)-state.gravityStrength)*(1-Math.exp(-dt*7));
-    if(run.worldId===4)growMonoliths(run);
+    if(run.worldId===5)growMonoliths(run,hooks);
     stepEffects(run,dt,hooks);
     if(off(run))return;
     stepProjectiles(run,dt,hooks);

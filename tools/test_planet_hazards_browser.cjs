@@ -129,17 +129,18 @@ const hook=prep+`window.__hazardQA={
  crustState(){
    const b=this.target,z=run.planetHazardState;
    return {energy:run.energy,rockHP:b.hp,rockDead:b.dead,crustGone:!!b.planetHazard.spent,
-     launched:z.projectiles.filter(p=>p.kind==='magmaShard'&&p.source===b).length};
+     launched:z.projectiles.filter(p=>p.kind==='skyShard'&&p.source===b).length};
  },
  setupWall(){
    const heart=this.target,c=run.cellSize,s=run.slime,z=run.planetHazardState;
-   this.wallTiles=z.magmaGroups.get(heart.planetHazard.link).tiles;
+   this.wallTiles=[];
    this.frameTime=performance.now()+800;
    run.elementalAbilityType=null;run.passiveLevels={};
    s.x=heart.x+c*.5;s.y=heart.y-c*5.7;s.vx=s.vy=0;
    return this.draw();
  },
  wallState(){
+   this.wallTiles=run.planetHazards.filter(b=>b.planetHazard.kind==='crystalWall'&&b.planetHazard.link===this.target.planetHazard.link);
    return {heart:this.target.hp,heartBroken:this.target.dead,
      live:this.wallTiles.filter(b=>!b.dead&&b.planetHazard?.kind==='crystalWall').length,
      pending:run.planetHazardState.crystallizing.size,
@@ -296,7 +297,7 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
     assert(off.dead&&!off.weakened&&off.ended===off.time&&off.left===off.time);
   }
 
-  s=await go('magma');assert.equal(s.world,4);report.magma=s.enemies;
+  s=await go('desert');assert.equal(s.world,5);report.sky=s.enemies;
   await near('crystalHeart');
   await page.evaluate(()=>__hazardQA.setupWall());
   await page.evaluate(()=>__hazardQA.advance(.60));await snap('magma-monolith-warning');
@@ -312,12 +313,12 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
   assert(open.live===0&&open.heartBroken);
   report.magmaWallPhysics={preparing,built,open};
   }
-  await go('magma');
+  await go('desert');
   await near('crust');
   await page.evaluate(()=>__hazardQA.prepCrust());
   const shield=await page.evaluate(()=>__hazardQA.crustContact(true));
-  assert.equal(shield.energy,100);assert.equal(shield.launched,0);
-  await go('magma');
+  assert.equal(shield.energy,100);assert.equal(shield.launched,3);
+  await go('desert');
   await near('crust');await snap('magma-crust-dormant');
   await page.evaluate(()=>__hazardQA.prepCrust());
   const frames=process.env.MAGMA_CRUST_FRAMES;
@@ -327,11 +328,11 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
   for(let i=0;i<90;i++){
     if(i===30){
       const hit=await page.evaluate(()=>__hazardQA.crustContact());
-      assert.equal(hit.energy,100);
-      assert(!hit.rockDead&&hit.launched===0);
+      assert.equal(hit.energy,85);
+      assert(hit.rockDead&&hit.launched===3);
       receipt=await page.evaluate(()=>__hazardQA.crustBreak());
       assert(receipt.crustGone&&receipt.rockDead);
-      assert.equal(receipt.energy,85);assert.equal(receipt.launched,4);
+      assert.equal(receipt.energy,85);assert.equal(receipt.launched,3);
 
     }
     await page.evaluate(()=>__hazardQA.advance(1/30));
@@ -349,12 +350,7 @@ const dir=process.env.SLIME_PROOF_DIR||'outputs/planet-hazards';
   await near('eruption',{dx:56,dy:-88});s=await page.evaluate(()=>__hazardQA.advance(.60));assert.equal(s.aim,'eruption');await snap('magma-eruption-aim');
   s=await page.evaluate(()=>__hazardQA.advance(.29));assert(s.effects.includes('eruption')&&s.effects.includes('eruptionDischarge'));await snap('magma-eruption');
 
-  s=await go('desert');assert.equal(s.world,5);report.sky=s.enemies;
-  await near('vortex',{dx:45,dy:-84});await snap('sky-vortex');
-  s=await page.evaluate(()=>__hazardQA.vortex());assert.equal(s.energy,88);assert(s.vy<-300);
-  await near('gravPulse',{dx:56,dy:-88});s=await page.evaluate(()=>__hazardQA.advance(.58));assert.equal(s.aim,'gravPulse');await snap('sky-pulse-aim');
-  s=await page.evaluate(()=>__hazardQA.advance(.37));assert(s.effects.includes('gravPulse'));await snap('sky-pulse');
-  await near('lowGravity',{dx:33,dy:-82});s=await page.evaluate(()=>__hazardQA.advance(.3));assert(s.lowGravity);await snap('sky-low-g');
+  s=await go('magma');assert.equal(s.world,4);assert.deepEqual(s.enemies,[]);report.magma=s.enemies;
 
   const launch=await go('home',false);
   await page.waitForTimeout(3000);await page.keyboard.down('ArrowLeft');await page.waitForTimeout(900);await page.keyboard.up('ArrowLeft');

@@ -14,7 +14,7 @@
   const clampCenter=(col,columns)=>Math.max(Math.floor((columns-1)/2),Math.min(col,Math.ceil((columns-1)/2)));
   const planetKits=Object.freeze({
     1:['vine','spitter','perfume'],3:['mine','turret','weaken'],
-    4:['crust','eruption','crystalHeart'],5:['vortex','gravPulse','lowGravity']
+    5:['crust','eruption','crystalHeart']
   });
   function overlayPlanetAnomalies(cells,guideCols,columns,random,worldId,influence){
     const hazards=[],encounters=[],kit=planetKits[worldId];
@@ -36,7 +36,7 @@
       const slot=slots[i],kind=kit[mix[slot]];
       // Support belongs to the previous encounter. Put it three rows below
       // the active obstacle (five for crystal walls, for room to change lanes).
-      const pairShift=mix[slot]===2?(worldId===4?4:6):0;
+      const pairShift=mix[slot]===2?(worldId===5?4:6):0;
       const row=Math.max(2,Math.min(cells.length-3,Math.round((8+slot*9)*cells.length/ROWS)-pairShift+Math.floor(random()*2)));
       const side=slot%2?columns-1:0,guide=guideCols[row];
       let col=side;
@@ -63,20 +63,10 @@
         col=hosts[0]??preferred;
         if(hosts.length)apply(row,col,kind);
       } else if(kind==='crystalHeart'){
-        const planner=typeof module!=='undefined'&&module.exports
-          ?require('./magma-heart-labyrinth.js'):window.SlimeMagmaHeartLabyrinth;
         col=Math.max(1,Math.min(columns-2,guide+(slot%2?1:-1)));
-        const maze=planner.build({row,col,columns,rowCount:cells.length,random});
-        firstRow=maze.firstRow;lastRow=maze.lastRow;
+        // The source is placed once. It picks natural tiles below the player
+        // at runtime, instead of assigning a wall when the shaft is seeded.
         apply(row,col,kind,{link:row});
-        // Reserve targets, not replacement tiles. The original breakable
-        // material and HP survive until the full warning has played.
-        for(const target of maze.cells){
-          if(target.kind==='crystalHeart')continue;
-          const tile=cells[target.row][target.col];
-          if(!tile.dead&&!tile.planetHazard&&!tile.special&&!tile.magmaPlan)
-            tile.magmaPlan={link:row,order:target.row-firstRow};
-        }
       } else if(kind==='vortex'){
         col=Math.max(1,Math.min(columns-2,guide+(slot%2?-1:1)));
         // A three-cell pocket makes room to ride out the push or steer into the other lane.
@@ -111,7 +101,7 @@
       const candidates=[];
       for(let row=first+2;row<end-1;row++)for(let col=0;col<cells[row].length;col++){
         const b=cells[row][col];
-        if(!b.dead&&!b.hazard&&!b.magmaPlan&&!['crystalWall','crystalHeart'].includes(b.planetHazard?.kind))candidates.push({row,col,rank:random()+Math.abs(col-guideCols[row])*.08});
+        if(!b.dead&&!b.hazard&&!['crystalWall','crystalHeart'].includes(b.planetHazard?.kind))candidates.push({row,col,rank:random()+Math.abs(col-guideCols[row])*.08});
       }
       candidates.sort((a,b)=>a.rank-b.rank);
       while(total<target){

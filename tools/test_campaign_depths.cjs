@@ -16,7 +16,7 @@ for(const [id,targetDepth,rows] of expected){
   assert.equal(p.cells.length,rows);
   assert.equal(p.guideCols.length,rows);
   assert.equal(p.sections.at(-1).to,rows);
-  assert.equal(p.hazards.length,id===6?0:10);
+  assert.equal(p.hazards.length,id===4||id===6?0:10);
   assert.equal(new Set(p.hazards.map(a=>a.row)).size,p.hazards.length);
   assert(p.encounters.every(x=>x.firstRow>=0&&x.lastRow<rows&&x.zone>=0&&x.zone<3));
   assert(p.rewardBudgets.every((n,i)=>n>=50+i*20));

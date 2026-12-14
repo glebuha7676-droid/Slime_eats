@@ -3,7 +3,7 @@
   const ASSET='assets/worlds/shared/pickups/energy.webp';
   let sprite,glow;
   function preload(){if(!sprite){sprite=new Image();sprite.decoding='async';sprite.src=window.SlimeGameAssets?.versionedAsset(ASSET)||ASSET;}return sprite;}
-  const noPocket=b=>b.hazard||!!b.magmaPlan||b.ice||b.planetHazard?.kind==='crystalWall'||b.planetHazard?.kind==='crystalHeart';
+  const noPocket=b=>b.hazard||b.ice||b.planetHazard?.kind==='crystalWall'||b.planetHazard?.kind==='crystalHeart';
   function build(run){
     preload();
     const rows=new Map();

@@ -40,6 +40,7 @@ const dynamicSprites = /^assets\/worlds\/[^/]+\/hazards\/[^/]+\.webp$/;
 // The new kits are preloaded per selected world, not on the opening screen.
 const planetHazardArt = dynamicSprites;
 const included = files.filter(file => {
+  if (/^assets\/worlds\/magma\/hazards\/caldera-crystal-(?:bomb|vent|spires|heart|candy|shard)\.webp$/.test(file)) return false;
   // Source art from the retired versions is kept in Git, not in the boot pack.
   if (/^assets\/worlds\/magma\/hazards\/mint-(?:caldera-lens|caldera-ring|chip|eruption|heart|monolith|needle|outgrowth|vein)\.webp$/.test(file)) return false;
   if (/^assets\/ui\/wardrobe\/reactive\/legacy-makeup-(?:icon|lash|lip)\.webp$/.test(file)) return false;

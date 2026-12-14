@@ -44,7 +44,7 @@
   const inView=(run,y,h=60)=>y+h>=run.cameraY-24&&y<=run.cameraY+930;
   function preload(run) {
     if(run?.worldId===3&&window.SlimeCandyTech)return window.SlimeCandyTech.preload();
-    if(run?.worldId===4&&window.SlimeMagmaCrystal)return window.SlimeMagmaCrystal.preload();
+    if(run?.worldId===5&&window.SlimeSkyCrystal)return window.SlimeSkyCrystal.preload();
     if(run?.worldId===1)return window.SlimeFloraArt?.preload(run.planetHazards?.some(b=>b.planetHazard?.cellPlant));
     const keys=perWorld[run?.worldId]||[];
     for(const key of keys) {
@@ -101,7 +101,7 @@
       return;
     }
     if((kind!=='vine'&&kind!=='crust')||!live(b))return;
-    if(kind==='crust'&&run.worldId===4&&window.SlimeMagmaCrystal){window.SlimeMagmaCrystal.crust(c,run,b,sy,reduced);return;}
+    if(kind==='crust'&&run.worldId===5&&window.SlimeSkyCrystal){window.SlimeSkyCrystal.crust(c,run,b,sy,reduced);return;}
     if(kind==='vine'){window.SlimeFloraArt?.vine(c,run,b,sy,reduced);return;}
     c.save();
     const x=b.x+b.w/2,y=sy+b.h/2,t=time(run),w=b.w*1.12,h=b.h*1.11;
@@ -118,7 +118,7 @@
     const h=b.planetHazard,kind=h?.kind;
     if(!kind||kind==='vine'||kind==='crust'||h.wallPlant||h.cellPlant||!live(b))return false;
     if(run.worldId===3&&window.SlimeCandyTech?.block(c,run,b,sy,reduced))return true;
-    if(run.worldId===4&&window.SlimeMagmaCrystal?.block(c,run,b,sy,reduced))return true;
+    if(run.worldId===5&&window.SlimeSkyCrystal?.block(c,run,b,sy,reduced))return true;
     const x=b.x+b.w/2,y=sy+b.h/2,w=b.w,t=time(run),charge=h.phase==='aim'?(h.charge||0):0;
     c.save();c.translate(x,y);
     if(kind==='turret'){
@@ -449,7 +449,7 @@
     const s=run.planetHazardState;if(!s)return;
     const cy=run.cameraY,w=run.cellSize;
     c.save();
-    if(run.worldId===4)window.SlimeMagmaCrystal?.telegraphs(c,run,reduced);
+    if(run.worldId===5)window.SlimeSkyCrystal?.telegraphs(c,run,reduced);
     for(const b of setFor(run)){
       const h=b.planetHazard;
       if(!h)continue;
@@ -478,9 +478,9 @@
         if((b.dead||live(b))&&h.zone&&inView(run,h.zone.y,h.zone.h))window.SlimeCandyTech.field(c,run,b,reduced,true);
         continue;
       }
-      if(run.worldId===4&&h.kind==='eruption'&&window.SlimeMagmaCrystal&&live(b)){
+      if(run.worldId===5&&h.kind==='eruption'&&window.SlimeSkyCrystal&&live(b)){
         const mark=h.phase==='aim'&&window.SlimePlanetHazards.eruptionMarker(run,h);
-        if(mark&&inView(run,mark.y,mark.h))window.SlimeMagmaCrystal.warning(c,run,h,reduced);
+        if(mark&&inView(run,mark.y,mark.h))window.SlimeSkyCrystal.warning(c,run,h,reduced);
         continue;
       }
       if(!live(b)||!inView(run,b.y,w*5))continue;
@@ -538,7 +538,7 @@
     }
     for(const p of s.projectiles||[]){
       if(!inView(run,p.y-p.r*5,p.r*10))continue;
-      if(p.kind==='magmaShard'){window.SlimeMagmaCrystal?.projectile(c,p,cy,reduced);continue;}
+      if(p.kind==='skyShard'){window.SlimeSkyCrystal?.projectile(c,p,cy,reduced);continue;}
       if(p.kind==='saliva'){window.SlimeFloraArt?.spit(c,p,cy,reduced);continue;}
       if(p.kind!=='seed')continue;
       if(run.worldId===1&&window.SlimeFloraArt?.projectile(c,p,cy,reduced))continue;
@@ -554,7 +554,7 @@
       const r=e.kind==='gasPop'?(e.radius||w)*1.6:e.h||e.radius||w;
       const top=e.y-r;
       if(!Number.isFinite(t)||!inView(run,top,e.y+r-top))continue;
-      if(run.worldId===4&&window.SlimeMagmaCrystal?.effect(c,run,e,reduced))continue;
+      if(run.worldId===5&&window.SlimeSkyCrystal?.effect(c,run,e,reduced))continue;
       if(e.kind==='gasPop'){window.SlimeFloraArt?.gasPop(c,e,cy,reduced);continue;}
       if(e.kind==='salivaMuzzle'){window.SlimeFloraArt?.spitMuzzle(c,e,cy,reduced);continue;}
       if(e.kind==='salivaImpact'){window.SlimeFloraArt?.spitImpact(c,e,cy,reduced);continue;}

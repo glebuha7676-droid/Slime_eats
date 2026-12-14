@@ -5077,7 +5077,6 @@
           dead: planned.dead, path: planned.path, segment: 'descent',
           hazard: planned.hazard, unbreakable: planned.hazard&&!breakableHazard, breakableHazard,
           planetHazard:planned.planetHazard?{...planned.planetHazard}:null,
-          magmaPlan:planned.magmaPlan?{...planned.magmaPlan}:null,
           hazardVariant: null, frozen: false, visualId: '', environmentRemoved: planned.environment || '',
           flaskTier: planned.flaskTier, topGrass: runState.worldId === 1 && row === 0, coins: 0
         };
@@ -5106,7 +5105,7 @@
     if(!run||run.ended||run.evacuation||run.coreEncounter||timestamp<run.damageInvulnerableUntil)return false;
     const proxy=run.planetHazardProxy||(run.planetHazardProxy={id:-2,w:8,h:8,hp:1,maxHp:1,hazard:true,unbreakable:true,techAttack:true});
     const dx=run.slime.x-x,dy=run.slime.y-y,length=Math.hypot(dx,dy)||1;
-    Object.assign(proxy,{x:x-4,y:y-4,planetDamage:damage,planetKind:kind,softContact:kind==='vine'||kind==='crust'||kind==='magmaShard'||kind==='vortex'||kind==='gravPulse'});
+    Object.assign(proxy,{x:x-4,y:y-4,planetDamage:damage,planetKind:kind,softContact:kind==='vine'||kind==='crust'||kind==='skyShard'||kind==='vortex'||kind==='gravPulse'});
     return resolveHazardHit(proxy,contact||{nx:dx/length,ny:dy/length||(!dx?-1:0),penetration:0},timestamp);
   }
 
@@ -9575,6 +9574,15 @@
     if (block.glitchNeutralized && block.hazard) return transformGlitchHazard(block, collision, timestamp);
     if (block.sporePod) detonateSporePod(block.sporePod, timestamp);
     if (block.dead) return false;
+    if(activePlanetKind==='crust'&&run.worldId===5){
+      // A glass seed always shatters on the direct touch. The shock and sharp
+      // shards come from the break, not a lingering ordinary rock contact.
+      const hpBefore=block.hp;
+      block.hp=0;
+      destroyBlock(block,'impact',timestamp,hpBefore);
+      if(!drillActive&&!run.evacuation)applyBreakResistance(block,timestamp);
+      return false;
+    }
 
     const fireLevel = elementalLevel('fire');
     const electricLevel = elementalLevel('electric');
@@ -9594,7 +9602,7 @@
       feedback(5);
       return true;
     }
-    const contactFragile=block.hp<=1&&!block.hazard&&!block.special&&['soft','dense'].includes(block.tier);
+    const contactFragile=activePlanetKind==='crust'||(block.hp<=1&&!block.hazard&&!block.special&&['soft','dense'].includes(block.tier));
     if (fireLevel >= 1&&!contactFragile) igniteBlock(block, timestamp);
     if (electricLevel >= 1 && run.electricDash?.endedAt !== null) dischargeFromImpact(block, timestamp);
     if (block.dead) {
@@ -9912,9 +9920,9 @@
     const wasSnowflake = Boolean(block.elementalSnowflake);
     const glitchBreak = block.glitchInfected || block.glitchHitUntil > timestamp || cause === 'glitchEcho';
     const dissolvesInFog = block.planetHazard?.cellPlant && block.planetHazard.kind === 'perfume';
-    if(run.worldId===4&&block.planetHazard)PLANET_HAZARDS.breakCrust(run,block);
+    if(run.worldId===5&&block.planetHazard)PLANET_HAZARDS.breakCrust(run,block);
     block.dead = true;
-    if(run.worldId===4&&block.planetHazard)PLANET_HAZARDS.crystalWallBroken(run,block);
+    if(run.worldId===5&&block.planetHazard)PLANET_HAZARDS.crystalWallBroken(run,block);
     if (dissolvesInFog && run.planetHazardState) {
       block.planetHazard.fogDissolveAt = run.planetHazardState.time;
     }
@@ -9945,9 +9953,9 @@
     }
     // The plant breaks into mist, never the material of its host cell.
     const customPressurePad = run.worldId === 3 && block.planetHazard?.kind === 'mine' && !glitchRemoval && window.SlimeCandyTech;
-    const customMagmaGlass = run.worldId===4 && !wasSnowflake && !block.frozen && !glitchRemoval && !glitchBreak
-      && window.SlimeMagmaCrystal && ['crust','crystalHeart','crystalWall'].includes(block.planetHazard?.kind);
-    if (!dissolvesInFog && !customPressurePad && !customMagmaGlass) {
+    const customSkyGlass = run.worldId===5 && !wasSnowflake && !block.frozen && !glitchRemoval && !glitchBreak
+      && window.SlimeSkyCrystal && ['crust','crystalHeart','crystalWall'].includes(block.planetHazard?.kind);
+    if (!dissolvesInFog && !customPressurePad && !customSkyGlass) {
       if (cause === 'infinityRed') {
         const center = run.infinity.cast?.x ?? run.slime.x;
         createDebris(block, 5, true, block.x + block.w / 2 < center ? -190 : 190);
@@ -10248,7 +10256,7 @@
           if (destroyBlock(block, bySlime ? 'blast' : 'crystalEnvironmentalBlast', timestamp)) destroyed += 1;
           continue;
         }
-        if(run.worldId===4&&block.planetHazard)PLANET_HAZARDS.breakCrust(run,block);
+        if(run.worldId===5&&block.planetHazard)PLANET_HAZARDS.breakCrust(run,block);
         block.dead = true;
         if (bySlime && run.pixelAuraEnabled) recordPixelAuraDamage(block.hp, timestamp, block.special === 'boss' || block.hazard ? 'enemy' : 'terrain');
         run.blocksDestroyed += 1;

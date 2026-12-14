@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const H=require('../js/gameplay/planet-hazards.js'),Terrain=require('../js/generation/world1-descent.js'),E=require('../js/gameplay/anomaly-energy.js');
 const C=H.CONFIG,rng=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-const kinds={1:['vine','spitter','perfume'],3:['mine','turret','weaken'],4:['crust','eruption','crystalHeart'],5:['vortex','gravPulse','lowGravity']};
+const kinds={1:['vine','spitter','perfume'],3:['mine','turret','weaken'],5:['crust','eruption','crystalHeart']};
 for(const [id,expected] of Object.entries(kinds))for(let seed=1;seed<=75;seed++){
   const baseline=Terrain.build({worldId:+id,planetInfluence:0,random:rng(seed)});
   assert.equal(baseline.hazards.length,0);
@@ -21,11 +21,8 @@ for(const [id,expected] of Object.entries(kinds))for(let seed=1;seed<=75;seed++)
       assert(plan.hazards.every(e=>{const b=plan.cells[e.row][e.col];return b.planetHazard.cellPlant&&b.hazard&&!b.dead;}));
     }
     for(const entry of plan.hazards)if(entry.kind==='crystalHeart'){
-      const targets=plan.cells.flat().filter(x=>x.magmaPlan?.link===entry.row);
-      assert(targets.length>=5&&targets.length<=18);
       assert.equal(plan.cells[entry.row][entry.col].planetHazard.kind,'crystalHeart');
-      assert(targets.every(b=>!b.planetHazard&&!b.flaskTier&&!b.dead),'Every wall starts as ordinary destructible terrain');
-
+      assert(!plan.cells.flat().some(b=>b.planetHazard?.kind==='crystalWall'),'Heart schedules obstacles in play, never walls on spawn');
     }
   }
 }
@@ -36,12 +33,12 @@ for(const [id,expected] of Object.entries(kinds))for(let seed=1;seed<=75;seed++)
   const box={window:{},Image:class {}};
   vm.runInNewContext(fs.readFileSync(require.resolve('../js/gameplay/energy-pickups.js'),'utf8'),box);
   for(let seed=1;seed<=75;seed++){
-    const plan=Terrain.build({worldId:4,planetInfluence:100,random:rng(seed)});
+    const plan=Terrain.build({worldId:5,planetInfluence:100,random:rng(seed)});
     const blocks=plan.cells.flat();
     const charge=box.window.SlimeEnergyPickups.build({world:{targetDepth:500},blocks,rowCount:plan.rows,
-      tutorialRoute:plan.guideCols,worldId:4});
+      tutorialRoute:plan.guideCols,worldId:5});
     assert.equal(charge.length,3);
-    assert(blocks.filter(b=>b.magmaPlan||['crust','crystalHeart','crystalWall'].includes(b.planetHazard?.kind)).every(b=>!b.dead&&!b.energyPocket));
+    assert(blocks.filter(b=>['crust','crystalHeart','crystalWall'].includes(b.planetHazard?.kind)).every(b=>!b.dead&&!b.energyPocket));
   }
 }
 const block=(kind,x,y,extra={})=>({x,y,w:70,h:70,hp:3,maxHp:3,dead:false,planetHazard:kind?{kind}:undefined,...extra});
@@ -62,19 +59,22 @@ assert.equal(E.hazard(run,1100,20),0);
 assert.equal(E.hazard(run,1800,20),20);
 assert.equal(run.energy,70);assert.equal(run.energyStats.hazardSpent,30);
 
-// Breaking the main crystal emits one localized blast and 3–4 actual flying shards.
-for(const [pick,expected] of [[.23,4],[.88,3]]){
-  const bomb=block('crust',140,210),r=fixture([bomb],4),hits=[];
-  const hooks={hurt:(x,y,n,kind)=>hits.push([n,kind]),random:()=>pick};
+// One localized break blast, with exactly three downward sharp fragments.
+{
+  const bomb=block('crust',140,210),r=fixture([bomb],5),hits=[];
+  const hooks={hurt:(x,y,n,kind)=>hits.push([n,kind]),random:()=>0};
   r.slime.x=175;r.slime.y=220;
-  H.contact(r,bomb,{},hooks);assert.deepEqual(hits,[],'Contact never detonates the intact crystal');
+  H.contact(r,bomb,{},hooks);assert.deepEqual(hits,[],'Only shattering causes the blast');
   H.breakCrust(r,bomb,hooks);H.breakCrust(r,bomb,hooks);
-  assert.deepEqual(hits,[[15,'crust']]);assert.equal(r.planetHazardState.projectiles.length,expected);
+  assert.deepEqual(hits,[[15,'crust']]);assert.equal(r.planetHazardState.projectiles.length,3);
+  assert(r.planetHazardState.projectiles.every(p=>p.kind==='skyShard'&&p.vy>0));
+  assert.equal(H.BLOCK_HP.crust,1);
   assert.equal(r.planetHazardState.effects.filter(e=>e.kind==='crustFracture').length,1);
-  const p=r.planetHazardState.projectiles[0];r.slime.x=p.x+p.vx*.12;r.slime.y=p.y+p.vy*.12;
-  step(r,.21,hooks);assert(hits.some(e=>e[0]===8&&e[1]==='magmaShard'));
+  const p=r.planetHazardState.projectiles[1];r.slime.x=p.x;r.slime.y=p.y+p.vy*.14;
+  step(r,.21,hooks);assert(hits.some(e=>e[0]===5&&e[1]==='skyShard'));
   assert.equal(hits.filter(e=>e[1]==='crust').length,1);
 }
+assert.equal(Terrain.build({worldId:4,planetInfluence:100}).hazards.length,0);
 
 for(const [offset,expected] of [[0,20],[65,10],[110,0]]){
  b=block('mine',140,140);const near=block(null,210,140),far=block(null,350,140);
@@ -282,7 +282,7 @@ assert(run.planetHazardState.effects.some(e=>e.kind==='eruption'&&e.w===140));
 // steering away; decorative afterglow has no hitbox. The heart only drops its own wall.
 {
   const vent=block('eruption',140,350);
-  const r=fixture([vent],4);
+  const r=fixture([vent],5);
   r.slime.x=206;r.slime.y=300;
   step(r,.32);assert.equal(vent.planetHazard.phase,'aim');
   const h=vent.planetHazard,locked=[h.targetX,h.targetY];
@@ -296,7 +296,7 @@ assert(run.planetHazardState.effects.some(e=>e.kind==='eruption'&&e.w===140));
   step(r,.11,{hurt:()=>assert.fail('Fading decoration still hurt')});
 
   for(const [x,left] of [[3,0],[415,280]]){
-    const vent=block('eruption',140,350), r3=fixture([vent],4);
+    const vent=block('eruption',140,350), r3=fixture([vent],5);
     r3.slime.x=x;r3.slime.y=300;
     step(r3,.05);
     const h=vent.planetHazard, mark=H.eruptionMarker(r3,h);
@@ -313,26 +313,35 @@ assert(run.planetHazardState.effects.some(e=>e.kind==='eruption'&&e.w===140));
     assert(launched);assert.equal(launched.x,h.targetX);assert.equal(launched.y+launched.h/2,mark.y+mark.h);
   }
 
+  // The heart must periodically recalculate while the player descends,
+  // but must not revive destroyed rock or issue a cast outside its sphere.
   const heart=block('crystalHeart',210,350,{row:5,col:3,planetHazard:{kind:'crystalHeart',link:5}});
-  const targets=[0,1,2].map(col=>block(null,col*70,420,{row:6,col,magmaPlan:{link:5,order:1}}));
-  const other=block('crystalWall',70,630,{row:9,col:1,planetHazard:{kind:'crystalWall',link:8}});
-  const r2=fixture([heart,...targets,other],4);
-  step(r2,.55);
-  assert.equal(r2.planetHazardState.crystallizing.size,3);
-  assert(targets.every(b=>!b.planetHazard&&b.hp===3));
-  targets[1].dead=true;step(r2,.70);
-  assert(targets[0].hp===6&&targets[2].hp===6&&targets[1].dead&&!targets[1].planetHazard);
-  assert.equal(r2.planetHazardState.crystallizing.size,0);
+  const blocks=Array.from({length:18},(_,row)=>Array.from({length:6},(_,col)=>
+    row===5&&col===3?heart:block(null,col*70,row*70,{row,col}))).flat();
+  const r2=fixture(blocks,5);
+  r2.rowCount=18;
+  r2.blocksByRow=new Map(Array.from({length:18},(_,row)=>[row,blocks.slice(row*6,row*6+6)]));
+  const hooks={random:()=>0,crumbleCrystal:tile=>{tile.dead=true;}};
+  r2.slime.x=heart.x+35;r2.slime.y=heart.y+35-8*70-.01;
+  step(r2,.23,hooks);
+  assert.equal(r2.planetHazardState.crystallizing.size,0,'Just beyond the eight-tile circle there is no cast');
+  r2.slime.x=100;r2.slime.y=410;
+  step(r2,.5,hooks);
+  const first=[...r2.planetHazardState.crystallizing.keys()];
+  assert(first.length>1&&first.every(tile=>tile.y+35>r2.slime.y&&!tile.planetHazard&&tile.hp===3));
+  assert(first.every(tile=>Math.hypot(tile.x-heart.x,tile.y-heart.y)<=8*70));
+  first[0].dead=true;step(r2,.85,hooks);
+  assert(!first[0].planetHazard&&first[0].dead);
+  const live=first.filter(b=>b.planetHazard?.kind==='crystalWall');
+  assert(live.length>0&&live.every(t=>t.hp===6));
+  r2.slime.x=175;r2.slime.y=485;step(r2,1.05,hooks);
+  const second=[...r2.planetHazardState.crystallizing.keys()];
+  assert(second.length>0&&second.every(b=>!first.includes(b)));
+  assert.equal(r2.planetHazardState.skyHeartGroups.get(5).turn,2);
   heart.dead=true;H.crystalWallBroken(r2,heart);
-  step(r2,.80,{crumbleCrystal:tile=>{tile.dead=true;}});
-  assert(targets.every(b=>b.dead)&&!other.dead,'Heart collapses only its living linked monoliths');
-
-  const freshHeart=block('crystalHeart',210,350,{row:5,col:3,planetHazard:{kind:'crystalHeart',link:5}});
-  const fresh=block(null,140,420,{row:6,col:2,magmaPlan:{link:5,order:1}});
-  const r3=fixture([freshHeart,fresh],4);
-  step(r3,.56);freshHeart.dead=true;H.crystalWallBroken(r3,freshHeart);
-  assert.equal(r3.planetHazardState.crystallizing.size,0);
-  step(r3,1);assert(!fresh.planetHazard&&fresh.hp===3);
+  assert.equal(r2.planetHazardState.crystallizing.size,0);
+  step(r2,1,hooks);
+  assert(live.every(b=>b.dead)&&second.every(b=>!b.planetHazard));
 
 }
 

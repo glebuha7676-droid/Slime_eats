@@ -1,42 +1,52 @@
-/* Each local turn reserves the union of two-cell lanes above and below it. */
+/* Dynamic Sky Heart planning (historic runtime filename). */
 (() => {
   'use strict';
-  function build({row,col,columns,rowCount,random=Math.random}) {
-    if(!Number.isInteger(columns)||columns<6||!Number.isInteger(rowCount)||rowCount<7||
-      !Number.isInteger(row)||row<0||row>=rowCount||!Number.isInteger(col)||col<0||col>=columns)
-      throw new RangeError('Illegal Crystal Heart shaft cell');
-    const firstRow=Math.min(rowCount-7,Math.max(0,row-3)),lastRow=firstRow+6,m=row-firstRow;
-    const pick=a=>a[Math.min(a.length-1,Math.floor(random()*a.length))];
-    const starts=Array.from({length:columns-1},(_,i)=>i);
-    const lane=Array(7).fill(pick(starts.filter(c=>c+2===col||c-1===col)));
-    function extend(from,end,step){
-      for(let i=from+step;i!==end;i+=step){const p=lane[i-step];lane[i]=pick(starts.filter(x=>Math.abs(x-p)<=1&&(i!==from+step||x!==p)));}
+  function safe({columns,from,last,anchor,blocked}){
+    if(last<from||columns<2)return false;
+    const start=Math.max(0,Math.min(columns-1,Math.floor(anchor)));
+    const clear=(y,x)=>!blocked(y,x)&&!blocked(y,x+1);
+    let options=[];
+    for(const c of [start-1,start])if(c>=0&&c<columns-1&&clear(from,c))options.push(c);
+    for(let y=from+1;y<=last&&options.length;y++){
+      const next=new Set();
+      for(const before of options)for(let c=Math.max(0,before-1);c<=Math.min(columns-2,before+1);c++)
+        if(clear(y,c)&&clear(y,before)&&clear(y-1,c))next.add(c);
+      options=[...next];
     }
-    if(m>1)extend(m-1,-1,-1);
-    if(m<5)extend(m+1,7,1);
-    const route=lane.map((start,i)=>({row:firstRow+i,start,end:start+1}));
-    const cells=[];
-    const rows=route.map(({row:y,start},i)=>{
-      const adj=[lane[i-1]??start,start,lane[i+1]??start],lo=Math.min(...adj),hi=Math.max(...adj)+1;
-      const available=Array.from({length:columns},(_,c)=>c<lo||c>hi),heart=y===row;
-      function group(size,accept){
-        for(;size;size--){
-          const a=[];
-          for(let from=0;from+size<=columns;from++){
-            const to=from+size-1;if(available.slice(from,to+1).every(Boolean)&&accept(from,to))a.push({from,to});
-          }
-          if(a.length){const q=pick(a);for(let c=q.from;c<=q.to;c++)available[c]=false;return q;}
-        }
-      }
-      const roll=random(),p=group(roll<.42?1:roll<.89?2:3,(f,t)=>!heart||f<=col&&col<=t),groups=p?[p]:[];
-      if(p&&random()<.24){const q=group(1,(f,t)=>p.to<lo?f>hi:t<lo);if(q)groups.push(q);}
-      groups.sort((a,b)=>a.from-b.from);
-      for(const {from,to} of groups)for(let c=from;c<=to;c++)cells.push({row:y,col:c,kind:heart&&c===col?'crystalHeart':'crystalWall'});
-      return {row:y,groups,laneStart:start,openFrom:lo,openTo:hi};
-    });
-    return {heart:{row,col},firstRow,lastRow,rows,cells,route};
+    return options.length>0;
   }
-  const api=Object.freeze({build});
+  function build({columns,from,last,anchor,aim=anchor,blocked,available,limit=6,random=Math.random}){
+    const picked=[],key=(row,col)=>row*columns+col,used=new Set();
+    if(limit<=0||!safe({columns,from,last,anchor,blocked}))return picked;
+    for(const offset of [3,5,4,6,2]){
+      const row=from+offset;if(row>=last||picked.length>=limit)continue;
+      const options=[];
+      for(let span=1;span<=Math.min(3,limit-picked.length);span++)for(let col=0;col+span<=columns;col++){
+        const cells=[];
+        for(let i=0;i<span;i++){
+          const x=col+i;if(blocked(row,x)||used.has(key(row,x))||!available(row,x))break;
+          cells.push({row,col:x});
+        }
+        if(cells.length!==span)continue;
+        // Put pressure on the lane the player is actually falling toward.
+        // Leave enough side room for a different lane and vary the group lengths.
+        const distance=Math.abs(col+(span-1)*.5-aim);
+        options.push({cells,score:random()*2.2-distance*.48+(span===2?.22:span===3?-.20:0)});
+      }
+      options.sort((a,b)=>b.score-a.score);
+      for(const {cells} of options){
+        cells.forEach(b=>used.add(key(b.row,b.col)));
+        if(safe({columns,from,last,anchor,blocked:(r,c)=>blocked(r,c)||used.has(key(r,c))})){
+          picked.push(...cells);break;
+        }
+        cells.forEach(b=>used.delete(key(b.row,b.col)));
+      }
+      // Two local groups per pulse. Later pulses adapt to the moved slime.
+      if(picked.length&&new Set(picked.map(b=>b.row)).size>=2)break;
+    }
+    return picked;
+  }
+  const api=Object.freeze({build,safe});
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
-  if(typeof window!=='undefined')window.SlimeMagmaHeartLabyrinth=api;
+  if(typeof window!=='undefined')window.SlimeSkyHeartLabyrinth=api;
 })();

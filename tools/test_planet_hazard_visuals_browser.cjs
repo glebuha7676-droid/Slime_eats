@@ -66,7 +66,7 @@ const hook=`window.__planetArtQA={
    await p.route('**/game.js*',r=>r.fulfill({contentType:'application/javascript',body:source.replace('  init().catch(error => {',()=>hook+'  init().catch(error => {')}));
    await p.goto(url);await p.waitForFunction(()=>window.__planetArtQA&&document.documentElement.classList.contains('app-ready'),null,{timeout:35000});
    await p.evaluate(()=>document.fonts.ready);
-   for(const [world,kinds] of [[1,['vine','spitter','perfume']],[3,['mine','turret','weaken']],[4,['crust','crystalHeart','eruption']],[5,['vortex','gravPulse','lowGravity']]]){
+   for(const [world,kinds] of [[1,['vine','spitter','perfume']],[3,['mine','turret','weaken']],[4,[]],[5,['crust','crystalHeart','eruption']]]){
     await p.evaluate(([id,seed])=>__planetArtQA.prepare(id,100,seed),[world,process.env.PLANET_VISUAL_SEED==null?null:Number(process.env.PLANET_VISUAL_SEED)]);
     await p.locator('#worldStartBtn').tap();
     await p.waitForFunction(world=>__planetArtQA.info()?.world===world&&Array.isArray(__planetArtQA.info()?.kinds),world,{timeout:20000});
@@ -83,7 +83,7 @@ const hook=`window.__planetArtQA={
      }
     }
    }
-   for(const [world,kinds] of [[1,['vine','spitter','perfume']],[3,['mine','turret','weaken']],[4,['crust','crystalHeart','eruption']],[5,['vortex','gravPulse','lowGravity']],[6,[]]]){
+   for(const [world,kinds] of [[1,['vine','spitter','perfume']],[3,['mine','turret','weaken']],[4,[]],[5,['crust','crystalHeart','eruption']],[6,[]]]){
     await p.evaluate(id=>__planetArtQA.prepare(id,0,512),world);
     await p.locator('#worldStartBtn').tap();
     await p.waitForFunction(id=>__planetArtQA.info()?.world===id&&Array.isArray(__planetArtQA.info()?.kinds),world);
