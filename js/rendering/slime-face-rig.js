@@ -6,9 +6,9 @@
   const base='assets/ui/wardrobe/faces/';
   const configs={
     animeFace:{file:base+'anime-rig.webp',columns:3,w:1.55,eyes:.061,mouth:.365,mouthScale:1.14,map:{calm:0,blink:1,joy:2,power:3,poke:4,annoyed:5,scold:5,hurt:6,chew:7,chewEyes:0,content:8}},
-    emojiFace:{file:base+'emoji-reactions-clean.webp',columns:3,w:1.43,eyes:.008,mouth:.365,nativeCheeks:false,detail:{tile:11,y:.282},anger:16,map:{calm:0,blink:1,joy:2,poke:3,annoyed:4,scold:5,hurt:6,chew:7,chewEyes:0,content:8,power:13,chewClosed:10,talkClosed:9,talkOpen:5,expect:12}},
+    emojiFace:{file:base+'emoji-reactions-crosses.webp',columns:3,w:1.43,eyes:.008,mouth:.365,nativeCheeks:false,detail:{tile:11,y:.282},anger:16,map:{calm:0,blink:1,joy:2,poke:3,annoyed:4,scold:5,hurt:6,chew:7,chewEyes:0,content:8,power:13,chewClosed:10,talkClosed:9,talkOpen:5,expect:12}},
     robloxFace:{file:base+'glam-brows-clean.webp',columns:2,w:1.48,eyes:.055,mouth:.460,mouthScale:.94,map:{calm:0,blink:1,chew:2,chewEyes:0,chewClosed:6,poke:3,annoyed:4,scold:4,talkOpen:5,hurt:7,expect:3}},
-    sigmaFace:{file:base+'sigma-portraits-soft.webp',columns:3,w:1.64,eyes:.016,mouth:.586,nativeCheeks:false,whole:true,map:{calm:0,blink:1,chew:2,chewClosed:5,poke:3,hurt:7,annoyed:4,scold:4,talkOpen:6,joy:8,content:8,power:4,expect:9}}
+    sigmaFace:{file:base+'sigma-portraits-readable.webp',columns:3,w:1.64,eyes:.016,mouth:.586,nativeCheeks:false,whole:true,map:{calm:0,blink:1,chew:2,chewClosed:5,poke:3,hurt:7,annoyed:4,scold:4,talkOpen:6,joy:8,content:8,power:4,expect:9}}
   };
   const assets=new Map(),timeline=new WeakMap();
   const mq=window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -19,7 +19,7 @@
     // Legacy "hungry" is emitted during a dish throw, not a hunger system.
     anticipating:'expect',hungry:'expect',chewing:'chew',savoring:'content',
     petting:'content',pleased:'content',joy:'joy',surprised:'poke',
-    annoyed:'annoyed',scolding:'scold',hurt:'hurt',impact:'impact',power:'power'
+    annoyed:'annoyed',scolding:'scold',hurt:'hurt',impact:'calm',power:'power'
   };
   const semantic=e=>event[e]||'calm';
   function preload(id){
@@ -38,7 +38,6 @@
   function frame(id,state){
     const map=configs[id].map;
     if(state==='scold')return map.scold??map.annoyed??map.poke??map.calm;
-    if(state==='impact')return map.hurt??map.poke??map.calm;
     if(state==='expect')return map.expect??map.poke??map.calm;
     return map[state]??map.calm;
   }
@@ -72,7 +71,7 @@
     if(!ref?.ready)return; // Never show a different character's face.
     const {r,f,eyesY,mouthY}=anchor(o,id), motion=!mq?.matches;
     const age=Math.max(0,o.timestamp-p.at), state=p.state;
-    const snappy=state==='hurt'||state==='impact'||state==='poke'||state==='annoyed';
+    const snappy=state==='hurt'||state==='poke'||state==='annoyed';
     const windowMs=snappy?77:132,phase=motion?clamp(age/windowMs):1;
     const mouthing=state==='chew'||state==='scold';
     const active=phase<.30&&!snappy&&!mouthing?p.old:state;
@@ -92,9 +91,9 @@
         const syllable=motion?(1-Math.cos(age/244*Math.PI*2))*.5:0;
         portrait=syllable>.56?cfg.map.talkOpen:cfg.map.scold;
       }else if(active==='poke'&&motion&&age>325)portrait=cfg.map.expect;
-      else if((active==='hurt'||active==='impact')&&motion&&age>270)portrait=cfg.map.annoyed;
+      else if(active==='hurt'&&motion&&age>270)portrait=cfg.map.annoyed;
       // Paired art keeps the entire active expression outside the eyes identical.
-      if(blink&&active!=='hurt'&&active!=='impact')portrait+=10;
+      if(blink&&active!=='hurt')portrait+=10;
       const sx=(portrait%cfg.columns)*tile.w,sy=Math.floor(portrait/cfg.columns)*tile.h;
       ctx.drawImage(ref.image,sx,sy,tile.w,tile.h,-tile.w*unit/2,eyesY-tile.eye*.61*unit,tile.w*unit,tile.h*unit);
       return;

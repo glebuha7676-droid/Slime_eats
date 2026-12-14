@@ -2,6 +2,8 @@
 (() => {
   'use strict';
   const ROWS=105,ZONE_ROWS=35;
+  const REFERENCE_DEPTH=500;
+  const rowsForDepth=depth=>Math.round(ROWS*depth/REFERENCE_DEPTH);
   const SECTION_ENDS=Object.freeze([.20,.70,1]);
   const ROCK_WEIGHTS=Object.freeze([
     {dense:55,hard:45,reinforced:0},
@@ -34,7 +36,7 @@
       // Support belongs to the previous encounter. Put it three rows below
       // the active obstacle (five for crystal walls, for room to change lanes).
       const pairShift=mix[slot]===2?(worldId===4?4:6):0;
-      const row=8+slot*9-pairShift+Math.floor(random()*2);
+      const row=Math.max(2,Math.min(cells.length-3,Math.round((8+slot*9)*cells.length/ROWS)-pairShift+Math.floor(random()*2)));
       const side=slot%2?columns-1:0,guide=guideCols[row];
       let col=side;
       let firstRow=row,lastRow=row;
@@ -89,14 +91,14 @@
         apply(row,col,kind,{direction:guide>=col?1:-1});
       }
       hazards.push({row,col,kind,encounterId:row});
-      encounters.push({id:row,row,firstRow,lastRow,kind,zone:Math.min(2,Math.floor(row/ZONE_ROWS))});
+      encounters.push({id:row,row,firstRow,lastRow,kind,zone:Math.min(2,Math.floor(row*3/cells.length))});
     }
     return {hazards,encounters};
   }
   function placeVeins(cells,guideCols,random){
     const budgets=[];
     for(let zone=0;zone<3;zone++){
-      const target=[57,80,103][zone]+Math.floor(random()*11),first=zone*ZONE_ROWS,end=first+ZONE_ROWS;
+      const target=[57,80,103][zone]+Math.floor(random()*11),first=Math.floor(zone*cells.length/3),end=Math.floor((zone+1)*cells.length/3);
       let total=0;
       const candidates=[];
       for(let row=first+2;row<end-1;row++)for(let col=0;col<cells[row].length;col++){
@@ -117,21 +119,22 @@
     }
     return budgets;
   }
-  function build({columns=6,random=Math.random,stage=1,worldId=1,planetInfluence=0,replayHazards=false}={}){
+  function build({columns=6,random=Math.random,stage=1,worldId=1,rows=ROWS,planetInfluence=0,replayHazards=false}={}){
     if(!Number.isInteger(columns)||columns<6)throw new Error('Descent needs at least six columns');
-    const cells=Array.from({length:ROWS},(_,row)=>Array.from({length:columns},(_,col)=>({
+    if(!Number.isInteger(rows)||rows<24)throw new Error('Descent needs at least 24 rows');
+    const cells=Array.from({length:rows},(_,row)=>Array.from({length:columns},(_,col)=>({
       row,col,tier:null,dead:false,path:false,guide:false,branch:false,hazard:false,special:null,flaskTier:0,motion:null,depositId:-1
     })));
     const terrain=typeof module!=='undefined'&&module.exports?require('./biome-terrain.js'):window.SlimeBiomeTerrain;
-    const plan=terrain.apply(cells.flat(),{columns,rows:ROWS,random});
+    const plan=terrain.apply(cells.flat(),{columns,rows,random});
     // A replay of a purified world still offers its small challenge set.
     // The generator does not change saved influence, art, or campaign progress.
     const encounterInfluence=replayHazards && planetInfluence===0 ? 25 : planetInfluence;
     const {hazards,encounters}=overlayPlanetAnomalies(cells,plan.guideCols,columns,random,worldId,encounterInfluence);
     const rewardBudgets=placeVeins(cells,plan.guideCols,random);
-    return {rows:ROWS,zoneRows:ZONE_ROWS,cells,...plan,hazards,encounters,deposits:[],rewardBudgets,stage};
+    return {rows,zoneRows:rows/3,cells,...plan,hazards,encounters,deposits:[],rewardBudgets,stage};
   }
-  const api=Object.freeze({ROWS,ZONE_ROWS,SECTION_ENDS,ROCK_WEIGHTS,build});
+  const api=Object.freeze({ROWS,ZONE_ROWS,rowsForDepth,SECTION_ENDS,ROCK_WEIGHTS,build});
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.SlimeWorld1Descent=api;
 })();

@@ -1,9 +1,11 @@
 (() => {
   'use strict';
 
+  const CAMPAIGN_DEPTHS = Object.freeze({1:450,3:500,4:550,5:600,6:650});
+  const LEGACY_CAMPAIGN_DEPTH = 500;
   const WORLD_LEVELS = Object.fromEntries([1, 3, 4, 5, 6].map(id => [id, [
       ...Array.from({ length: 5 }, () => ({
-        depth: 500,
+        depth: CAMPAIGN_DEPTHS[id],
         features: { dynamite: false, medkit: true, hazards: true, boss: false },
         utilityCadence: 0, sections: ['descent']
       }))
@@ -55,7 +57,7 @@
 
   // One temporary gameplay template; planets differ only in their presentation.
   for (const world of WORLDS) if (world.active !== false) {
-    Object.assign(world, { sharedDescent: true, targetDepth: 500, cellSize: 72,
+    Object.assign(world, { sharedDescent: true, targetDepth: CAMPAIGN_DEPTHS[world.id], cellSize: 72,
       pathWidth: 3, minPathWidth: 3, turnRate: .08 });
   }
 
@@ -192,6 +194,7 @@
     FOOD_ASSET_ROOT: 'assets/ЕДА/Общий пул/',
     UI_ASSET_ROOT: 'assets/ui/',
     WORLD_LEVELS,
+    LEGACY_CAMPAIGN_DEPTH,
     WORLDS,
     PHYSICS,
     BLOCK_TIERS,

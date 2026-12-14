@@ -556,7 +556,7 @@
     const closedHappy = emotion === 'petting' || emotion === 'pleased';
     const closedJoyEyes = closedHappy || emotion === 'chewing' || emotion === 'savoring';
     const closed = blink || closedHappy || emotion === 'chewing' || emotion === 'savoring' || emotion === 'anticipating';
-    const squint = emotion === 'impact' || emotion === 'power';
+    const squint = emotion === 'power';
     const surprised = emotion === 'surprised' || emotion === 'hungry';
     const grumpy = emotion==='annoyed' || emotion==='scolding';
     const joyful = emotion === 'joy' || closedHappy;
@@ -1449,7 +1449,7 @@
       }
       if(!(hideAccessoryMouth || nativeMouth<.5)){targetCtx.beginPath(); targetCtx.arc(0, radius * .29, radius * .17, Math.PI + .18, Math.PI * 2 - .18); targetCtx.stroke()}
     } else {
-      const squint = emotion === 'impact' || emotion === 'power';
+      const squint = emotion === 'power';
       targetCtx.save();
       if(eyeClosure>0&&eyeClosure<.96){targetCtx.translate(0,eyeY);targetCtx.scale(1,1-eyeClosure*.94);targetCtx.translate(0,-eyeY);}
       if ((hideAccessoryEyes || nativeEyes<.5)) {

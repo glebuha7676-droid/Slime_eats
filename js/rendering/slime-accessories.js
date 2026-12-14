@@ -18,7 +18,7 @@
     entry.loaded.catch(()=>{});
     return entry;
   }
-  const closedLid=(id,{blink=false,emotion='focused'}={})=>id==='lashes'&&(blink||['petting','pleased','chewing','savoring','anticipating','impact','power'].includes(emotion));
+  const closedLid=(id,{blink=false,emotion='focused'}={})=>id==='lashes'&&(blink||['petting','pleased','chewing','savoring','anticipating','power'].includes(emotion));
   function draw(ctx,id,{radius,cuteV2=true,blink=false,eyeClosure=0,emotion='focused'}={}) {
     const fit=fits[id];if(!fit||!Number.isFinite(radius)||radius<=0)return;
     const faceScale=cuteV2?1:.82;

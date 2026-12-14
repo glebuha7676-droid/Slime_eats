@@ -78,8 +78,8 @@ const key='slime_feed_and_fall_save';
      const pixels=page.getContext('2d',{willReadFrequently:true});
      return (i,cols)=>{pixels.clearRect(0,0,224,192);pixels.drawImage(image,i%cols*224,Math.floor(i/cols)*192,224,192,0,0,224,192);return pixels.getImageData(0,0,224,192).data;};
     };
-    const em=await atlas('emoji-reactions-clean.webp'),glam=await atlas('glam-brows-clean.webp');
-    const sigmaTone=await atlas('sigma-portraits-soft.webp');
+    const em=await atlas('emoji-reactions-crosses.webp'),glam=await atlas('glam-brows-clean.webp');
+    const sigmaTone=await atlas('sigma-portraits-readable.webp');
     const inkMass=p=>{
      let light=0,shadow=0;
      for(let k=0;k<p.length;k+=4){if(p[k+3]){if(p[k]>120)light+=p[k+3];else shadow+=p[k+3];}}
@@ -107,6 +107,9 @@ const key='slime_feed_and_fall_save';
        em(15,3).some((n,i)=>i%4===3&&n>0)||!visible(em(16,3),(r,g,b)=>r>180&&g<120))
       throw Error('Emoji stars and mark must be visible without a red flush overlay');
     if(strip(em(6,3),94,108).some(v=>v!==0))throw Error('Emoji hurt contains leftover paint between eyes and mouth');
+    const hurtPixels=em(6,3);
+    for(const x of [67,157])for(const [dx,dy] of [[-13,-8],[13,-8],[0,0],[-13,8],[13,8]])
+     if(hurtPixels[((68+dy)*224+x+dx)*4+3]<200)throw Error('Emoji pain requires two complete X marks');
     // Keep the eye and liner pixels intact below the two newly painted eyebrows.
     if(!equal(strip(glam(0,2),36,108),strip(glam(4,2),36,108))||!equal(strip(glam(4,2),0,108),strip(glam(5,2),0,108)))
       throw Error('Glam eyes changed or the frown brows jump while speaking');
@@ -144,6 +147,8 @@ const key='slime_feed_and_fall_save';
        return [JSON.stringify(core.at(-2)),JSON.stringify(core.at(-1)),core.length===3?JSON.stringify(core[0]):null,angry?calls.at(-1):null];
       };
       const awake=faceOnly('focused',false,12000,0),blink=faceOnly('focused',true,12200,0);
+      const contact=faceOnly('impact',false,12700,0);
+      if(JSON.stringify(contact)!==JSON.stringify(awake))throw Error('Block contact must not display a pain face: '+id+' '+bodyVariant);
       const bite=faceOnly('chewing',false,13200,0), relax=faceOnly('chewing',false,13340,140);
       const annoyed=faceOnly('annoyed',false,14500,0),scold=faceOnly('scolding',false,15000,0);
       if(id==='sigmaFace'){

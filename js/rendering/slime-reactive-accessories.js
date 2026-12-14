@@ -93,7 +93,7 @@
     pair.forEach(([x,y,w,angle],i)=>fitSprite(ctx,'cat-ear',radius,x+sway,y,w,{angle:angle*Math.PI/180,mirror:i===1}));
   }
 
-  const quick=new Set(['hurt','impact']);
+  const quick=new Set(['hurt']);
   const joy=new Set(['joy','petting','savoring','pleased']);
   function poseKey(id,o) {
     const e=o.emotion;

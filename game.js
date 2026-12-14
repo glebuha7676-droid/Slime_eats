@@ -629,15 +629,18 @@
     }
     merged.homeMode = value.homeMode === 'endless' ? 'endless' : 'campaign';
     merged.totalRuns = Math.max(0, Math.round(+merged.totalRuns || 0));
+    const oldDepth = window.SlimeGameConfig.LEGACY_CAMPAIGN_DEPTH;
+    const hadCampaignCores = value.planetCampaign?.cores && typeof value.planetCampaign.cores === 'object';
+    const historicalLimit = world => world.sharedDescent ? Math.max(oldDepth, world.targetDepth) : world.targetDepth;
     merged.worldBest = { ...defaultSave.worldBest };
-    for (const world of WORLDS) merged.worldBest[world.id] = clamp(+(value.worldBest?.[world.id] || 0), 0, world.targetDepth);
+    for (const world of WORLDS) merged.worldBest[world.id] = clamp(+(value.worldBest?.[world.id] || 0), 0, historicalLimit(world));
     merged.worldLastRun = { ...defaultSave.worldLastRun };
     for (const world of WORLDS) {
-      merged.worldLastRun[world.id] = clamp(+(value.worldLastRun?.[world.id] || 0), 0, world.targetDepth);
+      merged.worldLastRun[world.id] = clamp(+(value.worldLastRun?.[world.id] || 0), 0, historicalLimit(world));
     }
     const legacyWorldIndex = value.worldTrophies ? 0 : Math.max(0, ACTIVE_WORLD_IDS.indexOf(merged.world));
     const legacyUnlockedWorlds = ACTIVE_WORLDS.filter((world, index) => index <= legacyWorldIndex ||
-      (index > 0 && +(value.worldBest?.[ACTIVE_WORLDS[index - 1].id] || 0) >= ACTIVE_WORLDS[index - 1].targetDepth)).map(world => world.id);
+      (index > 0 && +(value.worldBest?.[ACTIVE_WORLDS[index - 1].id] || 0) >= oldDepth)).map(world => world.id);
     merged.unlockedWorlds = [...new Set([ACTIVE_WORLD_IDS[0], ...(Array.isArray(value.unlockedWorlds) ? value.unlockedWorlds : legacyUnlockedWorlds)])]
       .filter(id => ACTIVE_WORLD_IDS.includes(Number(id))).map(Number);
     // Archive old global XP as history, without assigning it to an unrelated slime.
@@ -652,19 +655,23 @@
     delete merged.worldTrophies;
     for (let index = 1; index < ACTIVE_WORLDS.length; index += 1) {
       const previous = ACTIVE_WORLDS[index - 1];
-      if (merged.worldBest[previous.id] >= previous.targetDepth && !merged.unlockedWorlds.includes(ACTIVE_WORLDS[index].id)) merged.unlockedWorlds.push(ACTIVE_WORLDS[index].id);
+      if (!hadCampaignCores && merged.worldBest[previous.id] >= oldDepth && !merged.unlockedWorlds.includes(ACTIVE_WORLDS[index].id)) merged.unlockedWorlds.push(ACTIVE_WORLDS[index].id);
     }
     merged.unseenWorlds = [...new Set((Array.isArray(value.unseenWorlds) ? value.unseenWorlds : []).map(Number))]
       .filter(id => id !== ACTIVE_WORLD_IDS[0] && merged.unlockedWorlds.includes(id));
     const finalWorld = ACTIVE_WORLDS[ACTIVE_WORLDS.length - 1];
-    merged.gameCompleted = Boolean(value.gameCompleted || (finalWorld && merged.worldBest[finalWorld.id] >= (finalWorld.targetDepth || 500)));
+    // A descent reaches a core; it does not mean that core has been cleared.
+    // Keep existing Endless access, including saves from before core HP existed.
+    merged.gameCompleted = Boolean(value.gameCompleted || (hadCampaignCores
+      ? value.planetCampaign.cores.source != null && merged.planetCampaign.cores.source === 0
+      : finalWorld && merged.worldBest[finalWorld.id] >= oldDepth));
     merged.lastRunDepth = {};
     merged.levelFailures = {};
     for (const world of WORLDS) {
       for (let level = 1; level <= LEVEL_COUNT; level += 1) {
         const key = `${world.id}:${level}`;
         const targetDepth = world.targetDepth || 500;
-        const recordedDepth = clamp(+(value.lastRunDepth?.[key] || 0), 0, targetDepth);
+        const recordedDepth = clamp(+(value.lastRunDepth?.[key] || 0), 0, historicalLimit(world));
         const completedDepth = merged.worldBest[world.id] >= targetDepth ? targetDepth : 0;
         merged.lastRunDepth[key] = Math.max(recordedDepth, completedDepth);
         merged.levelFailures[key] = clamp(Math.round(+(value.levelFailures?.[key] || 0)), 0, 99);
@@ -4664,7 +4671,7 @@
     const cellSize = VIEW_W / columns;
     const tutorialPhase = !endless && world.id === 1 ? (save.tutorialStep === 'play' ? 1 : save.tutorialStep === 'second-play' ? 2 : 0) : 0;
     if (tutorialPhase) world.targetDepth = 350;
-    const rowCount = tutorialPhase ? window.SlimeTutorialDescent.ROWS[tutorialPhase] : world.sharedDescent ? window.SlimeWorld1Descent.ROWS : 140;
+    const rowCount = tutorialPhase ? window.SlimeTutorialDescent.ROWS[tutorialPhase] : world.sharedDescent ? window.SlimeWorld1Descent.rowsForDepth(world.targetDepth) : 140;
     const finishY = 285 + rowCount * cellSize + cellSize * 1.5;
     const gridOffsetX = 0;
     const categoryVisuals = menuCategoryLevels();
@@ -5040,7 +5047,7 @@
     const coreHp=save.planetCampaign.cores[planet?.id]??100;
     runState.hazardStage=coreHp>75?1:coreHp>50?2:coreHp>25?3:4;
     const normal = window.SlimeWorld1Descent.build({
-      columns:runState.columns, stage:runState.hazardStage, worldId:runState.worldId,
+      columns:runState.columns, rows:runState.tutorialPhase ? window.SlimeWorld1Descent.ROWS : runState.rowCount, stage:runState.hazardStage, worldId:runState.worldId,
       planetInfluence:runState.tutorialPhase ? 0 : coreHp, replayHazards:!runState.tutorialPhase
     });
     runState.terrainPlan=normal;
@@ -7417,6 +7424,10 @@
     const result = PLANETS.applyDamage(save.planetCampaign, planet.id, damage);
     save.planetCampaign = result.campaign;
     run.planetCoreApplied = true; run.coreStrikeEvent = result.event;
+    if (result.event?.planetId === 'source' && result.event.from > 0 && result.event.to === 0) {
+      run.isFinalCompletion = true;
+      save.gameCompleted = true;
+    }
     run.coreNewlyOpened = save.planetCampaign.unlocked.filter(id => !before.includes(id));
     for (const id of run.coreNewlyOpened) {
       const worldId = PLANETS.get(id).worldId; if (!worldId) continue;
@@ -7693,7 +7704,7 @@
 
     const amount=block.planetDamage??ENERGY.CONFIG.hazard;
     const spent=ENERGY.hazard(run,timestamp,amount);
-    if(!spent&&block.techAttack)return false;
+    if(!spent)return false;
     run.lastHeartLossAt = timestamp;
     run.hazardImpact={x:clamp(slime.x,block.x,block.x+block.w),y:clamp(slime.y,block.y,block.y+block.h),nx:collision.nx,ny:collision.ny,kind:block.planetKind};
     run.shake = Math.max(run.shake, 7.5);
@@ -9650,12 +9661,13 @@
     damage=weakened;
     shareGlitchHit(block, damage, timestamp);
     const destroysImmediately = !frostContact && !unbreakable && ((!weakenedHit&&(breaksOnTouch||piercing)) || damage >= hpBefore);
-    if (!frozenSlime) {run.healthFlash=1;run.healthFlashTime=.22;}
-    run.shake = Math.max(run.shake, clamp(impactSpeed / 165, 1.0, destroysImmediately ? 3.8 : 5.8));
-    if (!frozenSlime) {
-      run.emotion = destroysImmediately ? 'impact' : 'focused';
+    const reacting = timestamp < run.emotionUntil && ['hurt','power','joy'].includes(run.emotion);
+    if (!frozenSlime && !reacting) {
+      run.healthFlash=1;run.healthFlashTime=.22;
+      run.emotion = 'focused';
       run.emotionUntil = timestamp + 260;
     }
+    run.shake = Math.max(run.shake, clamp(impactSpeed / 165, 1.0, destroysImmediately ? 3.8 : 5.8));
 
     if (destroysImmediately) {
       const pressBreak = rockContact && !cosmosImpact && !ramDamage && !block.elementalSnowflake;
@@ -16312,9 +16324,6 @@
     const newlyOpened = run.coreNewlyOpened || [];
     const unlockedSkin = { 1: 'cat', 3: 'dumpling' }[world.id];
     if (unlockedSkin && !save.unlockedSkins.includes(unlockedSkin)) save.unlockedSkins.push(unlockedSkin);
-    // Magma is no longer the campaign finale: two more planets follow it.
-    run.isFinalCompletion = false;
-    if (run.isFinalCompletion) save.gameCompleted = true;
     sound('win');
     endRun(true, coreEvent
       ? `${coreEvent.from>0&&coreEvent.to===0?'Ядро очищено!':`Ядру нанесено ${coreEvent.damage}% урона.`}${newlyOpened.length ? ' Новая планета открыта!' : ''}`
