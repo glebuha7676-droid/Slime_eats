@@ -16,7 +16,7 @@ const key='slime_feed_and_fall_save';
     if(this.canvas.id==='menuSlimeCanvas'&&window.captureFoodFace){
       const el=document.querySelector('#slime');
       const path=typeof image.src==='string'?new URL(image.src).pathname:'';
-      const face=path.match(/\/(\w+)-rig\.webp$/)?.[1];
+      const face=path.match(/\/(\w+)-(?:rig|brows-clean)\.webp$/)?.[1];
       if(face){
        if(!current)current={at:performance.now(),art:[],classes:el.className};
        current.art.push([face,args.slice(0,4),this.globalAlpha]);

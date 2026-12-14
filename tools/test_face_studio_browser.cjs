@@ -50,6 +50,24 @@ const key='slime_feed_and_fall_save';
     const states=['focused','anticipating','chewing','savoring','petting','pleased','surprised','annoyed','scolding','impact','power','hurt','joy'];
     const avatars=['','fireUltra','frostUltra','electricUltra','infinity','sporesUltra','psionicsUltra','anomalyAbsolute'];
     const ids=['animeFace','emojiFace','robloxFace','sigmaFace'], counts={};
+    const atlas=async(path)=>{
+     const image=new Image();
+     image.src=SlimeGameAssets.versionedAsset('assets/ui/wardrobe/faces/'+path);
+     await image.decode();
+     const page=document.createElement('canvas');page.width=224;page.height=192;
+     const pixels=page.getContext('2d',{willReadFrequently:true});
+     return (i,cols)=>{pixels.clearRect(0,0,224,192);pixels.drawImage(image,i%cols*224,Math.floor(i/cols)*192,224,192,0,0,224,192);return pixels.getImageData(0,0,224,192).data;};
+    };
+    const em=await atlas('emoji-classic-clean.webp'),glam=await atlas('glam-brows-clean.webp');
+    const strip=(p,a,b)=>p.slice(a*224*4,b*224*4);
+    const equal=(a,b)=>a.every((v,i)=>v===b[i]);
+    if(!equal(strip(em(0,3),37,108),strip(em(5,3),37,108))||!equal(strip(em(0,3),37,108),strip(em(9,3),37,108)))
+      throw Error('Emoji scold moved or resized its eyes');
+    if(strip(em(6,3),94,108).some(v=>v!==0))throw Error('Emoji hurt contains leftover paint between eyes and mouth');
+    // Keep the eye and liner pixels intact below the two newly painted eyebrows.
+    if(!equal(strip(glam(0,2),36,108),strip(glam(4,2),36,108))||!equal(strip(glam(4,2),0,108),strip(glam(5,2),0,108)))
+      throw Error('Glam eyes changed or the frown brows jump while speaking');
+
     const hash=(x,y,w,h)=>c.getImageData(x,y,w,h).data.reduce((a,n)=>Math.imul(a^n,16777619),2166136261)>>>0;
     for(const id of ids){
      const decoded=await SlimeReactiveAccessories.whenReady(id);
