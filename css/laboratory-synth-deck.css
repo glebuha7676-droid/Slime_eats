@@ -286,7 +286,7 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
   background: radial-gradient(ellipse, #fff 5%, #eafdffdc 21%, #9da2ffc7 36%, #7e9bf148 53%, transparent 72%);
 }
 [data-reactor-state='spent'] .lab-synthesis-machine[data-refit] .lab-core-reactor img {
-  transform: translate(3%,36%) rotate(16deg) scale(1.03,.76);
+  transform: translate(3%,23%) rotate(13deg);
   filter: grayscale(1) brightness(.66) contrast(1.08);
   opacity: 1;
   animation: none;
@@ -294,34 +294,38 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
 [data-reactor-state='spent'] .lab-core-reactor i { opacity: 0; animation: none; }
 [data-reactor-state='spent'] .lab-core-reactor .lab-core-seat { opacity: .8; }
 [data-reactor-state='shutdown'] .lab-synthesis-machine[data-refit] .lab-core-reactor img {
-  animation: lab-core-shutdown 1.53s linear both;
+  animation: lab-core-shutdown 1.02s linear both;
 }
-[data-reactor-state='shutdown'] .lab-core-reactor .lab-core-flare { animation: lab-core-flare .39s ease-out .59s both; }
-[data-reactor-state='shutdown'] .lab-core-reactor .lab-core-seat { animation: lab-core-contact .49s ease-out 1.04s both; }
+[data-reactor-state='shutdown'] .lab-core-reactor .lab-core-flare { animation: lab-core-flare .32s ease-out .41s both; }
+[data-reactor-state='shutdown'] .lab-core-reactor .lab-core-seat { animation: lab-core-contact .31s ease-out .71s both; }
 [data-reactor-state='shutdown'] .lab-synthesis-machine[data-refit] .lab-core-reactor i {
-  animation: lab-core-lift-off .28s ease-out .59s both;
+  animation: lab-core-lift-off .18s ease-out .41s both;
 }
-:is([data-reactor-state='spent'], [data-reactor-state='shutdown']) .lab-synthesis-machine[data-refit] .lab-dock-lamp {
+[data-reactor-state='spent'] .lab-synthesis-machine[data-refit] .lab-dock-lamp {
   opacity: .35;
 }
-:is([data-reactor-state='spent'], [data-reactor-state='shutdown']) .lab-synthesis-machine[data-refit] .lab-dock-lamp::before,
-:is([data-reactor-state='spent'], [data-reactor-state='shutdown']) .lab-synthesis-machine[data-refit] .lab-dock-lamp::after {
+[data-reactor-state='spent'] .lab-synthesis-machine[data-refit] .lab-dock-lamp::before,
+[data-reactor-state='spent'] .lab-synthesis-machine[data-refit] .lab-dock-lamp::after {
   opacity: 0;
   animation: none;
 }
 @keyframes lab-core-shutdown {
-  0% { transform: translateY(0) rotate(-2deg); filter: brightness(1.06) saturate(1.1); }
-  12% { transform: translate(-2%,-5%) rotate(-5deg); filter: brightness(1.24) saturate(1.16); }
-  19% { transform: translate(4%,-7%) rotate(5deg); }
-  24% { transform: translate(-5%,-8%) rotate(-6deg); }
-  29% { transform: translate(5%,-9%) rotate(7deg); }
-  34% { transform: translate(-5%,-11%) rotate(-7deg); filter: brightness(1.72) saturate(1.34); }
-  39% { transform: translateY(-13%) rotate(0) scale(1.09); filter: brightness(2.5) saturate(.9); }
-  48% { transform: translateY(-11%) rotate(9deg) scale(1); filter: grayscale(1) brightness(.66) contrast(1.08); animation-timing-function: cubic-bezier(.49,.04,.86,.46); }
-  68% { transform: translate(1%,39%) rotate(12deg) scale(1.08,.67); filter: grayscale(1) brightness(.66) contrast(1.08); animation-timing-function: ease-out; }
-  77% { transform: translate(2%,24%) rotate(21deg) scale(.98,.88); animation-timing-function: ease-in; }
-  88% { transform: translate(3%,37%) rotate(15deg) scale(1.05,.73); }
-  100% { transform: translate(3%,36%) rotate(16deg) scale(1.03,.76); filter: grayscale(1) brightness(.66) contrast(1.08); }
+  0% { transform: var(--core-release-pose, none); filter: var(--core-release-light, brightness(1)); }
+  13% { transform: translate(-2%,-6%) rotate(-3deg); filter: brightness(1.20) saturate(1.12); }
+  23% { transform: translate(3%,-8%) rotate(3deg); }
+  32% { transform: translate(-3%,-10%) rotate(-3deg); filter: brightness(1.52) saturate(1.16); }
+  41% { transform: translateY(-11%) rotate(2deg); filter: brightness(2.15) saturate(.9); }
+  47% {
+    transform: translateY(-10%) rotate(3deg);
+    filter: grayscale(1) brightness(.66) contrast(1.08);
+    animation-timing-function: cubic-bezier(.44,.02,.82,.39);
+  }
+  70% {
+    transform: translate(2%,23%) rotate(10deg);
+    filter: grayscale(1) brightness(.66) contrast(1.08);
+    animation-timing-function: ease-out;
+  }
+  100% { transform: translate(3%,23%) rotate(13deg); filter: grayscale(1) brightness(.66) contrast(1.08); }
 }
 @keyframes lab-core-lift-off { 0% { opacity: .88; } 100% { opacity: 0; } }
 @keyframes lab-core-flare {

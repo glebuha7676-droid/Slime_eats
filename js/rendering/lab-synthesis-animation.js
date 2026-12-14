@@ -53,7 +53,8 @@
 
   const CONDUIT_TAIL_OPACITY = [.95, .60, .46, .32, .20];
 
-  function drawConduit(context, geometry, light, time) {
+  const LAST_CORE_PACKETS = [.08, .31, .56];
+  function drawConduit(context, geometry, light, time, finalCharge) {
     const release = 1 - smooth(2.03, REVEAL + .16, time);
     if (time < .08 || release <= 0) return;
     const { points, lengths, clip, unit } = geometry;
@@ -61,13 +62,16 @@
     const size = unit * .040;
     const cycle = .28;
     const travelTime = .65;
-    const first = Math.max(0, Math.ceil((time - .08 - travelTime) / cycle));
-    const last = Math.min(7, Math.floor((time - .08) / cycle));
+    const first = finalCharge ? 0 : Math.max(0, Math.ceil((time - .08 - travelTime) / cycle));
+    const last = finalCharge ? LAST_CORE_PACKETS.length - 1 : Math.min(7, Math.floor((time - .08) / cycle));
     context.save();
     context.clip(clip);
     context.globalCompositeOperation = 'screen';
     for (let index = first; index <= last; index++) {
-      const progress = (time - .08 - index * cycle) / travelTime;
+      const emission = finalCharge ? LAST_CORE_PACKETS[index] : .08 + index * cycle;
+      const progress = (time - emission) / travelTime;
+      if (progress < 0 || progress > 1 + .037 * (CONDUIT_TAIL_OPACITY.length - 1)) continue;
+      const packetSize = finalCharge && index === last ? 1.26 : 1;
       const intensity = smooth(0, .13, progress) * (1 - smooth(.81, 1, progress)) * release;
       for (let tail = CONDUIT_TAIL_OPACITY.length - 1; tail >= 0; tail--) {
         const sample = progress - tail * .037;
@@ -78,7 +82,7 @@
         const fraction = (along - lengths[next - 1]) / (lengths[next] - lengths[next - 1]);
         const x = points[next - 1][0] + (points[next][0] - points[next - 1][0]) * fraction;
         const y = points[next - 1][1] + (points[next][1] - points[next - 1][1]) * fraction;
-        const radius = size * (1 - tail * .10);
+        const radius = size * packetSize * (1 - tail * .10);
         context.globalAlpha = intensity * CONDUIT_TAIL_OPACITY[tail];
         context.drawImage(light, x - radius, y - radius, radius * 2, radius * 2);
       }
@@ -86,7 +90,7 @@
     context.restore();
   }
 
-  function play(tray, { isActive, onProgress, onReveal }) {
+  function play(tray, { isActive, onProgress, onReveal, finalCharge = false }) {
     const canvas = tray.querySelector('.lab-synthesis-visual');
     const dish = tray.querySelector('.lab-tray-food-art');
     const context = canvas?.getContext('2d');
@@ -176,7 +180,7 @@
 
       context.setTransform(density, 0, 0, density, 0, 0);
       context.clearRect(0, 0, width, height);
-      if (conduit) drawConduit(context, conduit, violet, time);
+      if (conduit) drawConduit(context, conduit, violet, time, finalCharge);
       const glow = (x, y, radiusX, radiusY, opacity, texture = halo) => {
         context.globalAlpha = opacity;
         context.drawImage(texture, x - radiusX, y - radiusY, radiusX * 2, radiusY * 2);

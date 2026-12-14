@@ -17046,7 +17046,7 @@
           </div>`}
         </div>
       </div>
-      <p class="lab-synthesis-status" role="status" aria-live="polite">${exhausted ? 'Ядро исчерпано' : reactorSpent ? 'Последняя сила открыта · Ядро исчерпано' : result ? 'Сила синтезирована!' : 'Сила ещё закрыта'}</p>
+      <p class="lab-synthesis-status" role="status" aria-live="polite">${reactorSpent ? 'Ядро иссякло' : result ? 'Сила синтезирована!' : 'Сила ещё закрыта'}</p>
       ${exhausted ? '<div class="lab-synth-shutdown">Аппарат закрыт</div>' : `<div class="lab-synth-action">${result
         ? `<button class="lab-action lab-synth-button" id="labEquipSynthesized" type="button" data-synthesized="${id}"><b>Выбрать силу</b></button>`
         : `<button class="lab-action lab-synth-button" id="labUnlockMutation" type="button" data-unlock-mutation="${id}" ${canBuy ? '' : 'disabled'}><b>Синтезировать</b>${laboratoryCurrency(cost)}</button>`}
@@ -17089,11 +17089,41 @@
     const buttonLabel = synthButton.querySelector('b');
     const progress = synthButton.querySelector('[role="progressbar"]');
     const isActive = () => token === mutationAnimationToken && pane.isConnected;
+    const finalSynthesis = allSynthesesUnlocked();
+    let reactorFinish;
+    const startReactorExhaustion = () => {
+      if (!finalSynthesis || reactorFinish) return;
+      const core = pane.querySelector('.lab-core-reactor img');
+      const seat = pane.querySelector('.lab-core-seat');
+      const pose = getComputedStyle(core);
+      core.style.setProperty('--core-release-pose', pose.transform);
+      core.style.setProperty('--core-release-light', pose.filter);
+      status.textContent = 'Передаём последнюю силу';
+      pane.dataset.reactorState = 'shutdown';
+      const animation = core.getAnimations().find(item => item.animationName === 'lab-core-shutdown');
+      const contact = event => {
+        if (event.animationName !== 'lab-core-contact' || !isActive()) return;
+        status.textContent = 'Ядро иссякло';
+        if (!document.hidden) {
+          sound('hitHard');
+          feedback(16);
+        }
+      };
+      seat.addEventListener('animationstart', contact, { once:true });
+      reactorFinish = (animation?.finished.catch(() => {}) ?? Promise.resolve()).then(() => {
+        seat.removeEventListener('animationstart', contact);
+        if (!isActive()) return;
+        pane.dataset.reactorState = 'spent';
+        status.textContent = 'Ядро иссякло';
+        core.style.removeProperty('--core-release-pose');
+        core.style.removeProperty('--core-release-light');
+      });
+    };
     const reveal = () => {
       if (pane.dataset.synthesisRevealed) return;
       pane.dataset.synthesisRevealed = 'true';
       buttonLabel.textContent = 'Сила открыта!';
-      status.textContent = 'Сила синтезирована!';
+      if (!finalSynthesis) status.textContent = 'Сила синтезирована!';
       pane.querySelector('.lab-synth-hint').textContent = 'Блюдо будет ждать на главном экране';
       stopSynthMotor();
       sound('machineReady');
@@ -17115,40 +17145,27 @@
           bar.style.transform = `scaleX(${fraction})`;
           const percent = String(Math.floor(fraction * 100));
           if (progress.getAttribute('aria-valuenow') !== percent) progress.setAttribute('aria-valuenow', percent);
+          if (finalSynthesis && fraction >= .07) startReactorExhaustion();
           if (!forming && fraction >= .30) {
             forming = true;
             pane.dataset.synthesisFlow = 'transfer';
             sound('machineProcess');
-            status.textContent = 'Материализуем блюдо';
+            if (!finalSynthesis) status.textContent = 'Материализуем блюдо';
           }
         },
-        onReveal: reveal
+        onReveal: reveal,
+        finalCharge: finalSynthesis
       });
       if (!isActive()) return;
     }
 
-    reveal();
-    const hasCandidates = !allSynthesesUnlocked();
-    if (!hasCandidates) {
-      status.textContent = 'Последняя сила открыта';
-      pane.dataset.reactorState = 'shutdown';
-      const core = pane.querySelector('.lab-core-reactor img');
-      const landing = pane.querySelector('.lab-core-seat').getAnimations()[0];
-      landing?.ready.then(() => {
-        if (!isActive()) return;
-        // The small seat pulse starts on contact, not when the levitation ends.
-        const delay = Math.max(0, landing.effect.getTiming().delay - (landing.currentTime || 0));
-        setTimeout(() => {
-          if (!isActive() || document.hidden) return;
-          sound('hitHard');
-          feedback(16);
-        }, delay);
-      }, () => {});
-      await core.getAnimations().find(animation => animation.animationName === 'lab-core-shutdown')?.finished.catch(() => {});
+    if (finalSynthesis) {
+      startReactorExhaustion();
+      await reactorFinish;
       if (!isActive()) return;
-      pane.dataset.reactorState = 'spent';
-      status.textContent = 'Последняя сила открыта · Ядро исчерпано';
     }
+    reveal();
+    const hasCandidates = !finalSynthesis;
     pane.querySelector(`[data-synthesis-candidate="${id}"]`)?.remove();
     pane.querySelectorAll('[data-synthesis-step], [data-synthesis-chooser]').forEach(button => { button.disabled = !hasCandidates; });
     const socket = pane.querySelector('.lab-synth-socket');

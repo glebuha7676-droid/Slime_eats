@@ -17,10 +17,6 @@
     legendary:'assets/ui/wardrobe/fx/mote-legendary.webp',
     prismatic:'assets/ui/wardrobe/fx/mote-prismatic.webp'
   });
-  // Fixed examples, never derived from the pending reward, the owned items,
-  // the available pool or the prize roll. They illustrate the synthesis only.
-  const blueprints=['round','moustache','aviator','visor','pirate']
-    .map(id=>[id,`assets/ui/wardrobe/accessories/${id}.webp`]);
   // Alternate lanes and show the five silhouettes before the last tight turn.
   const scanFlights=[
     {side:-1,start:176,span:648,level:.25},{side:1,start:245,span:635,level:.10},
@@ -75,7 +71,7 @@
   };
   const sprites=new Map(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
   function preload(){
-    for(const [key,src] of [...Object.entries(motes),...blueprints]){
+    for(const [key,src] of Object.entries(motes)){
       if(sprites.has(key))continue;
       const image=new Image();image.decoding='async';image.src=src;sprites.set(key,image);
     }
@@ -103,6 +99,42 @@
     return mix(travelTable[i],travelTable[i+1],f-i);
   };
   const quality=['common','rare','epic','legendary','prismatic'];
+  // The fabrication carousel is a visual sample of the whole catalog, not
+  // a reroll or a hint. It never receives odds, ownership or the reserved prize.
+  const scanInk=Object.freeze({
+    common:['56,244,160','202,255,225'],rare:['48,200,255','217,248,255'],
+    epic:['192,89,255','243,214,255'],legendary:['255,185,42','255,245,179'],
+    prismatic:['245,110,218','182,247,255']
+  });
+  const scanRoll=new Uint32Array(1);
+  function visualIndex(length){
+    if(globalThis.crypto?.getRandomValues)return crypto.getRandomValues(scanRoll)[0]%length;
+    return Math.floor(performance.now()*1000)%length;
+  }
+  function shuffled(list){
+    const deck=list.slice();
+    for(let i=deck.length-1;i>0;i--){
+      const j=visualIndex(i+1);[deck[i],deck[j]]=[deck[j],deck[i]];
+    }
+    return deck;
+  }
+  let previousSamples=new Map();
+  function sampleCatalog(){
+    const catalog=window.SlimeWardrobe?.catalogs.accessories??[];
+    const next=new Map();
+    const entries=shuffled(quality).flatMap(tier=>{
+      const all=catalog.filter(e=>e.rarity===tier&&!e.comingSoon&&e.image);
+      const fresh=all.filter(e=>e.id!==previousSamples.get(tier));
+      const pool=fresh.length?fresh:all,entry=pool.length?pool[visualIndex(pool.length)]:null;
+      if(!entry)return [];
+      next.set(tier,entry.id);
+      const image=new Image();image.decoding='async';
+      image.src=window.SlimeGameAssets?.versionedAsset(entry.image)??entry.image;
+      return [{tier,image}];
+    });
+    previousSamples=next;
+    return entries;
+  }
   const flare={common:'18,255,140',rare:'0,183,255',epic:'194,62,255',legendary:'255,166,19',prismatic:'100,168,255'};
   // These textures are only memoized analytic gradients, not artwork. The
   // color, aspect, falloff, placement and timing stay independent.
@@ -137,7 +169,7 @@
     const capsule=$('.wardrobe-capsule'),shell=$('.wardrobe-capsule-shell');
     const imprint=$('.wardrobe-case-imprint'),cap=$('.wardrobe-capsule-top'),base=$('.wardrobe-capsule-bottom');
     const prizeTile=$('.wardrobe-prize-tile'),banner=$('.wardrobe-prize-banner'),mouth=$('.wardrobe-cavity-point');
-    let award=null,emitter=null,ornamentGuard=null;
+    let award=null,emitter=null,ornamentGuard=null,nextSamples=null;
     const platform=$('.wardrobe-platform'),shadow=$('.wardrobe-chest-shadow');
     const canvas=$('.wardrobe-energy');let c=canvas.getContext('2d',{alpha:true});
     const live=new Map();let frame=0,paint=null,dock=null;
@@ -219,7 +251,9 @@
       c.ellipse(x,y,r,r*.49,Math.atan2(dy,dx),0,Math.PI*2);c.fill();
     }
     function star(tier,x,y,size,angle,alpha){
-      const img=sprites.get(tier);
+      flightSprite(sprites.get(tier),x,y,size,angle,alpha);
+    }
+    function flightSprite(img,x,y,size,angle,alpha){
       if(!img?.naturalWidth||alpha<.014)return;
       c.save();c.translate(x,y);c.rotate(angle);c.globalAlpha=Math.min(1,alpha);
       const hh=size*img.height/img.width;
@@ -281,13 +315,14 @@
       c.lineTo(0,-Math.max(.7,size*.105));c.lineTo(size,0);
       c.lineTo(0,Math.max(.7,size*.105));c.closePath();c.fill();c.restore();
     }
-    function flyBlueprints(t,x,y,r,sockets,w){
+    function flySamples(t,x,y,r,sockets,w,samples){
       for(const [i,spec] of scanFlights.entries()){
-        const {side,start,span,level}=spec,q=(t-start)/span;
-        if(q<=0||q>1.16)continue;
+        const {side,start,span,level}=spec,q=(t-start)/span,sample=samples[i];
+        if(q<=0||q>1.16||!sample)continue;
+        const [hue,ink]=scanInk[sample.tier];
         const [sx,sy]=sockets[side<0?1:2];
         const rise=1-(1-clamp(q/.53))**2.12,pass=smooth((q-.46)/.51),pull=clamp((q-.56)/.44)**1.64;
-        const size=Math.max(26,Math.min(w*.15,49,r*.34));
+        const size=Math.max(30,Math.min(w*.17,57,r*.40));
         // Open into a readable profile, then tip and tuck into the cavity.
         const shoulder=x+side*Math.min(w*.36,r*(.79+Math.abs(level)*.18));
         const hover=y-r*level;
@@ -301,29 +336,30 @@
           const trails=.74*Math.sin(Math.PI*clamp(q));
           for(let j=1;j<=2;j++){
             const offset=j*5;
-            spark(px+side*offset,py+offset*.67,.9-j*.13,side*4,2,neutral,a*trails/j,white);
+            spark(px+side*offset,py+offset*.67,1.05-j*.13,side*4,2,hue,a*trails/j,ink);
           }
-          halo(px,py,width*.77,.62,neutral,a*.49);
+          halo(px,py,width*.75,.67,hue,a*.51);
+          if(sample.tier==='prismatic')halo(px+width*.24,py-width*.04,width*.58,.69,ink,a*.37);
           // Keep the actual colours and dark silhouette instead of additive
-          // blending the accessory into cyan light.
+          // blending the accessory into the light.
           c.globalCompositeOperation='source-over';
-          star(blueprints[i][0],px,py,width,roll,a);
+          flightSprite(sample.image,px,py,width,roll,a);
           c.globalCompositeOperation='lighter';
           const shine=pulse(q,.28,.48,.68);
-          edgeSpark(px-side*width*.33,py-width*.15,width*.22,roll-.50,white,a*shine*.68);
+          edgeSpark(px-side*width*.33,py-width*.15,width*.22,roll-.50,ink,a*shine*.77);
           const far=(1-smooth(q/.22))*smooth(q/.045);
-          edgeSpark(sx,sy,width*.35,-1.3,white,a*far*.72);
+          edgeSpark(sx,sy,width*.35,-1.3,ink,a*far*.72);
         }
         const caught=pulse(q,.86,1.01,1.16);
         const cx=x+side*r*.105,cy=y;
-        glassLight(cx,cy,r*.23,.49,neutral,caught*.49);
-        edgeSpark(cx,cy,r*.23,side*.09,white,caught*.87);
+        glassLight(cx,cy,r*.23,.49,hue,caught*.49);
+        edgeSpark(cx,cy,r*.23,side*.09,ink,caught*.87);
         for(let j=0;j<3;j++){
           const u=clamp((q-.92)/.23),sx=cx+side*(4+j*4+u*r*.21),sy=cy-(j*5+u*r*.19);
-          spark(sx,sy,1+j*.35,side*3,-5,neutral,caught*(1-u)*.74,white);
+          spark(sx,sy,1+j*.35,side*3,-5,hue,caught*(1-u)*.74,ink);
         }
       }
-      // A few neutral accents support the readable item silhouettes.
+      // Real rarity gems accompany the staged samples, never the prize roll.
       for(let i=0;i<6;i++){
         const side=i%2===0?-1:1,[sx,sy]=sockets[side<0?1:2];
         const q=(t-236-i*86)/(655-i*17);
@@ -331,7 +367,12 @@
         const u=smooth(q),a=pulse(q,0,.33,1);
         const px=mix(sx,x,u)+side*Math.sin(q*Math.PI)*r*.05;
         const py=mix(sy-r*.12,y,u)-Math.sin(q*Math.PI)*r*(.25+(i%3)*.10);
-        star(i%3===0?'rare':'common',px,py,(7+i%3*3)*(1-.55*u),q*.37*side,a*.82);
+        const tier=samples[i%samples.length]?.tier;
+        if(!tier)continue;
+        halo(px,py,8,.78,scanInk[tier][0],a*.30);
+        c.globalCompositeOperation='source-over';
+        star(tier,px,py,(9+i%3*3)*(1-.45*u),q*.37*side,a*.95);
+        c.globalCompositeOperation='lighter';
       }
     }
     function beamLeaf(x,y,r,angle,width,color,a){
@@ -673,8 +714,8 @@
         const hot=pulse(t,42,390,1290), depth=lift(),
           scan=smooth((t-460)/670), beam=pulse(t,298,575,1240),hit=t-contactMs;
         const yBuild=cradle-depth, showX=r*(.66+.11*scan), edgeY=yBuild+r*(.26-.81*scan);
-        // Emitters lock on in hardware order. The scanner paints the same short
-        // manufactured contour on both sides; no floating orbits or sparks.
+        // Keep the scanner's manufactured contour; its little sockets answer
+        // the coloured material moving along each lane.
         for(let j=0;j<sockets.length;j++){
           const [sx,sy]=sockets[j], side=j===0?0:j===1?-1:1;
           const ready=pulse(t,50+j*110,240+j*115,1230);
@@ -694,16 +735,23 @@
             }
           }
         }
-        for(const [j,point] of (dock?.front??[]).entries()){
-          const activate=pulse(t,72+j*195,214+j*260,1740);
-          halo(...point,r*.075,.40,'201,247,255',activate*.76);
+        for(const [i,sample] of paint.samples.entries()){
+          const {side,start,span}=scanFlights[i],point=(dock?.front??[])[i%3];
+          const response=pulse(t,start+span*.43,start+span*.75,start+span+210);
+          const [hue,ink]=scanInk[sample.tier];
+          const [sx,sy]=sockets[side<0?1:2];
+          halo(sx,sy,r*.16,.60,hue,response*.73);
+          if(point){
+            halo(...point,r*.13,.67,hue,response*.79);
+            halo(...point,r*.051,.58,ink,response*.78);
+          }
         }
         // Painted lips of the animated lid and base, in canvas CSS coordinates.
         const view=canvas.getBoundingClientRect(),lid=cap.getBoundingClientRect(),bin=base.getBoundingClientRect();
         if(view.height && view.width){
           const gapX=(bin.left+bin.width*.5-view.left)*w/view.width;
           const gapY=((lid.top+lid.height*.633+bin.top+bin.height*.68)*.5-view.top)*h/view.height;
-          flyBlueprints(t,gapX,gapY,r,sockets,w);
+          flySamples(t,gapX,gapY,r,sockets,w,paint.samples);
           glassLight(gapX,gapY,r*.78,.69,neutral,pulse(t,420,751,1210)*.62);
         }
         glassLight(x,floor,r*.78,.25,neutral,hot*.43);
@@ -777,8 +825,14 @@
       capsule.style.transform=still?pose(0):poseFor(taps);
       cap.style.transform=hing(0);
     }
+    function prepare(){
+      preload();
+      if(!reduce.matches&&!nextSamples)nextSamples=sampleCatalog();
+    }
     function synthesize(){
-      preload();restore(0,false);const at=time();lit('synth','common',0,at);
+      prepare();restore(0,false);const at=time();lit('synth','common',0,at);
+      if(paint)paint.samples=nextSamples??[];
+      nextSamples=null;
       const run=(node,frames,duration,easing)=>play(node,frames,duration,easing,at);
       const high=lift(), hang=pose(-high),step=ms=>ms/chargeMs;
       run(platform,[{filter:'brightness(1)',transform:'none'},{filter:'brightness(1.11)',transform:'none',offset:.21},
@@ -922,7 +976,7 @@
     }
     document.addEventListener('visibilitychange',resumeReward);
     reduce.addEventListener('change',resumeReward);
-    return {preload,synthesize,restore,tap,open,present,idleReward,stop,destroy(){
+    return {preload:prepare,synthesize,restore,tap,open,present,idleReward,stop,destroy(){
       stop();resize.disconnect();
       document.removeEventListener('visibilitychange',resumeReward);
       reduce.removeEventListener('change',resumeReward);
