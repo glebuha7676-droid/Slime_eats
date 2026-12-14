@@ -60,8 +60,8 @@ const key='slime_feed_and_fall_save';
      const pixels=page.getContext('2d',{willReadFrequently:true});
      return (i,cols)=>{pixels.clearRect(0,0,224,192);pixels.drawImage(image,i%cols*224,Math.floor(i/cols)*192,224,192,0,0,224,192);return pixels.getImageData(0,0,224,192).data;};
     };
-    const em=await atlas('emoji-classic-clean.webp'),glam=await atlas('glam-brows-clean.webp');
-    const sigmaTone=await atlas('sigma-portraits-crisp.webp');
+    const em=await atlas('emoji-reactions-stars.webp'),glam=await atlas('glam-brows-clean.webp');
+    const sigmaTone=await atlas('sigma-portraits-lids.webp');
     const inkMass=p=>{
      let light=0,shadow=0;
      for(let k=0;k<p.length;k+=4){if(p[k+3]){if(p[k]>120)light+=p[k+3];else shadow+=p[k+3];}}
@@ -73,8 +73,21 @@ const key='slime_feed_and_fall_save';
     }
     const strip=(p,a,b)=>p.slice(a*224*4,b*224*4);
     const equal=(a,b)=>a.every((v,i)=>v===b[i]);
-    if(!equal(strip(em(0,3),37,108),strip(em(5,3),37,108))||!equal(strip(em(0,3),37,108),strip(em(9,3),37,108)))
-      throw Error('Emoji scold moved or resized its eyes');
+    for(let i=0;i<10;i++){
+     if(!equal(strip(sigmaTone(i,3),0,47),strip(sigmaTone(i+10,3),0,47))||
+        !equal(strip(sigmaTone(i,3),77,192),strip(sigmaTone(i+10,3),77,192)))
+      throw Error('Sigma blink changed pixels outside the eyelids at '+i);
+    }
+    if(!equal(strip(em(5,3),0,108),strip(em(9,3),0,108))||
+       equal(strip(em(5,3),37,108),strip(em(0,3),37,108)))
+      throw Error('Emoji scold must keep its own eyes throughout speech');
+    const visible=(pixels,test)=>{
+     for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>35&&test(pixels[i],pixels[i+1],pixels[i+2]))return true;
+     return false;
+    };
+    if(!visible(strip(em(2,3),38,108),(r,g,b)=>r>230&&g>150&&b<170)||
+       !visible(em(15,3),(r,g,b)=>r>200&&g<85)||!visible(em(16,3),(r,g,b)=>r>180&&g<120))
+      throw Error('Emoji gold stars, red flush or anger mark missing');
     if(strip(em(6,3),94,108).some(v=>v!==0))throw Error('Emoji hurt contains leftover paint between eyes and mouth');
     // Keep the eye and liner pixels intact below the two newly painted eyebrows.
     if(!equal(strip(glam(0,2),36,108),strip(glam(4,2),36,108))||!equal(strip(glam(4,2),0,108),strip(glam(5,2),0,108)))
@@ -107,8 +120,10 @@ const key='slime_feed_and_fall_save';
         if(calls.length!==1||calls[0][3]!==224||calls[0][4]!==192)throw Error('Sigma must paint one complete portrait');
         return JSON.stringify(calls[0]);
        }
-       if(calls.length!==(id==='emojiFace'?3:2))throw Error('Missing or duplicate face channel for '+id);
-       return [JSON.stringify(calls.at(-2)),JSON.stringify(calls.at(-1)),calls.length===3?JSON.stringify(calls[0]):null];
+       const angry=id==='emojiFace'&&['annoyed','scolding'].includes(emotion);
+       if(calls.length!==(id==='emojiFace'?(angry?5:3):2))throw Error('Missing or duplicate face channel for '+id);
+       const core=angry?calls.slice(1,-1):calls;
+       return [JSON.stringify(core.at(-2)),JSON.stringify(core.at(-1)),core.length===3?JSON.stringify(core[0]):null];
       };
       const awake=faceOnly('focused',false,12000,0),blink=faceOnly('focused',true,12200,0);
       const bite=faceOnly('chewing',false,13200,0), relax=faceOnly('chewing',false,13340,140);
@@ -118,6 +133,10 @@ const key='slime_feed_and_fall_save';
        const hurt=faceOnly('hurt',false,16200,0);
        const pleased=faceOnly('pleased',false,16900,0);
        const starts=faceOnly('scolding',false,17800,0),speaks=faceOnly('scolding',false,17922,122);
+       const scoldBlink=faceOnly('scolding',true,17923,123);
+       const getTile=str=>{const [,x,y]=JSON.parse(str);return y/192*3+x/224;};
+       if(getTile(scoldBlink)!==getTile(speaks)+10||getTile(blink)!==getTile(awake)+10)
+        throw Error('Sigma blink must keep the active expression');
        const poses=[awake,blink,bite,relax,annoyed,poke,hurt,pleased,speaks];
        if(new Set(poses).size!==poses.length||starts===speaks)throw Error('Sigma reaction should use distinct full art: '+bodyVariant);
       }else{
