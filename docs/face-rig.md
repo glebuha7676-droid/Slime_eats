@@ -1,5 +1,5 @@
 # Slime Eats: cosmetic face lanes
-The live avatar still uses its existing body, deformation, head anchors and native face art. All four atlases replace the eye and mouth channels independently. Emoji owns its blush stamp; Sigma uses two strips that meet at a common seam so the painted nose, jaw and chin stay continuous. Both cosmetics suppress native blush; the emoji stamp stays fixed during motion. A fitted face owns its channels for every event. No intermediate frame may show native eyes or mouth under it.
+The live avatar still uses its existing body, deformation, head anchors and native face art. Anime, Glam and Emoji replace the eye and mouth channels independently. Emoji supplies a fixed blush stamp. Sigma instead uses complete hand-aligned portraits; draw one full frame per expression with `whole: true`, never composite a second mouth. A fitted face owns its channels for every event. No intermediate frame may show native eyes or mouth under it.
 
 Events follow the real render inputs: focus, dish anticipation, chewing, savoring, petting, pleasure, surprise/poke, annoyed, scolding, impact, hurt, joy and power. The old internal `hungry` event is used to anticipate a dish; it is not a standalone hunger expression. Additional inputs use the selected face's own neutral pose. Blink changes only the eye channel. Blinking and chewing retain the same landmarks, not a crop-specific scale.
 
@@ -8,3 +8,5 @@ To make another face, prepare an alpha WebP sprite sheet, uniquely named in `ass
 The experimental two-up studio is a separate Pages route. It reuses the game's avatar, fitting tables, and contact timing. `tools/stage_face_studio.py` installs the route after the Pages bundle; the Yandex ZIP and game save never see it. Remove the single Pages step and the studio source to disable the experiment without removing the four cosmetic updates.
 
 In the real home feeding sequence, the bite samples the actual chew timer rather than drifting from the body animation. The transformation still flashes, but that flash is capped on faces owned by the rig so that it cannot wash the cosmetic out.
+
+The canonical stand is `preview/face-studio/`. Both public entry points use content-addressed bundles. A face that must bypass already active, older service workers needs a different asset path, not just another query string: the asset worker keys entries by pathname.

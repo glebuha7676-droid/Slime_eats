@@ -15,7 +15,7 @@ const key='slime_feed_and_fall_save';
    await context.addInitScript(key=>{
     if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({schemaVersion:29,tutorialStep:'done',onboarding:{version:7,enabled:false},world:1,unlockedMutations:['fire'],mutationLevels:{fire:3},activeMutationPool:['fire'],researchUnits:900,sound:false,wardrobe:{accessories:['animeFace','emojiFace','robloxFace','sigmaFace','catHeadphones']}}));
    },key);
-   await page.goto(address+'preview/faces/');
+   await page.goto(address+'preview/face-studio/');
    await page.waitForFunction(()=>document.documentElement.dataset.ready==='true',null,{timeout:13000});
    const before=await page.evaluate(key=>localStorage.getItem(key),key);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow');
@@ -73,25 +73,31 @@ const key='slime_feed_and_fall_save';
        const o={radius:100,cuteV2:true,emotion,blink,timestamp,emotionTime,bodyVariant};
        const p=SlimeReactiveAccessories.pose(c,id,o);SlimeReactiveAccessories.drawFace(c,id,o,p);
        c.drawImage=draw;c.restore();
+       if(id==='sigmaFace'){
+        if(calls.length!==1||calls[0][3]!==224||calls[0][4]!==192)throw Error('Sigma must paint one complete portrait');
+        return JSON.stringify(calls[0]);
+       }
        if(calls.length!==(id==='emojiFace'?3:2))throw Error('Missing or duplicate face channel for '+id);
        return [JSON.stringify(calls.at(-2)),JSON.stringify(calls.at(-1)),calls.length===3?JSON.stringify(calls[0]):null];
       };
       const awake=faceOnly('focused',false,12000,0),blink=faceOnly('focused',true,12200,0);
-      if(awake[0]===blink[0]||awake[1]!==blink[1]||awake[2]!==blink[2])throw Error('Blink must only change eyes: '+id+' '+bodyVariant);
       const bite=faceOnly('chewing',false,13200,0), relax=faceOnly('chewing',false,13340,140);
-      if((id!=='emojiFace'&&bite[0]!==awake[0])||bite[0]!==relax[0]||bite[1]===relax[1]||bite[2]!==relax[2])throw Error('Chew must only move mouth: '+id+' '+bodyVariant);
       const annoyed=faceOnly('annoyed',false,14500,0),scold=faceOnly('scolding',false,15000,0);
-      if(annoyed[0]===awake[0]||scold[0]===awake[0]||scold[2]!==awake[2])throw Error('Scolding must frown without drifting stamped detail: '+id);
-      if(id==='emojiFace'){
-       const y=faceOnly('joy',false,15800,0), h=faceOnly('hurt',false,16500,0);
-       if(annoyed[0]===scold[0]||y[0]===h[0]||y[1]===h[1]||y[2]!==h[2])throw Error('Emoji reactions must stay distinct with fixed cheeks');
-      }
       if(id==='sigmaFace'){
-       const poked=faceOnly('surprised',false,22500,0), lifted=faceOnly('surprised',false,22670,170);
-       const hurt=faceOnly('hurt',false,23200,0), recovered=faceOnly('hurt',false,23455,255);
-       const frown=faceOnly('scolding',false,24200,0), talks=faceOnly('scolding',false,24313,113);
-       if(poked[0]===lifted[0]||poked[1]===lifted[1]||hurt[0]===recovered[0]||hurt[1]===recovered[1]||
-          frown[0]!==talks[0]||frown[1]===talks[1])throw Error('Missing Sigma expression beats: '+bodyVariant);
+       const poke=faceOnly('surprised',false,15700,0);
+       const hurt=faceOnly('hurt',false,16200,0);
+       const pleased=faceOnly('pleased',false,16900,0);
+       const starts=faceOnly('scolding',false,17800,0),speaks=faceOnly('scolding',false,17922,122);
+       const poses=[awake,blink,bite,relax,annoyed,poke,hurt,pleased,speaks];
+       if(new Set(poses).size!==poses.length||starts===speaks)throw Error('Sigma reaction should use distinct full art: '+bodyVariant);
+      }else{
+       if(awake[0]===blink[0]||awake[1]!==blink[1]||awake[2]!==blink[2])throw Error('Blink must only change eyes: '+id+' '+bodyVariant);
+       if(bite[0]!==awake[0]||bite[0]!==relax[0]||bite[1]===relax[1]||bite[2]!==relax[2])throw Error('Chew must only move mouth: '+id+' '+bodyVariant);
+       if(annoyed[0]===awake[0]||scold[0]===awake[0]||scold[2]!==awake[2])throw Error('Scolding must frown without drifting stamped detail: '+id);
+       if(id==='emojiFace'){
+        const y=faceOnly('joy',false,15800,0), h=faceOnly('hurt',false,16500,0);
+        if(annoyed[0]===scold[0]||y[0]===h[0]||y[1]===h[1]||y[2]!==h[2])throw Error('Emoji reactions must stay distinct with fixed cheeks');
+       }
       }
       for(const emotion of states){
        const props={emotion,radius:100,timestamp:14000,cuteV2:true};

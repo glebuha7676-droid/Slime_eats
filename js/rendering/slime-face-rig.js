@@ -6,9 +6,9 @@
   const base='assets/ui/wardrobe/faces/';
   const configs={
     animeFace:{file:base+'anime-rig.webp',columns:3,w:1.55,eyes:.061,mouth:.365,mouthScale:1.14,map:{calm:0,blink:1,joy:2,power:3,poke:4,annoyed:5,scold:5,hurt:6,chew:7,chewEyes:0,content:8}},
-    emojiFace:{file:base+'emoji-rig.webp',columns:3,w:1.43,eyes:.008,mouth:.365,nativeCheeks:false,detail:{tile:11,y:.282},map:{calm:0,blink:1,joy:2,poke:3,annoyed:4,scold:5,hurt:6,chew:7,chewEyes:0,content:8,power:5,chewClosed:10,talkClosed:9,talkOpen:5,expect:12}},
+    emojiFace:{file:base+'emoji-classic-rig.webp',columns:3,w:1.43,eyes:.008,mouth:.365,nativeCheeks:false,detail:{tile:11,y:.282},map:{calm:0,blink:1,joy:2,poke:3,annoyed:4,scold:5,hurt:6,chew:7,chewEyes:0,content:8,power:5,chewClosed:10,talkClosed:9,talkOpen:5,expect:12}},
     robloxFace:{file:base+'glam-rig.webp',columns:2,w:1.48,eyes:.055,mouth:.460,mouthScale:.94,map:{calm:0,blink:1,chew:2,chewEyes:0,chewClosed:6,poke:3,annoyed:4,scold:4,talkOpen:5,hurt:7,expect:3}},
-    sigmaFace:{file:base+'sigma-rig.webp',columns:3,w:1.52,eyes:.016,mouth:.586,nativeCheeks:false,joined:true,map:{calm:0,blink:1,chew:2,chewEyes:0,poke:3,hurt:7,annoyed:4,scold:11,chewClosed:5,talkOpen:6,joy:8,content:9,surprisePeak:10,power:11,expect:12,settle:13}}
+    sigmaFace:{file:base+'sigma-portraits.webp',columns:3,w:1.52,eyes:.016,mouth:.586,nativeCheeks:false,whole:true,map:{calm:0,blink:1,chew:2,chewClosed:5,poke:3,hurt:7,annoyed:4,scold:4,talkOpen:6,joy:8,content:8,power:4,expect:9}}
   };
   const assets=new Map(),timeline=new WeakMap();
   const mq=window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -58,7 +58,7 @@
     const f=o.cuteV2===false?.83:1,r=o.radius;
     const offset=o.cuteV2===false?-.123:0;
     const cfg=configs[id],eyesY=r*(cfg.eyes+offset);
-    return {f,r,eyesY,mouthY:cfg.joined?eyesY+(150-tile.eye*.61)*r*cfg.w*f/tile.w:r*(cfg.mouth+offset)};
+    return {f,r,eyesY,mouthY:cfg.whole?eyesY+(150-tile.eye*.61)*r*cfg.w*f/tile.w:r*(cfg.mouth+offset)};
   }
   function paint(ctx,ref,cfg,i,eyes,x,y,unit,sx=1,sy=1){
     const h=eyes?tile.eye:tile.h-tile.eye;
@@ -79,25 +79,36 @@
     const settle=phase<1&&!mouthing?Math.sin(phase*Math.PI)*.07:0;
     const closing=Math.max(o.blink?1:0,clamp(o.eyeClosure||0));
     const blink=closing>.70;
-    let face=frame(id,active);
-    if(cfg.joined&&motion){
-      // A quick double take, then return to the raised brow; pain releases
-      // back into the signature mouth without changing the jaw silhouette.
-      if(active==='poke'&&age<138)face=cfg.map.surprisePeak;
-      if((active==='hurt'||active==='impact')&&age>215)face=cfg.map.settle;
-      if(active==='content'&&age>340)face=cfg.map.joy;
-    }
-    const eyes=blink?cfg.map.blink:active==='chew'?(cfg.map.chewEyes??cfg.map.calm):face;
     const unit=r*cfg.w*f/tile.w;
-    const gazeX=cfg.joined?0:clamp(o.gazeX||0,-1,1)*r*.035;
-    const gazeY=cfg.joined?0:clamp(o.gazeY||0,-1,1)*r*.022;
+    if(cfg.whole){
+      // These expression plates are full paintings, not eye and mouth
+      // layers. Switching mouth pose never overlays a second set of lips.
+      let portrait=frame(id,active);
+      if(blink&&!mouthing&&active!=='hurt'&&active!=='impact')portrait=cfg.map.blink;
+      else if(active==='chew'){
+        const ms=Number.isFinite(o.emotionTime)&&o.emotionTime>0?o.emotionTime:age;
+        const cycle=clamp(o.chewCycleMs||210,130,320);
+        portrait=motion&&(ms%cycle)/cycle<.42?cfg.map.chew:cfg.map.chewClosed;
+      }else if(active==='scold'){
+        const syllable=motion?(1-Math.cos(age/244*Math.PI*2))*.5:0;
+        portrait=syllable>.56?cfg.map.talkOpen:cfg.map.scold;
+      }else if(active==='poke'&&motion&&age>325)portrait=cfg.map.expect;
+      else if((active==='hurt'||active==='impact')&&motion&&age>270)portrait=cfg.map.annoyed;
+      const sx=(portrait%cfg.columns)*tile.w,sy=Math.floor(portrait/cfg.columns)*tile.h;
+      ctx.drawImage(ref.image,sx,sy,tile.w,tile.h,-tile.w*unit/2,eyesY-tile.eye*.61*unit,tile.w*unit,tile.h*unit);
+      return;
+    }
+    const face=frame(id,active);
+    const eyes=blink?cfg.map.blink:active==='chew'?(cfg.map.chewEyes??cfg.map.calm):face;
+    const gazeX=clamp(o.gazeX||0,-1,1)*r*.035;
+    const gazeY=clamp(o.gazeY||0,-1,1)*r*.022;
     // Face details have their own fixed anchor, unaffected by gaze, blink or jaw squash.
     const d=cfg.detail;
     if(d){
       const offset=o.cuteV2===false?-.123:0;
       paint(ctx,ref,cfg,d.tile,false,0,r*(d.y+offset),unit,d.scale??1);
     }
-    paint(ctx,ref,cfg,eyes,true,gazeX,eyesY+gazeY,unit,1,cfg.joined||blink?1:1-.51*closing-settle);
+    paint(ctx,ref,cfg,eyes,true,gazeX,eyesY+gazeY,unit,1,blink?1:1-.51*closing-settle);
     let mouth=face, stretch=1;
     if(active==='chew'){
       const ms=Number.isFinite(o.emotionTime)&&o.emotionTime>0?o.emotionTime:age;
@@ -108,13 +119,13 @@
       const beat=(1+Math.cos(turn*Math.PI*2))*.5;
       stretch=turn<.43?.85+beat*.15:.91+beat*.09;
     }else if(active==='scold'){
-      const talk=motion?(1-Math.cos(age/(cfg.joined?226:174)*Math.PI*2))*.5:0;
+      const talk=motion?(1-Math.cos(age/174*Math.PI*2))*.5:0;
       mouth=talk>.48?(cfg.map.talkOpen??cfg.map.chew):(cfg.map.talkClosed??frame(id,'scold'));
       stretch=talk>.48?.90+talk*.10:1;
-    }else if(active==='expect'&&!cfg.joined){
+    }else if(active==='expect'){
       stretch=.85;
     }
-    paint(ctx,ref,cfg,mouth,false,0,mouthY,unit,(cfg.mouthScale??1)*(cfg.joined?1:1+settle*.12),cfg.joined?1:stretch);
+    paint(ctx,ref,cfg,mouth,false,0,mouthY,unit,(cfg.mouthScale??1)*(1+settle*.12),stretch);
   }
   window.SlimeFaceRig=Object.freeze({owned,preload,pose,draw,semantic,anchor});
 })();
