@@ -600,7 +600,10 @@
     const {x,y,radius}=run.slime, sy=y-run.cameraY;
     if(sy<72||sy>height-34)return;
     if(run.worldId===3)window.SlimeCandyTech?.weakenedSlime(c,run,reduced);
-    const label=s.confused&&!slimeGas?'Дурман ↔':s.weakened?'Ослабление':s.lowGravity?'Низкая гравитация':null;
+    const seconds=Math.max(0,Math.ceil(((s.dazeUntil||0)-s.time)*10-1e-8)/10);
+    const label=s.confused?(slimeGas&&seconds>0
+      ?`Дурман · ${seconds.toFixed(1).replace('.',',')} с`:'Дурман ↔')
+      :s.weakened?'Ослабление':s.lowGravity?'Низкая гравитация':null;
     const p=s.confused?palette.bloom:s.weakened?palette.red:palette.sky;
     if(!label)return;
     const above=sy-(radius||22)-21;
@@ -608,7 +611,7 @@
       ?clamp(sy+(radius||22)+20,110,height-95)
       :clamp(above,89,height-95);
     if(!reduced&&!(run.worldId===3&&s.weakened))glow(c,p,x,sy,(radius||22)*3.1,(radius||22)*3,.17);
-    statusBadge(c,label,clamp(x,83,width-83),cy,p,run.worldId===5?width:0);
+    statusBadge(c,label,clamp(x,83,width-83),cy,p,run.worldId===5||slimeGas?width:0);
   }
   window.SlimePlanetHazardVisuals=Object.freeze({preload,drawBlock,drawOverlay,drawFields,draw,drawStatus,applyCamera});
 })();

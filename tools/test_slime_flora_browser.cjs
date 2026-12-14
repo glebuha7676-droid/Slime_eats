@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
-const source=fs.readFileSync('game.js','utf8');
+const source=fs.readFileSync(process.env.FLORA_BUNDLED==='1'?'dist/yandex/game-runtime.js':'game.js','utf8');
 const prep=fs.readFileSync('tools/test_home_console_browser.cjs','utf8').match(/const hook=\x60([\s\S]*?)\x60;/)[1];
 const hook=prep+`window.__floraQA={
  prep(hp,seed){
@@ -28,7 +28,7 @@ const hook=prep+`window.__floraQA={
    document.body.classList.remove('portal-arrival');
    const b=run.planetHazards.filter(b=>b.planetHazard.kind===kind)[index];
    const h=b.planetHazard,c=b.w,s=run.slime,state=run.planetHazardState;
-   run.cameraY=Math.max(0,b.y+c*.5-362);state.time=.7;state.effects=[];state.projectiles=[];
+   run.cameraY=Math.max(0,b.y+c*.5-362);state.time=.7;state.dazeUntil=0;state.disorientation=0;state.effects=[];state.projectiles=[];
    this.hits=[];this.shield=null;
    if(kind==='perfume'&&h.zone){s.x=h.zone.x+h.zone.w*.54;s.y=h.zone.y+h.zone.h*.43;}
    else if(kind==='spitter'){
@@ -87,7 +87,11 @@ const hook=prep+`window.__floraQA={
      SlimeFloraArt.cellPlant(ctx,run,b,0,reduced);
      return ctx.getImageData(0,0,124,124).data;
    };
+   b.planetHazard={...b.planetHazard,thornsFrom:.6};
+   const bud=paint(.6,false),mature=paint(1.18,false);
+   b.planetHazard.thornsFrom=-1;
    const a=paint(.6,false),d=paint(1.7,false),low=paint(.6,true),lowNext=paint(1.7,true);
+   const covered=pixels=>pixels.reduce((n,value,i)=>n+(i%4===3&&value>35),0);
    const area=(x0,y0,x1,y1)=>{let changed=0;
      for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
        const i=(y*124+x)*4;
@@ -95,7 +99,7 @@ const hook=prep+`window.__floraQA={
      }return changed;
    };
    w.time=t;
-   return {core:area(40,40,83,83),whole:area(0,0,124,124),reduced:low.every((v,i)=>v===lowNext[i])};
+   return {core:area(40,40,83,83),whole:area(0,0,124,124),reduced:low.every((v,i)=>v===lowNext[i]),bud:covered(bud),grown:covered(mature)};
  },
  vineContact(){
    const b=this.block,s=run.slime,t=performance.now()+1200;
@@ -143,7 +147,7 @@ const hook=prep+`window.__floraQA={
        }
      });
    });
-   await p.route('**/game.js*',r=>r.fulfill({contentType:'application/javascript',body:source.replace('  init().catch(error => {',()=>hook+'  init().catch(error => {')})); 
+   await p.route(/\/(?:game|game-runtime)\.js(?:\?|$)/,r=>r.fulfill({contentType:'application/javascript',body:source.replace('  init().catch(error => {',()=>hook+'  init().catch(error => {')})); 
    await p.goto(root);await p.waitForFunction(()=>window.__floraQA&&document.documentElement.classList.contains('app-ready'),null,{timeout:35000});
    await p.evaluate(()=>document.fonts.ready);
    const launch=async(hp=100)=>{await p.evaluate(([h,seed])=>__floraQA.prep(h,seed),[hp,process.env.FLORA_SEED==null?null:Number(process.env.FLORA_SEED)]);await p.locator('#worldStartBtn').tap();await p.waitForFunction(()=>__floraQA.stats()?.world===1,null,{timeout:20000});};
@@ -153,7 +157,9 @@ const hook=prep+`window.__floraQA={
    for(const kind of ['vine','spitter','perfume']){
     if(kind!=='vine')await launch();
     let s=await p.evaluate(k=>__floraQA.focus(k),kind);
-    await p.waitForTimeout(140);await p.evaluate(()=>__floraQA.paint());
+    await p.waitForTimeout(140);
+    if(kind==='vine')await p.evaluate(()=>__floraQA.advance(39));
+    await p.evaluate(()=>__floraQA.paint());
     await shot(kind);
     assert(s.single,'Each visible flora casts one single-cell model');
     if(kind==='vine'){
@@ -161,6 +167,7 @@ const hook=prep+`window.__floraQA={
      assert.equal(art.core,0,'The central root never drifts or pulses');
      assert(art.whole>0,'Individual tips move');
      assert(art.reduced,'Reduced motion keeps the full silhouette static');
+     assert(art.bud>100&&art.grown>art.bud*2,'A center bud spreads into the whole silhouette');
      const before=s.damageBefore;
      s=await p.evaluate(()=>__floraQA.vineContact());
      assert.equal(s.energy,90);assert.equal(before-s.damageBefore,1);
@@ -187,7 +194,7 @@ const hook=prep+`window.__floraQA={
     }
     if(kind==='perfume'){
      assert(s.zone.gas&&s.confused&&s.solidNear>=4);
-     assert(Math.abs(s.zone.w/s.cell-6)<1e-8&&Math.abs(s.zone.h/s.cell-15)<1e-8);
+     assert(Math.abs(s.zone.w/s.cell-4)<1e-8&&Math.abs(s.zone.h/s.cell-4)<1e-8);
      assert.equal(s.steer,-1);
      s=await p.evaluate(()=>__floraQA.advance(22));
      assert(s.disorientation>.85,'Gas builds an in-zone screen effect after entry');
@@ -199,15 +206,19 @@ const hook=prep+`window.__floraQA={
        await p.evaluate(()=>__floraQA.focus('perfume'));
      }
      s=await p.evaluate(()=>__floraQA.edge());
-     assert.equal(s.steer,1);assert(!s.confused);
+     assert.equal(s.steer,-1);assert(s.confused);
      await shot('perfume-boundary');
-     s=await p.evaluate(()=>__floraQA.advance(30));
-     assert(s.disorientation<.06,'Screen cue clears after exit, independently of the visible gas field');
+     s=await p.evaluate(()=>__floraQA.advance(179));
+     assert(s.confused&&s.steer===-1,'Daze still holds just before three seconds');
      assert(s.gasDraws.some(draw=>draw.layer==='field'&&draw.opacity===1));
+     s=await p.evaluate(()=>__floraQA.advance(1));
+     assert(!s.confused&&s.steer===1,'Controls recover exactly at three seconds from last contact');
+     s=await p.evaluate(()=>__floraQA.advance(30));
+     assert(s.disorientation<.06,'Screen cue fades after the effect clears');
 
      s=await p.evaluate(()=>__floraQA.focus('perfume'));
      const gone=await p.evaluate(impact=>__floraQA.clearGas(impact),viewport.width===390);
-     assert(gone.dead&&!gone.confused&&gone.steer===1);
+     assert(gone.dead&&gone.confused&&gone.steer===-1);
      assert.equal(gone.fragments,0,'No rock fragments on impact or fire');
      assert.equal(gone.hasRockPose,false);
      assert(gone.gasDraws.some(draw=>draw.layer==='dissolve'&&draw.age===0));
@@ -219,7 +230,7 @@ const hook=prep+`window.__floraQA={
      const fading=await p.evaluate(()=>__floraQA.advance(20));
      assert(fading.gasDraws.some(draw=>draw.layer==='field'&&draw.opacity>0&&draw.opacity<1));
      const expired=await p.evaluate(()=>__floraQA.advance(34));
-     assert.deepEqual(expired.gasDraws,[]);
+     assert.deepEqual(expired.gasDraws,[]);assert(expired.confused,'Destroying the plant does not cure the existing effect');
     }
     record.push({width:viewport.width,state:s});
    }
@@ -231,11 +242,11 @@ const hook=prep+`window.__floraQA={
        const ctx=stage.getContext('2d'),frames=[];
        for(const kind of ['vine','spitter','perfume']){
          __floraQA.focus(kind);
-         for(let i=0;i<(kind==='perfume'?110:kind==='vine'?69:75);i++){
-           if(kind==='vine'&&i===35)__floraQA.block.planetHazard.recoil=1; // Show the bend without covering it with the hit flash.
+         for(let i=0;i<(kind==='perfume'?140:kind==='vine'?66:83);i++){
+           if(kind==='vine'&&i===42)__floraQA.block.planetHazard.recoil=1; // Show the bend without covering it with the hit flash.
            if(kind==='spitter'&&i<7)__floraQA.move(.9);
            if(kind==='spitter'&&i===16)__floraQA.move(-12);
-           if(kind==='perfume'&&i===74)__floraQA.clearGas(true);
+           if(kind==='perfume'&&i===36)__floraQA.edge();
            __floraQA.advance(2);
            ctx.drawImage(src,0,src.height*.18,src.width,src.height*.60,0,0,stage.width,stage.height);
            frames.push(stage.toDataURL('image/jpeg',.91).split(',')[1]);
@@ -246,11 +257,11 @@ const hook=prep+`window.__floraQA={
      fs.mkdirSync(dir+'/frames',{recursive:true});
      frames.forEach((f,i)=>fs.writeFileSync(dir+'/frames/'+String(i).padStart(3,'0')+'.jpg',Buffer.from(f,'base64')));
    }
-   await launch(0);assert.deepEqual((await p.evaluate(()=>__floraQA.stats())).kinds,[]);
+   await launch(0);assert.equal((await p.evaluate(()=>__floraQA.stats())).kinds.length,4,'Cleared planets keep their four established replay hazards');
    await p.close();
   }
   assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
   fs.writeFileSync(dir+'/report.json',JSON.stringify({record,errors,failures},null,2));
-  console.log('Slime world: two mobile starts, exact vine damage, one hit through intact rock, exact 6×15 gas, immediate control recovery and pink death mist without rock fragments, separate field dissolve, zero game errors.');
+  console.log('Slime world: two mobile starts, exact vine damage, one hit through intact rock, exact 4×4 gas, three-second control recovery and green death mist without rock fragments, separate field dissolve, zero game errors.');
  }finally{await b.close();}
 })().catch(err=>{console.error(err);process.exit(1);});

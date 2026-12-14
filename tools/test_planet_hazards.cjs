@@ -165,10 +165,10 @@ for(const [col,direction] of [[0,1],[2,-1],[5,-1]]){
   const neighbors=[0,2,5].filter(i=>i!==col).map(i=>block(null,i*70,b.y));
   run=fixture([b,...neighbors]);
   const z=b.planetHazard.zone;
-  assert.equal(z.w,6*70);assert.equal(z.h,15*70);
-  assert.equal(z.x,0);assert.equal(z.y,b.y-7*70);
-  assert.equal(z.y+z.h,b.y+b.h+7*70);
-  for(let col=0;col<6;col++)for(let row=0;row<15;row++){
+  assert.equal(z.w,4*70);assert.equal(z.h,4*70);
+  assert.equal(z.x,Math.max(0,Math.min(col-1,2))*70);assert.equal(z.y,b.y-2*70);
+  assert.equal(z.y+z.h,b.y+b.h+70);
+  for(let col=0;col<4;col++)for(let row=0;row<4;row++){
     assert.equal(H.fieldAt(run,'perfume',z.x+(col+.5)*70,z.y+(row+.5)*70),b);
   }
   for(const [x,y,dx,dy] of [[z.x,z.y+z.h/2,1,0],[z.x+z.w,z.y+z.h/2,-1,0],
@@ -180,15 +180,23 @@ for(const [col,direction] of [[0,1],[2,-1],[5,-1]]){
   run.slime.x=z.x+z.w*.5;run.slime.y=z.y+z.h*.5;
   assert.equal(H.steer(run,{x:1,y:0}).x,-1);
   assert(neighbors.every(t=>!t.dead&&t.hp===3));
-  b.dead=true;assert.equal(H.steer(run,{x:1,y:0}).x,1);
+  // A steering sample alone records even one-frame exposure. Leaving or
+  // removing the source leaves a single exact three-second countdown.
+  run.slime.x=z.x+z.w+1;
+  b.dead=true;assert.equal(H.steer(run,{x:1,y:0}).x,-1);
+  step(run,2.99);assert(run.planetHazardState.confused);
+  assert.equal(H.steer(run,{x:1,y:0}).x,-1);
+  run.paused=true;step(run,.5);assert.equal(H.steer(run,{x:1,y:0}).x,1);run.paused=false;
+  step(run,.01);assert(!run.planetHazardState.confused);
+  assert.equal(H.steer(run,{x:1,y:0}).x,1);
 }
 const firstVent=block('perfume',0,490,{planetHazard:{kind:'perfume',cellPlant:true}});
 const secondVent=block('perfume',350,700,{planetHazard:{kind:'perfume',cellPlant:true}});
 run=fixture([firstVent,secondVent]);
-assert.equal(H.fieldAt(run,'perfume',200,550),firstVent);
+assert.equal(H.fieldAt(run,'perfume',200,590),firstVent);
 firstVent.dead=true;
 assert.equal(H.fieldAt(run,'perfume',200,100),null);
-assert.equal(H.fieldAt(run,'perfume',200,550),secondVent);
+assert.equal(H.fieldAt(run,'perfume',200,590),secondVent);
 step(run,.04);
 const firstDissolve=firstVent.planetHazard.fogDissolveAt;
 assert(firstDissolve>0);

@@ -5,7 +5,7 @@
     vineDamage:10, seedDamage:12, mineDamage:20, beamDamage:15, crustDamage:15, crystalSplinterDamage:8,
     eruptionDamage:14, vortexDamage:12, gravityPulseDamage:10,
     mineBlast:1.55, seedAim:.54, seedPeriod:2.55, seedSpeed:2.9,
-    spitTrack:.44, spitInflate:.56, spitPeriod:2, spitSpeed:4.65, gasWidth:6, gasHeight:15, gasDissolve:1.02,
+    spitTrack:.44, spitInflate:.56, spitPeriod:2, spitSpeed:4.65, gasWidth:4, gasHeight:4, gasDaze:3, gasDissolve:1.02,
     beamAim:.68, beamPeriod:2, beamRange:6.7, beamWidth:.13, beamVisualTime:.42,
     eruptionAim:.75, eruptionPeriod:3.1, gravityPulseAim:.72, gravityPulsePeriod:3,
     vortexRange:1.48, vortexMouth:.37, lowGravity:.27, lowSpeed:.48,
@@ -95,7 +95,10 @@
     }
     if(kind==='perfume'&&b.planetHazard.cellPlant){
       const w=c*CONFIG.gasWidth,h=c*CONFIG.gasHeight;
-      return {x:clamp(b.x-2*c,left,Math.max(left,right-w)),y:b.y-Math.floor(CONFIG.gasHeight/2)*c,w,h,gas:true};
+      // Four whole tiles at either wall, no half columns or off-shaft cloud.
+      const x=clamp(b.x-c,left,Math.max(left,right-w));
+      const y=Math.max(run.blockRowOrigin??0,b.y-2*c);
+      return {x,y,w,h,gas:true};
     }
     if(kind==='perfume'&&b.planetHazard.wallPlant){
       const o=plantMouth(b),w=c*2.35,h=c*1.86;
@@ -108,7 +111,7 @@
   function init(run,blocks=run.blocks){
     run.planetHazards=blocks.filter(b=>b.planetHazard);
     run.planetHazardFields={perfume:[],weaken:[],lowGravity:[]};
-    run.planetHazardState={time:0,projectiles:[],effects:[],crustGrowth:new Map(),confused:false,disorientation:0,weakened:false,lowGravity:false,gravityStrength:0,vortexStrength:0,vortexGraceUntil:0,gravityField:null};
+    run.planetHazardState={time:0,projectiles:[],effects:[],crustGrowth:new Map(),confused:false,dazeUntil:0,disorientation:0,weakened:false,lowGravity:false,gravityStrength:0,vortexStrength:0,vortexGraceUntil:0,gravityField:null};
     const c=run.cellSize;
     for(const b of run.planetHazards){
       const h=b.planetHazard;
@@ -121,11 +124,21 @@
     if(off(run))return null;
     return (run.planetHazardFields?.[kind]||[]).find(b=>awake(b)&&inside(x,y,b.planetHazard.zone))||null;
   }
+  function perfumeConfused(run, x, y) {
+    if (off(run)) return false;
+    const state=run.planetHazardState;
+    const source=fieldAt(run,'perfume',x,y);
+    if(!state)return !!source;
+    // Keep the last clear contact, not the emitter. Exiting, freezing or
+    // breaking the plant never instantly removes the player's timed state.
+    if(run.worldId===1&&source?.planetHazard.zone?.gas)state.dazeUntil=state.time+CONFIG.gasDaze;
+    return !!source||state.time<state.dazeUntil-1e-8;
+  }
   function refreshFields(run){
     const state=run.planetHazardState;
     if(!state)return;
     const {x,y}=run.slime;
-    state.confused=!!fieldAt(run,'perfume',x,y);
+    state.confused=perfumeConfused(run,x,y);
     const weakened=!!fieldAt(run,'weaken',x,y);
     if(weakened!==state.weakened){
       if(weakened)state.weakenedSince=state.time;
@@ -136,8 +149,8 @@
     state.lowGravity=!!state.gravityField;
   }
   function steer(run,input){
-    // Sample at the point of input; crossing either edge has no stale direction.
-    if(!fieldAt(run,'perfume',run.slime.x,run.slime.y))return input;
+    // A real steering sample can catch a brief crossing between updates.
+    if(!perfumeConfused(run,run.slime.x,run.slime.y))return input;
     return {...input,x:-input.x,y:input.y?-input.y:0,up:input.down,down:input.up};
   }
   function weakenedDamage(run,block,damage){
@@ -515,6 +528,10 @@
         if(b.dead&&h?.cellPlant&&h.kind==='perfume')h.fogDissolveAt??=state.time;
         if(b.dead&&h?.kind==='weaken'&&run.worldId===3)h.weakenDissolveAt??=state.time;
         continue;
+      }
+      if(h.kind==='vine'&&h.cellPlant&&h.thornsFrom==null&&
+        b.y>=run.slime.y-run.cellSize*2&&b.y<=run.slime.y+run.cellSize*5.25){
+        h.thornsFrom=state.time;
       }
       if(h.kind==='crust'&&!h.offshoot&&h.growAt==null&&
         b.y>=run.slime.y-run.cellSize*2&&b.y<=run.slime.y+run.cellSize*5.7){

@@ -3,8 +3,8 @@
   'use strict';
   const paths={
     bramble:'assets/worlds/slime/hazards/overgrowth-broad-thorn.webp',
-    acid:'assets/worlds/slime/hazards/overgrowth-teal-trumpet.webp',
-    vent:'assets/worlds/slime/hazards/overgrowth-puffberry.webp',
+    spitterRig:'assets/worlds/slime/hazards/petal-spitter-rig.webp',
+    vent:'assets/worlds/slime/hazards/daze-lime-bulbs.webp',
     vapor:'assets/worlds/slime/hazards/overgrowth-fog-puffs.webp',
     billow:'assets/worlds/slime/hazards/overgrowth-fog-billow.webp',
     roots:'assets/worlds/slime/hazards/overgrowth-root-rosette.webp',
@@ -19,22 +19,13 @@
     curl:'assets/worlds/slime/hazards/flora-pollen-curl.webp'
   };
   const sprites={},silhouettes={};
-  let haze,fogLayer,spitStamp,chargeGlow,thornRig;
-  // The field's perimeter reads before the player enters it. Its middle is
-  // a clear rose veil, not an opaque cloud over the route and enemies.
-  const fogBanks=[
-    [.13,.034,1.96,1.25,.62],[.41,.039,2.25,1.43,.57],[.71,.034,2.21,1.33,.60],[.93,.041,1.64,1.21,.48],
-    [.09,.185,1.80,1.43,.36],[.36,.270,2.19,1.13,.23],[.88,.222,1.92,1.40,.38],
-    [.17,.405,2.09,1.41,.28],[.63,.405,2.27,1.21,.25],[.87,.519,1.89,1.43,.35],
-    [.10,.622,1.84,1.54,.37],[.41,.645,2.20,1.26,.24],[.85,.735,1.93,1.36,.36],
-    [.21,.811,2.05,1.24,.26],[.60,.839,2.00,1.21,.23],
-    [.10,.962,1.68,1.38,.49],[.36,.968,2.35,1.31,.61],[.67,.961,2.22,1.26,.58],[.90,.965,1.90,1.23,.56]
-  ];
+  let haze,spitStamp,chargeGlow;
+  const thornRigs=[];
   // Sprite landmarks are in the same model space for the sac and the puffs.
   const vents=[
-    {u:.196,v:.307,a:-2.55,offset:.06,period:1.75,reach:.93},
-    {u:.802,v:.310,a:-.56,offset:.51,period:2.22,reach:1.13},
-    {u:.576,v:.744,a:1.04,offset:.88,period:2.63,reach:1.06}
+    {u:.29,v:.15,a:-2.13,offset:.06,period:1.75,reach:.93},
+    {u:.84,v:.28,a:-.65,offset:.51,period:2.22,reach:1.13},
+    {u:.59,v:.74,a:.62,offset:.88,period:2.63,reach:1.06}
   ];
   function sacRig(t,b,reduced){
     const bias=(b.id||0)*.087;
@@ -62,7 +53,7 @@
   const tOf=run=>run.planetHazardState?.time||0;
   function preload(grid=false){
     if(typeof Image==='undefined')return;
-    const keys=grid?['bramble','acid','vent','vapor','billow','roots','curl']:Object.keys(paths);
+    const keys=grid?['bramble','spitterRig','vent','vapor','billow','roots','curl']:Object.keys(paths);
     for(const key of keys){
       const path=paths[key];
       if(sprites[key])continue;
@@ -95,52 +86,126 @@
     c.globalAlpha=alpha;
     c.drawImage(mask,-w/2,-h/2,w,h);c.restore();
   }
-  // Cut the outer tips at their stem junctions once, on transparent
-  // layers. The network stays perfectly still; no scanline warp.
-  const thornTips=[
-    // left, top, right, bottom, hinge x, hinge y
-    [.001,.006,.267,.229,.207,.158],
-    [.294,.042,.535,.244,.359,.206],
-    [.799,.001,.999,.303,.826,.178],
-    [.802,.430,.998,.744,.836,.612],
-    [.737,.788,.999,.995,.811,.873],
-    [.006,.794,.256,.997,.200,.833],
-    [.002,.451,.235,.660,.166,.571]
+  // Four asymmetrical growth routes in one quadrant. Each starts at the same
+  // buried crown, bends along the tile face and puts its barbs outside the path.
+  const thornRoutes=[
+    [[50,50,5.8],[43,45,5.2],[32,30,4.2],[18,26,3.8],[23,14,2.7],[10,5,.9],[3,8,.1]],
+    [[50,50,5.7],[42,44,5.0],[27,32,4.5],[21,19,3.5],[9,17,2.6],[5,7,.2]],
+    [[50,50,6.0],[48,41,5.4],[36,25,4.4],[39,13,3.6],[22,9,2.7],[15,3,.2]],
+    [[50,50,5.8],[39,49,5.0],[25,37,4.1],[12,39,3.2],[17,22,2.5],[9,16,.2]]
   ];
-  function buildThornRig(){
-    const im=sprites.bramble;
-    if(!im?.complete||!im.naturalWidth)return null;
-    const iw=im.naturalWidth,ih=im.naturalHeight,body=document.createElement('canvas');
-    body.width=iw;body.height=ih;
-    const base=body.getContext('2d');base.drawImage(im,0,0);
-    const tips=thornTips.map(([left,top,right,bottom,px,py])=>{
-      const sx=Math.floor(left*iw),sy=Math.floor(top*ih);
-      const sw=Math.ceil(right*iw)-sx,sh=Math.ceil(bottom*ih)-sy;
-      const tip=document.createElement('canvas');tip.width=sw;tip.height=sh;
-      const ctx=tip.getContext('2d');ctx.drawImage(im,sx,sy,sw,sh,0,0,sw,sh);
-      // A three-pixel overlap at the join covers sampling and rotation.
-      base.clearRect(sx+3,sy+3,sw-6,sh-6);
-      return {tip,u:sx/iw,v:sy/ih,w:sw/iw,h:sh/ih,px,py};
+  const thornLayouts=[[0,1,2,3],[2,0,3,1],[1,3,0,2],[3,2,1,0]];
+  const thornInk=[
+    ['#8d2047','#f54b72','#ff7996','#ffcad0'],
+    ['#7d215a','#ee3d6c','#ff779c','#ffd1cd'],
+    ['#903248','#f54d65','#ff9591','#ffd7b6'],
+    ['#852251','#ee477e','#ff8eb6','#ffcfdf']
+  ];
+  function thornCanvas(){
+    const layer=document.createElement('canvas');
+    layer.width=layer.height=144;
+    const c=layer.getContext('2d',{alpha:true});c.scale(1.44,1.44);
+    return {layer,c};
+  }
+  function thornShape(c,vertices,fill,edge,width=1.95){
+    c.beginPath();c.moveTo(...vertices[0]);
+    for(let i=1;i<vertices.length;i++)c.lineTo(...vertices[i]);
+    c.closePath();c.fillStyle=fill;c.fill();
+    if(edge){c.strokeStyle=edge;c.lineWidth=width;c.lineJoin='round';c.stroke();}
+  }
+  function stem(c,points,ink){
+    const faces=points.map(([x,y,r],i)=>{
+      const p=points[Math.max(0,i-1)],q=points[Math.min(i+1,points.length-1)];
+      const ox=q[0]-p[0],oy=q[1]-p[1],l=Math.hypot(ox,oy)||1;
+      return [x,y,r,-oy/l,ox/l];
     });
-    return {body,tips};
+    const flank=(factor,offset=0)=>faces.map(([x,y,r,dx,dy])=>[x+dx*r*factor,y+dy*r*factor+offset]);
+    const [x,y]=points[0],[ex,ey]=points.at(-1),coat=c.createLinearGradient(x,y,ex,ey);
+    coat.addColorStop(0,ink[0]);coat.addColorStop(.51,ink[1]);coat.addColorStop(1,ink[2]);
+    thornShape(c,[...flank(1,2.2),...flank(-1,2.2).reverse()],'#291235a9',null);
+    thornShape(c,[...flank(1),...flank(-1).reverse()],coat,'#56183f',2.2);
+    thornShape(c,[...flank(1),...flank(.48).reverse()],'#86204376',null);
+    thornShape(c,[...flank(-.57),...flank(-.18).reverse()],ink[2],null);
+    c.beginPath();c.moveTo(...flank(-.30)[0]);
+    for(const point of flank(-.34).slice(1,-1))c.lineTo(...point);
+    c.strokeStyle=ink[3]+'b5';c.lineWidth=.85;c.lineCap='round';c.stroke();
+  }
+  function thornSpur(c,path,index,side,reach,ink){
+    const p=path[index],q=path[index+1],dx=q[0]-p[0],dy=q[1]-p[1],length=Math.hypot(dx,dy)||1;
+    const ax=dx/length,ay=dy/length,nx=-ay*side,ny=ax*side;
+    const at=.54,x=p[0]+dx*at,y=p[1]+dy*at,r=p[2]+(q[2]-p[2])*at;
+    const pos=(u,v)=>[clamp(x+ax*u+nx*v,3,97),clamp(y+ay*u+ny*v,3,97)];
+    const tip=pos(reach*.70,reach+r),left=pos(-3.9,r*.45),right=pos(3.2,r*.46),corner=pos(-2.2,reach*.64+r);
+    const coat=c.createLinearGradient(x,y,tip[0],tip[1]);coat.addColorStop(0,ink[0]);
+    coat.addColorStop(.56,ink[1]);coat.addColorStop(1,ink[3]);
+    thornShape(c,[left,corner,tip,right],coat,'#56183f',1.9);
+    thornShape(c,[left,corner,tip,pos(.1,r*.71)],ink[2]+'bb',null);
+  }
+  function buildThornRig(variant){
+    const body=thornCanvas(),tips=[],layout=thornLayouts[variant],ink=thornInk[variant];
+    for(let i=0;i<4;i++){
+      const route=thornRoutes[layout[i]],angle=i*pi/2,outer=thornCanvas();
+      const orient=c=>{c.translate(50,50);c.rotate(angle);c.translate(-50,-50);};
+      const c=body.c;c.save();orient(c);stem(c,route.slice(0,3),ink);c.restore();
+      const s=outer.c;s.save();orient(s);
+      // The layer begins just past the live root, with overlap at its hinge.
+      const [x,y,r]=route[2];
+      const neck=[x+(route[1][0]-x)*.21,y+(route[1][1]-y)*.21,r*1.07],path=[neck,...route.slice(2)];
+      thornSpur(s,path,1,i%2?1:-1,11.4,ink);
+      thornSpur(s,path,2,i%2?-1:1,12.6,ink);
+      thornSpur(s,path,path.length-2,i%2?1:-1,7.8,ink);
+      // A paired offshoot takes a different route along the tile rim instead
+      // of reading as four isolated diagonals or an emblem.
+      {
+        const [fx,fy,fr]=route[3],far=(i+variant)%2===0;
+        const branch=far
+          ? [[fx,fy,fr*.80],[fx+9,fy-8,3.0],[fx+20,fy-6,2.2],[Math.min(79,fx+31),Math.max(3,fy-16),.25]]
+          : [[fx,fy,fr*.74],[Math.max(4,fx-8),fy+7,2.9],[Math.max(4,fx-4),fy+16,2.15],[Math.max(3,fx-14),fy+23,.3]];
+        thornSpur(s,branch,1,far?1:-1,far?8.6:7.6,ink);
+        stem(s,branch,ink);
+      }
+      stem(s,path,ink);s.restore();
+      const dx=x-50,dy=y-50;
+      tips.push({layer:outer.layer,x:50+dx*Math.cos(angle)-dy*Math.sin(angle),y:50+dx*Math.sin(angle)+dy*Math.cos(angle)});
+    }
+    // Freeze the entire junction, including the first few pixels of each
+    // arm. Cache that small overlap with the body instead of repainting it.
+    body.c.save();body.c.beginPath();body.c.rect(31,31,38,38);body.c.clip();
+    for(const {layer} of tips)body.c.drawImage(layer,0,0,100,100);
+    body.c.restore();
+    const crown=thornCanvas(),c=crown.c;
+    const coat=c.createLinearGradient(43,41,57,59);
+    coat.addColorStop(0,ink[2]);coat.addColorStop(.5,ink[1]);coat.addColorStop(1,ink[0]);
+    thornShape(c,[[41,48],[46,42],[54,41],[60,47],[58,55],[52,60],[44,56]],'#2b1639a8');
+    thornShape(c,[[41,47],[46,41],[54,40],[61,46],[58,54],[52,59],[43,55]],coat,'#541735',2.3);
+    thornShape(c,[[45,44],[51,42],[55,45],[49,47],[45,51],[43,48]],ink[3]+'cf');
+    thornShape(c,[[48,53],[51,48],[55,46],[54,50],[57,53],[51,52],[50,56]],'#81214f');
+    return {body:body.layer,tips,crown:crown.layer};
   }
   function rootedThorns(c,run,b,reduced,w,h){
+    const id=Number(b.id)||0,variant=((b.planetHazard.variant||0)*3+Math.imul(id,7))&3;
+    const rig=thornRigs[variant]??=buildThornRig(variant);
     const t=tOf(run),r=b.planetHazard.recoil||0;
-    shade(c,'bramble',0,h*.020,w*1.025,h*1.018,0,.49);
-    if(reduced){stamp(c,'bramble',0,0,w,h);return;}
-    thornRig??=buildThornRig();
-    if(!thornRig){stamp(c,'bramble',0,0,w,h);return;}
-    c.drawImage(thornRig.body,-w*.5,-h*.5,w,h);
-    thornRig.tips.forEach(({tip,u,v,w:tw,h:th,px,py},i)=>{
-      const f=fract(t*.319-(b.id||0)*.067-i*.247);
-      const twitch=f<.34?Math.sin(f/.34*pi)**2:0;
-      // A passing touch pushes each outer thorn aside and it settles once.
-      const spring=Math.sin((1-r)*pi*1.4)*r, sign=i%2?1:-1;
-      c.save();c.translate((px-.5)*w,(py-.5)*h);
-      c.rotate(sign*(.082*twitch+.215*spring));
-      c.drawImage(tip,(u-px)*w,(v-py)*h,tw*w,th*h);
-      c.restore();
+    const age=b.planetHazard.thornsFrom==null?0:Math.max(0,t-b.planetHazard.thornsFrom);
+    const grow=reduced?1:1-(1-clamp(age/.57))**2.05;
+    c.save();
+    if(grow<1){
+      // A rooted bud is visible at distance; the barbed arms then travel
+      // outward in-place. The collision tile itself never scales or shifts.
+      c.beginPath();c.ellipse(0,0,w*(.158+grow*.58),h*(.158+grow*.58),0,0,pi*2);c.clip();
+    }
+    c.drawImage(rig.body,-w*.5,-h*.5,w,h);
+    c.save();c.beginPath();c.rect(-w*.5,-h*.5,w,h);c.rect(-w*.19,-h*.19,w*.38,h*.38);c.clip('evenodd');
+    rig.tips.forEach(({layer,x,y},i)=>{
+      const f=fract(t*.43-id*.103-i*.237),wave=f<.43?Math.sin(f/.43*pi)**2:0;
+      const snap=Math.sin((1-r)*pi*1.23)*r, sign=i%2?1:-1;
+      const px=(x*.01-.5)*w,py=(y*.01-.5)*h;
+      const breath=reduced?1:.96+.039*wave+.038*snap;
+      c.save();c.translate(px,py);
+      if(!reduced){c.rotate(sign*(.065*wave+.17*snap));c.scale(breath,breath);}
+      c.drawImage(layer,-w*.5-px,-h*.5-py,w,h);c.restore();
     });
+    c.restore();c.restore();c.drawImage(rig.crown,-w*.5,-h*.5,w,h);
   }
   function pollenShade() {
     if(haze)return haze;
@@ -149,81 +214,8 @@
     for(const [at,color]of [[0,'#ffb0caac'],[.37,'#ff91bc8c'],[.63,'#f878a466'],[.84,'#de508830'],[1,'#da408a00']])g.addColorStop(at,color);
     c.fillStyle=g;c.fillRect(0,0,144,144);return haze;
   }
-  function makeFogLayer() {
-    const canvas=document.createElement('canvas');
-    const mask=document.createElement('canvas');
-    const veil=document.createElement('canvas'),readability=document.createElement('canvas');
-    canvas.width=mask.width=veil.width=150;
-    canvas.height=mask.height=veil.height=375;
-    readability.width=readability.height=48;
-    const c=mask.getContext('2d');
-    for(const axis of ['y','x']){
-      const g=axis==='y'?c.createLinearGradient(0,0,0,mask.height):c.createLinearGradient(0,0,mask.width,0);
-      for(const [stop,alpha] of [[0,0],[.008,.55],[.028,1],[.972,1],[.992,.55],[1,0]])
-        g.addColorStop(stop,`rgba(255,255,255,${alpha})`);
-      c.fillStyle=g;c.fillRect(0,0,mask.width,mask.height);
-      c.globalCompositeOperation='destination-in';
-    }
-    const layer=veil.getContext('2d'),image=layer.createImageData(veil.width,veil.height);
-    for(let y=0;y<veil.height;y++)for(let x=0;x<veil.width;x++){
-      const i=(y*veil.width+x)*4;
-      const eddy=Math.sin(x*.063+y*.040)+Math.sin(y*.092-x*.037);
-      const side=Math.min(x,veil.width-1-x),end=Math.min(y,veil.height-1-y);
-      const bank=Math.max(0,1-side/16)*18+Math.max(0,1-end/23)*31;
-      image.data[i]=250;image.data[i+1]=133;image.data[i+2]=185;
-      image.data[i+3]=32+7*eddy+bank;
-    }
-    layer.putImageData(image,0,0);
-    const r=readability.getContext('2d'),hole=r.createRadialGradient(24,24,7,24,24,24);
-    hole.addColorStop(0,'#000b');hole.addColorStop(.59,'#0007');hole.addColorStop(1,'#0000');
-    r.fillStyle=hole;r.fillRect(0,0,48,48);
-    return {canvas,mask,veil,readability,ctx:canvas.getContext('2d')};
-  }
-  function fogPuff(c,image,index,x,y,w,h,angle,alpha){
-    const side=image.naturalHeight;
-    c.save();c.translate(x,y);
-    if(angle)c.rotate(angle);
-    c.globalAlpha=alpha;
-    c.drawImage(image,(index%3)*side,0,side,side,-w/2,-h/2,w,h);
-    c.restore();
-  }
   function gas(c,run,b,reduced,opacity=1){
-    const vapor=sprites.vapor;
-    const zone=b.planetHazard.zone,t=reduced?0:tOf(run);
-    fogLayer??=makeFogLayer();
-    const {canvas,mask,veil,readability,ctx}=fogLayer,w=canvas.width,h=canvas.height,cell=w/6;
-    ctx.clearRect(0,0,w,h);
-    ctx.drawImage(veil,0,0);
-    for(let i=0;i<fogBanks.length;i++){
-      const [u,v,pw,ph,density]=fogBanks[i],edge=i<4||i>=15;
-      if(reduced&&!edge&&i%2===0)continue;
-      const phase=t*(.61+.065*(i%4))+i*1.84+(b.id||0)*.61;
-      const x=w*u+Math.sin(phase)*cell*(edge?.21:.51);
-      const y=h*v+Math.cos(phase*.83+i)*cell*(edge?.13:.34);
-      const size=1+.09*Math.sin(phase*.72),alpha=density*(i<4?1.33:edge?1.14:1.04)*(.93+.07*Math.cos(phase));
-      const angle=.26*Math.sin(phase*.55+i)+(i%3-1)*.52;
-      const width=pw*cell*size,height=ph*cell*size;
-      const soft=vapor?.complete&&vapor.naturalHeight;
-      if(soft&&(edge||i%3===1))fogPuff(ctx,vapor,i,x+cell*.09,y+cell*.04,width*1.12,height*1.05,angle*.64,alpha*.67);
-      if(edge||i%3!==1||!soft)stamp(ctx,'billow',x,y,width,height,angle,alpha*(edge?.80:.78));
-    }
-    ctx.save();ctx.globalCompositeOperation='destination-in';
-    ctx.drawImage(mask,0,0);
-    ctx.globalCompositeOperation='destination-out';
-    // Soften the veil locally over threats instead of cutting rectangular
-    // holes around tiles or drawing sprites detached from their host.
-    for(const other of run.planetHazardState?.visibleBlocks||run.planetHazards||[]){
-      const model=other.planetHazard;
-      if(!model?.cellPlant||!window.SlimePlanetHazards.awake(other))continue;
-      const u=(other.x+other.w*.5-zone.x)/zone.w,v=(other.y+other.h*.5-zone.y)/zone.h;
-      if(u<-.10||u>1.10||v<-.05||v>1.05)continue;
-      const cx=u*w,cy=v*h;
-      ctx.drawImage(readability,cx-cell*.64,cy-cell*.61,cell*1.28,cell*1.22);
-    }
-    ctx.restore();
-    c.save();c.globalAlpha*=opacity;
-    c.drawImage(canvas,zone.x,zone.y-run.cameraY,zone.w,zone.h);
-    c.restore();
+    window.SlimeGasArt?.field(c,run,b,reduced,opacity,sprites.billow,sprites.vapor);
   }
   function ventPlume(c,run,b,reduced,ended,opacity){
     const time=tOf(run),emitterTime=ended??time,bias=(b.id||0)*.087;
@@ -245,11 +237,7 @@
       const fx=x0+dx*d-dy*curl,fy=y0+dy*d+dx*curl;
       const size=w*(.21+.57*f);
       const start=clamp(f*9),alpha=opacity*start*start*(3-2*start)*(1-f)**1.12*(reduced?.70:1);
-      if(!reduced&&i!==1)stamp(c,'billow',fx-dx*w*.13+dy*w*.055,fy-dy*w*.13-dx*w*.055,
-        size*.62,size*.55,vent.a*side-f*.61,alpha*.44);
-      if(vapor?.complete&&vapor.naturalHeight)
-        fogPuff(c,vapor,i,fx+dx*w*f*.11,fy+dy*w*f*.11,size*1.14,size*1.11,vent.a*side+f*.79,alpha*.71);
-      stamp(c,'billow',fx,fy,size,size*.98,vent.a*side+f*.98,alpha*.87);
+      window.SlimeGasArt?.spray(c,sprites.billow,vapor,i,fx,fy,size,size*.94,vent.a*side+f*.79,alpha*.92);
     }
   }
   function ventDissolve(c,run,b,reduced,age){
@@ -260,12 +248,12 @@
     const alpha=(1-t)**1.35;
     // The silhouette gives way to a soft cloud on the first frame; the
     // three little rolls then uncurl from the plant, never like debris.
-    stamp(c,'billow',x,y-h*.10*spread,w*(.96+.83*spread),h*(.88+.53*spread),.10,.96*alpha);
+    window.SlimeGasArt?.spray(c,sprites.billow,sprites.vapor,0,x,y-h*.10*spread,w*(.96+.83*spread),h*(.88+.53*spread),.10,.96*alpha);
     if(reduced)return;
     const lobes=[[-.78,-.31,-.42],[.83,-.44,.52],[.24,.49,-.71]];
     for(const [dx,dy,a] of lobes){
       const size=w*(.46+.47*spread);
-      stamp(c,'billow',x+w*dx*(.19+.83*spread),y+h*dy*(.29+.79*spread),size,size*.88,
+      window.SlimeGasArt?.spray(c,sprites.billow,sprites.vapor,0,x+w*dx*(.19+.83*spread),y+h*dy*(.29+.79*spread),size,size*.88,
         a+.24*spread,.69*alpha);
     }
   }
@@ -274,7 +262,7 @@
     if(!chargeGlow){
       chargeGlow=document.createElement('canvas');chargeGlow.width=chargeGlow.height=72;
       const ctx=chargeGlow.getContext('2d'),g=ctx.createRadialGradient(36,36,0,36,36,36);
-      for(const [a,col] of [[0,'#f9ffc5ff'],[.24,'#c7fc72da'],[.50,'#83de4480'],[.78,'#64ba172b'],[1,'#5ea80000']])g.addColorStop(a,col);
+      for(const [a,col] of [[0,'#fff6b8ff'],[.24,'#ffb941da'],[.50,'#ff8b2880'],[.78,'#ed4d152b'],[1,'#d94e0c00']])g.addColorStop(a,col);
       ctx.fillStyle=g;ctx.fillRect(0,0,72,72);
     }
     c.save();c.globalAlpha*=alpha;c.drawImage(chargeGlow,x-diameter/2,y-diameter/2,diameter,diameter);c.restore();
@@ -283,14 +271,14 @@
     if(spitStamp)return spitStamp;
     spitStamp=document.createElement('canvas');spitStamp.width=96;spitStamp.height=64;
     const c=spitStamp.getContext('2d'),g=c.createRadialGradient(57,24,1,55,34,41);
-    g.addColorStop(0,'#f1ffad');g.addColorStop(.21,'#c9ff6e');g.addColorStop(.50,'#81cf35');
-    g.addColorStop(.78,'#359f48');g.addColorStop(1,'#285345');
+    g.addColorStop(0,'#fff0a0');g.addColorStop(.21,'#ffd34d');g.addColorStop(.50,'#ff9b27');
+    g.addColorStop(.78,'#ed6527');g.addColorStop(1,'#9b3b37');
     c.beginPath();c.moveTo(6,42);c.bezierCurveTo(8,38,28,21,39,13);
     c.bezierCurveTo(62,-2,89,13,91,31);c.bezierCurveTo(94,57,65,58,50,53);
     c.bezierCurveTo(31,47,19,51,6,42);c.closePath();
-    c.fillStyle=g;c.fill();c.strokeStyle='#313653';c.lineWidth=4;c.stroke();
-    c.fillStyle='#feffd8d8';c.beginPath();c.ellipse(62,21,12,4,.27,0,pi*2);c.fill();
-    c.fillStyle='#b8f885a0';c.beginPath();c.ellipse(79,35,3.8,2.4,-.54,0,pi*2);c.fill();
+    c.fillStyle=g;c.fill();c.strokeStyle='#673342';c.lineWidth=4;c.stroke();
+    c.fillStyle='#fff7c8e8';c.beginPath();c.ellipse(62,21,12,4,.27,0,pi*2);c.fill();
+    c.fillStyle='#ffd770be';c.beginPath();c.ellipse(79,35,3.8,2.4,-.54,0,pi*2);c.fill();
     return spitStamp;
   }
   function gel(c,x,y,w,h,angle,alpha=1){
@@ -303,11 +291,9 @@
     c.save();c.beginPath();c.rect(b.x+.2,sy+.2,w-.4,height-.4);c.clip();
     if(h.kind==='vine'){
       c.translate(x,y);
-      if(h.variant%2)c.scale(-1,1);
       rootedThorns(c,run,b,reduced,w*.96,height*.96);
       c.restore();return;
     }
-    const breath=reduced?0:Math.sin(t*2.7+(b.id||0)*.36);
     c.translate(x,y);
     if(h.kind==='perfume'){
       const rig=sacRig(t,b,reduced);
@@ -316,33 +302,51 @@
       shade(c,'vent',0,cy+height*.025,w*(rig.w+.040),height*(rig.h+.042),0,.53);
       stamp(c,'vent',0,cy,w*rig.w,height*rig.h);
     }else{
-      // The same surface roots stay under the moving head at every angle.
-      stamp(c,'roots',0,-height*.036,w*.94,height*.94);
-      let angle=h.visualAngle??h.angle??0;
-      if(phase==='aim')angle=h.angle;
-      else if(r>0&&h.recoilAngle!=null){
-        const turn=angle-h.recoilAngle;
-        angle=h.recoilAngle+Math.atan2(Math.sin(turn),Math.cos(turn))*(1-r)**2;
-      }
-      const mouth=window.SlimePlanetHazards.plantMouth(b,angle);
-      const mx=mouth.x-x,my=mouth.y-(b.y+height/2);
-      const expand=phase==='aim'?q*q*(3-2*q):0;
-      const purse=phase==='aim'?clamp((q-.82)/.18)**1.8:0;
-      const anticipate=phase==='track'?Math.sin(clamp((t-(h.watchAt??t))/.44)*pi):0;
-      const spring=reduced?0:Math.sin((1-r)*pi*2)*r;
-      const setback=reduced?0:w*(.074*r+.037*purse+.019*anticipate-.038*spring);
-      c.save();c.translate(mx-Math.cos(angle)*setback,my-Math.sin(angle)*setback);c.rotate(angle);
-      const bodyW=w*(.82+.082*expand-.088*purse+.064*r),bodyH=w*(.645+.202*expand-.12*purse-.142*r-.042*anticipate+.025*spring+.012*breath);
-      // Track, plant the aim, fill the cheeks, purse, then snap back on
-      // release. The art lip and projectile share the simulation anchor.
-      shade(c,'acid',-bodyW*.31,bodyH*.016,bodyW*1.042,bodyH*1.050,0,.58);
-      stamp(c,'acid',-bodyW*.31,-bodyH*.020,bodyW,bodyH);
-      if(phase==='aim'){
-        glare(c,-w*.028,0,w*(.154+.23*expand),.12+.59*expand);
-        const bead=clamp((q-.14)/.72);
-        if(bead>0)gel(c,-w*(.053-.033*bead),0,w*(.075+.115*bead),w*(.061+.087*bead)*(1-.32*purse),0,Math.min(1,bead*3));
-      }
-      c.restore();
+      cellSpitter(c,b,w,height,t,r,q,phase,reduced);
+    }
+    c.restore();
+  }
+  function cellSpitter(c,b,w,height,t,r,q,phase,reduced){
+    const h=b.planetHazard,im=sprites.spitterRig;
+    if(!im?.complete||!im.naturalWidth)return;
+    const ease=k=>k*k*(3-2*k);
+    let angle=h.visualAngle??h.angle??0;
+    if(phase==='aim')angle=h.angle;
+    else if(r>0&&h.recoilAngle!=null){
+      const turn=angle-h.recoilAngle;
+      angle=h.recoilAngle+Math.atan2(Math.sin(turn),Math.cos(turn))*(1-r)**2;
+    }
+    const dx=Math.cos(angle),dy=Math.sin(angle);
+    const side=dx<0?-1:1;
+    const pitch=Math.atan2(dy,Math.abs(dx));
+    const mouth=window.SlimePlanetHazards.plantMouth(b,angle);
+    const mx=mouth.x-(b.x+w/2),my=mouth.y-(b.y+height/2);
+    const shut=phase==='aim'?ease(clamp((q-.06)/.34)):0;
+    const fill=phase==='aim'?ease(clamp((q-.34)/.66)):0;
+    const breath=reduced?0:Math.sin(t*2.7+(b.id||0)*.36);
+    const wind=phase==='track'?Math.sin(clamp((t-(h.watchAt??t))/.44)*pi):0;
+    const spring=reduced?0:Math.sin((1-r)*pi*1.65)*r;
+    const kick=reduced?0:(.065*r+.027*fill+.026*spring)*w;
+    const u=w/160, v=height/160;
+
+    // Root is bolted to the tile; only the head turns. The painted frames
+    // share one mouth anchor, including when the attack points steeply up.
+    c.save();c.scale(side,1);
+    c.drawImage(im,0,0,160,160,-80*u,-80*v,160*u,160*v);
+    c.restore();
+    c.save();c.translate(mx-dx*kick,my-dy*kick);
+    c.rotate(pitch*side);c.scale(side,1);
+    const sx=(.915-.044*shut+.086*fill+.115*r)*u;
+    const sy=(.948-.19*shut+.22*fill-.105*r-.04*wind+.018*breath)*v;
+    // Close first, then inflate the closed cheeks. Recoil restores the open
+    // face immediately; the movement trails the shot rather than leading it.
+    if(shut<.999)c.drawImage(im,160,0,160,160,-131*sx,-73*sy,160*sx,160*sy);
+    if(shut>.001){
+      c.save();c.globalAlpha*=shut;
+      c.drawImage(im,320,0,160,160,-131*sx,-73*sy,160*sx,160*sy);c.restore();
+    }
+    if(fill>.20){
+      glare(c,-w*.06,-height*.018,w*(.14+.15*fill),fill*.50);
     }
     c.restore();
   }
@@ -351,21 +355,21 @@
     if(h.phase!=='aim'||q<=0)return;
     const a=h.angle,o=window.SlimePlanetHazards.plantMouth(b,a),w=b.w;
     const dx=Math.cos(a),dy=Math.sin(a),s=tOf(run);
-    // These are tapered pollen glints, not a second projectile and not
-    // a laser. Their ray is the exact current shot, including through rock.
-    const spacing=reduced?1.04:.75;
-    for(let i=0;i<(reduced?3:5);i++){
-      const d=(.54+i*spacing)*w;
+    // Small tapered glints announce the locked direction without creating
+    // extra orange globs that could be mistaken for live projectiles.
+    for(let i=0;i<(reduced?2:4);i++){
+      const d=(.57+i*(reduced?.96:.65))*w;
       const xx=o.x+dx*d,yy=o.y+dy*d;
       if(xx<run.gridOffsetX||xx>run.gridOffsetX+run.columns*w)break;
-      const fade=clamp((q-.065-i*.041)/.19);
-      const pulse=reduced?1:.94+.06*Math.sin(s*9-i*.7);
-      const size=w*(.178-i*.011),life=fade*pulse*(.93-i*.049);
+      const fade=clamp((q-.10-i*.055)/.23);
+      const pulse=reduced?1:.86+.14*Math.sin(s*9-i*.8);
+      const size=w*(.16-i*.012),life=fade*pulse*(.84-i*.12);
       c.save();c.translate(xx,yy-run.cameraY);c.rotate(a);
-      c.globalAlpha*=life*.74;
-      c.fillStyle='#2c3241'; c.beginPath();c.ellipse(0,0,size*.51,size*.30,0,0,pi*2);c.fill();
-      c.restore();
-      gel(c,xx,yy-run.cameraY,size*1.14,size*.80,a,life);
+      c.globalAlpha*=life;
+      c.beginPath();c.moveTo(size*.5,0);c.lineTo(-size*.13,size*.19);
+      c.lineTo(-size*.44,0);c.lineTo(-size*.13,-size*.19);c.closePath();
+      c.fillStyle='#ffdc78';c.strokeStyle='#9d462d';c.lineWidth=w*.015;
+      c.stroke();c.fill();c.restore();
     }
 
   }
@@ -375,9 +379,9 @@
     if(tail>r*.25){
       c.save();c.translate(x,y);c.rotate(angle);
       const fade=c.createLinearGradient(-tail,0,0,0);
-      fade.addColorStop(0,'#478a3100');
-      fade.addColorStop(.51,'#a4ed527b');
-      fade.addColorStop(1,'#e1ff81eb');
+      fade.addColorStop(0,'#a93f1600');
+      fade.addColorStop(.51,'#ff8b397b');
+      fade.addColorStop(1,'#ffd666eb');
       c.beginPath();c.moveTo(-tail,0);
       c.bezierCurveTo(-tail*.55,-r*.10,-tail*.28,-r*.55,0,-r*.51);
       c.lineTo(0,r*.44);
@@ -422,6 +426,7 @@
     }
   }
   function vine(c,run,b,sy,reduced) {
+    if(run.worldId===1){cellPlant(c,run,b,sy,reduced);return true;}
     const h=b.planetHazard,w=b.w,x=b.x+w*.5,y=sy+b.h*.5, recoil=h.recoil||0;
     const variant=h.variant||0;
     const sway=reduced?0:Math.sin(tOf(run)*2.1+(b.id||0)*.62)*.035+recoil*.09;
