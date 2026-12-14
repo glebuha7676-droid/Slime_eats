@@ -6,9 +6,9 @@
   const base='assets/ui/wardrobe/faces/';
   const configs={
     animeFace:{file:base+'anime-rig.webp',columns:3,w:1.55,eyes:.061,mouth:.365,mouthScale:1.14,map:{calm:0,blink:1,joy:2,power:3,poke:4,annoyed:5,scold:5,hurt:6,chew:7,chewEyes:0,content:8}},
-    emojiFace:{file:base+'emoji-rig.webp',columns:3,w:1.55,eyes:.076,mouth:.395,nativeCheeks:false,detail:{tile:11,y:.285},map:{calm:0,blink:1,joy:2,poke:3,annoyed:4,scold:5,hurt:6,chew:7,chewEyes:7,content:8,power:9,chewClosed:10,talkClosed:4,talkOpen:5,expect:12}},
+    emojiFace:{file:base+'emoji-rig.webp',columns:3,w:1.43,eyes:.008,mouth:.365,nativeCheeks:false,detail:{tile:11,y:.282},map:{calm:0,blink:1,joy:2,poke:3,annoyed:4,scold:5,hurt:6,chew:7,chewEyes:0,content:8,power:5,chewClosed:10,talkClosed:9,talkOpen:5,expect:12}},
     robloxFace:{file:base+'glam-rig.webp',columns:2,w:1.48,eyes:.055,mouth:.460,mouthScale:.94,map:{calm:0,blink:1,chew:2,chewEyes:0,chewClosed:6,poke:3,annoyed:4,scold:4,talkOpen:5,hurt:7,expect:3}},
-    sigmaFace:{file:base+'sigma-rig.webp',columns:3,w:1.52,eyes:.016,mouth:.586,nativeCheeks:false,joined:true,map:{calm:0,blink:1,chew:2,chewEyes:0,poke:3,hurt:7,annoyed:4,scold:4,chewClosed:5,talkOpen:6}}
+    sigmaFace:{file:base+'sigma-rig.webp',columns:3,w:1.52,eyes:.016,mouth:.586,nativeCheeks:false,joined:true,map:{calm:0,blink:1,chew:2,chewEyes:0,poke:3,hurt:7,annoyed:4,scold:11,chewClosed:5,talkOpen:6,joy:8,content:9,surprisePeak:10,power:11,expect:12,settle:13}}
   };
   const assets=new Map(),timeline=new WeakMap();
   const mq=window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -79,7 +79,15 @@
     const settle=phase<1&&!mouthing?Math.sin(phase*Math.PI)*.07:0;
     const closing=Math.max(o.blink?1:0,clamp(o.eyeClosure||0));
     const blink=closing>.70;
-    const eyes=blink?cfg.map.blink:active==='chew'?(cfg.map.chewEyes??cfg.map.calm):frame(id,active);
+    let face=frame(id,active);
+    if(cfg.joined&&motion){
+      // A quick double take, then return to the raised brow; pain releases
+      // back into the signature mouth without changing the jaw silhouette.
+      if(active==='poke'&&age<138)face=cfg.map.surprisePeak;
+      if((active==='hurt'||active==='impact')&&age>215)face=cfg.map.settle;
+      if(active==='content'&&age>340)face=cfg.map.joy;
+    }
+    const eyes=blink?cfg.map.blink:active==='chew'?(cfg.map.chewEyes??cfg.map.calm):face;
     const unit=r*cfg.w*f/tile.w;
     const gazeX=cfg.joined?0:clamp(o.gazeX||0,-1,1)*r*.035;
     const gazeY=cfg.joined?0:clamp(o.gazeY||0,-1,1)*r*.022;
@@ -90,7 +98,7 @@
       paint(ctx,ref,cfg,d.tile,false,0,r*(d.y+offset),unit,d.scale??1);
     }
     paint(ctx,ref,cfg,eyes,true,gazeX,eyesY+gazeY,unit,1,cfg.joined||blink?1:1-.51*closing-settle);
-    let mouth=frame(id,active), stretch=1;
+    let mouth=face, stretch=1;
     if(active==='chew'){
       const ms=Number.isFinite(o.emotionTime)&&o.emotionTime>0?o.emotionTime:age;
       const duration=clamp(o.chewCycleMs||210,130,320);
@@ -100,7 +108,7 @@
       const beat=(1+Math.cos(turn*Math.PI*2))*.5;
       stretch=turn<.43?.85+beat*.15:.91+beat*.09;
     }else if(active==='scold'){
-      const talk=motion?(1-Math.cos(age/174*Math.PI*2))*.5:0;
+      const talk=motion?(1-Math.cos(age/(cfg.joined?226:174)*Math.PI*2))*.5:0;
       mouth=talk>.48?(cfg.map.talkOpen??cfg.map.chew):(cfg.map.talkClosed??frame(id,'scold'));
       stretch=talk>.48?.90+talk*.10:1;
     }else if(active==='expect'&&!cfg.joined){

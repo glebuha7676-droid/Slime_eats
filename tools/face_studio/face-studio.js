@@ -17,7 +17,7 @@
   const fill=(el,data)=>Object.entries(data).forEach(([id,label])=>el.add(new Option(Array.isArray(label)?label[0]:label,id)));
   fill(by('form'),forms);fill(by('face'),faces);fill(by('wear'),wear);
   const panes=['original','styled'].map(id=>by(id));
-  const map={focused:'Спокойствие',surprised:'Удивление',annoyed:'Щекотно!',scolding:'Слайм ворчит',petting:'Поглаживание',
+  const map={focused:'Спокойствие',surprised:'Удивление',annoyed:'Слайм сердится',scolding:'Слайм ворчит',petting:'Поглаживание',
     anticipating:'Ждёт кусочек',chewing:'Жуёт',savoring:'Смакует',blink:'Моргание',impact:'Удар о блок',power:'Применяет силу',hurt:'Получает урон',joy:'Радость'};
   let form='classic',face='animeFace',accessory='none',ready=false,reload=0,scene=[],started=0,look=[0,0],target=[0,0];
   const play=window.HomeSlimePlay.create();
@@ -26,6 +26,7 @@
       [4750,'surprised'],[5350,'annoyed'],[6150,'scolding'],[7300,'impact'],[7850,'hurt'],[8450,'power'],[9350,'joy'],[10300,'focused']],
     chewing:[[0,'anticipating'],[340,'chewing'],[1540,'savoring'],[2250,'focused']],
     blink:[[0,'blink'],[185,'focused']],petting:[[0,'petting'],[1350,'focused']],hurt:[[0,'hurt'],[730,'focused']],
+    annoyed:[[0,'annoyed'],[960,'focused']],scolding:[[0,'scolding'],[1150,'focused']],
     joy:[[0,'joy'],[950,'focused']],power:[[0,'power'],[890,'focused']],impact:[[0,'impact'],[505,'focused']]
   });
   async function update(){

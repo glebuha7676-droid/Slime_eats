@@ -86,6 +86,13 @@ const key='slime_feed_and_fall_save';
        const y=faceOnly('joy',false,15800,0), h=faceOnly('hurt',false,16500,0);
        if(annoyed[0]===scold[0]||y[0]===h[0]||y[1]===h[1]||y[2]!==h[2])throw Error('Emoji reactions must stay distinct with fixed cheeks');
       }
+      if(id==='sigmaFace'){
+       const poked=faceOnly('surprised',false,22500,0), lifted=faceOnly('surprised',false,22670,170);
+       const hurt=faceOnly('hurt',false,23200,0), recovered=faceOnly('hurt',false,23455,255);
+       const frown=faceOnly('scolding',false,24200,0), talks=faceOnly('scolding',false,24313,113);
+       if(poked[0]===lifted[0]||poked[1]===lifted[1]||hurt[0]===recovered[0]||hurt[1]===recovered[1]||
+          frown[0]!==talks[0]||frown[1]===talks[1])throw Error('Missing Sigma expression beats: '+bodyVariant);
+      }
       for(const emotion of states){
        const props={emotion,radius:100,timestamp:14000,cuteV2:true};
        const p=SlimeReactiveAccessories.pose(c,id,props);
