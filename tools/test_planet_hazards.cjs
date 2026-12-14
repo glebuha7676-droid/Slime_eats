@@ -21,12 +21,11 @@ for(const [id,expected] of Object.entries(kinds))for(let seed=1;seed<=75;seed++)
       assert(plan.hazards.every(e=>{const b=plan.cells[e.row][e.col];return b.planetHazard.cellPlant&&b.hazard&&!b.dead;}));
     }
     for(const entry of plan.hazards)if(entry.kind==='crystalHeart'){
-      const wall=plan.cells.slice(entry.row-1,entry.row+2).flat().filter(x=>x.planetHazard?.link===entry.row);
-      assert.equal(wall.length,18);
-      assert.equal(wall.filter(b=>b.planetHazard.aboveHeart).length,1);
+      const targets=plan.cells.flat().filter(x=>x.magmaPlan?.link===entry.row);
+      assert(targets.length>=5&&targets.length<=18);
       assert.equal(plan.cells[entry.row][entry.col].planetHazard.kind,'crystalHeart');
-      assert(wall.every(b=>!b.hazard),'Monoliths use full terrain collision');assert.equal(wall.filter(b=>b.planetHazard.kind==='crystalHeart').length,1);
-      assert(wall.every(b=>H.BLOCK_HP[b.planetHazard.kind]===5&&!b.flaskTier&&!b.dead));
+      assert(targets.every(b=>!b.planetHazard&&!b.flaskTier&&!b.dead),'Every wall starts as ordinary destructible terrain');
+
     }
   }
 }
@@ -42,7 +41,7 @@ for(const [id,expected] of Object.entries(kinds))for(let seed=1;seed<=75;seed++)
     const charge=box.window.SlimeEnergyPickups.build({world:{targetDepth:500},blocks,rowCount:plan.rows,
       tutorialRoute:plan.guideCols,worldId:4});
     assert.equal(charge.length,3);
-    assert(blocks.filter(b=>['crust','crystalHeart','crystalWall'].includes(b.planetHazard?.kind)).every(b=>!b.dead&&!b.energyPocket));
+    assert(blocks.filter(b=>b.magmaPlan||['crust','crystalHeart','crystalWall'].includes(b.planetHazard?.kind)).every(b=>!b.dead&&!b.energyPocket));
   }
 }
 const block=(kind,x,y,extra={})=>({x,y,w:70,h:70,hp:3,maxHp:3,dead:false,planetHazard:kind?{kind}:undefined,...extra});
@@ -63,44 +62,18 @@ assert.equal(E.hazard(run,1100,20),0);
 assert.equal(E.hazard(run,1800,20),20);
 assert.equal(run.energy,70);assert.equal(run.energyStats.hazardSpent,30);
 
-// A large crystal only scatters when broken; count and occupied/ore
-// filtering are independent of whether the slime got hurt at the source.
+// Breaking the main crystal emits one localized blast and 3–4 actual flying shards.
 for(const [pick,expected] of [[.23,4],[.88,3]]){
-  const rock=(row,col,kind)=>block(kind,col*70,row*70,{row,col});
-  const parent=rock(3,2,'crust'),left=rock(6,0),center=rock(7,2),right=rock(8,4),
-    close=rock(5,2),ore=rock(7,1),wall=rock(7,3,'crystalWall'),air=rock(6,1),tooFar=rock(9,2);
-  air.dead=true;ore.flaskTier=2;
-  const r=fixture([parent,left,center,right,close,ore,wall,air,tooFar],4);
-  r.blocksByRow=new Map([[5,[close]],[6,[left,air]],[7,[ore,center,wall]],[8,[right]],[9,[tooFar]]]);
-  const receipts=[];
-  const hurt=(_x,_y,n)=>{r.energy-=n;receipts.push(n);};
-  H.contact(r,parent,{}, {hurt,random:()=>pick});
-  assert.deepEqual(receipts,[15]);assert(H.awake(parent)&&!r.planetHazardState.crustGrowth.size);
-  H.breakCrust(r,parent,{random:()=>pick});
-  H.breakCrust(r,parent,{random:()=>pick});
-  const effects=r.planetHazardState.effects.filter(e=>e.kind==='crustGrowth');
-  assert.equal(effects.length,expected);
-  assert.deepEqual(new Set(r.planetHazardState.crustGrowth.keys()),new Set([left,center,right]));
-  assert(!H.awake(parent)&&!parent.dead&&parent.hp===3);
-  step(r,.48);assert(!H.awake(left)&&!H.awake(center)&&!H.awake(right));
-  step(r,.51);
-  assert([left,center,right].every(t=>H.awake(t)&&t.planetHazard.offshoot&&t.hp===3));
-  assert(!air.planetHazard&&!ore.planetHazard&&!tooFar.planetHazard&&!close.planetHazard);
-  tooFar.dead=true;
-  H.contact(r,left,{}, {hurt,random:()=>0});
-  assert.deepEqual(receipts,[15,8]);
-  assert(!r.planetHazardState.crustGrowth.size&&H.awake(left),'No destination means no jump');
-  H.breakCrust(r,left);
-  assert(!H.awake(left)&&!r.planetHazardState.crustGrowth.size,'Small shards do not multiply when broken');
-}
-{
-  const a=block('crust',140,210,{row:3,col:2}),b=block(null,140,490,{row:7,col:2}),c=block(null,210,770,{row:11,col:3});
-  const r=fixture([a,b,c],4);r.blocksByRow=new Map([[7,[b]],[11,[c]]]);
-  const hooks={hurt:(_x,_y,n)=>{r.energy-=n;},random:()=>0};
-  H.breakCrust(r,a,hooks);step(r,1);assert(H.awake(b));
-  H.contact(r,b,{}, {hurt:()=>true});assert(H.awake(b)&&!r.planetHazardState.crustGrowth.size);
-  H.contact(r,b,{},hooks);assert(!H.awake(b)&&r.planetHazardState.crustGrowth.has(c));
-  c.dead=true;step(r,.9);assert(!H.awake(c)&&!r.planetHazardState.crustGrowth.size);
+  const bomb=block('crust',140,210),r=fixture([bomb],4),hits=[];
+  const hooks={hurt:(x,y,n,kind)=>hits.push([n,kind]),random:()=>pick};
+  r.slime.x=175;r.slime.y=220;
+  H.contact(r,bomb,{},hooks);assert.deepEqual(hits,[],'Contact never detonates the intact crystal');
+  H.breakCrust(r,bomb,hooks);H.breakCrust(r,bomb,hooks);
+  assert.deepEqual(hits,[[15,'crust']]);assert.equal(r.planetHazardState.projectiles.length,expected);
+  assert.equal(r.planetHazardState.effects.filter(e=>e.kind==='crustFracture').length,1);
+  const p=r.planetHazardState.projectiles[0];r.slime.x=p.x+p.vx*.12;r.slime.y=p.y+p.vy*.12;
+  step(r,.21,hooks);assert(hits.some(e=>e[0]===8&&e[1]==='magmaShard'));
+  assert.equal(hits.filter(e=>e[1]==='crust').length,1);
 }
 
 for(const [offset,expected] of [[0,20],[65,10],[110,0]]){
@@ -303,21 +276,18 @@ b=block('eruption',70,210);run=fixture([b]);run.slime.x=250;run.slime.y=245;
 step(run,.68,{hurt:()=>assert.fail('No hits while telegraphed')});assert.equal(b.planetHazard.phase,'aim');
 const t=b.planetHazard;run.slime.x=t.targetX;run.slime.y=t.targetY+24;hits=[];
 step(run,.50,{hurt:(x,y,a,k)=>hits.push(k)});assert.deepEqual(hits,['eruption']);
-assert(run.planetHazardState.effects.some(e=>e.kind==='eruption'&&e.w>140));
+assert(run.planetHazardState.effects.some(e=>e.kind==='eruption'&&e.w===140));
 
 // Magma: no terrain HP change on thorn contact. Warning remains fixed after
 // steering away; decorative afterglow has no hitbox. The heart only drops its own wall.
 {
-  const covered=block('crust',70,210), vent=block('eruption',140,350);
-  const r=fixture([covered,vent],4), hits=[];
-  H.contact(r,covered,{nx:0,ny:-1},{hurt:(x,y,amount)=>{hits.push(amount);E.hazard(r,1000,amount);}});
-  assert.deepEqual(hits,[15]);assert.equal(covered.hp,3);
-  assert(r.planetHazardState.effects.some(e=>e.kind==='crystalGraze'));
+  const vent=block('eruption',140,350);
+  const r=fixture([vent],4);
   r.slime.x=206;r.slime.y=300;
   step(r,.32);assert.equal(vent.planetHazard.phase,'aim');
   const h=vent.planetHazard,locked=[h.targetX,h.targetY];
   r.slime.x=419;r.slime.y=264;
-  step(r,.56,{hurt:()=>assert.fail('Escaping the marked footprint received damage')});
+  step(r,.64,{hurt:()=>assert.fail('Escaping the marked footprint received damage')});
   assert.deepEqual([h.targetX,h.targetY],locked);
   const shot=r.planetHazardState.effects.find(e=>e.kind==='eruption');
   assert(shot&&!shot.hit);
@@ -325,39 +295,44 @@ assert(run.planetHazardState.effects.some(e=>e.kind==='eruption'&&e.w>140));
   r.slime.x=shot.x;r.slime.y=shot.y;
   step(r,.11,{hurt:()=>assert.fail('Fading decoration still hurt')});
 
-  for(const [x,left] of [[3,0],[415,210]]){
+  for(const [x,left] of [[3,0],[415,280]]){
     const vent=block('eruption',140,350), r3=fixture([vent],4);
     r3.slime.x=x;r3.slime.y=300;
     step(r3,.05);
     const h=vent.planetHazard, mark=H.eruptionMarker(r3,h);
     assert.equal(h.phase,'aim');
-    assert.equal(mark.x,left);assert.equal(mark.w,210);assert.equal(mark.h,140);
+    assert.equal(mark.x,left);assert.equal(mark.w,140);assert.equal(mark.h,140);
     assert.equal(mark.y%70,0);
     assert.equal(h.targetX,mark.x+mark.w/2);
     assert.equal(h.targetY+h.targetH/2,mark.y+mark.h);
     assert(h.targetW<=mark.w&&h.targetH<=mark.h);
     r3.slime.x=420-x;step(r3,.55);
     assert.deepEqual(H.eruptionMarker(r3,h),mark);
-    step(r3,.18);
+    step(r3,.30);
     const launched=r3.planetHazardState.effects.find(e=>e.kind==='eruption');
     assert(launched);assert.equal(launched.x,h.targetX);assert.equal(launched.y+launched.h/2,mark.y+mark.h);
   }
 
-  const row=2, tiles=Array.from({length:18},(_,i)=>{
-    const col=i%6,layer=Math.floor(i/6)-1;
-    const kind=layer===0&&col===3?'crystalHeart':'crystalWall';
-    return block(kind,70*col,210+70*layer,{row:row+layer,col,hp:5,maxHp:5,planetHazard:{kind,link:row,layer}});
-  });
-  const heart=tiles[9],other=block('crystalWall',70,490,{row:6,col:1,planetHazard:{kind:'crystalWall',link:6}});
-  const r2=fixture([...tiles,other],4);
-  r2.blocksByRow=new Map([[row,tiles.slice(6,12)],[6,[other]]]);
-  heart.dead=true;H.crystalWallBroken(r2,heart);const fallen=[];
-  const hooks={crumbleCrystal:tile=>{tile.dead=true;fallen.push([tile.row,tile.col]);}};
-  assert(tiles.filter(t=>!t.dead).every(t=>t.hp===5));
-  step(r2,.17,hooks);assert.deepEqual(fallen,[]);
-  step(r2,.03,hooks);assert.deepEqual(fallen,[[1,3],[3,3]]);
-  step(r2,.03,hooks);assert.deepEqual(fallen.slice(-2),[[2,2],[2,4]]);
-  step(r2,.44,hooks);assert.equal(fallen.length,17);assert(tiles.every(t=>t.dead));assert.equal(other.dead,false);
+  const heart=block('crystalHeart',210,350,{row:5,col:3,planetHazard:{kind:'crystalHeart',link:5}});
+  const targets=[0,1,2].map(col=>block(null,col*70,420,{row:6,col,magmaPlan:{link:5,order:1}}));
+  const other=block('crystalWall',70,630,{row:9,col:1,planetHazard:{kind:'crystalWall',link:8}});
+  const r2=fixture([heart,...targets,other],4);
+  step(r2,.55);
+  assert.equal(r2.planetHazardState.crystallizing.size,3);
+  assert(targets.every(b=>!b.planetHazard&&b.hp===3));
+  targets[1].dead=true;step(r2,.70);
+  assert(targets[0].hp===6&&targets[2].hp===6&&targets[1].dead&&!targets[1].planetHazard);
+  assert.equal(r2.planetHazardState.crystallizing.size,0);
+  heart.dead=true;H.crystalWallBroken(r2,heart);
+  step(r2,.80,{crumbleCrystal:tile=>{tile.dead=true;}});
+  assert(targets.every(b=>b.dead)&&!other.dead,'Heart collapses only its living linked monoliths');
+
+  const freshHeart=block('crystalHeart',210,350,{row:5,col:3,planetHazard:{kind:'crystalHeart',link:5}});
+  const fresh=block(null,140,420,{row:6,col:2,magmaPlan:{link:5,order:1}});
+  const r3=fixture([freshHeart,fresh],4);
+  step(r3,.56);freshHeart.dead=true;H.crystalWallBroken(r3,freshHeart);
+  assert.equal(r3.planetHazardState.crystallizing.size,0);
+  step(r3,1);assert(!fresh.planetHazard&&fresh.hp===3);
 
 }
 
@@ -374,4 +349,4 @@ run.slime.x=415;assert(!H.inLowGravity(run));
 b=block('gravPulse',70,210);run=fixture([b]);run.slime.x=250;run.slime.y=245;hits=[];
 step(run,.65);assert.equal(b.planetHazard.phase,'aim');run.slime.x=b.planetHazard.targetX;run.slime.y=b.planetHazard.targetY;
 step(run,.40,{hurt:(x,y,a,k)=>hits.push(k)});assert.deepEqual(hits,['gravPulse']);assert(run.slime.vy>300);
-console.log('1200 active layouts, 300 clear + 300 replay layouts; all four kits, exact damage, beam cadence, field edges, five-HP walls, timing and vortex escape passed.');
+console.log('1200 active layouts, 300 clear + 300 replay layouts; all four kits, exact damage, beam cadence, field edges, six-HP monoliths, timing and vortex escape passed.');

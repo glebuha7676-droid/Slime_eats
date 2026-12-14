@@ -54,7 +54,7 @@
         }
         apply(row,col,kind,{direction:inward,cellPlant:true});
       } else if(kind==='crust'){
-        // One living seed, not a row already covered in thorns.
+        // A single large crystal occupies one native rock tile.
         const preferred=Math.max(0,Math.min(columns-1,guide+(slot%2?-1:1)));
         const host=b=>b&&!b.dead&&!b.special&&!b.flaskTier&&!b.hazard&&!b.planetHazard;
         const hosts=cells[row].map((_,x)=>x).filter(x=>host(cells[row][x]));
@@ -63,12 +63,19 @@
         col=hosts[0]??preferred;
         if(hosts.length)apply(row,col,kind);
       } else if(kind==='crystalHeart'){
-        const count=Math.min(columns,6),first=Math.max(0,Math.min(columns-count,guide-Math.floor(count/2)));
-        col=first+Math.floor(count/2);
-        firstRow=row-1;lastRow=row+1;
-        for(let y=firstRow;y<=lastRow;y++)for(let x=first;x<first+count;x++){
-          const layer=y-row;
-          apply(y,x,y===row&&x===col?kind:'crystalWall',{link:row,layer,aboveHeart:layer===-1&&x===col});
+        const planner=typeof module!=='undefined'&&module.exports
+          ?require('./magma-heart-labyrinth.js'):window.SlimeMagmaHeartLabyrinth;
+        col=Math.max(1,Math.min(columns-2,guide+(slot%2?1:-1)));
+        const maze=planner.build({row,col,columns,rowCount:cells.length,random});
+        firstRow=maze.firstRow;lastRow=maze.lastRow;
+        apply(row,col,kind,{link:row});
+        // Reserve targets, not replacement tiles. The original breakable
+        // material and HP survive until the full warning has played.
+        for(const target of maze.cells){
+          if(target.kind==='crystalHeart')continue;
+          const tile=cells[target.row][target.col];
+          if(!tile.dead&&!tile.planetHazard&&!tile.special&&!tile.magmaPlan)
+            tile.magmaPlan={link:row,order:target.row-firstRow};
         }
       } else if(kind==='vortex'){
         col=Math.max(1,Math.min(columns-2,guide+(slot%2?-1:1)));
@@ -104,7 +111,7 @@
       const candidates=[];
       for(let row=first+2;row<end-1;row++)for(let col=0;col<cells[row].length;col++){
         const b=cells[row][col];
-        if(!b.dead&&!b.hazard&&!['crystalWall','crystalHeart'].includes(b.planetHazard?.kind))candidates.push({row,col,rank:random()+Math.abs(col-guideCols[row])*.08});
+        if(!b.dead&&!b.hazard&&!b.magmaPlan&&!['crystalWall','crystalHeart'].includes(b.planetHazard?.kind))candidates.push({row,col,rank:random()+Math.abs(col-guideCols[row])*.08});
       }
       candidates.sort((a,b)=>a.rank-b.rank);
       while(total<target){

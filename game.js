@@ -5077,6 +5077,7 @@
           dead: planned.dead, path: planned.path, segment: 'descent',
           hazard: planned.hazard, unbreakable: planned.hazard&&!breakableHazard, breakableHazard,
           planetHazard:planned.planetHazard?{...planned.planetHazard}:null,
+          magmaPlan:planned.magmaPlan?{...planned.magmaPlan}:null,
           hazardVariant: null, frozen: false, visualId: '', environmentRemoved: planned.environment || '',
           flaskTier: planned.flaskTier, topGrass: runState.worldId === 1 && row === 0, coins: 0
         };
@@ -5090,7 +5091,7 @@
 
   function planetaryHazardCue(kind,x,y) {
     if(y<run.cameraY-36||y>run.cameraY+VIEW_H+36)return;
-    const cue={seed:'fireRelease',saliva:'feedThrow',gasPop:'slimePoke',mineArm:'uiPress',beam:'electricDischarge',eruption:'hit-caramel',crustFracture:'hit-caramel',gravPulse:'bounce',vortexBurst:'bounce',mineBlast:'hitHard'}[kind];
+    const cue={seed:'fireRelease',saliva:'feedThrow',gasPop:'slimePoke',mineArm:'uiPress',beam:'electricDischarge',eruption:'hit-caramel',crustFracture:'hit-caramel',crystalSet:'shard',gravPulse:'bounce',vortexBurst:'bounce',mineBlast:'hitHard'}[kind];
     if(cue)sound(cue);
     if(['beam','eruption','gravPulse','mineBlast','gasPop'].includes(kind)) {
       run.shake=Math.max(run.shake,menuReducedMotion?.75:kind==='mineBlast'?6:kind==='eruption'?4:kind==='gasPop'?1.5:kind==='beam'?4.1:2.6);
@@ -5105,7 +5106,7 @@
     if(!run||run.ended||run.evacuation||run.coreEncounter||timestamp<run.damageInvulnerableUntil)return false;
     const proxy=run.planetHazardProxy||(run.planetHazardProxy={id:-2,w:8,h:8,hp:1,maxHp:1,hazard:true,unbreakable:true,techAttack:true});
     const dx=run.slime.x-x,dy=run.slime.y-y,length=Math.hypot(dx,dy)||1;
-    Object.assign(proxy,{x:x-4,y:y-4,planetDamage:damage,planetKind:kind,softContact:kind==='vine'||kind==='crust'||kind==='vortex'||kind==='gravPulse'});
+    Object.assign(proxy,{x:x-4,y:y-4,planetDamage:damage,planetKind:kind,softContact:kind==='vine'||kind==='crust'||kind==='magmaShard'||kind==='vortex'||kind==='gravPulse'});
     return resolveHazardHit(proxy,contact||{nx:dx/length,ny:dy/length||(!dx?-1:0),penetration:0},timestamp);
   }
 
@@ -5155,7 +5156,7 @@
         && (hit.penetration > margin || slime.vx * hit.nx + slime.vy * hit.ny < 0)) near = hit;
     };
     for (const block of blocksNearY(slime.y, slime.radius + margin)) {
-      if (awake(block) && (block.hazard || PLANET_HAZARDS.awake(block) && ['vine', 'crust'].includes(block.planetHazard.kind))) {
+      if (awake(block) && (block.hazard || PLANET_HAZARDS.awake(block) && block.planetHazard.kind==='vine')) {
         consider(circleRectCollision(slime, block, slime.radius + margin));
       }
     }
@@ -9644,7 +9645,7 @@
     prepareMassPierce(impactSpeed, isFalling);
     const crystalMasonry = block.planetHazard?.kind === 'crystalWall' || block.planetHazard?.kind === 'crystalHeart';
     // Quartz remains solid masonry during ordinary impacts, including in Frost form.
-    const frostContact = !crystalMasonry && elementalLevel('frost') >= 1 && ['hard', 'ore', 'reinforced'].includes(block.tier)
+    const frostContact = !crystalMasonry && activePlanetKind!=='crust' && elementalLevel('frost') >= 1 && ['hard', 'ore', 'reinforced'].includes(block.tier)
       && !block.elementalSnowflake && frostFreezable(block);
     const goldLevel = elementalLevel('gold');
     const goldenBeforeHit = blockIsGolden(block, timestamp);
@@ -9763,10 +9764,6 @@
     if(crystalMasonry&&collision.ny<-.55){
       // A dense slab gives a short, weighty rebound, not a long hazard launch.
       s.vy=Math.max(s.vy,-run.cellSize*1.10);
-    }
-    if(activePlanetKind==='crust'&&collision.ny<-.55){
-      s.vy=Math.min(s.vy,-run.cellSize*2.7);
-      run.bounceControlRestoreUntil=Math.min(run.bounceControlRestoreUntil||timestamp+120,timestamp+120);
     }
     run.flightDistance = 0;
 
@@ -9949,7 +9946,7 @@
     // The plant breaks into mist, never the material of its host cell.
     const customPressurePad = run.worldId === 3 && block.planetHazard?.kind === 'mine' && !glitchRemoval && window.SlimeCandyTech;
     const customMagmaGlass = run.worldId===4 && !wasSnowflake && !block.frozen && !glitchRemoval && !glitchBreak
-      && window.SlimeMagmaCrystal && ['crystalHeart','crystalWall'].includes(block.planetHazard?.kind);
+      && window.SlimeMagmaCrystal && ['crust','crystalHeart','crystalWall'].includes(block.planetHazard?.kind);
     if (!dissolvesInFog && !customPressurePad && !customMagmaGlass) {
       if (cause === 'infinityRed') {
         const center = run.infinity.cast?.x ?? run.slime.x;

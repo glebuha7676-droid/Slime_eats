@@ -449,6 +449,7 @@
     const s=run.planetHazardState;if(!s)return;
     const cy=run.cameraY,w=run.cellSize;
     c.save();
+    if(run.worldId===4)window.SlimeMagmaCrystal?.telegraphs(c,run,reduced);
     for(const b of setFor(run)){
       const h=b.planetHazard;
       if(!h)continue;
@@ -537,6 +538,7 @@
     }
     for(const p of s.projectiles||[]){
       if(!inView(run,p.y-p.r*5,p.r*10))continue;
+      if(p.kind==='magmaShard'){window.SlimeMagmaCrystal?.projectile(c,p,cy,reduced);continue;}
       if(p.kind==='saliva'){window.SlimeFloraArt?.spit(c,p,cy,reduced);continue;}
       if(p.kind!=='seed')continue;
       if(run.worldId===1&&window.SlimeFloraArt?.projectile(c,p,cy,reduced))continue;
@@ -550,7 +552,7 @@
     for(const e of s.effects||[]){
       const x=e.x,y=e.y-cy,t=clamp(e.age/e.duration);
       const r=e.kind==='gasPop'?(e.radius||w)*1.6:e.h||e.radius||w;
-      const top=e.kind==='crustGrowth'?Math.min(e.fromY,e.y)-r:e.y-r;
+      const top=e.y-r;
       if(!Number.isFinite(t)||!inView(run,top,e.y+r-top))continue;
       if(run.worldId===4&&window.SlimeMagmaCrystal?.effect(c,run,e,reduced))continue;
       if(e.kind==='gasPop'){window.SlimeFloraArt?.gasPop(c,e,cy,reduced);continue;}

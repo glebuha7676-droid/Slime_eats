@@ -19,6 +19,7 @@ const suites = {
     'test_home_reward_flight.cjs',
     'test_tutorial_descent.cjs',
     'test_campaign_depths.cjs',
+    'test_magma_labyrinth.cjs',
   ],
   ui: ['test_tap_effects_698.cjs', 'test_daily_rewards_684.cjs'],
   assets: ['test_runtime_asset_closure.cjs', 'test_optimization.cjs', 'test_frame_pressure.cjs'],
