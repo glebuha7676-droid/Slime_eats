@@ -32,7 +32,6 @@
   };
   const zones={perfume:palette.bloom,weaken:palette.red,lowGravity:palette.sky};
   const stamps = new Map(), zoneStamps = new Map();
-  let gasVignette;
   const tau=Math.PI*2;
   const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
   const rgba=(p,a)=>`rgba(${p.rgb},${clamp(a)})`;
@@ -96,7 +95,11 @@
   }
   function drawOverlay(c,run,b,sy,reduced) {
     const kind=b.planetHazard?.kind;
-    if(b.planetHazard?.cellPlant&&live(b)){window.SlimeFloraArt?.cellPlant(c,run,b,sy,reduced);return;}
+    if(b.planetHazard?.cellPlant&&live(b)){
+      // The purple bulb is drawn above its vapor in the foreground pass.
+      if(kind!=='perfume')window.SlimeFloraArt?.cellPlant(c,run,b,sy,reduced);
+      return;
+    }
     if((kind!=='vine'&&kind!=='crust')||!live(b))return;
     if(kind==='crust'&&run.worldId===4&&window.SlimeMagmaCrystal){window.SlimeMagmaCrystal.crust(c,run,b,sy,reduced);return;}
     if(kind==='vine'){window.SlimeFloraArt?.vine(c,run,b,sy,reduced);return;}
@@ -434,10 +437,10 @@
           const fade=1-clamp(age/window.SlimePlanetHazards.CONFIG.gasDissolve);
           if(fade>0){
             const opacity=fade*fade*(3-2*fade);
-            if(inView(run,h.zone.y,h.zone.h))window.SlimeFloraArt?.gas(c,run,b,reduced,opacity);
-            if(inView(run,b.y-w*3,w*7)){
+            if(inView(run,h.zone.y-w*.18,h.zone.h+w*.36))window.SlimeFloraArt?.gas(c,run,b,reduced,opacity);
+            if(inView(run,b.y-w,w*3)){
+              if(ended==null)window.SlimeFloraArt?.cellPlant(c,run,b,b.y-cy,reduced);
               window.SlimeFloraArt?.ventPlume(c,run,b,reduced,ended,opacity);
-              if(ended!=null)window.SlimeFloraArt?.ventDissolve(c,run,b,reduced,age);
             }
           }
         }
@@ -505,15 +508,8 @@
         glow(c,palette.leaf,x+Math.cos(a)*w*.37,y+Math.sin(a)*w*.23,w*.51,w*.51,.17+.62*clamp(h.charge||0));
       }
     }
-    // Signals render over all zone tints, even if a fog source appeared
-    // later in the block list. They disappear the instant the shot fires.
-    if(run.worldId===1)for(const b of setFor(run)){
-      const h=b.planetHazard;
-      if(h?.cellPlant&&h.kind==='spitter'&&h.phase==='aim'&&live(b)&&inView(run,b.y-w*5,w*11))
-        window.SlimeFloraArt?.spitWarning(c,run,b,reduced);
-    }
     for(const p of s.projectiles||[]){
-      if(!inView(run,p.y,p.r*2))continue;
+      if(!inView(run,p.y-p.r*5,p.r*10))continue;
       if(p.kind==='saliva'){window.SlimeFloraArt?.spit(c,p,cy,reduced);continue;}
       if(p.kind!=='seed')continue;
       if(run.worldId===1&&window.SlimeFloraArt?.projectile(c,p,cy,reduced))continue;
@@ -568,42 +564,34 @@
   }
   function applyCamera(c,run,width,height,reduced=false) {
     const s=run.planetHazardState;
-    if(reduced||!s||s.disorientation<.015||run.evacuation||run.coreEncounter)return;
-    const slimeGas=run.worldId===1,q=s.disorientation;
-    const angle=Math.sin(s.time*3.1)*q*(slimeGas?.024:.011);
-    c.translate(width/2+Math.sin(s.time*3.4)*q*(slimeGas?4.1:1.6),height/2);
+    if(reduced||run.worldId===1||!s||s.disorientation<.015||run.evacuation||run.coreEncounter)return;
+    const q=s.disorientation;
+    const angle=Math.sin(s.time*3.1)*q*.011;
+    c.translate(width/2+Math.sin(s.time*3.4)*q*1.6,height/2);
     c.rotate(angle);c.translate(-width/2,-height/2);
   }
-  function drawGasVignette(c,width,height,strength) {
-    if(strength<.01)return;
-    if(!gasVignette){
-      gasVignette=document.createElement('canvas');
-      gasVignette.width=gasVignette.height=180;
-      const g=gasVignette.getContext('2d'),edge=g.createLinearGradient(0,0,180,0);
-      for(const [at,color]of [[0,'#df2d948d'],[.047,'#f55aa862'],[.136,'#fa70b025'],
-        [.245,'#fa70b000'],[.755,'#fa70b000'],[.864,'#fa70b025'],[.953,'#f55aa862'],[1,'#df2d948d']])
-        edge.addColorStop(at,color);
-      g.fillStyle=edge;g.fillRect(0,0,180,180);
-      const corners=g.createRadialGradient(90,90,74,90,90,126);
-      corners.addColorStop(0,'#d72f9400');corners.addColorStop(.60,'#d72f9425');corners.addColorStop(1,'#d72f947c');
-      g.fillStyle=corners;g.fillRect(0,0,180,180);
-    }
-    c.save();
-    c.globalAlpha*=clamp(strength);
-    c.drawImage(gasVignette,0,0,width,height);
-    c.restore();
+  function dazeBadge(c,x,y,seconds,width){
+    c.save();c.font='900 14px Nunito, sans-serif';c.textBaseline='middle';
+    const label='Дурман '+seconds.toFixed(1).replace('.',',')+' с';
+    const w=c.measureText(label).width+18;x=clamp(x,w/2+6,width-w/2-6);
+    c.beginPath();c.roundRect(x-w/2,y-11,w,22,10);
+    c.fillStyle='#15394aef';c.fill();c.strokeStyle='#b2decf';
+    c.lineWidth=1.25;c.stroke();
+    c.textAlign='center';c.fillStyle='#edfff1';c.fillText(label,x,y+.5);c.restore();
   }
   function drawStatus(c,run,width,height,reduced=false) {
     const s=run.planetHazardState;if(!s||run.evacuation||run.coreEncounter||!run.slime)return;
     const slimeGas=run.worldId===1;
-    if(slimeGas)drawGasVignette(c,width,height,Math.sqrt(s.disorientation));
     const {x,y,radius}=run.slime, sy=y-run.cameraY;
     if(sy<72||sy>height-34)return;
     if(run.worldId===3)window.SlimeCandyTech?.weakenedSlime(c,run,reduced);
     const seconds=Math.max(0,Math.ceil(((s.dazeUntil||0)-s.time)*10-1e-8)/10);
-    const label=s.confused?(slimeGas&&seconds>0
-      ?`Дурман · ${seconds.toFixed(1).replace('.',',')} с`:'Дурман ↔')
-      :s.weakened?'Ослабление':s.lowGravity?'Низкая гравитация':null;
+    if(slimeGas&&s.confused){
+      window.SlimeFloraArt?.dazed(c,run,x,sy,radius||22,reduced);
+      dazeBadge(c,x,clamp(sy-(radius||22)-29,87,height-73),seconds,width);
+      return;
+    }
+    const label=s.confused?'Дурман ↔':s.weakened?'Ослабление':s.lowGravity?'Низкая гравитация':null;
     const p=s.confused?palette.bloom:s.weakened?palette.red:palette.sky;
     if(!label)return;
     const above=sy-(radius||22)-21;

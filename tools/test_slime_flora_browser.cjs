@@ -30,7 +30,7 @@ const hook=prep+`window.__floraQA={
    const h=b.planetHazard,c=b.w,s=run.slime,state=run.planetHazardState;
    run.cameraY=Math.max(0,b.y+c*.5-362);state.time=.7;state.dazeUntil=0;state.disorientation=0;state.effects=[];state.projectiles=[];
    this.hits=[];this.shield=null;
-   if(kind==='perfume'&&h.zone){s.x=h.zone.x+h.zone.w*.54;s.y=h.zone.y+h.zone.h*.43;}
+   if(kind==='perfume'&&h.zone){s.x=h.zone.clouds[1].x;s.y=h.zone.clouds[1].y;}
    else if(kind==='spitter'){
      const d=b.col<=2?1:-1;
      s.x=b.x+c*.5+d*c*1.82;s.y=b.y+c*.42;
@@ -43,7 +43,7 @@ const hook=prep+`window.__floraQA={
    this.block=b;
    return this.paint();
  },
- paint(){window.__gasDraws.length=0;window.__aimDraws.length=0;renderCanvas(performance.now());return this.state();},
+ paint(){window.__gasDraws.length=0;renderCanvas(performance.now());return this.state();},
  advance(n=1){
    for(let i=0;i<n;i++) PLANET_HAZARDS.update(run,1/60,{hurt:(x,y,amount,kind)=>{
      if(kind==='saliva')this.hits.push(amount);
@@ -59,7 +59,7 @@ const hook=prep+`window.__floraQA={
     solidNear:run.blocksByRow.get(b.row).filter(k=>k!==b&&!k.dead).length,
     confused:z.confused,disorientation:z.disorientation,steer:PLANET_HAZARDS.steer(run,{x:1,y:0}).x,zone:h.zone,sx:s.x,sy:s.y,
     fragments:run.particles.filter(p=>p.kind==='debris').length, hasRockPose:!!b.rockBreakPose,
-    aimDraws:window.__aimDraws.filter(draw=>draw.id===b.id), gasDraws:window.__gasDraws.filter(draw=>draw.id===b.id) };
+    gasDraws:window.__gasDraws.filter(draw=>draw.id===b.id) };
  },
  edge(){
    const z=this.block.planetHazard.zone,s=run.slime;
@@ -87,19 +87,21 @@ const hook=prep+`window.__floraQA={
      SlimeFloraArt.cellPlant(ctx,run,b,0,reduced);
      return ctx.getImageData(0,0,124,124).data;
    };
-   b.planetHazard={...b.planetHazard,thornsFrom:.6};
-   const bud=paint(.6,false),mature=paint(1.18,false);
-   b.planetHazard.thornsFrom=-1;
-   const a=paint(.6,false),d=paint(1.7,false),low=paint(.6,true),lowNext=paint(1.7,true);
+   const a=paint(.6,false),d=paint(1.7,false),low=paint(.6,true);
    const covered=pixels=>pixels.reduce((n,value,i)=>n+(i%4===3&&value>35),0);
-   const area=(x0,y0,x1,y1)=>{let changed=0;
-     for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
-       const i=(y*124+x)*4;
-       if(a[i]!==d[i]||a[i+1]!==d[i+1]||a[i+2]!==d[i+2]||a[i+3]!==d[i+3])changed++;
-     }return changed;
-   };
    w.time=t;
-   return {core:area(40,40,83,83),whole:area(0,0,124,124),reduced:low.every((v,i)=>v===lowNext[i]),bud:covered(bud),grown:covered(mature)};
+   return {static:a.every((v,i)=>v===d[i]&&v===low[i]),covered:covered(a)};
+
+ },
+  across(){
+    const b=this.block,slime=run.slime,state=run.planetHazardState;
+    const dx=Math.cos(b.planetHazard.visualAngle)<0?1:-1;
+    slime.x=b.x+b.w*(.5+dx*.84);
+    slime.y=b.y+b.h*.39;
+    // Observe the natural tracking step during cooldown without another shot.
+    b.planetHazard.readyAt=state.time+2;
+    this.advance(18);
+    return Math.sign(Math.cos(b.planetHazard.visualAngle));
  },
  vineContact(){
    const b=this.block,s=run.slime,t=performance.now()+1200;
@@ -122,15 +124,11 @@ const hook=prep+`window.__floraQA={
    p.on('response',r=>{if(r.status()>=400&&r.url().startsWith(root))failures.push(r.url()+' '+r.status());});
    await p.addInitScript(()=>{
      let art;
-     window.__gasDraws=[];window.__aimDraws=[];
+     window.__gasDraws=[];
      Object.defineProperty(window,'SlimeFloraArt',{
        get(){return art;},
        set(value){
          art={...value,
-           spitWarning(c,run,block,reduced){
-             window.__aimDraws.push({id:block.id,angle:block.planetHazard.angle});
-             return value.spitWarning(c,run,block,reduced);
-           },
            gas(c,run,block,reduced,opacity){
              window.__gasDraws.push({id:block.id,layer:'field',opacity});
              return value.gas(c,run,block,reduced,opacity);
@@ -138,10 +136,6 @@ const hook=prep+`window.__floraQA={
            ventPlume(c,run,block,reduced,ended,opacity){
              window.__gasDraws.push({id:block.id,layer:'plume',ended,opacity});
              return value.ventPlume(c,run,block,reduced,ended,opacity);
-           },
-           ventDissolve(c,run,block,reduced,age){
-             window.__gasDraws.push({id:block.id,layer:'dissolve',age});
-             return value.ventDissolve(c,run,block,reduced,age);
            }
          };
        }
@@ -158,16 +152,12 @@ const hook=prep+`window.__floraQA={
     if(kind!=='vine')await launch();
     let s=await p.evaluate(k=>__floraQA.focus(k),kind);
     await p.waitForTimeout(140);
-    if(kind==='vine')await p.evaluate(()=>__floraQA.advance(39));
     await p.evaluate(()=>__floraQA.paint());
     await shot(kind);
     assert(s.single,'Each visible flora casts one single-cell model');
     if(kind==='vine'){
      const art=await p.evaluate(()=>__floraQA.thornMotion());
-     assert.equal(art.core,0,'The central root never drifts or pulses');
-     assert(art.whole>0,'Individual tips move');
-     assert(art.reduced,'Reduced motion keeps the full silhouette static');
-     assert(art.bud>100&&art.grown>art.bud*2,'A center bud spreads into the whole silhouette');
+     assert(art.static&&art.covered>9500,'Complete painted thorn tile from its first frame, including reduced motion');
      const before=s.damageBefore;
      s=await p.evaluate(()=>__floraQA.vineContact());
      assert.equal(s.energy,90);assert.equal(before-s.damageBefore,1);
@@ -180,24 +170,25 @@ const hook=prep+`window.__floraQA={
      await p.evaluate(()=>__floraQA.move(22));
      s=await p.evaluate(()=>__floraQA.advance(18));assert.equal(s.phase,'aim');
      assert.equal(s.angle,locked);assert(!s.shot.length&&s.charge>.5);
-     assert.equal(s.aimDraws.length,1);assert.equal(s.aimDraws[0].angle,locked);
      await shot('spitter-charge');
      s=await p.evaluate(()=>__floraQA.advance(16));
      assert.equal(s.phase,'cooldown');assert(s.shot.some(row=>row[2]==='saliva')&&s.recoil>0);
      assert(s.effects.some(e=>e.kind==='salivaMuzzle'));
-     assert.deepEqual(s.aimDraws,[],'Warning is removed with first frame of the shot');
      const pShot=s.shot.find(row=>row[2]==='saliva');
      assert(Math.abs(Math.atan2(Math.sin(pShot[3]-locked),Math.cos(pShot[3]-locked)))<1e-8);await shot('spitter-shot');
      s=await p.evaluate(()=>__floraQA.advance(49));
      assert.deepEqual(s.hits,[12]);assert.deepEqual(s.shield,shield);
      assert(!s.shot.length);
+     const side=Math.sign(Math.cos(s.angle));
+     assert.equal(await p.evaluate(()=>__floraQA.across()),-side,'Head follows across the plant during cooldown');
+     await shot('spitter-other-side');
     }
     if(kind==='perfume'){
      assert(s.zone.gas&&s.confused&&s.solidNear>=4);
-     assert(Math.abs(s.zone.w/s.cell-4)<1e-8&&Math.abs(s.zone.h/s.cell-4)<1e-8);
+     assert(s.zone.clouds.length===4&&s.zone.w/s.cell<2.2&&s.zone.h/s.cell<2);
      assert.equal(s.steer,-1);
      s=await p.evaluate(()=>__floraQA.advance(22));
-     assert(s.disorientation>.85,'Gas builds an in-zone screen effect after entry');
+     assert(s.disorientation>.85,'Local status reaches its steady strength');
      await shot('perfume-in-field');
 
      if(viewport.width===390){
@@ -214,19 +205,17 @@ const hook=prep+`window.__floraQA={
      s=await p.evaluate(()=>__floraQA.advance(1));
      assert(!s.confused&&s.steer===1,'Controls recover exactly at three seconds from last contact');
      s=await p.evaluate(()=>__floraQA.advance(30));
-     assert(s.disorientation<.06,'Screen cue fades after the effect clears');
+     assert(s.disorientation<.06,'Local status fades after the effect clears');
 
      s=await p.evaluate(()=>__floraQA.focus('perfume'));
      const gone=await p.evaluate(impact=>__floraQA.clearGas(impact),viewport.width===390);
      assert(gone.dead&&gone.confused&&gone.steer===-1);
      assert.equal(gone.fragments,0,'No rock fragments on impact or fire');
      assert.equal(gone.hasRockPose,false);
-     assert(gone.gasDraws.some(draw=>draw.layer==='dissolve'&&draw.age===0));
      await shot('perfume-dissolve-first');
      await p.evaluate(()=>__floraQA.advance(10));
      await shot('perfume-dissolve-mid');
      assert(gone.gasDraws.some(draw=>draw.layer==='field'&&draw.opacity===1));
-     assert(gone.gasDraws.some(draw=>draw.layer==='plume'&&draw.ended!=null));
      const fading=await p.evaluate(()=>__floraQA.advance(20));
      assert(fading.gasDraws.some(draw=>draw.layer==='field'&&draw.opacity>0&&draw.opacity<1));
      const expired=await p.evaluate(()=>__floraQA.advance(34));
@@ -243,7 +232,6 @@ const hook=prep+`window.__floraQA={
        for(const kind of ['vine','spitter','perfume']){
          __floraQA.focus(kind);
          for(let i=0;i<(kind==='perfume'?140:kind==='vine'?66:83);i++){
-           if(kind==='vine'&&i===42)__floraQA.block.planetHazard.recoil=1; // Show the bend without covering it with the hit flash.
            if(kind==='spitter'&&i<7)__floraQA.move(.9);
            if(kind==='spitter'&&i===16)__floraQA.move(-12);
            if(kind==='perfume'&&i===36)__floraQA.edge();
@@ -262,6 +250,6 @@ const hook=prep+`window.__floraQA={
   }
   assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
   fs.writeFileSync(dir+'/report.json',JSON.stringify({record,errors,failures},null,2));
-  console.log('Slime world: two mobile starts, exact vine damage, one hit through intact rock, exact 4×4 gas, three-second control recovery and green death mist without rock fragments, separate field dissolve, zero game errors.');
+  console.log('Slime world: two mobile starts, exact vine damage, one hit through intact rock, four unframed clouds, three-second control recovery and a soft dissolve without rock fragments, zero game errors.');
  }finally{await b.close();}
 })().catch(err=>{console.error(err);process.exit(1);});

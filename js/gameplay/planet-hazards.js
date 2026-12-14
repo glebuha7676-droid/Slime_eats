@@ -5,7 +5,7 @@
     vineDamage:10, seedDamage:12, mineDamage:20, beamDamage:15, crustDamage:15, crystalSplinterDamage:8,
     eruptionDamage:14, vortexDamage:12, gravityPulseDamage:10,
     mineBlast:1.55, seedAim:.54, seedPeriod:2.55, seedSpeed:2.9,
-    spitTrack:.44, spitInflate:.56, spitPeriod:2, spitSpeed:4.65, gasWidth:4, gasHeight:4, gasDaze:3, gasDissolve:1.02,
+    spitTrack:.44, spitInflate:.56, spitPeriod:2, spitSpeed:4.65, gasDaze:3, gasDissolve:.64,
     beamAim:.68, beamPeriod:2, beamRange:6.7, beamWidth:.13, beamVisualTime:.42,
     eruptionAim:.75, eruptionPeriod:3.1, gravityPulseAim:.72, gravityPulsePeriod:3,
     vortexRange:1.48, vortexMouth:.37, lowGravity:.27, lowSpeed:.48,
@@ -79,8 +79,9 @@
   function plantMouth(block, angle=block.planetHazard?.angle||0){
     const dir=block.planetHazard?.direction===-1?-1:1;
     if(block.planetHazard?.cellPlant){
-      if(block.planetHazard.kind==='perfume')return {x:cx(block)-block.w*.02,y:cy(block)-block.h*.29,dir};
-      return {x:cx(block)+Math.cos(angle)*block.w*.36,y:cy(block)-block.h*.075+Math.sin(angle)*block.h*.30,dir};
+      if(block.planetHazard.kind==='perfume')return {x:cx(block),y:block.y+block.h*.28,dir};
+      const y=Math.sin(angle),x=Math.cos(angle);
+      return {x:cx(block)+x*block.w*.33,y:cy(block)-block.h*.11+y*block.h*.29,dir};
     }
     return {x:cx(block)+dir*block.w*.69,y:cy(block)-block.h*.22,dir};
   }
@@ -94,11 +95,15 @@
       return {x,y:b.y-reach,w:end-x,h:b.h+2*reach};
     }
     if(kind==='perfume'&&b.planetHazard.cellPlant){
-      const w=c*CONFIG.gasWidth,h=c*CONFIG.gasHeight;
-      // Four whole tiles at either wall, no half columns or off-shaft cloud.
-      const x=clamp(b.x-c,left,Math.max(left,right-w));
-      const y=Math.max(run.blockRowOrigin??0,b.y-2*c);
-      return {x,y,w,h,gas:true};
+      // A 2 by 2 arrangement, not a zone hitbox. The four soft shapes are
+      // used by both contact and the painter; the transparent gaps are safe.
+      const w=c*2.12,h=c*1.74,dir=b.planetHazard.direction===-1?-1:1;
+      const x=clamp(cx(b)+dir*c*.25-w*.5,left,Math.max(left,right-w));
+      const y=Math.max(run.blockRowOrigin??0,b.y-c*1.06);
+      const clouds=[[.25,.25,0],[.75,.28,1],[.27,.73,1],[.74,.76,0]].map(([u,v,flip])=>({
+        x:x+w*u,y:y+h*v,rx:c*.52,ry:c*.39,flip
+      }));
+      return {x,y,w,h,gas:true,clouds};
     }
     if(kind==='perfume'&&b.planetHazard.wallPlant){
       const o=plantMouth(b),w=c*2.35,h=c*1.86;
@@ -122,7 +127,12 @@
   }
   function fieldAt(run,kind,x,y){
     if(off(run))return null;
-    return (run.planetHazardFields?.[kind]||[]).find(b=>awake(b)&&inside(x,y,b.planetHazard.zone))||null;
+    return (run.planetHazardFields?.[kind]||[]).find(b=>{
+      const z=b.planetHazard.zone;
+      if(!awake(b)||!inside(x,y,z))return false;
+      if(!z.clouds)return true;
+      return z.clouds.some(p=>((x-p.x)/p.rx)**2+((y-p.y)/p.ry)**2<=1);
+    })||null;
   }
   function perfumeConfused(run, x, y) {
     if (off(run)) return false;
@@ -528,10 +538,6 @@
         if(b.dead&&h?.cellPlant&&h.kind==='perfume')h.fogDissolveAt??=state.time;
         if(b.dead&&h?.kind==='weaken'&&run.worldId===3)h.weakenDissolveAt??=state.time;
         continue;
-      }
-      if(h.kind==='vine'&&h.cellPlant&&h.thornsFrom==null&&
-        b.y>=run.slime.y-run.cellSize*2&&b.y<=run.slime.y+run.cellSize*5.25){
-        h.thornsFrom=state.time;
       }
       if(h.kind==='crust'&&!h.offshoot&&h.growAt==null&&
         b.y>=run.slime.y-run.cellSize*2&&b.y<=run.slime.y+run.cellSize*5.7){
