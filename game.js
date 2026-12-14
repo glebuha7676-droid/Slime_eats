@@ -3178,13 +3178,9 @@
   }
 
   function selectedUltimateStage(id) {
-    const unlocked = mutationLevel(id);
-    if (usesUnlockedUltimateStage(id)) return unlocked || 1;
-    return unlocked ? clamp(Math.floor(Number(save.mutationUltimateStages?.[id]) || unlocked), 1, unlocked) : 1;
-  }
-
-  function usesUnlockedUltimateStage(id) {
-    return id === 'fire' || id === 'frost' || id === 'electric' || id === 'infinity' || id === 'nano' || id === 'cosmos' || id === 'cloning' || id === 'anomaly';
+    // Development rows show progress, not alternate loadouts. Old saves
+    // can still contain a selected lower move; don't strand players on it.
+    return mutationLevel(id) || 1;
   }
 
   function mutationIdForFamily(family) {
@@ -17034,7 +17030,6 @@
     const isInfinity = id === 'infinity';
     const selected = selectedSlimeMutationId() === id;
     const activeStage = level ? selectedUltimateStage(id) : 0;
-    const fixedMoves = usesUnlockedUltimateStage(id);
     const lock = `<img class="lab-stage-locked-icon" src="${versionedAsset('assets/ui/lock.webp')}" alt="Закрыто">`;
     const stages = [1, 2, 3].map(stage => {
       const rule = slimeDevelopment(id, stage);
@@ -17042,12 +17037,11 @@
       const ready = level > 0 && rule.ready;
       const canBuy = ready && (adminInfiniteResearch || save.researchUnits >= rule.cost);
       const title = ['Базовая форма','Усиленная','Абсолютная'][stage - 1];
-      const isMove = owned && level > 1 && !fixedMoves;
       const current = owned && stage === activeStage;
-      const status = current ? '<span class="lab-row-current">Текущая</span>' : '<span class="lab-row-complete"><i aria-hidden="true">✓</i>Развито</span>';
+      const status = current ? '<span class="lab-row-current">Текущая</span>' : '<span class="lab-row-complete">Развито</span>';
       return `<article class="lab-development-row ${owned || canBuy ? '' : 'is-unavailable'} ${current ? 'is-current' : owned ? 'is-developed' : ''}" data-development-stage="${stage}" ${current ? 'aria-current="step"' : ''}>
         ${laboratoryBadge(stage)}<div class="lab-development-copy"><h4 id="mutationStage${stage}" tabindex="-1">${title}</h4><p>${[active, improvement, ultimate][stage - 1]}</p></div>
-        ${ready ? `<button id="mutationUpgradeBtn" class="lab-action lab-action-green lab-upgrade" data-open-stage="${stage}" type="button" ${canBuy ? '' : 'disabled'} aria-label="Развить до стадии ${stage} за ${rule.cost} осколков"><b>Развить</b>${laboratoryCurrency(rule.cost)}</button>` : !owned ? lock : isMove ? `<button class="lab-move ${current ? 'is-current' : ''}" type="button" data-lab-move="${stage}" aria-pressed="${current}" aria-label="${current ? 'Текущий приём' : 'Выбрать приём'} ${ULTIMATE_STAGES.get(id,stage).name}">${status}</button>` : status}
+        ${ready ? `<button id="mutationUpgradeBtn" class="lab-action lab-action-green lab-upgrade" data-open-stage="${stage}" type="button" ${canBuy ? '' : 'disabled'} aria-label="Развить до стадии ${stage} за ${rule.cost} осколков"><b>Развить</b>${laboratoryCurrency(rule.cost)}</button>` : !owned ? lock : status}
       </article>`;
     }).join('');
     const backdrop = laboratoryBackdrop(id);
@@ -17495,15 +17489,6 @@
     $('#mutationSynthesizeBtn')?.addEventListener('click', () => startMutationSynthesis(capsuleButton));
     $('#mutationUpgradeBtn')?.addEventListener('click', event => requestMutationEvolution(selectedMutation.id, Number(event.currentTarget.dataset.openStage), event.currentTarget));
     $('#mutationChooseBtn')?.addEventListener('click', () => setActiveConveyorMutation(selectedMutation.id));
-    $$('[data-lab-move]').forEach(button => button.addEventListener('click', () => {
-      const stage = Number(button.dataset.labMove);
-      if (stage > mutationLevel(selectedMutation.id)) return;
-      save.mutationUltimateStages[selectedMutation.id] = stage;
-      persist({ refreshUI:false });
-      sound('uiPress');
-      renderRecipesPanel();
-      $(`[data-lab-move="${stage}"]`)?.focus({ preventScroll:true });
-    }));
     $('#labGoSynthesis')?.addEventListener('click', () => {
       laboratorySynthesisResult = null;
       laboratorySynthesisId = selectedMutation.id;

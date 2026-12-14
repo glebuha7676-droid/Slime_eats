@@ -16,8 +16,8 @@ const underlines=el=>el.evaluate(n=>['::before','::after'].map(p=>{
   const c=await browser.newContext({viewport:{width:opts.width,height:opts.height},isMobile:!!opts.touch,hasTouch:!!opts.touch,reducedMotion:opts.reduce?'reduce':'no-preference'});
   await c.addInitScript(()=>{
    if(!localStorage.getItem('slime_feed_and_fall_save'))localStorage.setItem('slime_feed_and_fall_save',JSON.stringify({
-    schemaVersion:29,tutorialStep:'done',onboarding:{version:7,enabled:false},world:1,unlockedMutations:['fire','frost','cloning'],
-    mutationLevels:{fire:3,frost:1,cloning:1},selectedMutation:'fire',activeMutationPool:['fire'],researchUnits:1100,sound:false
+    schemaVersion:29,tutorialStep:'done',onboarding:{version:7,enabled:false},world:1,unlockedMutations:['fire','frost','cloning','telekinesis'],
+    mutationLevels:{fire:3,frost:1,cloning:1,telekinesis:3},mutationUltimateStages:{telekinesis:1},selectedMutation:'fire',activeMutationPool:['fire'],researchUnits:1100,sound:false
    }));
    window.YaGames={init:async()=>({environment:{i18n:{lang:'ru'}},getStorage:async()=>localStorage,getPlayer:async()=>null, features:{LoadingAPI:{ready(){}},GameplayAPI:{start(){},stop(){}}}})};
   });
@@ -80,6 +80,23 @@ const underlines=el=>el.evaluate(n=>['::before','::after'].map(p=>{
   await chooser.click();await dialog.waitFor();
   assert.equal(await dialog.locator('[data-lab-mutation="frost"]').getAttribute('aria-pressed'),'true');
   await close.click();await dialog.waitFor({state:'hidden'});
+  await chooser.click();await dialog.waitFor();
+  await dialog.locator('[data-lab-mutation="telekinesis"]').click();
+  await p.waitForFunction(()=>document.querySelector('#labMutationsPane')?.dataset.mutationId==='telekinesis');
+  const complete=pane.locator('.lab-row-complete');
+  assert.equal(await complete.count(),2,'Both earlier stages are passive status labels');
+  const currentStage=()=>pane.locator('[aria-current="step"]').getAttribute('data-development-stage');
+  assert.equal(await currentStage(),'3','A legacy lower selection does not lock the player on it');
+  for(const label of await complete.all()){
+    assert.equal(await label.evaluate(n=>n.tagName),'SPAN');
+    assert.equal(await label.textContent(),'Развито');
+    assert.equal(await label.evaluate(n=>n.children.length),0,'No decorative checkmark');
+    assert.equal(await label.evaluate(n=>!n.closest('button,[role="button"]')&&!n.hasAttribute('tabindex')),true);
+    if(opts.touch)await label.tap();else await label.click();
+    assert.equal(await hasSpring(label),false);
+    assert.equal(await currentStage(),'3','Clicking the label cannot select a stage');
+  }
+  await shot('development-static-status');
   await p.locator('#closePanelBtn').click();
   const rewards=p.locator('.header-rewards-btn');
   await rewards.click();await p.locator('.rewards-tabs').waitFor();

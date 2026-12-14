@@ -306,7 +306,6 @@ html body #panelOverlay:has(.lab-refit, .wardrobe) #panelTitle .mutation-panel-b
 .lab-development-row.is-current[data-development-stage='3'] { background: #3b4176; }
 .lab-row-current { display: inline-block; padding: 5px 5px; border: 1px solid #e8cb80; border-radius: 8px; background: #f9dfa0; color: #4b3c2e; font-size: 11px; font-weight: 1000; text-align: center; line-height: 1.2; white-space: nowrap; }
 .lab-row-complete { display: grid; justify-items: center; gap: 2px; color: #b6d4db; font-size: 10px; font-weight: 850; line-height: 1.2; white-space: nowrap; }
-.lab-row-complete i { color: #a8d3b3; font-size: 15px; font-style: normal; }
 .lab-development-row.is-unavailable .lab-stage-badge,
 .lab-development-pane.is-locked .lab-large-emblem > img:first-child,
 .lab-refit .is-gray,
@@ -314,8 +313,7 @@ html body #panelOverlay:has(.lab-refit, .wardrobe) #panelTitle .mutation-panel-b
 .lab-development-pane.is-locked::before { filter: grayscale(1); }
 .lab-stage-locked-icon { display: block; width: 24px; height: 29px; object-fit: contain; }
 
-.lab-refit .lab-action,
-.lab-refit .lab-move {
+.lab-refit .lab-action {
   position: relative;
   padding: 4px 9px;
   min-height: 44px;
@@ -363,8 +361,6 @@ html body #panelOverlay .lab-refit .lab-choose.is-selected#mutationChooseBtn {
   border: 1px solid #7ca893;
   background: #c3e4cf !important;
 }
-html body #panelOverlay .lab-refit .lab-move { width: 60px; min-height: 44px; padding: 3px; background: #25556d; color: #c3d3dc; border: 1px solid #6d9cae; border-radius: 10px; box-shadow: inset 0 1px #8bb2c94d, inset 0 -2px #173c56 !important; text-shadow: none; }
-html body #panelOverlay .lab-refit .lab-move[aria-pressed='true'] { border: 0; background: transparent; box-shadow: none !important; }
 
 .lab-tray {
   position: relative;
@@ -566,7 +562,6 @@ html:not([data-pointer-navigation]) .lab-refit :is(button,h4):focus-visible { ou
   .lab-refit .lab-swap { width: 48px; min-height: 48px; }
   .lab-row-current { padding-inline: 4px; font-size: 10px; }
   .lab-row-complete { font-size: 9px; }
-  html body #panelOverlay .lab-refit .lab-move { width: 54px; }
 }
 
 @media (max-width: 360px) {
@@ -622,20 +617,8 @@ html body #panelOverlay .lab-refit .lab-development-pane #mutationChooseBtn.is-s
   line-height:1;
   text-shadow:none;
 }
-/* The actionable stage buttons keep their 44px touch targets. Only the little
-   painted plate inside them changes depth; static spans keep a flatter inset. */
-html body #panelOverlay .lab-refit .lab-development-pane .lab-move {
-  display:grid;
-  place-items:center;
-  width:70px;
-  padding:0;
-  background:none;
-  color:inherit;
-  border:0;
-  box-shadow:none !important;
-}
+/* Stage labels are status, not controls. */
 html body #panelOverlay .lab-refit .lab-development-pane .lab-development-row :is(.lab-row-current,.lab-row-complete) {
-  --stage-depth:0;
   --stage-outline:#5b8da6;
   --stage-light:#e4fbff;
   --stage-upper:#d9f6fc;
@@ -679,35 +662,11 @@ html body #panelOverlay .lab-refit .lab-development-pane .lab-development-row .l
   --stage-well:#543725;
   --stage-ink:#563313;
 }
-html body #panelOverlay .lab-refit .lab-development-pane .lab-row-complete i {
-  display:grid;
-  place-items:center;
-  flex:0 0 10px;
-  width:10px;
-  height:10px;
-  border-radius:50%;
-  background:#e9fff0;
-  box-shadow:0 1px #6099a9;
-  color:#247752;
-  font-size:8px;
-  font-weight:1000;
-  line-height:1;
+html body #panelOverlay .lab-refit .lab-development-pane .lab-development-row .lab-row-complete {
+  border-color:#4c879e;
+  background:#c2e6ef;
+  box-shadow:none;
   text-shadow:none;
-}
-html body #panelOverlay .lab-refit .lab-development-pane .lab-move .lab-row-complete {
-  --stage-depth:clamp(0, var(--slime-press-depth, 0), 1);
-  --stage-outline:#155b78;
-  --stage-light:#caeffa;
-  --stage-upper:#b7ecfa;
-  --stage-face:#81cbe5;
-  --stage-base:#5faecf;
-  --stage-lip:#3e8bae;
-  --stage-well:#153e58;
-  --stage-ink:#163c51;
-  min-height:30px;
-  box-shadow:inset 0 1px var(--stage-light),inset 0 calc(-3px + 2px * var(--stage-depth)) var(--stage-lip),0 calc(2px - var(--stage-depth)) var(--stage-well);
-}
-html body #panelOverlay .lab-refit .lab-development-pane .lab-move[aria-pressed='true'] {
   cursor:default;
 }
 @container lab-window (max-height:540px) {
@@ -719,17 +678,10 @@ html body #panelOverlay .lab-refit .lab-development-pane .lab-move[aria-pressed=
   html body #panelOverlay .lab-refit .lab-development-pane .lab-development-row > :is(.lab-row-current,.lab-row-complete) {
     min-width:58px;
   }
-  html body #panelOverlay .lab-refit .lab-development-pane .lab-move { width:58px; }
-  html body #panelOverlay .lab-refit .lab-development-pane .lab-move .lab-row-complete {
-    min-height:27px;
-  }
   html body #panelOverlay .lab-refit .lab-development-pane #mutationChooseBtn.is-selected > span {
     flex-basis:17px;
     width:17px;
     height:17px;
     font-size:11px;
   }
-}
-@media (prefers-reduced-motion:reduce) {
-  html body #panelOverlay .lab-refit .lab-development-pane .lab-move .lab-row-complete { --stage-depth:0; }
 }
