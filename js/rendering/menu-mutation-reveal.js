@@ -34,14 +34,14 @@
     };
   }
 
-  function create(canvas, { now, ultra, quick, reverting, accent, reducedMotion }) {
+  function create(canvas, { now, ultra, quick, reverting, accent, reducedMotion, keepFace = false }) {
     const previous = document.createElement('canvas');
     const current = document.createElement('canvas');
     previous.width = current.width = canvas.width;
     previous.height = current.height = canvas.height;
     previous.getContext('2d').drawImage(canvas, 0, 0);
     return { previous, current, startedAt: now, createdAt: now, lastFrameAt: now, ultra, reverting, accent: accent || '#a9eaff',
-      duration: reducedMotion ? 160 : reverting ? 400 : quick ? 540 : ultra ? 1150 : 910,
+      keepFace, duration: reducedMotion ? 160 : reverting ? 400 : quick ? 540 : ultra ? 1150 : 910,
       jumpHeight: quick ? 15 : ultra ? 26 : 21,
       maxAssetWait: reverting ? 460 : quick ? 680 : 1800, reducedMotion, assetsReady: true, finished: false };
   }
@@ -156,7 +156,8 @@
     target.scale(scaleX, scaleY);
     let image = body;
     if (white > 0) {
-      image = whiteSilhouette(reveal, body, white);
+      // Custom faces should remain visible even at the flash peak.
+      image = whiteSilhouette(reveal, body, white * (reveal.keepFace ? .26 : 1));
       target.shadowColor = `rgba(242,253,255,${.75 * white})`;
       target.shadowBlur = body.width / 260 * 8 * white;
     }

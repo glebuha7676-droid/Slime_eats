@@ -1026,7 +1026,7 @@
     timestamp = performance.now(), emotionTime = 0,
     bodyPaint = null, backLayer = null, frontLayer = null, afterLayer = null,
     bodyHighlight = true, outlineColor = '#26334a', faceColor = null,
-    faceScaleX = 1, faceScaleY = 1, faceOffsetY = 0, ghostAura = 0,
+    faceScaleX = 1, faceScaleY = 1, faceOffsetY = 0, chewCycleMs = 0, ghostAura = 0,
     appearance = 'classic', bodyTint = '', bodyFilter = '', poisoned = false,
     bodyVariant = '', bodyBlend = null, irisTint = '', cheekFilter = '', mouthStyle = '', hideFace = false,
     nanoEyeOpenness = null, psionicsEyes = false, phantomEyes = false, sporesEyes = false,
@@ -1392,7 +1392,7 @@
       return;
     }
 
-    const accessoryOptions = { ...layerState,blink,eyeClosure,emotion,emotionTime,accessoryVitals,gazeX,gazeY,mouthStyle };
+    const accessoryOptions = { ...layerState,blink,eyeClosure,emotion,emotionTime,accessoryVitals,gazeX,gazeY,mouthStyle,chewCycleMs };
     reactive?.drawBodyFront(targetCtx,accessory,accessoryOptions);
     const accessoryPose = reactive?.pose(targetCtx,accessory,accessoryOptions);
     const nativeEyes = accessoryPose?.nativeEyes ?? 1, nativeMouth = accessoryPose?.nativeMouth ?? 1;

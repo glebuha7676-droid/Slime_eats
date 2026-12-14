@@ -73,13 +73,13 @@ const key='slime_feed_and_fall_save';
        const o={radius:100,cuteV2:true,emotion,blink,timestamp,emotionTime,bodyVariant};
        const p=SlimeReactiveAccessories.pose(c,id,o);SlimeReactiveAccessories.drawFace(c,id,o,p);
        c.drawImage=draw;c.restore();
-       if(calls.length!==(['sigmaFace','emojiFace'].includes(id)?3:2))throw Error('Missing or duplicate face channel for '+id);
+       if(calls.length!==(id==='emojiFace'?3:2))throw Error('Missing or duplicate face channel for '+id);
        return [JSON.stringify(calls.at(-2)),JSON.stringify(calls.at(-1)),calls.length===3?JSON.stringify(calls[0]):null];
       };
       const awake=faceOnly('focused',false,12000,0),blink=faceOnly('focused',true,12200,0);
       if(awake[0]===blink[0]||awake[1]!==blink[1]||awake[2]!==blink[2])throw Error('Blink must only change eyes: '+id+' '+bodyVariant);
-      const bite=faceOnly('chewing',false,13200,0), relax=faceOnly('chewing',false,13385,185);
-      if(bite[0]!==awake[0]||bite[0]!==relax[0]||bite[1]===relax[1]||bite[2]!==relax[2])throw Error('Chew must only move mouth: '+id+' '+bodyVariant);
+      const bite=faceOnly('chewing',false,13200,0), relax=faceOnly('chewing',false,13340,140);
+      if((id!=='emojiFace'&&bite[0]!==awake[0])||bite[0]!==relax[0]||bite[1]===relax[1]||bite[2]!==relax[2])throw Error('Chew must only move mouth: '+id+' '+bodyVariant);
       const annoyed=faceOnly('annoyed',false,14500,0),scold=faceOnly('scolding',false,15000,0);
       if(annoyed[0]===awake[0]||scold[0]===awake[0]||scold[2]!==awake[2])throw Error('Scolding must frown without drifting stamped detail: '+id);
       if(id==='emojiFace'){

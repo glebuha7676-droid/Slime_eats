@@ -13727,7 +13727,8 @@
     const now = performance.now();
     drawMenuSlime(now);
     menuMutationReveal = window.MenuMutationReveal.create(els.menuSlimeCanvas,
-      { now, ultra, quick, reverting, accent, reducedMotion: menuReducedMotion });
+      { now, ultra, quick, reverting, accent, reducedMotion: menuReducedMotion,
+        keepFace: window.SlimeFaceRig?.owned(save.wardrobe?.accessory) });
     const reveal = menuMutationReveal;
     reveal.assetsReady = false;
     (appearance || preloadMenuAppearance(levels)).then(() => { reveal.assetsReady = true; }, () => { reveal.assetsReady = true; });
@@ -14476,6 +14477,7 @@
       colors: selected.colors,
       gazeX: menuGaze.x, gazeY: menuGaze.y,
       emotionTime,
+      chewCycleMs: (parseFloat(els.slime.style.getPropertyValue('--chew-time')) || .21) * 1000,
       blink: emotion === 'focused' && blinkPhase > 4420 && blinkPhase < 4530,
       nanoEyeOpenness: categoryVisual.nano >= 2 ? 0 : null,
       timestamp
@@ -14545,7 +14547,8 @@
       return;
     }
     menuSlimeAnimationId = requestAnimationFrame(menuSlimeFrame);
-    const menuFrameInterval = menuMutationReveal ? (isLowPowerDevice() ? 24 : 15)
+    const mealActive = els.slime.classList.contains('chewing') || els.slime.classList.contains('eat');
+    const menuFrameInterval = menuMutationReveal || mealActive ? (isLowPowerDevice() ? 24 : 15)
       : menuPetpet.active || menuTapEmotion.clicks.length || menuSlimePlay.hits.length || timestamp<Math.max(menuSlimePlay.until,menuSlimePlay.captionAt+menuSlimePlay.captionFor) ? (isLowPowerDevice()?24:15)
       : isMobileDevice() ? 42 : isLowPowerDevice() ? 36 : 32;
     if (document.hidden || platformSuspended || windowSuspended || timestamp - menuSlimeLastFrame < menuFrameInterval) return;

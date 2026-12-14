@@ -93,14 +93,14 @@
   }
 
   const assetRevisions = Object.freeze({
-    'assets/ui/wardrobe/faces/anime-icon.webp': 'slime-face-fit-2',
-    'assets/ui/wardrobe/faces/anime-rig.webp': 'slime-face-fit-2',
-    'assets/ui/wardrobe/faces/emoji-icon.webp': 'slime-face-fit-2',
-    'assets/ui/wardrobe/faces/emoji-rig.webp': 'slime-face-fit-2',
-    'assets/ui/wardrobe/faces/glam-icon.webp': 'slime-face-fit-2',
-    'assets/ui/wardrobe/faces/glam-rig.webp': 'slime-face-fit-2',
-    'assets/ui/wardrobe/faces/sigma-icon.webp': 'slime-face-fit-2',
-    'assets/ui/wardrobe/faces/sigma-rig.webp': 'slime-face-fit-2',
+    'assets/ui/wardrobe/faces/anime-icon.webp': 'slime-face-paint-3',
+    'assets/ui/wardrobe/faces/anime-rig.webp': 'slime-face-paint-3',
+    'assets/ui/wardrobe/faces/emoji-icon.webp': 'slime-face-paint-3',
+    'assets/ui/wardrobe/faces/emoji-rig.webp': 'slime-face-paint-3',
+    'assets/ui/wardrobe/faces/glam-icon.webp': 'slime-face-paint-3',
+    'assets/ui/wardrobe/faces/glam-rig.webp': 'slime-face-paint-3',
+    'assets/ui/wardrobe/faces/sigma-icon.webp': 'slime-face-paint-3',
+    'assets/ui/wardrobe/faces/sigma-rig.webp': 'slime-face-paint-3',
     'assets/worlds/slime/planet-influence-50.webp': 'planet-silhouette-1',
     'assets/worlds/candy/planet-influence-50.webp': 'planet-silhouette-1',
     'assets/worlds/magma/planet-influence-50.webp': 'planet-silhouette-1',
