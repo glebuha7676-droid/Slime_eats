@@ -1,4 +1,4 @@
-/* Integration proof: actual HUD and Canvas, with seeded progression only. */
+/* Browser check of planet silhouettes and the return from a run. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright');
 const model=require('../js/config/planet-campaign.js');
@@ -21,7 +21,7 @@ window.__planetStageQA={
   async descend(){
     session.foods=[session.offer.find(Boolean)];recalcStats();startDrop({fromPortal:true});
     const expected=PLANETS.artStage(worldInfectionHp(run.worldId));
-    if(run.backgroundStage!==expected)throw new Error('Divergent mine & portal background');
+    if(run.backgroundStage!==expected)throw new Error('Unexpected stored art stage');
     await Promise.all(ensureWorldBackgroundLayers(run.worldId,run.backgroundStage).map(({image})=>image.decode()));
     await Promise.all(ensureWorldBackgroundLayers(run.worldId,0).map(({image})=>image.decode()));
     // Freeze only the simulation object for comparable background stills. The
@@ -46,7 +46,7 @@ fs.mkdirSync(dest,{recursive:true});
    const p=await context.newPage(),video=p.video(),errors=[];
    p.on('pageerror',err=>errors.push(err.message));
    await p.route('**/game.js*',route=>route.fulfill({contentType:'application/javascript',body:source.replace('  init().catch(error => {',()=>hook+'  init().catch(error => {')}));
-   await p.goto(url);
+   await p.goto(url,{waitUntil:'domcontentloaded'});
    await p.waitForFunction(()=>window.__planetStageQA&&document.documentElement.classList.contains('app-ready'),null,{timeout:55000});
    if(!film) for(const [id,folder] of [['home','slime'],['candy','candy'],['magma','magma'],['desert','sky'],['source','asteroid']]){
      for(const [hp,expected] of [[100,100],[75,100],[51,100],[50,50],[25,50],[1,50],[0,0]]){
@@ -54,9 +54,15 @@ fs.mkdirSync(dest,{recursive:true});
        const tail=expected&&id!=='source'?`-influence-${expected}.webp`:'.webp';
        assert.equal(status.hp,hp);assert.equal(status.stage,expected);
        assert(new URL(status.image,p.url()).pathname.endsWith(`/assets/worlds/${folder}/planet${tail}`),status.image);
-       assert(new URL(status.bg[0]).pathname.endsWith(`/assets/worlds/${folder}/background/far${tail}`));
-       assert(new URL(status.bg[1]).pathname.endsWith(`/assets/worlds/${folder}/background/near${tail}`));
+       assert(new URL(status.bg[0]).pathname.endsWith(`/assets/worlds/${folder}/background/far.webp`));
+       assert(new URL(status.bg[1]).pathname.endsWith(`/assets/worlds/${folder}/background/near.webp`));
        assert.equal(await p.locator('.planet-hp-phases>i').count(),2);
+       const images=p.locator('.planet-card.is-selected .planet-sphere img:not(.planet-lock)');
+       assert.equal(await images.count(),1);
+       if(expected===50&&hp===50&&id!=='source'){
+         await p.waitForTimeout(360);
+         await p.locator('#homePlanetsPanel').screenshot({path:path.join(dest,`planet-${folder}-50.png`)});
+       }
        if(id==='magma' && [100,50,0].includes(hp)){
          assert.equal(await p.evaluate(()=>__planetStageQA.descend()),expected);
          await p.screenshot({path:path.join(dest,`mine-magma-${hp}.png`)});
@@ -70,7 +76,11 @@ fs.mkdirSync(dest,{recursive:true});
      const button=p.locator('#continueBtn');
      await p.waitForFunction(()=>!document.getElementById('continueBtn').disabled,null,{timeout:20000});
      await button.tap();
-     await p.waitForFunction(()=>document.querySelector('.planet-card.is-selected .planet-image-next').getAttribute('src')?.includes('-50.webp'),null,{timeout:8000});
+     await p.waitForFunction(()=>{
+       const sprite=document.querySelector('.planet-card.is-selected .planet-image');
+       return SlimePlanetCarousel.isBusy()&&sprite.complete&&sprite.naturalWidth&&sprite.currentSrc.includes('-50.webp');
+     },null,{timeout:8000});
+     assert.equal(await p.locator('.planet-core-value>b').textContent(),'50%');
      await p.waitForFunction(()=>!SlimePlanetCarousel.isBusy(),null,{timeout:8000});
      assert.equal(await p.locator('.planet-core-value>b').textContent(),'50%');
      assert.match(await p.locator('.planet-card.is-selected .planet-image').getAttribute('src'),/planet-influence-50\.webp/);
@@ -78,14 +88,17 @@ fs.mkdirSync(dest,{recursive:true});
      await p.evaluate(()=>__payoutQA.complete({won:true,damage:50}));
      await p.waitForFunction(()=>!document.getElementById('continueBtn').disabled,null,{timeout:20000});
      await button.tap();
-     await p.waitForFunction(()=>document.querySelector('.planet-card.is-selected .planet-image-next').getAttribute('src')?.includes('/planet.webp'),null,{timeout:8000});
+     await p.waitForFunction(()=>{
+       const sprite=document.querySelector('.planet-card.is-selected .planet-image');
+       return SlimePlanetCarousel.isBusy()&&sprite.complete&&sprite.naturalWidth&&sprite.currentSrc.includes('/planet.webp');
+     },null,{timeout:8000});
      await p.waitForFunction(()=>!SlimePlanetCarousel.isBusy(),null,{timeout:8000});
      await p.locator('.planet-cleared-status:not([hidden])').waitFor();
      assert.match(await p.locator('.planet-card.is-selected .planet-image').getAttribute('src'),/\/planet\.webp/);
      await p.waitForTimeout(500);
    }
    assert.deepEqual(errors,[]);
-   console.log(`Three authored presentation states ${width}×${height}: PASS`);
+   console.log(`Planet silhouettes ${width}×${height}: PASS`);
    await context.close();
    if(video){const old=await video.path();fs.renameSync(old,path.join(dest,'stages.webm'));}
  }

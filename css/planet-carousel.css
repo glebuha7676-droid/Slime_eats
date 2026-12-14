@@ -7,15 +7,12 @@ html body.home-console #app #homeScreen .planet-card[data-slot="0"]{z-index:4}
 html body.home-console #app #homeScreen .planet-card[data-slot="-2"],html body.home-console #app #homeScreen .planet-card[data-slot="2"]{pointer-events:none}
 .planet-card[aria-disabled="true"]{cursor:default;pointer-events:none}
 .planet-sphere{position:absolute;inset:0;border-radius:50%}
-.planet-image,.planet-image-next{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;transform:scale(var(--planet-art-scale,1.3))}
+.planet-image{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;transform:scale(var(--planet-art-scale,1.3))}
 .planet-card[data-planet="source"]{--planet-art-scale:1.15}
-.planet-image,.planet-image-next{filter:brightness(.57) saturate(.65);transition:filter .2s ease}
-.planet-card.is-selected .planet-image,.planet-card.is-selected .planet-image-next{filter:none}
-.planet-image[hidden],.planet-image-next[hidden],.planet-image-next:not([src]){display:none!important}
-.planet-image-next{opacity:var(--planet-restore,0);transform:scale(calc(var(--planet-art-scale,1.3)*(.985 + var(--planet-restore,0)*.015)))}
-.planet-card.is-restoring .planet-image{opacity:calc(1 - var(--planet-restore,0));transform:scale(calc(var(--planet-art-scale,1.3)*(1 + var(--planet-restore,0)*.025)))}
-.planet-card.is-locked .planet-image,.planet-card.is-locked .planet-image-next{filter:brightness(0);opacity:.62}
-.planet-card.is-locked .planet-image-next{opacity:calc(var(--planet-restore,0)*.62)}
+.planet-image{filter:brightness(.57) saturate(.65);transition:filter .2s ease}
+.planet-card.is-selected .planet-image{filter:none}
+.planet-image[hidden]{display:none!important}
+.planet-card.is-locked .planet-image{filter:brightness(0);opacity:.62}
 .planet-focus-light{position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle,#76eddf38,#4de4ef18 55%,transparent 72%);opacity:0;transform:scale(1.12);transition:opacity .2s ease}
 .planet-card.is-selected .planet-focus-light{opacity:1}
 .planet-lock{position:absolute;left:50%;top:50%;width:34%;height:40%;object-fit:contain;transform:translate(-50%,-50%);display:none;pointer-events:none}

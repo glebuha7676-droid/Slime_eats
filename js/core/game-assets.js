@@ -93,6 +93,10 @@
   }
 
   const assetRevisions = Object.freeze({
+    'assets/worlds/slime/planet-influence-50.webp': 'planet-silhouette-1',
+    'assets/worlds/candy/planet-influence-50.webp': 'planet-silhouette-1',
+    'assets/worlds/magma/planet-influence-50.webp': 'planet-silhouette-1',
+    'assets/worlds/sky/planet-influence-50.webp': 'planet-silhouette-1',
     'assets/powers/infinity/ui/emblem.webp': 'power-emblems-1',
     'assets/powers/anomaly/ui/emblem.webp': 'power-emblems-1',
     'assets/worlds/asteroid/planet.webp': 'asteroid-shell-1',

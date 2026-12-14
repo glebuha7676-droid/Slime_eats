@@ -29,7 +29,7 @@ const hook=baseHook+`window.__planetQA={
   const page=await browser.newPage({viewport,deviceScaleFactor:1});const errors=[],failures=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400&&r.url().includes('/planets/'))failures.push(r.url());});
   await page.route('**/game.js*',r=>r.fulfill({contentType:'application/javascript',body:source.replace('  init().catch(error => {',()=>hook+'  init().catch(error => {')}));
-  await page.goto('http://127.0.0.1:8766/?v=planets-impact-3');
+  await page.goto(process.env.PREVIEW_URL||'http://127.0.0.1:8766/?v=planets-impact-3');
   await page.waitForFunction(()=>window.__planetQA&&document.documentElement.classList.contains('app-ready'),null,{timeout:90000});
   await page.evaluate(()=>{__consoleQA.home('fire',1);__planetQA.seed(null);});
   await page.waitForTimeout(750);await page.evaluate(()=>document.fonts.ready);
@@ -58,11 +58,10 @@ const hook=baseHook+`window.__planetQA={
    await page.waitForTimeout(70);assert.equal(await page.locator('.planet-core-value>b').textContent(),'80%');
    await page.waitForTimeout(650);assert(await page.locator('.planet-damage-notice').evaluate(e=>Number(getComputedStyle(e).opacity)>.5),'Damage is visible immediately on return');await page.screenshot({path:'output/planet-carousel-v1/damage.png'});
    const mid=+(await page.locator('.planet-core-value>b').textContent()).replace('%','');assert.equal(mid,48);
-   assert((await page.locator('[data-planet="home"] .planet-image').getAttribute('src')).includes('planet-influence-100.webp'),'Old stage stays until the health settles');
    await page.waitForFunction(()=>document.querySelector('[data-planet="home"]').classList.contains('is-restoring'));
-   await page.waitForTimeout(250);
-   const fade=await page.locator('[data-planet="home"]').evaluate(e=>+e.style.getPropertyValue('--planet-restore'));
-   assert(fade>0&&fade<1,'Stages crossfade instead of abruptly swapping');
+   const sprite=page.locator('[data-planet="home"] .planet-image');
+   assert.match(await sprite.getAttribute('src'),/planet-influence-50\.webp/);
+   assert.equal(await sprite.evaluate(e=>getComputedStyle(e).opacity),'1','The silhouette stays fully visible during the animation');
    await page.screenshot({path:'output/planet-carousel-v1/transforming.png'});
    await page.waitForFunction(()=>!SlimePlanetCarousel.isBusy(),null,{timeout:7000});
    assert.equal(await page.locator('.planet-core-value>b').textContent(),'48%');

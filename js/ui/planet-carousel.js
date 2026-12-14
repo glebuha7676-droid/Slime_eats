@@ -6,7 +6,6 @@
   const cards=new Map(),visualHp=new Map(),loaded=new Map();
   const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
   const asset=path=>window.SlimeGameAssets?.versionedAsset(path)||path;
-  const frameStage=(planet,hp)=>model.artStage(hp);
   function preload(path){
     if(!path)return Promise.resolve();
     if(!loaded.has(path)){const image=new Image();image.decoding='async';image.src=asset(path);loaded.set(path,image.decode().catch(()=>{}));}
@@ -20,7 +19,7 @@
     root.append(number);
     for(const planet of model.planets){
       const button=document.createElement('button');button.type='button';button.className='planet-card';button.dataset.planet=planet.id;
-      button.innerHTML='<span class="planet-focus-light" aria-hidden="true"></span><span class="planet-sphere"><img class="planet-image" alt="" draggable="false"><img class="planet-image-next" alt="" draggable="false"><span class="planet-unknown" aria-hidden="true"></span><img class="planet-lock" src="assets/ui/lock.webp" alt="Закрыто"></span>';
+      button.innerHTML='<span class="planet-focus-light" aria-hidden="true"></span><span class="planet-sphere"><img class="planet-image" alt="" draggable="false"><span class="planet-unknown" aria-hidden="true"></span><img class="planet-lock" src="assets/ui/lock.webp" alt="Закрыто"></span>';
       const motes=document.createElement('span');motes.className='planet-cleansing-motes';motes.setAttribute('aria-hidden','true');
       for(let i=0;i<8;i++){const mote=document.createElement('i'),angle=i*Math.PI/4;mote.style.cssText=`left:${50+Math.cos(angle)*32}%;top:${50+Math.sin(angle)*32}%;--mote-x:${Math.cos(angle)*20}px;--mote-y:${Math.sin(angle)*20-8}px;--mote-delay:${i%3*65}ms`;motes.append(mote);}button.append(motes);
       // Pointer input belongs to stable side regions, not to a moving hitbox.
@@ -92,16 +91,17 @@
       button.style.setProperty('--planet-shift',`${slot*stage.clientWidth*.36}px`);
       // A hidden item wraps behind the carousel, never across the center.
       if(recycling){void button.offsetWidth;button.classList.remove('is-recycling');}
-      const image=button.querySelector('.planet-image'),next=button.querySelector('.planet-image-next');
-      if(planet.frames){if(Math.abs(slot)<=1){const source=asset(planet.frames[frameStage(planet,hp)]);if(image.getAttribute('src')!==source)image.src=source;}image.hidden=false;next.hidden=false;}else{image.hidden=true;next.hidden=true;}
-      if(!active||active.event.planetId!==id){button.style.setProperty('--planet-restore','0');button.classList.remove('is-impacting','is-restoring');next.removeAttribute('src');}
+      const image=button.querySelector('.planet-image');
+      image.hidden=!planet.frames;
+      if(planet.frames&&Math.abs(slot)<=1){const source=asset(planet.frames[model.artStage(hp)]);if(image.getAttribute('src')!==source)image.src=source;}
+      if(!active||active.event.planetId!==id)button.classList.remove('is-impacting','is-restoring');
     }
     const planet=model.get(selected),hp=visualHp.get(selected)??state.campaign.cores[selected];
     title.textContent=planet.name;number.textContent=`${index+1} из ${model.ids.length}`;
     subtitle.textContent=active?.restoring?(active.event.to===0?'ПЛАНЕТА ОЧИЩЕНА!':'АНОМАЛИЯ ОТСТУПАЕТ'):!model.isUnlocked(state.campaign,selected)?'ПЛАНЕТА ЗАКРЫТА':hp===0?'':planet.theme;
     updateHealth(active?.displayHp??hp,active?.ghostHp??hp,active?.ghostOpacity);layout();
     // Only the current planet and its visible neighbors need their pictures now.
-    for(const offset of [-1,0,1]){const p=model.planets[(index+offset+model.planets.length)%model.planets.length];preload(p.frames?.[frameStage(p,visualHp.get(p.id)??state.campaign.cores[p.id])]);}
+    for(const offset of [-1,0,1]){const p=model.planets[(index+offset+model.planets.length)%model.planets.length];preload(p.frames?.[model.artStage(visualHp.get(p.id)??state.campaign.cores[p.id])]);}
   }
   function visible(){return root?.isConnected&&!document.hidden&&document.documentElement.classList.contains('app-ready')&&document.body.dataset.screen==='home'&&window.SlimeUIActivity?.isActive(root);}
   function wake(){if(active&&!frame&&visible())frame=requestAnimationFrame(tick);}
@@ -109,15 +109,14 @@
     const token=++serial;active={event,token,elapsed:0,last:0,imageReady:false};
     root.classList.remove('is-returning','is-cleansing','is-struck');notice.classList.remove('is-visible');
     visualHp.set(event.planetId,event.from);updateScene();state.onBusy?.(true);
-    const planet=model.get(event.planetId),source=planet.frames?.[frameStage(planet,event.to)];
+    const planet=model.get(event.planetId),source=planet.frames?.[model.artStage(event.to)];
     const finishPreparation=()=>{if(active?.token!==token)return;active.imageReady=true;wake();};
     Promise.race([preload(source),new Promise(resolve=>setTimeout(resolve,5000))]).then(finishPreparation);
   }
   function finish(){
     const done=active;if(!done)return;
     const planet=model.get(done.event.planetId),button=cards.get(planet.id);visualHp.set(planet.id,done.event.to);
-    const image=button.querySelector('.planet-image'),next=button.querySelector('.planet-image-next');if(planet.frames)image.src=asset(planet.frames[frameStage(planet,done.event.to)]);
-    button.style.setProperty('--planet-restore','0');button.classList.remove('is-impacting','is-restoring');next.removeAttribute('src');notice.textContent='';
+    button.classList.remove('is-impacting','is-restoring');notice.textContent='';
     root.classList.remove('is-returning','is-cleansing','is-struck');notice.classList.remove('is-visible');
     state.onAcknowledge?.(done.event.id);active=null;state.onBusy?.(false);updateScene();
   }
@@ -128,7 +127,8 @@
     const reducedScale=reduced.matches?.3:1,e=a.event,planet=model.get(e.planetId),button=cards.get(e.planetId);
     const t=a.elapsed/reducedScale;
     const hitAt=320,traceStart=hitAt+300,traceEnd=hitAt+1800,dropMs=215;
-    const changed=planet.frames?.[frameStage(planet,e.from)]!==planet.frames?.[frameStage(planet,e.to)];
+    const targetStage=model.artStage(e.to),targetArt=planet.frames?.[targetStage];
+    const changed=planet.frames?.[model.artStage(e.from)]!==targetArt;
     if(!a.intro){a.intro=true;root.classList.add('is-returning');}
     if(t>=hitAt&&!a.hit){
       a.hit=true;
@@ -150,16 +150,14 @@
       state.onRewardProgress?.(e,flightProgress);
       a.rewardFinished=flightProgress===1;
     }
-    if(changed&&a.imageReady&&t>=hitAt+773){
-      if(!a.restoring){
-        a.restoring=true;
-        a.restoreStarted=t;
-        root.classList.add('is-cleansing');
-        button.classList.add('is-restoring');
-        button.querySelector('.planet-image-next').src=asset(planet.frames[frameStage(planet,e.to)]);
-        subtitle.textContent=e.to===0?(planet.id==='source'?'ОЧАГ УНИЧТОЖЕН!':'ПЛАНЕТА ОЧИЩЕНА!'):'АНОМАЛИЯ ОТСТУПАЕТ';
-      }
-      button.style.setProperty('--planet-restore',String(ease((t-a.restoreStarted)/760)));
+    if(changed&&a.imageReady&&!a.restoring&&model.artStage(a.displayHp)===targetStage){
+      a.restoring=true;
+      a.restoreStarted=t;
+      visualHp.set(planet.id,e.to);
+      root.classList.add('is-cleansing');
+      button.classList.add('is-restoring');
+      button.querySelector('.planet-image').src=asset(targetArt);
+      subtitle.textContent=e.to===0?'ПЛАНЕТА ОЧИЩЕНА!':'АНОМАЛИЯ ОТСТУПАЕТ';
     }
     const end=changed?(a.restoring?a.restoreStarted+920:Infinity):traceEnd+100;
     if(t>=Math.max(traceEnd+100,end)){finish();return;}wake();
