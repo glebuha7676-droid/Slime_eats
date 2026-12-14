@@ -74,7 +74,7 @@ html body #panelOverlay .mutation-lab-v2.lab-redesign .mutation-collection-slot.
 html body #panelOverlay .mutation-lab-v2.lab-redesign .mutation-collection-slot .mutation-info-emblem{width:94%!important;height:94%!important;transform:none!important}
 html body #panelOverlay .mutation-lab-v2.lab-redesign .mutation-collection-slot .mutation-info-emblem>img{width:100%!important;height:100%!important;object-fit:contain!important}
 html body #panelOverlay .mutation-lab-v2.lab-redesign .mutation-equipped-mark{width:18px!important;height:18px!important;top:-1px!important;right:-1px!important}
-html body #panelOverlay .mutation-lab-v2.lab-redesign :is(.slime-stage-preview,.mutation-collection-slot):focus-visible{outline:2px solid #ffe19d!important;outline-offset:-4px!important}
+html:not([data-pointer-navigation]) body #panelOverlay .mutation-lab-v2.lab-redesign :is(.slime-stage-preview,.mutation-collection-slot):focus-visible{outline:2px solid #ffe19d!important;outline-offset:-4px!important}
 @container lab-window (max-height:740px){
  html body #panelOverlay .mutation-lab-v2.lab-redesign{--collection-cell:clamp(44px,calc((100cqw - 32px)/5),56px);grid-template-rows:34px minmax(0,1fr) 20px var(--collection-height)!important;gap:6px!important}
  html body #panelOverlay .mutation-lab-v2.lab-redesign .mutation-info-pane{grid-template-rows:minmax(76px,auto) 70px minmax(0,1fr) 42px!important;gap:6px!important}

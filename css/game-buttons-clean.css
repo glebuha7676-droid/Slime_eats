@@ -85,7 +85,7 @@ html body #app #endRunBtn>.pause-glyph,html body #tutorialPauseBtn>.pause-glyph{
 html body #app #endRunBtn:active,html body #tutorialPauseBtn:active{
   box-shadow:inset 0 2px #9af1ff,inset 0 -2px #058dcb!important;
 }
-html body #app #endRunBtn:focus-visible,html body #tutorialPauseBtn:focus-visible{
+html:not([data-pointer-navigation]) body #app #endRunBtn:focus-visible,html:not([data-pointer-navigation]) body #tutorialPauseBtn:focus-visible{
   outline:3px solid #ffe894!important;outline-offset:3px!important;
 }
 @media(prefers-reduced-motion:reduce){html body button{transition:none!important}}

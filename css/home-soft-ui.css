@@ -70,9 +70,10 @@ html body #homeScreen #worldPrevBtn{left:calc(var(--terminal-previous-left) - va
 html body #homeScreen #worldNextBtn{left:calc(var(--terminal-next-left) + var(--terminal-next-width) * .16)!important}
 html body #homeScreen .quick-mutation-head{color:#16455b;font-size:12px;letter-spacing:.035em;text-shadow:none}
 html body #homeScreen .quick-mutation-option,
-html body #homeScreen .quick-mutation-option:is(:hover,:focus-visible),
+html body #homeScreen .quick-mutation-option:hover,
+html:not([data-pointer-navigation]) body #homeScreen .quick-mutation-option:focus-visible,
 html body #homeScreen .quick-mutation-option img{filter:none!important}
-html body #homeScreen .quick-mutation-option:focus-visible{outline:2px solid #326c83;outline-offset:2px}
+html:not([data-pointer-navigation]) body #homeScreen .quick-mutation-option:focus-visible{outline:2px solid #326c83;outline-offset:2px}
 
 /* The press belongs to the painted gel face, never its rectangular hit area. */
 html body #homeScreen .world-terminal-arrow,

@@ -126,8 +126,8 @@ html body[data-screen="home"] #app #homeScreen .quick-mutation-option{
   background:#e9f6fa!important;box-shadow:none!important;
 }
 html body[data-screen="home"] #app #homeScreen .quick-mutation-option:not(:disabled):active{background:#d0e8f1!important;}
-html body[data-screen="home"] #app :is(.header-rewards-btn,.header-admin-btn):focus-visible,
-html body[data-screen="home"] #app #homeScreen :is(.mutation-lab-button,.world-terminal-arrow,.terminal-launch,.quick-mutation-option):focus-visible{
+html:not([data-pointer-navigation]) body[data-screen="home"] #app :is(.header-rewards-btn,.header-admin-btn):focus-visible,
+html:not([data-pointer-navigation]) body[data-screen="home"] #app #homeScreen :is(.mutation-lab-button,.world-terminal-arrow,.terminal-launch,.quick-mutation-option):focus-visible{
   outline:3px solid #b6f7ee!important;outline-offset:3px!important;
 }
 @media(max-width:370px){

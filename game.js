@@ -17250,17 +17250,6 @@
     queueTutorialRender();
   }
 
-  function springLaboratoryButton(button) {
-    if (!button || menuReducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    button.getAnimations().find(animation => animation.id === 'lab-button-spring')?.cancel();
-    button.animate([
-      { transform:'translateY(2px) scale(.94,.92)' },
-      { transform:'translateY(-1px) scale(1.035,1.055)', offset:.56 },
-      { transform:'translateY(.4px) scale(.994,.988)', offset:.79 },
-      { transform:'none' }
-    ], { id:'lab-button-spring', duration:255, easing:'ease-out' });
-  }
-
   function renderRecipesPanel() {
     stopMutationFeedHold();
     mutationAnimationToken += 1;
@@ -17401,27 +17390,83 @@
       if (next) {
         const selector = `[data-synthesis-step="${step}"]`;
         selectSynthesis(next.id, selector);
-        springLaboratoryButton($(selector));
+        window.SlimePressFeedback?.pulse($(selector));
       }
     }));
     const picker = $('#labMutationPicker');
+    let pickerTrigger, pickerMotion;
+    const animatePicker = () => !menuReducedMotion && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const closeDevelopmentPicker = (id = '') => {
+      if (!picker.open || picker.dataset.motion === 'exit') return;
+      const finish = () => {
+        if (!picker.isConnected || !picker.open || els.panelOverlay.classList.contains('hidden')) return;
+        picker.close();
+        if (id && id !== selectedMutation.id) {
+          selectedLaboratoryMutationId = id;
+          sound('uiSelect');
+          renderRecipesPanel();
+          const pane = $('#labMutationsPane');
+          pane?.querySelector('[data-lab-chooser]')?.focus({ preventScroll:true });
+          if (pane && animatePicker()) {
+            pane.querySelectorAll('.lab-large-emblem > img, .lab-skill-name, .lab-development-list, .lab-tray').forEach(element => {
+              element.animate([
+                { opacity:.58, transform:'translateY(4px)' },
+                { opacity:1, transform:'none' }
+              ], { id:'lab-development-swap', duration:190, easing:'cubic-bezier(.22,.74,.3,1)' });
+            });
+          }
+        }
+      };
+      if (!animatePicker()) { finish(); return; }
+      // Preserve the actual in-flight pose if the player immediately
+      // dismisses the picker, instead of snapping it open before closing.
+      const current = getComputedStyle(picker);
+      const from = { opacity:current.opacity, transform:current.transform };
+      pickerMotion?.cancel();
+      picker.dataset.motion = 'exit';
+      pickerMotion = picker.animate([from, { opacity:0, transform:'translateY(6px) scale(.98)' }],
+        { id:'lab-development-picker-exit', duration:116, easing:'ease-in', fill:'forwards' });
+      pickerMotion.finished.then(finish, () => {});
+    };
     $$('[data-lab-chooser]').forEach(button => button.addEventListener('click', () => {
+      if (!picker.isConnected || picker.open) return;
+      pickerTrigger = button;
       picker.querySelectorAll('[data-lab-mutation]').forEach(item => {
         item.setAttribute('aria-pressed', String(item.dataset.labMutation === selectedMutation.id));
       });
       sound('uiOpen');
       picker.showModal();
+      picker.querySelector('[aria-pressed="true"]')?.focus({ preventScroll:true });
+      if (animatePicker()) {
+        picker.dataset.motion = 'enter';
+        pickerMotion = picker.animate([
+          { opacity:0, transform:'translateY(8px) scale(.971)' },
+          { opacity:1, transform:'none' }
+        ], { id:'lab-development-picker-enter', duration:170, easing:'cubic-bezier(.17,.8,.28,1)' });
+        pickerMotion.finished.then(() => {
+          if (picker.dataset.motion === 'enter') delete picker.dataset.motion;
+        }, () => {});
+      }
     }));
     picker.addEventListener('keydown', event => {
-      if (event.key === 'Escape') { event.stopPropagation(); picker.close(); }
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeDevelopmentPicker();
     });
-    $('[data-lab-picker-close]').addEventListener('click', () => picker.close());
+    picker.addEventListener('cancel', event => {
+      event.preventDefault();
+      closeDevelopmentPicker();
+    });
+    picker.addEventListener('close', () => {
+      if (picker.open) return;
+      pickerMotion?.cancel();
+      delete picker.dataset.motion;
+      if (picker.isConnected && !els.panelOverlay.classList.contains('hidden')) pickerTrigger?.focus({ preventScroll:true });
+    });
+    $('[data-lab-picker-close]').addEventListener('click', () => closeDevelopmentPicker());
     picker.querySelectorAll('[data-lab-mutation]').forEach(button => button.addEventListener('click', () => {
-      selectedLaboratoryMutationId = button.dataset.labMutation;
-      picker.close();
-      sound('uiSelect');
-      renderRecipesPanel();
-      $('[data-lab-pane]:not([hidden]) [data-lab-chooser]')?.focus({ preventScroll:true });
+      closeDevelopmentPicker(button.dataset.labMutation);
     }));
     $$('[data-lab-view]').forEach(button => {
       button.addEventListener('click', () => {
@@ -17429,7 +17474,7 @@
         if (laboratoryView !== view) {
           sound('uiTab'); setLaboratoryView(view);
         }
-        springLaboratoryButton($(`[data-lab-view="${view}"]`));
+        window.SlimePressFeedback?.pulse($(`[data-lab-view="${view}"]`));
       });
       button.addEventListener('keydown', event => {
         if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key) || tutorialActive() || mutationAnimating) return;
@@ -18744,12 +18789,20 @@
     document.addEventListener('pointerdown', unlockMusic, {capture:true,passive:true});
     document.addEventListener('pointerup', unlockMusic, {capture:true,passive:true});
     document.addEventListener('keydown', unlockMusic, {capture:true,passive:true});
-    const clearKeyboardFocus = () => { delete document.documentElement.dataset.keyboardNavigation; };
+    const rootInput = document.documentElement.dataset;
+    const clearKeyboardFocus = () => { delete rootInput.keyboardNavigation; };
+    const flagPointerFocus = () => { rootInput.pointerNavigation='true';clearKeyboardFocus(); };
     document.addEventListener('keydown', event => {
-      if (event.key === 'Tab') document.documentElement.dataset.keyboardNavigation = 'true';
+      if (['Tab','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','Escape','Enter',' '].includes(event.key)
+          && !event.altKey && !event.metaKey && !event.ctrlKey && !event.isComposing
+          && (event.key==='Tab' || !event.target.matches?.('input,textarea,[contenteditable=true]'))) {
+        delete rootInput.pointerNavigation;
+        rootInput.keyboardNavigation = 'true';
+      }
       else if (event.key === 'Meta' || event.key === 'OS' || event.key === 'Alt') clearKeyboardFocus();
     }, true);
-    document.addEventListener('pointerdown', clearKeyboardFocus, true);
+    document.addEventListener('pointerdown', flagPointerFocus, true);
+    document.addEventListener('click', event=>{if(event.isTrusted&&event.detail>0)flagPointerFocus();},true);
     window.addEventListener('blur', clearKeyboardFocus);
     document.addEventListener('visibilitychange', () => { if (document.hidden) clearKeyboardFocus(); });
     document.addEventListener('pointerdown', blockTutorialInput, true);

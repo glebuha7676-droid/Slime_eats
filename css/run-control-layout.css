@@ -222,7 +222,7 @@ html body[data-screen="drop"] #app #shaft[data-control-layout] #abilityBtn {
   content:"✓";position:absolute;right:3px;top:3px;width:12px;height:12px;
   border-radius:50%;background:#c9fff3;color:#07534e;font:1000 9px/12px 'Slime Nunito',sans-serif;
 }
-.run-control-options>button:active {box-shadow:inset 0 2px 4px #164e697a;translate:0 1px}
+.run-control-options>button:active {box-shadow:inset 0 2px 4px #164e697a}
 .run-control-options>button:focus-visible {outline:2px solid #ffd36b;outline-offset:1px}
 .run-control-map {
   position:relative;display:grid;align-items:end;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;

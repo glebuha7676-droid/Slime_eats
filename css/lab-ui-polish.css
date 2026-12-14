@@ -277,9 +277,9 @@ html body #homeScreen>#slimeStage::after{display:none!important}
 @media(prefers-reduced-motion:reduce){.lab-view-tabs button{transition:none}}
 
 /* Window switching must not leave a keyboard halo on the last clicked control. */
-html:not([data-keyboard-navigation]) body button:is(:focus,:focus-visible),
-html:not([data-keyboard-navigation]) body .home-world-picker:focus-within{outline:none!important}
-html:not([data-keyboard-navigation]) .mutation-lab-v2 .mutation-capsule:is(:focus,:focus-visible) .mutation-machine-art{filter:none!important}
+html[data-pointer-navigation] body :is(button,[role=button],[role=tab],summary):is(:focus,:focus-visible),
+html[data-pointer-navigation] body .home-world-picker:focus-within{outline:none!important}
+html[data-pointer-navigation] .mutation-lab-v2 .mutation-capsule:is(:focus,:focus-visible) .mutation-machine-art{filter:none!important}
 html[data-keyboard-navigation] body button:focus{outline:3px solid #ffd95e!important;outline-offset:3px!important}
 
 /* Every page closes with the existing generated red X asset. */

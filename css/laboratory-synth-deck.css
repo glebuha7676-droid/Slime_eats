@@ -114,7 +114,6 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
   transition: scale 130ms cubic-bezier(.15,.7,.35,1), filter 130ms ease-out;
 }
 .lab-refit .lab-synthesis-machine[data-refit] .lab-synth-change:active:not(:disabled) {
-  scale: .91;
   filter: brightness(.92);
 }
 .lab-refit .lab-synthesis-machine[data-refit] .lab-synth-change:focus-visible {
@@ -123,7 +122,6 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
 }
 @media (prefers-reduced-motion: reduce) {
   .lab-refit .lab-synthesis-machine[data-refit] .lab-synth-change { transition: none; }
-  .lab-refit .lab-synthesis-machine[data-refit] .lab-synth-change:active:not(:disabled) { scale: 1; }
 }
 .lab-synthesis-machine[data-refit] .lab-dock-lamp {
   left: 79.12%;
@@ -357,11 +355,6 @@ html body #panelOverlay .mutation-lab-v2.lab-refit .lab-view-tabs button { heigh
 html body #panelOverlay .lab-refit .lab-synthesis-station button.lab-synth-arrow {
   background-size: 49px 49px;
   height: 50px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  html body #panelOverlay .lab-refit :is(.lab-view-tabs button, .lab-synthesis-station button.lab-synth-arrow):active:not(:disabled) {
-    transform: translateY(2px) scale(.94,.92);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   :is([data-reactor-state='charging'],[data-reactor-state='shutdown']) .lab-synthesis-machine[data-refit] .lab-core-reactor img,

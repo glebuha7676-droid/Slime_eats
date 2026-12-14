@@ -204,6 +204,7 @@ const centerMouse = async (page, locator) => page.mouse.move(...await position(l
     await held(desktop, choose, 'Development chooser');
     await desktop.locator('#labMutationPicker[open]').waitFor();
     await desktop.keyboard.press('Escape');
+    await desktop.locator('#labMutationPicker[open]').waitFor({state:'hidden'});
     await held(desktop, desktop.locator('#closePanelBtn'), 'Laboratory close');
 
     await held(desktop, desktop.locator('#worldStartBtn'), 'Home Play skin');

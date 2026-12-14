@@ -228,7 +228,7 @@ html body.home-console[data-screen="home"] #app #homeScreen #worldStartBtn:disab
 html body.home-console[data-screen="home"] #app #abyssModeV2{position:absolute!important;padding:0!important;border:0!important;background:#c8e3ea!important;border-radius:8px!important;box-shadow:none!important;transform:none!important;pointer-events:auto!important;z-index:6}
 html body.home-console[data-screen="home"] #app #abyssModeV2 b{font-size:26px!important;color:#2b657b!important;text-shadow:none!important;animation:none!important}
 html body.home-console[data-screen="home"] #app #abyssModeV2 small{display:none!important}
-html body.home-console[data-screen="home"] #app #homeScreen :is(#homeMutationSelector,#homeMutationInfo,#foodChoices button,.console-mutation-grid button,#worldStartBtn,#worldPrevBtn,#worldNextBtn):focus-visible{outline:2px solid #fff2a7!important;outline-offset:2px!important}
+html:not([data-pointer-navigation]) body.home-console[data-screen="home"] #app #homeScreen :is(#homeMutationSelector,#homeMutationInfo,#foodChoices button,.console-mutation-grid button,#worldStartBtn,#worldPrevBtn,#worldNextBtn):focus-visible{outline:2px solid #fff2a7!important;outline-offset:2px!important}
 @media(prefers-reduced-motion:reduce){html body.home-console[data-screen="home"] #app #homeScreen *{transition:none!important}}
 
 /* Food lives in one measured window. Its effect follows the same visible body. */
@@ -265,7 +265,7 @@ html body.home-console[data-screen="home"] #app #homeScreen :is(.mutation-lab-bu
   -webkit-text-stroke:clamp(2px,calc(var(--console-unit) * 3.2),3.7px) #0c4665;
   text-shadow:0 2px 1px #073852!important;
 }
-html body.home-console[data-screen="home"] #app #homeScreen :is(.mutation-lab-button,#wardrobeBtn):focus-visible{
+html:not([data-pointer-navigation]) body.home-console[data-screen="home"] #app #homeScreen :is(.mutation-lab-button,#wardrobeBtn):focus-visible{
   outline:2px solid #fff2a7!important;outline-offset:3px!important;
 }
 html body.home-console[data-screen="home"] #app #homeScreen :is(.mutation-lab-button,#wardrobeBtn):not(:disabled):active::before{

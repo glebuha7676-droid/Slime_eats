@@ -60,10 +60,6 @@ html body #panelOverlay :is(.wardrobe .wardrobe-tabs,.mutation-lab-v2.lab-refit 
   --mold-gloss: transparent;
   --mold-lip-height: calc(3px - 2px * var(--mold-depth));
 }
-html body #panelOverlay :is(.wardrobe .wardrobe-tabs,.mutation-lab-v2.lab-refit .lab-view-tabs,.rewards-hub .rewards-tabs) button[aria-selected="true"]::after {
-  /* Underline remains a persistent selection indicator, not part of the tap. */
-  background: #136c8a;
-}
 html body #panelOverlay .wardrobe #wardrobeClaim,
 html body #panelOverlay .lab-refit .lab-upgrade:not(:disabled) {
   --mold-edge: #317b33;

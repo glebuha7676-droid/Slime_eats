@@ -28,7 +28,7 @@ html body #panelOverlay .wardrobe-modal .wardrobe { min-height:0 !important; }
 .wardrobe :is(button,[tabindex]):focus-visible { outline:2px solid #fff3bd; outline-offset:2px; }
 .wardrobe-tabs { display:grid; grid-template-columns:1fr 1fr; gap:7px; flex:none; padding:0 1px; }
 .wardrobe-tabs button {
-  position:relative; min-height:38px; padding:4px 8px 7px;
+  position:relative; min-height:38px; padding:5px 8px;
   border:1px solid #90c5d6; border-radius:11px;
   color:var(--ink); background:linear-gradient(#dbf4fa,#b1d5e4);
   box-shadow:inset 0 2px #f4fdff,inset 0 -3px #8eafbe,0 2px #08374e;
@@ -37,10 +37,6 @@ html body #panelOverlay .wardrobe-modal .wardrobe { min-height:0 !important; }
 .wardrobe-tabs button[aria-selected=true] {
   border-color:#79ddea; background:linear-gradient(#42d7ed,#10b3d3);
   box-shadow:inset 0 2px #aff6ff,inset 0 -3px #087fa7,0 2px #073a52;
-}
-.wardrobe-tabs button[aria-selected=true]::after {
-  content:""; position:absolute; bottom:5px; left:38%; right:38%; height:2px;
-  border-radius:8px; background:#0b698d;
 }
 .wardrobe-accessories { position:relative; isolation:isolate; display:flex; flex:1; min-height:0; flex-direction:column; gap:7px; }
 .wardrobe-scene {
@@ -559,7 +555,6 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
 @media (prefers-reduced-motion:reduce) {
   .wardrobe-appliance[data-phase=reveal] .wardrobe-prize-tile { animation:none !important; }
 }
-.wardrobe .wardrobe-case-hit:not(:disabled):not([aria-disabled=true]):active { translate:-50% -53%; }
 
 /* The room and materializer are separate raster layers. The stage fills the
    available space, so the case and platform never float in a tiny window. */
@@ -592,7 +587,6 @@ html body #panelOverlay .wardrobe #wardrobeClaim { color:#143919; text-shadow:0 
   top:auto;bottom:26%; aspect-ratio:1.35;translate:-50% 0;
 }
 .wardrobe-capsule { z-index:3;max-height:none;transform-origin:50% 86%; }
-.wardrobe .wardrobe-case-hit:not(:disabled):not([aria-disabled=true]):active { translate:-50% 0; }
 .wardrobe-capsule-top { transform-origin:50% 58%; }
 .wardrobe-case-imprint {
   background:#e2ffff;

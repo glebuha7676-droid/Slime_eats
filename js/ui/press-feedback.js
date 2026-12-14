@@ -25,6 +25,7 @@
   const run = -.083; // Do not mute live ability and steering reads.
   const gleam = .024;
   const runButton = '.fall-button, .ultimate-control, .run-menu-btn';
+  const springFrames = [[0,0,0,0],[.18,-.060,-.080,2],[.56,.035,.055,-1],[.79,-.006,-.012,.4],[1,0,0,0]];
 
   const canPress = control => control && control.isConnected && !control.matches(':disabled')
     && !control.closest(unavailable);
@@ -73,7 +74,7 @@
     return knots.at(-1)[1];
   }
 
-  function track(control, paint, knots, duration, easing, holding, down) {
+  function track(control, paint, knots, duration, easing, holding, down, rebound=false) {
     // Animate paint and existing artwork, never the interactive rectangle.
     // Avoid a synthetic child/wrapper that could change native label, layout
     // or pointer behavior. Text-only buttons still get a physical inset.
@@ -110,6 +111,14 @@
         faces.push(part.animate(offsets, { ...options, id: 'slime-press-face' }));
       }
     }
+    if(rebound) {
+      // The laboratory's press → rebound → slight return. Only the release
+      // moves the whole face; while held its full target stays stable.
+      const strength=small?.62:1;
+      faces.push(paint.animate(springFrames.map(([offset,x,y,drop])=>({
+        offset,scale:`${1+x*strength} ${1+y*strength}`,translate:`0 ${drop*strength}px`
+      })),{duration:255,easing:'ease-out',composite:'add',id:'slime-button-spring'}));
+    }
     const state = { control, paint, animation, faces, knots, holding, down };
     states.set(control, state);
     watch(control);
@@ -143,8 +152,16 @@
     const knots = !activate ? [[0, from], [1, rest]]
       : from > down * .42 ? [[0, from], [.23, down * .76], [.71, gleam], [1, rest]]
         : [[0, from], [.69, gleam], [1, rest]];
-    track(control, paint, knots, activate ? 205 : 110, 'cubic-bezier(.25,.36,.44,1)', false, down);
+    track(control, paint, knots, activate ? 255 : 110, 'cubic-bezier(.25,.36,.44,1)', false, down, activate);
   }
+
+  window.SlimePressFeedback=Object.freeze({
+    pulse(control) {
+      // Tabs and arrows can rebuild synchronously; give the replacement the
+      // same finish instead of running a second effect on a live control.
+      if(!states.has(control))release(start(control),true);
+    }
+  });
 
   document.addEventListener('pointerdown', event => {
     // Don't filter isPrimary: a second finger can use abilities while the first steers.
@@ -197,10 +214,21 @@
   }, options);
 
   document.addEventListener('click', event => {
-    // Assistive activation can produce a trusted click without either physical event.
-    if (!event.isTrusted || event.detail !== 0) return;
+    if (!event.isTrusted) return;
     const control = controlAt(event.target);
-    if (!states.has(control)) release(start(control), true);
+    if (!canPress(control)) return;
+    // Assistive activation can produce a trusted click without either physical event.
+    if (event.detail === 0 && !states.has(control)) release(start(control), true);
+    if (!control.id || motion.matches) return;
+    const surface=control.closest('.overlay,.screen,.modal');
+    const id=control.id;
+    requestAnimationFrame(()=>{
+      if(control.isConnected || !surface?.isConnected)return;
+      const next=document.getElementById(id);
+      // A render can replace the same action (for instance a toggle). Never
+      // migrate an animation to a different button or a newly opened menu.
+      if(next && surface.contains(next) && next.getClientRects().length)window.SlimePressFeedback.pulse(next);
+    });
   }, options);
 
   window.addEventListener('blur', cancelAll, { passive: true });

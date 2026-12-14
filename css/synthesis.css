@@ -318,11 +318,11 @@ html body #homeScreen .quick-mutation-option img{
   filter:drop-shadow(0 2px 2px #001721);
 }
 html body #homeScreen .quick-mutation-option:hover,
-html body #homeScreen .quick-mutation-option:focus-visible{
+html:not([data-pointer-navigation]) body #homeScreen .quick-mutation-option:focus-visible{
   transform:translateY(-3px) scale(1.12);
   filter:drop-shadow(0 0 5px #9cecff);
 }
-html body #homeScreen .quick-mutation-option:focus-visible{
+html:not([data-pointer-navigation]) body #homeScreen .quick-mutation-option:focus-visible{
   outline:2px solid #b8f7ff;outline-offset:2px;
 }
 @keyframes quickMutationOpen{
