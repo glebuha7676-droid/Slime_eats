@@ -344,7 +344,8 @@
       const from = audio.fadeVolume ?? audio.volume;
       const started = performance.now();
       function step(now) {
-        const t = Math.min(1, (now - started) / (seconds * 1000));
+        // A callback queued during a frame can receive that frame's earlier timestamp.
+        const t = Math.max(0, Math.min(1, (now - started) / (seconds * 1000)));
         audio.fadeVolume = from + (target - from) * t;
         audio.volume = audio.fadeVolume * duckLevel;
         if (t < 1) audio.fadeFrame = requestAnimationFrame(step);

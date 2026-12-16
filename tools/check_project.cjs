@@ -7,6 +7,7 @@ const suites = {
   gameplay: [
     'test_cosmos_orbit_visuals.cjs',
     'test_mass_effects.cjs',
+    'test_ore_transfer.cjs',
     'test_block_break_feedback.cjs',
     'test_destruction_budget.cjs',
     'test_ultimate_stages.cjs',

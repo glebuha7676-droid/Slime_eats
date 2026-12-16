@@ -453,6 +453,7 @@
   let wardrobePanel = null;
   let activeEncyclopediaWorld = save.world;
   const ctx = els.canvas.getContext('2d');
+  const runOreIcon = els.runResearchHud?.querySelector('img');
   const menuSlimeCtx = els.menuSlimeCanvas.getContext('2d');
 
   installControlAudio();
@@ -4365,6 +4366,7 @@
   function shiftRunClock(delta) {
     if (!run || delta <= 0) return;
     window.SlimeRunCombo.shift(run, delta);
+    window.SlimeOreTransfer.shift(run, delta);
     ELEMENTAL_ULTIMATES.shiftClock(run, delta);
     if (run.anomaly?.castAt != null) run.anomaly.castAt += delta;
     INFINITY.shiftClock(run.infinity, delta);
@@ -8047,15 +8049,16 @@
       const batch = press.rewardBatch;
       press.rewardBatch = null;
       if (batch.value > 0) {
-        awardFlaskData(batch.value);
-        if (batch.visible) sound('crystal', { value: batch.largestVisibleVein });
+        const origin = oreTransferSource(batch.origin);
+        awardFlaskData(batch.value, origin);
+        if (batch.visible && !origin) sound('crystal', { value: batch.largestVisibleVein });
         if (batch.visible) {
           const cell=run.cellSize;
           const block={x:VIEW_W/2-cell/2,y:clamp(press.topY+cell*3,run.cameraY+110,run.cameraY+VIEW_H-80)-cell/2,w:cell,h:cell,flaskTier:3};
           const density=effectDensity(),count=takeDecorativeParticles(isMobileDevice()?12:18,true);
           const essence=window.SlimeBlockBreakFeedback.emitEssence(block,batch.value,density,count);
           run.particles.push(...essence.particles);
-          appendTransientEffect(essence.impact,36,isMobileDevice()?6:10);
+          if (!origin) appendTransientEffect(essence.impact,36,isMobileDevice()?6:10);
         }
       }
       run.shake = Math.max(run.shake, 12.5);
@@ -10008,13 +10011,18 @@
       block.flaskGranted = true;
       const value = block.flaskValue || FLASK_VALUES[block.flaskTier] || 0;
       const visible=block.y + block.h >= run.cameraY - 100 && block.y <= run.cameraY + VIEW_H + 100;
+      const origin = oreTransferSource(block);
       if(rewardBatch){
         rewardBatch.value += value;
         if (visible) rewardBatch.largestVisibleVein = Math.max(rewardBatch.largestVisibleVein || 0, value);
+        if (origin && value > (rewardBatch.originValue || 0)) {
+          rewardBatch.origin = block;
+          rewardBatch.originValue = value;
+        }
         rewardBatch.visible ||= visible;
       }else{
-        awardFlaskData(value);
-        if (visible) sound('crystal', { value });
+        awardFlaskData(value, origin);
+        if (visible && !origin) sound('crystal', { value });
       }
       if (!rewardBatch && visible) {
         const density = effectDensity();
@@ -10022,7 +10030,7 @@
         if (grant.count > 0) {
           const essence=window.SlimeBlockBreakFeedback.emitEssence(block,value,density,grant.count,grant.accent);
           run.particles.push(...essence.particles);
-          if (essence.impact) appendTransientEffect(essence.impact, 36, isMobileDevice() ? 4 : 7);
+          if (!origin && essence.impact) appendTransientEffect(essence.impact, 36, isMobileDevice() ? 4 : 7);
         }
       }
     }
@@ -10033,13 +10041,25 @@
     // Legacy call sites remain harmless; development counts mutation actions.
   }
 
-  function awardFlaskData(value) {
+  function oreTransferSource(block) {
+    if (!block || menuReducedMotion || document.hidden || !runOreIcon?.complete || !runOreIcon.naturalWidth) return null;
+    const y = block.y + block.h / 2 - run.cameraY;
+    return y >= 0 && y <= VIEW_H ? block : null;
+  }
+
+  function runVisibleResearch(currentRun) {
+    return Math.max(0, Math.floor(currentRun.researchData || 0) - (currentRun.oreTransfer?.unshown || 0));
+  }
+
+  function awardFlaskData(value, origin = null) {
     if (!run) return 0;
     const amount = Math.max(0, Math.round(value || 0));
     if (!amount) return 0;
     run.researchData += amount;
     save.researchUnits += amount;
     run.researchPendingGain = (run.researchPendingGain || 0) + amount;
+    if (origin) window.SlimeOreTransfer.queue(run, origin, amount, performance.now());
+    else run.researchImmediateGain = (run.researchImmediateGain || 0) + amount;
     if (!run.researchHudFrame) {
       const currentRun = run;
       run.researchHudFrame = requestAnimationFrame(() => flushRunResearchAwards(currentRun));
@@ -10054,10 +10074,18 @@
     const amount = currentRun.researchPendingGain || 0;
     if (!amount) return;
     currentRun.researchPendingGain = 0;
+    const immediate = currentRun.researchImmediateGain || 0;
+    currentRun.researchImmediateGain = 0;
     persist({ refreshUI: false });
+    if (immediate) presentRunResearch(currentRun, immediate);
+    return amount;
+  }
+
+  function presentRunResearch(currentRun, amount) {
     if (run !== currentRun || currentRun.ended) return;
-    if (els.runResearchScore) els.runResearchScore.textContent = currentRun.researchData.toLocaleString('ru-RU');
-    if (els.runResearchHud) els.runResearchHud.setAttribute('aria-label', `Осколки за забег: ${currentRun.researchData}`);
+    const visible = runVisibleResearch(currentRun);
+    setRunText(els.runResearchScore, runScoreFormat.format(visible));
+    if (els.runResearchHud) setRunAttribute(els.runResearchHud, 'aria-label', `Осколки за забег: ${visible}`);
     if (els.runResearchHud) {
       // Alternating identical animation names restarts the pulse on every
       // batch without two synchronous style/layout flushes during a frame.
@@ -11064,7 +11092,7 @@
   function updateRunUI() {
     if (!run) return;
     syncFallControls();
-    const research = Math.max(0, Math.floor(run.researchData || 0));
+    const research = runVisibleResearch(run);
     setRunText(els.runResearchScore, runScoreFormat.format(research));
     if (els.runResearchHud) setRunAttribute(els.runResearchHud, 'aria-label', `Осколки за забег: ${research}`);
     setRunText(els.runExperienceScore, runScoreFormat.format(Math.max(0, run.experienceEarned)));
@@ -11319,6 +11347,7 @@
   }
 
   function renderCanvas(timestamp) {
+    const oreTime = timestamp;
     if(run.coreEncounter?.cinematic&&!run.evacuation){const e=run.coreEncounter;e.animationBase??=timestamp-e.elapsed;timestamp=e.animationBase+e.elapsed;}
     const world = run.world;
     const cosmosShake=((run.coreEncounter?.cosmos||run.coreEncounter?.hit)&&!run.evacuation)||PURIFICATION.active(run);
@@ -11667,7 +11696,16 @@
     drawSpecialEffects(true);
     for (const bolt of run.electricStormBolts) drawElectricStormBolt(bolt, timestamp);
     drawGlitchScreenEffect(timestamp);
+    const ore = run.oreTransfer;
+    const oreMatrix = ore && (ore.unshown || oreTime - ore.landedAt < 185) ? ctx.getTransform() : null;
     ctx.restore();
+    if (oreMatrix) {
+      window.SlimeOreTransfer.draw(ctx, run, oreTime, els.canvas, runOreIcon, VIEW_W, VIEW_H, oreMatrix,
+        isLowPowerDevice() || graphicsBudget < .72, amount => {
+          presentRunResearch(run, amount);
+          sound('crystal', { value: amount });
+        }, menuReducedMotion);
+    }
     PLANET_HAZARD_ART?.drawStatus?.(ctx,run,VIEW_W,VIEW_H,menuReducedMotion);
     // Keep the badge screen-fixed (outside the camera transform) at the edge opposite ore.
     if (run.breakCombo?.tier >= 0 && timestamp - run.breakCombo.last < window.SlimeRunCombo.GAP + window.SlimeRunCombo.FADE) {
@@ -16608,6 +16646,7 @@
     els.shaft.classList.remove('core-encounter-active','is-evacuating');
     clearTutorialRunHint();
     flushRunResearchAwards(run);
+    run.oreTransfer = null;
     finishOnboardingRun(completed);
     run.completed = Boolean(completed);
     hideGlitchChoice();
