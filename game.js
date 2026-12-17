@@ -17030,6 +17030,7 @@
         <i class="lab-evolution-lens"></i><i class="lab-evolution-lens is-right"></i>
         <i class="lab-evolution-indicator"></i><i class="lab-evolution-indicator is-right"></i>
       </div>
+      <span class="lab-float-light" aria-hidden="true"></span>
       <canvas class="lab-evolution-visual"></canvas>
       ${laboratoryFoodMarkup(id, stage || 1, { particlesOnly: true })}
     </div>`;

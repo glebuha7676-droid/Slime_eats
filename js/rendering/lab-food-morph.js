@@ -4,6 +4,7 @@
   const { smooth, lightTexture, beamTexture, beam, rewardSparks } = window.SlimeLabLight;
   const DURATION = 2.34;
   const REVEAL = 1.46;
+  const REST_OFFSET = -4;
   const interpolate = (from, to, weight) => from + (to - from) * weight;
   const angleStep = Math.PI * (3 - Math.sqrt(5));
 
@@ -184,7 +185,19 @@
     const projectorBeam = beamTexture(.46, .93, .06);
     const lenses = [...tray.querySelectorAll('.lab-evolution-lens')];
     const indicators = [...tray.querySelectorAll('.lab-evolution-indicator')];
-    const effects = [...tray.querySelectorAll('.lab-food-effects')];
+    const hosts = [outgoing.parentElement, incoming.parentElement];
+    let lastEffect = -1;
+    function fadeEffects(offset, time) {
+      const out = 1 - smooth(0, .27, time), next = smooth(1.94, DURATION, time);
+      hosts[0].style.setProperty('--lab-morph-offset', offset + 'px');
+      hosts[1].style.setProperty('--lab-morph-offset', offset + 'px');
+      const current = out > 0 ? 0 : next > 0 ? 1 : -1;
+      if (current !== lastEffect) {
+        hosts.forEach((host, i) => host.toggleAttribute('data-morph-vfx', i === current));
+        lastEffect = current;
+      }
+      if (current >= 0) hosts[current].style.setProperty('--lab-morph-vfx', String(current ? next : out));
+    }
     let geometry;
     let resized = false;
     const observer = new ResizeObserver(() => { resized = true; });
@@ -214,11 +227,11 @@
       const { width, height, density, projectors } = geometry;
       const strength = smooth(.02, .43, time) * (1 - smooth(REVEAL, 2.03, time));
       const blend = smooth(.39, 1.38, time);
-      const lift = interpolate(initialOffset, -13, smooth(0, .58, time)) + 14 * smooth(REVEAL, DURATION, time);
+      const lift = interpolate(interpolate(initialOffset, -13, smooth(0, .58, time)), REST_OFFSET, smooth(REVEAL, DURATION, time));
       const shock = smooth(1.30, REVEAL, time) * (1 - smooth(REVEAL + .045, 1.89, time));
       const ripple = smooth(REVEAL, 2.1, time);
       const pop = smooth(REVEAL - .06, REVEAL + .095, time) * (1 - smooth(REVEAL + .095, 2.12, time));
-      const scale = 1 + pop * .125;
+      const scale = 1 + pop * .082;
       const [before, after] = morph.dishes;
       const [leftLens, rightLens] = projectors;
       const span = rightLens.x - leftLens.x;
@@ -242,8 +255,7 @@
         indicators[index].style.opacity = Math.max(strength * (.77 + .23 * Math.sin(time * 13 - index * 2.65)), pop);
         beam(context, projectorBeam, lens.x, lens.y, target, y - 12, span * .29, power * .76);
       }
-      if (effects[0]) effects[0].style.opacity = 1 - smooth(0, .26, time);
-      if (effects[1]) effects[1].style.opacity = smooth(1.91, DURATION, time);
+      fadeEffects(lift, time);
       glow(x, plate, span * .54, span * .1, strength * .55);
       glow(x, y, span * .37, span * .34, strength * .33);
 

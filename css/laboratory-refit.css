@@ -412,7 +412,29 @@ html body #panelOverlay .lab-refit .lab-choose.is-selected#mutationChooseBtn {
 }
 .lab-development-pane .lab-food-hover {
   transform-origin: center bottom;
-  animation: lab-food-levitate 3.1s ease-in-out infinite;
+  animation: lab-food-levitate 3.8s ease-in-out infinite;
+}
+@keyframes lab-food-levitate {
+  0%, 100% { translate: 0 -4px; }
+  50% { translate: 0 -8px; }
+}
+.lab-development-pane .lab-tray.is-evolving .lab-food-hover {
+  animation: none;
+  translate: 0 var(--lab-morph-offset, -4px);
+}
+.lab-development-pane .lab-tray.is-evolving .lab-food-hover :is(.lab-food-effects,.dish-vfx-anchor) {
+  opacity: var(--lab-morph-vfx, 0);
+}
+.lab-development-pane .lab-tray:not(.is-locked) > .lab-float-light {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  left: 50%;
+  bottom: calc(var(--tray-width) * .2 - 11px - var(--development-tray-drop));
+  width: min(39%,138px);
+  height: 12px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse, #8ee6f66e 0%, #47c9ef33 42%, transparent 72%);
 }
 .lab-food-effects { position: absolute; z-index: 2; inset: -7% -7% 0; width: 114%; height: 107%; }
 .lab-development-pane .lab-food-effects::before,
