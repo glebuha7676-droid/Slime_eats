@@ -151,7 +151,7 @@ html body #panelOverlay:has(.lab-refit, .wardrobe) #panelTitle .mutation-panel-b
 .lab-development-pane {
   --scene-fade-end: clamp(60px, 18cqw, 102px);
   display: grid;
-  grid-template-rows: minmax(180px,1.05fr) minmax(170px,1.17fr) minmax(0,1fr);
+  grid-template-rows: minmax(180px,1fr) minmax(170px,1.08fr) minmax(0,1.12fr);
   container-type: size;
   overflow: hidden;
   position: relative;
@@ -390,9 +390,27 @@ html body #panelOverlay .lab-refit .lab-choose.is-selected#mutationChooseBtn {
 .lab-tray-food { position: absolute; z-index: 4; left: 50%; bottom: calc(var(--tray-width) * .2 - 8px); width: min(48%,170px); height: var(--dish-height, min(64%,115px)); transform: translateX(-50%); container-type: size; }
 .lab-tray-food-art { position: absolute; top: 100%; left: 50%; width: var(--food-width,90%); height: auto; max-width: none; transform: translate(var(--food-center-x,-50%),var(--food-center-y,-100%)); }
 .lab-food-hover { position: absolute; inset: 0; container-type: size; }
+/* Development has a full-width tray. Grow its plated food from the
+   existing pedestal, not the center of the sprite's transparent canvas. */
+.lab-development-pane > .lab-tray {
+  --development-dish-height: min(72%, 138px);
+  --development-tray-drop: 3px;
+  --development-glow-headroom: 15px;
+}
+/* Keep the daifuku in proportion to its relatively tall silhouette. */
+.lab-development-pane:where([data-mutation-id='infinity']) > .lab-tray {
+  --development-dish-height: min(52%, 122px);
+}
+.lab-development-pane > .lab-tray > .lab-tray-machine {
+  bottom: calc(-13px - var(--development-tray-drop));
+}
+.lab-development-pane > .lab-tray > .lab-tray-food {
+  width: min(59%, 208px);
+  bottom: calc(var(--tray-width) * .2 - 8px - var(--development-tray-drop));
+  /* Keep space above the food for the top edge of its glow. */
+  height: min(var(--development-dish-height), max(1px, calc(100% - var(--tray-width) * .2 + 8px + var(--development-tray-drop) - var(--development-glow-headroom))));
+}
 .lab-development-pane .lab-food-hover {
-  scale: .92;
-  translate: 0 1px;
   transform-origin: center bottom;
   animation: lab-food-levitate 3.1s ease-in-out infinite;
 }
@@ -410,7 +428,6 @@ html body #panelOverlay .lab-refit .lab-choose.is-selected#mutationChooseBtn {
   letter-spacing: -.02em;
 }
 .lab-development-pane[data-mutation-id='infinity'] .lab-skill-name p { color: #e1f4ff; }
-.lab-development-pane[data-mutation-id='infinity'] > .lab-tray { --dish-height: min(51%, 115px); }
 .lab-development-pane:is([data-mutation-id='infinity'], [data-mutation-id='anomaly'])::before {
   background-image: linear-gradient(130deg, #0c133942, #0c133980 40%, #0c133926 72%), var(--lab-scene);
   background-position: center;
@@ -422,22 +439,6 @@ html body #panelOverlay .lab-refit .lab-choose.is-selected#mutationChooseBtn {
 .lab-development-pane[data-mutation-id='infinity'] .lab-development-row.is-current {
   background: linear-gradient(103deg,#1a4b6c,#2b2b64);
 }
-.lab-infinity-food-name {
-  position: absolute;
-  z-index: 6;
-  top: 1px;
-  left: 0;
-  right: 0;
-  color: #def5ff;
-  text-align: center;
-  text-shadow: 0 1px 3px #242661;
-  font-size: clamp(10px,3.8cqw,14px);
-  line-height: 1.15;
-  pointer-events: none;
-}
-.lab-tray.is-evolving .lab-infinity-food-name { opacity: .48; }
-
-
 .lab-evolution-lights {
   position: absolute;
   z-index: 3;
@@ -523,7 +524,7 @@ html:not([data-pointer-navigation]) .lab-refit :is(button,h4):focus-visible { ou
   .lab-development-row { padding-inline: 8px; }
   .lab-development-copy h4 { font-size: 19px; }
   .lab-development-copy p { font-size: 14px; }
-  .lab-development-pane > .lab-tray { --dish-height: min(64%,134px); }
+  .lab-development-pane > .lab-tray { --development-dish-height: min(72%, 156px); }
 }
 
 @container lab-window (max-height: 620px) {
@@ -538,7 +539,7 @@ html:not([data-pointer-navigation]) .lab-refit :is(button,h4):focus-visible { ou
   .lab-development-copy p { font-size: 12px; }
   .lab-refit .lab-upgrade { min-width: 68px; min-height: 44px; gap: 1px; font-size: 14px; }
   .lab-tray { flex-basis: 125px; min-height: 125px; }
-  .lab-development-pane > .lab-tray { --dish-height: min(54%,80px); }
+  .lab-development-pane > .lab-tray { --development-dish-height: min(64%, 100px); }
 }
 
 @container lab-window (max-height: 540px) {
@@ -556,8 +557,15 @@ html:not([data-pointer-navigation]) .lab-refit :is(button,h4):focus-visible { ou
   .lab-development-copy h4 { font-size: 14px; margin-bottom: 2px; }
   .lab-development-copy p { font-size: 11px; line-height: 1.1; }
   .lab-tray { flex-basis: 110px; min-height: 110px; }
-  .lab-development-pane > .lab-tray { --dish-height: min(46%,66px); }
-  .lab-development-pane[data-mutation-id='anomaly'] .lab-tray-food-art { width: min(90%,110cqh); }
+  .lab-development-pane > .lab-tray {
+    --development-dish-height: min(54%, 80px);
+    --development-tray-drop: 6px;
+    --development-glow-headroom: 7px;
+  }
+  .lab-development-pane:where([data-mutation-id='infinity'], [data-mutation-id='anomaly']) > .lab-tray {
+    --development-dish-height: min(58%, 84px);
+    --development-glow-headroom: 3px;
+  }
   html body #panelOverlay .lab-refit .lab-choose { font-size: 14px; }
   .lab-refit .lab-swap { width: 48px; min-height: 48px; }
   .lab-row-current { padding-inline: 4px; font-size: 10px; }

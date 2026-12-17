@@ -80,7 +80,28 @@ const cook=()=>{const r=window.SlimeDishEffects.status(),c=[...document.querySel
   await page.locator('[data-lab-chooser]').first().click();
   await page.locator('#labMutationPicker[open] [data-lab-mutation="infinity"]').click();
   await page.waitForFunction(()=>document.querySelector('#labMutationsPane[data-mutation-id="infinity"] .lab-tray:not(.is-locked) .lab-tray-food .dish-vfx-anchor:not([hidden])'),null,{timeout:5000});
-  if(width!==320)await page.screenshot({path:out+'/'+width+'-laboratory-infinity.png'});
+  const labDish = await page.evaluate(() => {
+    const tray = document.querySelector('#labMutationsPane > .lab-tray');
+    const dish = tray.querySelector('.lab-tray-food-art');
+    const dishHost = dish.closest('.lab-tray-food');
+    const [w,h,l,t,r,b] = SlimeFoodGroundBounds[dishHost.dataset.foodId];
+    const pane = tray.getBoundingClientRect(), art = dish.getBoundingClientRect();
+    const rows = tray.parentElement.querySelector('.lab-development-list').getBoundingClientRect();
+    return {
+      name: tray.getAttribute('aria-label'),
+      visibleText: tray.textContent.trim(),
+      height: art.height * (b-t) / h,
+      top: art.top + art.height * t/h - pane.top,
+      footDelta: art.top + art.height * b/h - dishHost.getBoundingClientRect().bottom,
+      clearance: pane.top - rows.bottom,
+      centerDelta: art.left + art.width * (r+l)/2/w - (pane.left + pane.width/2)
+    };
+  });
+  assert(labDish.name?.includes('дайфуку') && labDish.visibleText === '',JSON.stringify(labDish));
+  assert(labDish.height >= (width===320 ? 48 : 88) && labDish.top > 5 &&
+    Math.abs(labDish.footDelta) < 2 && labDish.clearance >= 3 &&
+    Math.abs(labDish.centerDelta) < 2, JSON.stringify(labDish));
+  await page.screenshot({path:out+'/'+width+'-laboratory-infinity.png'});
   await page.locator('#closePanelBtn').click();
   await page.waitForFunction(()=>document.querySelector('#foodChoices .dish-vfx-anchor:not([hidden])'));
   await page.waitForFunction(()=>!document.getElementById('worldStartBtn').disabled,null,{timeout:15000});

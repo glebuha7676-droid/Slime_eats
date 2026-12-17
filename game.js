@@ -17047,9 +17047,11 @@
   }
 
   function laboratoryApparatus(id, stage) {
-    const food = id === 'infinity' ? foodForMutation(id, stage || 1) : null;
-    return `<div class="lab-tray${stage ? '' : ' is-locked'}" ${food ? '' : 'aria-hidden="true"'} data-food-stage="${stage}">
-      ${food ? `<span class="lab-infinity-food-name">${food.name}</span>` : ''}
+    const food = foodForMutation(id, stage || 1);
+    const accessibility = food
+      ? `role="img" aria-label="${food.name.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"`
+      : 'aria-hidden="true"';
+    return `<div class="lab-tray${stage ? '' : ' is-locked'}" ${accessibility} data-food-stage="${stage}">
       <img class="lab-tray-machine" src="${versionedAsset('assets/ui/lab/machine.webp')}" alt="">
       <div class="lab-evolution-lights">
         <i class="lab-evolution-lens"></i><i class="lab-evolution-lens is-right"></i>
