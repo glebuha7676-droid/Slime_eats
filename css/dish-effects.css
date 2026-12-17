@@ -1,0 +1,8 @@
+/* Placement and stacking follow the existing artwork without affecting its hit area. */
+.dish-vfx-anchor{position:absolute!important;display:block;overflow:visible!important;margin:0!important;padding:0!important;pointer-events:none!important;contain:layout style}
+.dish-vfx-anchor[hidden]{display:none!important}
+.dish-vfx-anchor>.dish-vfx-paint{position:absolute!important;display:block!important;max-width:none!important;margin:0!important;padding:0!important;pointer-events:none!important;background:transparent!important;transform:none!important}
+[data-dish-vfx]{pointer-events:none!important}
+
+/* A bite uses the same relative portion scale as the presented dish. */
+.swallow-model{scale:var(--food-present-scale,1);transform-origin:center}

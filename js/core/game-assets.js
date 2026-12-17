@@ -223,16 +223,26 @@
     const x = clampArt(food.artX, baseX, -30, 30);
     const y = clampArt(food.artY, baseY, -30, 30);
     const scale = clampArt(food.artScale, 1, .55, 1.6);
-    return `<img class="${className}" src="${escapeAttribute(foodImageSource(food))}" alt="" draggable="false" decoding="async" style="--food-x:${x}%;--food-y:${y}%;--food-scale:${scale}">`;
+    const serve = window.SlimeDishPlacement?.scale(food.id) ?? 1;
+    return `<img class="${className}" src="${escapeAttribute(foodImageSource(food))}" alt="" draggable="false" decoding="async" style="--food-x:${x}%;--food-y:${y}%;--food-scale:${scale};--food-present-scale:${serve}">`;
   }
 
-  function centerFoodThumbnail(image) {
+  function centerFoodThumbnail(image, id) {
     if (!image) return;
     const applyFit = fit => {
       image.style.setProperty('--food-thumb-x', `${fit.x}%`);
       image.style.setProperty('--food-thumb-y', `${fit.y}%`);
       image.style.setProperty('--food-thumb-scale', String(fit.scale));
     };
+    const known = window.SlimeFoodGroundBounds?.[id];
+    if (known) {
+      // Fit the painted area with the same portion scale, even offline.
+      const [w,h,l,t,r,b] = known, edge = Math.max(w,h);
+      const serve = window.SlimeDishPlacement?.scale(id) ?? 1;
+      const scale = clamp(.88 * edge / Math.max(r-l,b-t), .72, 1.55) * serve;
+      applyFit({scale, x:-((l+r-w) / 2 / edge) * scale * 100, y:-((t+b-h) / 2 / edge) * scale * 100});
+      return;
+    }
     const analyze = () => {
       const source = image.currentSrc || image.src;
       const cached = thumbnailFitCache.get(source);

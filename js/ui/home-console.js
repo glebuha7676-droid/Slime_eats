@@ -26,7 +26,7 @@
       const bounds = window.SlimeFoodGroundBounds?.[button.dataset.foodId];
       if (!image || !bounds) continue;
       const [width, height, left, top, right, bottom] = bounds;
-      const scale = Math.min(trayWidth / (right - left), trayHeight / (bottom - top));
+      const scale = Math.min(trayWidth / (right - left), trayHeight / (bottom - top)) * (window.SlimeDishPlacement?.scale(button.dataset.foodId) ?? 1);
       for (const [key, value] of Object.entries({width: width * scale, height: height * scale,
         left: trayWidth / 2 - (left + right) / 2 * scale, top: trayHeight - bottom * scale})) {
         const property = `--console-food-${key}`;

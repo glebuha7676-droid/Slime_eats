@@ -3331,9 +3331,10 @@
 
   function foodElementFxMarkup(food, extraClass) {
     const family = foodRecipeFamily(food);
-    return family === 'infinity'
+    const liveFx = window.SlimeDishEffects?.markup(family, food.id, extraClass);
+    return liveFx || (family === 'infinity'
       ? infinityFoodFxMarkup(food.stage, extraClass)
-      : mutationElementFxMarkup(family, extraClass);
+      : mutationElementFxMarkup(family, extraClass));
   }
 
   function mutationRevealFxMarkup(mutation) {
@@ -3377,9 +3378,9 @@
     slot.type = 'button';
     slot.className = `stomach-quick-slot ${locked ? 'locked' : ''} ${food ? 'filled' : ''}`;
     if (food) {
-      const effect = foodRecipeFamily(food) === 'infinity' ? infinityFoodFxMarkup(food.stage, 'food-slot-fx') : '';
+      const effect = foodRecipeFamily(food) === 'infinity' ? foodElementFxMarkup(food, 'food-slot-fx') : '';
       slot.innerHTML = `<span class="slot-art">${foodArtMarkup(food, 'food-mini-model')}${effect}</span>`;
-      centerFoodThumbnail(slot.querySelector('.food-mini-model'));
+      centerFoodThumbnail(slot.querySelector('.food-mini-model'), food.id);
       slot.setAttribute('aria-label', `${index + 1}. ячейка. ${food.name}`);
       slot.title = food.name;
     } else if (locked) {
@@ -17037,7 +17038,8 @@
     const food = foodForMutation(id, stage);
     if (!food) return '';
     const bounds = window.SlimeFoodGroundBounds?.[food.id];
-    const fit = bounds ? ` style="--food-width:min(calc(94cqw * ${bounds[0] / (bounds[4] - bounds[2])}),calc(94cqh * ${bounds[0] / (bounds[5] - bounds[3])}));--food-center-x:${-50 * (bounds[2] + bounds[4]) / bounds[0]}%;--food-center-y:${-100 * bounds[5] / bounds[1]}%"` : '';
+    const serve = (window.SlimeDishPlacement?.scale(food.id) ?? 1) * 94;
+    const fit = bounds ? ` style="--food-width:min(calc(${serve}cqw * ${bounds[0] / (bounds[4] - bounds[2])}),calc(${serve}cqh * ${bounds[0] / (bounds[5] - bounds[3])}));--food-center-x:${-50 * (bounds[2] + bounds[4]) / bounds[0]}%;--food-center-y:${-100 * bounds[5] / bounds[1]}%"` : '';
     const effects = particlesOnly && id === 'phantom'
       ? '<span class="mutation-element-fx mutation-psionics-fx lab-food-effects lab-phantom-motes" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'
       : foodElementFxMarkup(food, 'lab-food-effects');
@@ -19052,11 +19054,13 @@
     window.addEventListener('blur', clearFallSteering);
     window.addEventListener('blur', () => {
       windowSuspended = true;
+      window.SlimeDishEffects?.suspend(true);
       stopAllSounds();
       autoResumeRunAfterVisibility = pauseRun({ allowPortal: true }) || autoResumeRunAfterVisibility;
     });
     window.addEventListener('focus', () => {
       windowSuspended = false;
+      window.SlimeDishEffects?.suspend(platformSuspended);
       if (!document.hidden && !platformSuspended && autoResumeRunAfterVisibility) {
         autoResumeRunAfterVisibility = false;
         resumeRun();
@@ -19072,11 +19076,13 @@
       onPause: () => {
         clearMenuSlimeInteraction();
         platformSuspended = true;
+        window.SlimeDishEffects?.suspend(true);
         stopAllSounds();
         autoResumeRunAfterVisibility = pauseRun({ allowPortal: true }) || autoResumeRunAfterVisibility;
       },
       onResume: () => {
         platformSuspended = false;
+        window.SlimeDishEffects?.suspend(windowSuspended);
         if (!document.hidden && !windowSuspended && autoResumeRunAfterVisibility) {
           autoResumeRunAfterVisibility = false;
           resumeRun();
