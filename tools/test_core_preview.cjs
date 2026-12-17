@@ -8,7 +8,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=requ
    await p.goto('http://127.0.0.1:8766/?v=core-preview-1');
    await p.waitForFunction(()=>document.documentElement.classList.contains('app-ready'),null,{timeout:90000});
    const before=await p.evaluate(()=>JSON.stringify({...localStorage}));
-   await p.locator('#adminMenuBtn').click();await p.locator('#adminCorePreviewBtn').click();
+   await p.keyboard.press('q');await p.locator('#adminCorePreviewBtn').click();
    await p.waitForFunction(()=>SlimeCorePreview.state()?.preview);
    await p.waitForFunction(()=>SlimeCorePreview.state().phase==='armed');
    assert.equal((await p.evaluate(()=>SlimeCorePreview.state())).reserve,100);

@@ -42,20 +42,21 @@
   <link rel="stylesheet" href="css/home-soft-ui.css?v=slime-button-spring-1" />
   <link rel="stylesheet" href="css/lab-synth-soft.css?v=asset-layout-1" />
   <link rel="stylesheet" href="css/slime-progression.css?v=asset-layout-1" />
-  <link rel="stylesheet" href="css/rewards.css?v=slime-button-spring-1" />
+  <link rel="stylesheet" href="css/rewards.css?v=marked-reference-pass-1" />
   <link rel="stylesheet" href="css/home-buttons-soft.css?v=slime-button-spring-1" />
   <link rel="stylesheet" href="css/laboratory-metal.css?v=wardrobe-opal-lustre-1" />
   <link rel="stylesheet" href="css/game-buttons-clean.css?v=slime-button-spring-1" />
   <link rel="stylesheet" href="css/home-console.css?v=slime-button-spring-1" />
   <link rel="stylesheet" href="css/dish-effects.css?v=food-serving-2" />
+  <link rel="stylesheet" href="css/home-settings.css?v=laboratory-polish-live-1" />
   <link rel="stylesheet" href="css/laboratory-redesign.css?v=slime-button-spring-1" />
-  <link rel="stylesheet" href="css/laboratory-refit.css?v=lab-float-1" />
-  <link rel="stylesheet" href="css/laboratory-synthesis.css?v=wardrobe-opal-lustre-1" />
+  <link rel="stylesheet" href="css/laboratory-refit.css?v=marked-reference-pass-1" />
+  <link rel="stylesheet" href="css/laboratory-synthesis.css?v=marked-reference-pass-1" />
   <link rel="stylesheet" href="css/infinity-food-fx.css?v=asset-layout-1" />
   <link rel="stylesheet" href="css/synth-cabinet.css?v=asset-layout-1" />
   <link rel="stylesheet" href="css/wardrobe.css?v=slime-hazard-fractures-1" />
   <link rel="stylesheet" href="css/home-planets-shell.css?v=carousel-console-1" />
-  <link rel="stylesheet" href="css/planet-carousel.css?v=planet-silhouette-1" />
+  <link rel="stylesheet" href="css/planet-carousel.css?v=laboratory-polish-live-1" />
   <link rel="stylesheet" href="css/core-encounter.css?v=asset-layout-1" />
   <link rel="stylesheet" href="css/anomaly-energy.css?v=asset-layout-1" />
   <link rel="stylesheet" href="css/portal-window.css?v=asset-layout-1" />
@@ -65,7 +66,7 @@
   <link rel="stylesheet" href="css/admin-settings.css?v=asset-layout-1" />
   <link rel="stylesheet" href="css/responsive-game.css?v=asset-layout-1" />
   <link rel="stylesheet" href="css/tactile-buttons.css?v=slime-button-spring-1" />
-  <link rel="stylesheet" href="css/laboratory-synth-deck.css?v=food-contrast-motion-1" />
+  <link rel="stylesheet" href="css/laboratory-synth-deck.css?v=laboratory-polish-live-1" />
   <link rel="stylesheet" href="css/close-controls.css?v=carousel-console-1" />
   <link rel="stylesheet" href="css/run-control-layout.css?v=slime-button-spring-1" />
   <link rel="preload" as="image" href="assets/ui/home/laboratory-soft.webp" />
@@ -97,7 +98,7 @@
             <b id="worldLabel">Зелёные глубины</b>
           </span>
         </div>
-        <button id="adminMenuBtn" class="header-admin-btn" type="button" aria-label="Открыть админ-меню" aria-controls="adminToolsOverlay" aria-expanded="false">
+        <button id="homeMenuBtn" class="header-admin-btn" type="button" aria-label="Открыть меню игры" aria-controls="homeMenuOverlay" aria-expanded="false" aria-haspopup="dialog">
           <img src="assets/ui/game-menu-gear-grey.webp?v=650" alt="" aria-hidden="true">
         </button>
         <div class="currency coin-wallet player-level-wallet" aria-label="Личный опыт слайма" hidden>
@@ -355,6 +356,70 @@
 
   <div id="homeRewardFlightLayer" class="home-reward-flight-layer" aria-hidden="true"></div>
 
+  <div id="homeMenuOverlay" class="overlay run-menu-overlay home-menu-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="homeMenuTitle">
+    <section class="modal run-menu-modal home-menu-modal" tabindex="-1">
+      <header class="home-menu-header">
+        <span class="home-menu-gear" aria-hidden="true"><img src="assets/ui/game-menu-gear.webp?v=20261008-optimized-v1" width="36" height="36" alt=""></span>
+        <h2 id="homeMenuTitle">Меню</h2>
+        <button id="homeMenuCloseBtn" class="home-menu-close" type="button" aria-label="Закрыть меню">
+          <img src="assets/ui/close-red-enamel.webp" width="40" height="40" alt="">
+        </button>
+      </header>
+      <div id="homeMenuSettings">
+        <div class="home-menu-settings-row">
+          <button id="homeSoundBtn" class="home-console-key home-menu-sound" type="button" aria-label="Звук" aria-pressed="true">
+            <span class="home-speaker-art" aria-hidden="true">
+              <img src="assets/ui/run-menu/sound.webp?v=20261008-optimized-v1" width="38" height="38" alt="">
+              <svg class="home-speaker-off" width="22" height="22" viewBox="0 0 24 24" fill="none" focusable="false">
+                <path d="M5.5 6l12 12M18 5.5l-12 12" stroke="#542440" stroke-width="8" stroke-linecap="round"/>
+                <path d="M5.5 6l12 12M18 5.5l-12 12" stroke="#eb5b79" stroke-width="5.6" stroke-linecap="round"/>
+                <path d="M5.5 5.1l4 4M17.9 4.7l-4.1 4.1" stroke="#ffd0ce" stroke-width="2.1" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="home-sound-copy"><b data-home-menu-en="Sound">Звук</b><small id="homeSoundState">Включён</small></span>
+          </button>
+          <div class="home-menu-language home-language-entry">
+            <span id="homeLanguageTitle" data-home-menu-en="Menu language">Язык меню</span>
+            <button type="button" class="home-console-key" id="homeLanguageOpenBtn" aria-labelledby="homeLanguageTitle homeLanguageValue" aria-controls="homeLanguagePicker" aria-expanded="false">
+              <img src="assets/ui/language-flags/ru.webp" id="homeLanguageFlag" class="home-language-flag" width="24" height="18" alt="">
+              <span id="homeLanguageValue" lang="ru">Русский</span>
+              <span class="home-language-arrow" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+        <div class="home-menu-graphics" role="group" aria-labelledby="homeGraphicsTitle" aria-describedby="homeGraphicsHint">
+          <strong id="homeGraphicsTitle" data-home-menu-en="Graphics">Графика</strong>
+          <span id="homeGraphicsHint" class="home-menu-a11y">Адаптирует эффекты под устройство</span>
+          <div class="home-menu-graphics-row">
+            <button type="button" class="home-console-key" data-home-graphics="auto" aria-pressed="true"><span data-home-menu-en="Auto">Авто</span></button>
+            <button type="button" class="home-console-key" data-home-graphics="performance" aria-pressed="false"><span data-home-menu-en="Performance">Производительность</span></button>
+          </div>
+        </div>
+        <button id="homeMenuBackBtn" class="home-console-key home-menu-action home-key-blue" type="button">
+          <svg width="25" height="25" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 5 3 12l7 7v-4h10V9H10V5Z" fill="#eaffff" stroke="#075777" stroke-width="2.1" stroke-linejoin="round"/><path d="m8 8-3 3m7-1h6" stroke="#fff" stroke-width="1.25" stroke-linecap="round"/></svg>
+          <b data-home-menu-en="BACK">НАЗАД</b>
+        </button>
+        <button id="homeExitBtn" class="home-console-key home-menu-action home-key-coral home-menu-exit" type="button"><img src="assets/ui/run-menu/finish.webp?v=20261008-optimized-v1" width="32" height="32" alt=""><b data-home-menu-en="EXIT GAME">ВЫЙТИ ИЗ ИГРЫ</b></button>
+      </div>
+      <div id="homeLanguagePicker" hidden>
+        <div id="homeLanguageList" role="group" aria-labelledby="homeMenuTitle"></div>
+        <button id="homeLanguageBackBtn" class="home-console-key home-menu-action home-key-blue" type="button">
+          <svg width="25" height="25" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 5 3 12l7 7v-4h10V9H10V5Z" fill="#eaffff" stroke="#075777" stroke-width="2.1" stroke-linejoin="round"/><path d="m8 8-3 3m7-1h6" stroke="#fff" stroke-width="1.25" stroke-linecap="round"/></svg>
+          <b data-home-menu-en="BACK">НАЗАД</b>
+        </button>
+      </div>
+      <div id="homeMenuLeave" hidden>
+        <p data-home-menu-en="Your progress is kept on this device. You can return anytime.">Прогресс сохранится. Вернуться можно в любой момент.</p>
+        <button id="homeExitBackBtn" class="home-console-key home-menu-action home-key-blue" type="button"><b data-home-menu-en="BACK">НАЗАД</b></button>
+        <button id="homeExitConfirmBtn" class="home-console-key home-menu-action home-key-coral" type="button"><b data-home-menu-en="EXIT">ВЫЙТИ</b></button>
+      </div>
+      <div id="homeMenuExited" hidden>
+        <p data-home-menu-en="The game is stopped. You can close the tab or return to the lab.">Игра остановлена. Можно закрыть вкладку или вернуться в лабораторию.</p>
+        <button id="homeReturnBtn" class="home-console-key home-menu-action home-key-blue" type="button"><img src="assets/ui/run-menu/continue.webp?v=20261008-optimized-v1" width="32" height="32" alt=""><b data-home-menu-en="RETURN TO LAB">В ЛАБОРАТОРИЮ</b></button>
+      </div>
+    </section>
+  </div>
+
   <div id="adminToolsOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="adminToolsTitle">
     <section class="modal admin-settings" tabindex="-1">
       <header class="admin-settings-heading">
@@ -399,27 +464,34 @@
     <div class="modal run-menu-modal" tabindex="-1">
       <div class="run-menu-heading">
         <span class="run-menu-gear" aria-hidden="true"><img src="assets/ui/game-menu-gear.webp?v=20261008-optimized-v1" alt=""></span>
-        <div><small>ЗАБЕГ ОСТАНОВЛЕН</small><h2 id="runMenuTitle">Меню</h2></div>
+        <div><small data-home-menu-en="RUN PAUSED">ЗАБЕГ ОСТАНОВЛЕН</small><h2 id="runMenuTitle" data-home-menu-en="Menu">Меню</h2></div>
       </div>
-      <button id="resumeRunBtn" class="run-menu-action run-menu-resume" type="button"><span class="run-menu-icon" aria-hidden="true"><img src="assets/ui/run-menu/continue.webp?v=20261008-optimized-v1" alt=""></span><b>ПРОДОЛЖИТЬ</b></button>
-      <button id="toggleRunSoundBtn" class="run-menu-action run-menu-sound" type="button"><span id="runSoundIcon" class="run-menu-icon" aria-hidden="true"><img src="assets/ui/run-menu/sound.webp?v=20261008-optimized-v1" alt=""></span><b id="runSoundLabel">ЗВУК ВКЛЮЧЁН</b></button>
+      <button id="resumeRunBtn" class="run-menu-action run-menu-resume" type="button"><span class="run-menu-icon" aria-hidden="true"><img src="assets/ui/run-menu/continue.webp?v=20261008-optimized-v1" alt=""></span><b data-home-menu-en="RESUME">ПРОДОЛЖИТЬ</b></button>
+      <button id="toggleRunSoundBtn" class="run-menu-action run-menu-sound" type="button"><span id="runSoundIcon" class="run-menu-icon" aria-hidden="true"><span class="home-speaker-art" aria-hidden="true">
+              <img src="assets/ui/run-menu/sound.webp?v=20261008-optimized-v1" width="38" height="38" alt="">
+              <svg class="home-speaker-off" width="22" height="22" viewBox="0 0 24 24" fill="none" focusable="false">
+                <path d="M5.5 6l12 12M18 5.5l-12 12" stroke="#542440" stroke-width="8" stroke-linecap="round"/>
+                <path d="M5.5 6l12 12M18 5.5l-12 12" stroke="#eb5b79" stroke-width="5.6" stroke-linecap="round"/>
+                <path d="M5.5 5.1l4 4M17.9 4.7l-4.1 4.1" stroke="#ffd0ce" stroke-width="2.1" stroke-linecap="round"/>
+              </svg>
+            </span></span><b id="runSoundLabel">ЗВУК ВКЛЮЧЁН</b></button>
       <div class="run-control-picker" role="group" aria-labelledby="runControlPickerTitle">
-        <div class="run-control-heading"><strong id="runControlPickerTitle">Управление</strong><small>Раскладка кнопок</small></div>
+        <div class="run-control-heading"><strong id="runControlPickerTitle" data-home-menu-en="Controls">Управление</strong><small data-home-menu-en="Button layout">Раскладка кнопок</small></div>
         <div class="run-control-options">
           <button type="button" data-run-layout="classic" aria-pressed="true" aria-label="Две руки: стрелки по краям, атака слева, ульта справа">
             <span class="run-control-map" aria-hidden="true"><i class="map-left"></i><i class="map-attack"></i><i class="map-ultimate"></i><i class="map-right"></i></span>
-            <b>Две руки</b><small>Стрелки по краям</small>
+            <b data-home-menu-en="Two hands">Две руки</b><small data-home-menu-en="Arrows at the edges">Стрелки по краям</small>
           </button>
           <button type="button" data-run-layout="split" aria-pressed="false" aria-label="Стрелки справа: обе стрелки справа, атака и ульта слева">
             <span class="run-control-map" aria-hidden="true"><i class="map-attack"></i><i class="map-ultimate"></i><i class="map-left"></i><i class="map-right"></i></span>
-            <b>Стрелки справа</b><small>Атака и ульта слева</small>
+            <b data-home-menu-en="Arrows on right">Стрелки справа</b><small data-home-menu-en="Attacks on left">Атака и ульта слева</small>
           </button>
         </div>
       </div>
-      <button id="tutorialRunSkipBtn" class="run-menu-action run-menu-tutorial-skip" type="button" hidden><b>ПРОПУСТИТЬ ОБУЧЕНИЕ</b></button>
+      <button id="tutorialRunSkipBtn" class="run-menu-action run-menu-tutorial-skip" type="button" hidden><b data-home-menu-en="SKIP TUTORIAL">ПРОПУСТИТЬ ОБУЧЕНИЕ</b></button>
       <div class="run-menu-danger-zone">
-        <button id="restartRunBtn" class="run-menu-action run-menu-restart" type="button"><span class="run-menu-icon" aria-hidden="true"><img src="assets/ui/run-menu/restart.webp?v=20261008-optimized-v1" alt=""></span><b>НАЧАТЬ ЗАНОВО</b></button>
-        <button id="finishRunBtn" class="run-menu-action run-menu-finish" type="button"><span class="run-menu-icon" aria-hidden="true"><img src="assets/ui/run-menu/finish.webp?v=20261008-optimized-v1" alt=""></span><b>ЗАКОНЧИТЬ ЗАБЕГ</b></button>
+        <button id="restartRunBtn" class="run-menu-action run-menu-restart" type="button"><span class="run-menu-icon" aria-hidden="true"><img src="assets/ui/run-menu/restart.webp?v=20261008-optimized-v1" alt=""></span><b data-home-menu-en="RESTART RUN">НАЧАТЬ ЗАНОВО</b></button>
+        <button id="finishRunBtn" class="run-menu-action run-menu-finish" type="button"><span class="run-menu-icon" aria-hidden="true"><img src="assets/ui/run-menu/finish.webp?v=20261008-optimized-v1" alt=""></span><b data-home-menu-en="END RUN">ЗАКОНЧИТЬ ЗАБЕГ</b></button>
       </div>
     </div>
   </div>
@@ -595,7 +667,7 @@
   <script src="js/config/experience.js?v=asset-layout-1"></script>
   <script src="js/config/slime-progression.js?v=asset-layout-1"></script>
   <script src="js/config/mutation-mastery.js?v=asset-layout-1"></script>
-  <script src="js/config/laboratory.js?v=lab-development-portion-1"></script>
+  <script src="js/config/laboratory.js?v=marked-reference-pass-1"></script>
   <script src="js/config/ultimate-stages.js?v=asset-layout-1"></script>
   <script src="js/platform/yandex-platform.js?v=asset-layout-1"></script>
   <script src="js/core/game-assets.js?v=food-serving-2"></script>
@@ -609,16 +681,16 @@
   <script src="js/config/food-ground-bounds.js?v=food-serving-2"></script>
   <script src="js/config/lab-food-shapes.js?v=asset-layout-1"></script>
   <script src="js/rendering/food-grounding.js?v=food-serving-2"></script>
-  <script src="js/rendering/lab-light.js?v=asset-layout-1"></script>
-  <script src="js/rendering/lab-food-morph.js?v=lab-float-1"></script>
-  <script src="js/rendering/lab-synthesis-animation.js?v=reactor-finale-3"></script>
+  <script src="js/rendering/lab-light.js?v=marked-reference-pass-1"></script>
+  <script src="js/rendering/lab-food-morph.js?v=marked-reference-pass-1"></script>
+  <script src="js/rendering/lab-synthesis-animation.js?v=marked-reference-pass-1"></script>
   <script src="js/core/audio.js?v=audio-fade-clamp-1"></script>
   <script src="js/ui/animation-activity.js?v=asset-layout-1"></script>
   <script src="js/config/spectral-contours.js?v=asset-layout-1"></script>
   <script src="js/rendering/spectral-glow.js?v=asset-layout-1"></script>
   <script src="js/rendering/spectral-dom-aura.js?v=asset-layout-1"></script>
-  <script src="js/abilities/infinity.js?v=asset-layout-1"></script>
-  <script src="js/rendering/slime-avatar.js?v=slime-hazard-fractures-1"></script>
+  <script src="js/abilities/infinity.js?v=marked-reference-pass-1"></script>
+  <script src="js/rendering/slime-avatar.js?v=laboratory-polish-live-1"></script>
   <script src="js/rendering/slime-accessories.js?v=slime-hazard-fractures-1"></script>
   <script src="js/rendering/slime-led-performance.js?v=slime-wardrobe-collection-2"></script>
   <script src="js/rendering/slime-wearable-form-fit.js?v=slime-wardrobe-collection-2"></script>
@@ -654,10 +726,10 @@
   <script src="js/abilities/elemental-ultimates.js?v=asset-layout-1"></script>
   <script src="js/abilities/techno-ultimates.js?v=asset-layout-1"></script>
   <script src="js/abilities/spore-colossus.js?v=asset-layout-1"></script>
-  <script src="js/ui/planet-carousel.js?v=planet-silhouette-1"></script>
+  <script src="js/ui/planet-carousel.js?v=laboratory-polish-live-1"></script>
   <script src="js/ui/home-console.js?v=food-serving-2"></script>
   <script src="js/ui/synth-reactor.js?v=asset-layout-1"></script>
-  <script src="js/ui/rewards-panel.js?v=wheel-lens-2"></script>
+  <script src="js/ui/rewards-panel.js?v=marked-reference-pass-1"></script>
   <script src="js/ui/wardrobe-fx.js?v=case-gem-feed-1"></script>
   <script src="js/ui/wardrobe-panel.js?v=slime-hazard-fractures-1"></script>
   <script src="js/ui/tutorial-introduction.js?v=slime-forces-1"></script>
@@ -686,7 +758,8 @@
   <script src="js/rendering/run-combo.js?v=combo-gems-4"></script>
   <script src="js/rendering/ore-transfer.js?v=ore-flight-1"></script>
   <script src="js/rendering/dish-art.js?v=food-contrast-motion-1"></script>
-  <script src="js/rendering/dish-effects.js?v=lab-float-1"></script>
-  <script src="game.js?v=development-levitation-1"></script>
+  <script src="js/rendering/dish-effects.js?v=marked-reference-pass-1"></script>
+  <script src="js/ui/home-settings.js?v=marked-reference-pass-1"></script>
+  <script src="game.js?v=laboratory-polish-live-1"></script>
 </body>
 </html>

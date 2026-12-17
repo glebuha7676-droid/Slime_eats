@@ -56,7 +56,7 @@ let browser;
   await page.screenshot({path:`${out}/390-restored-synthesis.png`});
   await page.waitForFunction(() => !window.__consoleQA.state().transition);
   assert(!await page.locator('#homeSynthesisFx').evaluate(e => e.classList.contains('is-active')), 'Original synthesis finishes and cleans up');
-  assert((await page.locator('#adminMenuBtn img').getAttribute('src')).includes('gear-grey-v1'), 'Generated grey header gear installed');
+  assert((await page.locator('#homeMenuBtn img').getAttribute('src')).includes('gear-grey-v1'), 'Generated grey header gear installed');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(() => window.__consoleQA.home('fire', 2));
   await page.locator('#homeMutationSelector').click(); await page.locator('[data-home-mutation="frost"]').click();

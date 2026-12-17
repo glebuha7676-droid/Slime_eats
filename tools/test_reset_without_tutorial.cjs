@@ -35,7 +35,7 @@ fs.mkdirSync(out, {recursive:true});
     };
     await checkStart();
     await page.evaluate(()=>__resetQA.seed());
-    await page.locator('#adminMenuBtn').click();
+    await page.keyboard.press('q');
     await page.locator('#adminResetProgressBtn').click();
     assert(!await page.locator('#adminToolsOverlay').isVisible());
     await checkStart();
@@ -57,7 +57,7 @@ fs.mkdirSync(out, {recursive:true});
     assert.equal(migrated.save.researchUnits,17);
     assert.equal(migrated.save.onboarding.pendingMemo,'');
     // Reset once more and verify the real drag/feed/launch path, without a skip hook.
-    await page.locator('#adminMenuBtn').click();await page.locator('#adminResetProgressBtn').click();await checkStart();
+    await page.keyboard.press('q');await page.locator('#adminResetProgressBtn').click();await checkStart();
     const food=page.locator('#foodChoices .conveyor-food-pick');await food.locator('img.food-model').evaluate(i=>i.decode());
     const f=await food.boundingBox(),m=await page.locator('#menuSlimeMouth').boundingBox();
     await page.mouse.move(f.x+f.width/2,f.y+f.height/2);await page.mouse.down();

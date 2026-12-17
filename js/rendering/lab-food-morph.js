@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const { smooth, lightTexture, beamTexture, beam, rewardSparks } = window.SlimeLabLight;
+  const { smooth, paletteFor, setLightColors, lightTexture, beamTexture, beam, rewardSparks } = window.SlimeLabLight;
   const DURATION = 2.34;
   const REVEAL = 1.46;
   const REST_OFFSET = -4;
@@ -93,7 +93,7 @@
     return { ...result, visible };
   }
 
-  function prepare(tray, outgoing, incoming) {
+  function prepare(tray, outgoing, incoming, materialColor) {
     const dishes = [outgoing, incoming].map(image => dishGeometry(tray, image));
     if (dishes.some(dish => !dish.width || !dish.height)) return null;
     const margin = 8;
@@ -141,7 +141,12 @@
     const [before, after] = masks.map(mask => mask && signedDistances(mask, canvas.width, canvas.height));
     const output = display.createImageData(canvas.width, canvas.height);
     const pixels = output.data;
-    pixels.fill(255);
+    const material = [1, 3, 5].map(offset => parseInt(materialColor.slice(offset, offset + 2), 16));
+    for (let index = 0; index < pixels.length; index += 4) {
+      pixels[index] = material[0];
+      pixels[index + 1] = material[1];
+      pixels[index + 2] = material[2];
+    }
     let previous = -1;
     function paint(blend, revealed) {
       if (!before || !after || blend === 0 || blend === 1) {
@@ -153,7 +158,7 @@
         display.clearRect(0, 0, canvas.width, canvas.height);
         display.drawImage(dish.image, dish.x, dish.y, dish.width, dish.height);
         display.globalCompositeOperation = 'source-in';
-        display.fillStyle = '#fff';
+        display.fillStyle = materialColor;
         display.fillRect(0, 0, canvas.width, canvas.height);
         display.globalCompositeOperation = 'source-over';
         return;
@@ -170,19 +175,20 @@
     return { canvas, paint, dishes, box };
   }
 
-  function play(tray, outgoing, incoming, { isActive, onReveal }) {
+  function play(tray, outgoing, incoming, { isActive, onReveal, flavor }) {
     const canvas = tray.querySelector('.lab-evolution-visual');
     const context = canvas?.getContext('2d');
     if (!context) return Promise.resolve();
     tray.classList.add('is-evolution-frozen');
     const initialOffset = parseFloat(getComputedStyle(outgoing.parentElement).translate.split(' ')[1]) || 0;
-    let morph = prepare(tray, outgoing, incoming);
+    const palette = paletteFor(flavor);
+    let morph = prepare(tray, outgoing, incoming, palette.white);
     if (!morph) {
       tray.classList.remove('is-evolution-frozen');
       return Promise.resolve();
     }
-    const halo = lightTexture();
-    const projectorBeam = beamTexture(.46, .93, .06);
+    const halo = lightTexture(palette);
+    const projectorBeam = beamTexture(.46, .93, .06, palette);
     const lenses = [...tray.querySelectorAll('.lab-evolution-lens')];
     const indicators = [...tray.querySelectorAll('.lab-evolution-indicator')];
     const hosts = [outgoing.parentElement, incoming.parentElement];
@@ -265,11 +271,10 @@
       context.translate(-x, -y + lift);
       const hot = smooth(.12, .38, time) * (1 - smooth(REVEAL, 1.9, time));
       const incomingColor = smooth(REVEAL, 1.73, time);
-      const coloredDish = time < REVEAL ? before : after;
-      const colorAmount = time < REVEAL ? 1 - smooth(.24, .39, time) : incomingColor;
-      if (colorAmount > 0) {
-        context.globalAlpha = colorAmount;
-        context.drawImage(coloredDish.image, coloredDish.x, coloredDish.y, coloredDish.width, coloredDish.height);
+      const outgoingColor = 1 - smooth(.24, .39, time);
+      if (outgoingColor > 0) {
+        context.globalAlpha = outgoingColor;
+        context.drawImage(before.image, before.x, before.y, before.width, before.height);
       }
       if (hot > 0) {
         morph.paint(blend, time >= REVEAL);
@@ -278,12 +283,18 @@
         const sx = silhouetteWidth / morph.box.width;
         const sy = silhouetteHeight / morph.box.height;
         context.globalAlpha = hot;
-        context.shadowColor = '#69d9ff';
+        context.shadowColor = palette.key;
         context.shadowBlur = 10 * density;
         context.drawImage(morph.canvas,
           interpolate(before.visible.x, after.visible.x, blend) - morph.box.left * sx,
           interpolate(before.visible.y, after.visible.y, blend) - morph.box.top * sy,
           morph.canvas.width * sx, morph.canvas.height * sy);
+      }
+      if (incomingColor > 0) {
+        // Let the real topping show through the peak, without changing the morph or lift.
+        context.shadowBlur = 0;
+        context.globalAlpha = .58 * smooth(REVEAL, REVEAL + .08, time) + .42 * incomingColor;
+        context.drawImage(after.image, after.x, after.y, after.width, after.height);
       }
       context.restore();
 
@@ -301,7 +312,7 @@
       }
       if (ripple > 0 && ripple < 1) {
         context.globalAlpha = (1 - ripple) * .68;
-        context.strokeStyle = '#c6f7ff';
+        context.strokeStyle = palette.accent;
         context.lineWidth = 2 - ripple;
         context.beginPath();
         context.ellipse(x, plate, span * (.16 + ripple * .44), span * (.038 + ripple * .064), 0, 0, Math.PI * 2);
@@ -314,10 +325,10 @@
             radius, radius, (1 - ripple) * .86);
         }
       }
-      glow(x, y, span * (.15 + ripple * .37), span * (.23 + ripple * .17), shock);
-      glow(x, y, span * .23, span * .31, shock * .87);
+      glow(x, y, span * (.15 + ripple * .37), span * (.23 + ripple * .17), shock * .74);
+      glow(x, y, span * .23, span * .31, shock * .48);
       context.globalCompositeOperation = 'source-over';
-      rewardSparks(context, x, y, width, smooth(REVEAL, 2.29, time), true);
+      rewardSparks(context, x, y, width, smooth(REVEAL, 2.29, time), palette);
       context.globalAlpha = 1;
     }
 
@@ -327,6 +338,7 @@
       tray.classList.remove('is-evolution-frozen');
       return Promise.resolve();
     }
+    setLightColors(tray, palette);
     draw(0);
     tray.classList.add('is-evolving');
     return new Promise(resolve => {
@@ -334,6 +346,7 @@
       let previous;
       let revealed = false;
       function finish() {
+        setLightColors(tray, null);
         observer.disconnect();
         tray.classList.remove('is-evolution-frozen');
         resolve();
@@ -341,7 +354,7 @@
       function tick(timestamp) {
         if (!isActive()) { finish(); return; }
         if (geometry && resized && (tray.clientWidth !== geometry.width || tray.clientHeight !== geometry.height)) {
-          morph = prepare(tray, outgoing, incoming) || morph;
+          morph = prepare(tray, outgoing, incoming, palette.white) || morph;
           layout();
         }
         resized = false;

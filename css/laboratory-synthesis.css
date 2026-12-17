@@ -298,7 +298,15 @@ html body #panelOverlay .lab-refit button.lab-synth-arrow {
   width: 12.5%;
   height: 2.46cqw;
 }
-.lab-synthesis-nozzle::after { border-radius: 50%; }
+.lab-synthesis-nozzle::before {
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--lab-fx-soft, #a0efff) 62%, transparent),
+    color-mix(in srgb, var(--lab-fx-key, #48d8ff) 27%, transparent) 32%, transparent 66%);
+}
+.lab-synthesis-nozzle::after {
+  border-radius: 50%;
+  background: radial-gradient(ellipse, var(--lab-fx-white, #e5fcff) 6%,
+    var(--lab-fx-soft, #9ceaff) 48%, var(--lab-fx-deep, #36b7f4) 88%);
+}
 
 .lab-synth-action {
   display: grid;

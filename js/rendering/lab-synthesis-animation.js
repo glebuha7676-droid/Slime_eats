@@ -3,7 +3,7 @@
 
   const DURATION = 2.95;
   const REVEAL = 2.16;
-  const { smooth, lightTexture, beamTexture, beam, rewardSparks } = window.SlimeLabLight;
+  const { smooth, paletteFor, setLightColors, lightTexture, beamTexture, beam, rewardSparks } = window.SlimeLabLight;
 
   // Coordinates use the full, untrimmed machine sprite. Sample the glass elbow
   // once so a packet crosses the straight runs and the bend at the same speed.
@@ -90,7 +90,7 @@
     context.restore();
   }
 
-  function play(tray, { isActive, onProgress, onReveal, finalCharge = false }) {
+  function play(tray, { isActive, onProgress, onReveal, flavor, finalCharge = false }) {
     const canvas = tray.querySelector('.lab-synthesis-visual');
     const dish = tray.querySelector('.lab-tray-food-art');
     const context = canvas?.getContext('2d');
@@ -98,9 +98,10 @@
 
     const machine = tray.closest('.lab-synthesis-machine');
     const refit = machine?.hasAttribute('data-refit');
-    const halo = lightTexture();
-    const violet = refit ? conduitLight(halo) : null;
-    const mainBeam = beamTexture(.29, .96);
+    const palette = paletteFor(flavor);
+    const halo = lightTexture(palette);
+    const violet = refit ? conduitLight(lightTexture()) : null;
+    const mainBeam = beamTexture(.29, .96, .14, palette);
     const nozzleElement = tray.querySelector('.lab-synthesis-nozzle');
     if (!nozzleElement) return Promise.resolve();
     const reactor = machine?.querySelector('.lab-core-reactor');
@@ -109,6 +110,7 @@
     const buffer = document.createElement('canvas');
     const food = buffer.getContext('2d');
     if (!food) return Promise.resolve();
+    setLightColors(nozzleElement, palette);
     let geometry;
     let needsLayout = true;
     let revealed = false;
@@ -220,8 +222,10 @@
         food.clearRect(0, 0, buffer.width, buffer.height);
         food.drawImage(sprite, 0, 0);
         food.globalCompositeOperation = 'source-atop';
-        food.fillStyle = `rgba(193,245,255,${.86 * (1 - smooth(1.87, 2.39, time))})`;
+        food.globalAlpha = .68 * (1 - smooth(1.87, 2.39, time));
+        food.fillStyle = palette.soft;
         food.fillRect(0, 0, buffer.width, buffer.height);
+        food.globalAlpha = 1;
         if (material < 1) {
           const reveal = food.createLinearGradient(0, (edge - .11) * buffer.height, 0, (edge + .11) * buffer.height);
           reveal.addColorStop(0, 'transparent');
@@ -242,13 +246,13 @@
       if (time >= REVEAL && time < 2.74) {
         const spread = .08 + .29 * ripple;
         context.globalAlpha = .86 * (1 - ripple);
-        context.strokeStyle = '#c5f7ff';
+        context.strokeStyle = palette.soft;
         context.lineWidth = 1.8 - ripple;
         context.beginPath();
         context.ellipse(center, plate, width * spread, width * spread * .22, 0, 0, 2 * Math.PI);
         context.stroke();
         context.globalAlpha *= .62;
-        context.strokeStyle = '#fff1af';
+        context.strokeStyle = palette.accent;
         context.beginPath();
         context.ellipse(center, plate, width * spread * .74, width * spread * .16, 0, 0, 2 * Math.PI);
         context.stroke();
@@ -258,8 +262,8 @@
       // Keep the outside of the machine dark and the silhouette readable.
       const snap = smooth(REVEAL - .04, REVEAL + .025, time) * (1 - smooth(REVEAL + .028, REVEAL + .19, time));
       glow(center, plate, width * (.19 + .18 * ripple), width * (.055 + .035 * ripple), Math.min(1, burst * .41 + snap * .56));
-      glow(center, flashY, width * (.24 + ripple * .14), width * (.27 + ripple * .10), burst * .96);
-      glow(center, flashY, width * .135, width * .154, Math.min(1, burst * .65 + snap * .35));
+      glow(center, flashY, width * (.24 + ripple * .14), width * (.27 + ripple * .10), burst * .85);
+      glow(center, flashY, width * .135, width * .154, Math.min(1, burst * .53 + snap * .39));
       const pullTime = Math.min(time, REVEAL);
       for (let index = 0; index < 19; index++) {
         const arrival = (index / 19 + pullTime * .83) % 1;
@@ -272,7 +276,7 @@
         const inward = orbit * smooth(.0, .2, arrival) * (1 - smooth(.80, 1, arrival));
         glow(x, y, radius, radius, Math.max(inward * .87, .76 * ripple * (1 - ripple) * 4));
       }
-      rewardSparks(context, center, flashY, width * 1.14, smooth(REVEAL, 2.89, time), true);
+      rewardSparks(context, center, flashY, width * 1.14, smooth(REVEAL, 2.89, time), palette);
       context.globalAlpha = 1;
     }
 
@@ -282,6 +286,7 @@
         observer.disconnect();
         context.clearRect(0, 0, canvas.width / (geometry?.density || 1), canvas.height / (geometry?.density || 1));
         nozzleElement.style.removeProperty('opacity');
+        setLightColors(nozzleElement, null);
         reactor?.style.removeProperty('--core-charge');
         effects?.style.removeProperty('opacity');
         resolve();

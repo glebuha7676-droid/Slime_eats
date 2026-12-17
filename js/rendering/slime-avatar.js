@@ -188,13 +188,15 @@
   });
   const appearanceLoads = new Map();
   function preloadAppearance(options = {}) {
-    const key = [options.bodyVariant, options.fireEyes, options.electricEyes, options.frostEyes,
+    const key = [options.bodyVariant, Boolean(options.infinityAura), options.fireEyes, options.electricEyes, options.frostEyes,
       options.cosmosEyes, options.psionicsEyes, options.phantomEyes, options.sporesEyes,
       options.nanoEyeOpenness != null, Boolean(options.glitchEyes || options.glitchFaceLevel)].join('|');
     if (appearanceLoads.has(key)) return appearanceLoads.get(key);
     const tasks = [];
     if (formBodySources[options.bodyVariant]) tasks.push(loadImage(formBodyImages[options.bodyVariant], formBodySources[options.bodyVariant]));
-    if (options.bodyVariant === 'infinity') tasks.push(loadImage(infinityPupilImage, 'assets/powers/infinity/slime/pupil.webp'));
+    if (options.bodyVariant === 'infinity') {
+      tasks.push(loadImage(infinityPupilImage, 'assets/powers/infinity/slime/pupil.webp'));
+    }
     const groups = [
       [options.bodyVariant === 'anomalyAbsolute', anomalyEyeBaseImage, anomalyPupilsImage],
       [options.fireEyes, fireEyeBaseImage, firePupilImage],
@@ -208,7 +210,10 @@
       [options.glitchEyes || options.glitchFaceLevel, glitchEyeBaseImage, glitchPupilImage, glitchXImage, glitchOImage, glitchMouthImage]
     ];
     for (const [needed, ...images] of groups) if (needed) for (const image of images) tasks.push(loadImage(image));
-    const result = Promise.all(tasks);
+    const result = Promise.all(tasks).then(results => {
+      if (options.bodyVariant === 'infinity' && options.infinityAura) infinityArmor();
+      return results;
+    });
     appearanceLoads.set(key, result);
     return result;
   }
@@ -235,6 +240,51 @@
     const bodyTop = phantomUltra ? -bodySize * .5 : glitchUltra ? -radius * 1.168
       : -radius * 1.18 - bodySize * (fireUltra ? 58 / 512 : heightScale - 1);
     return [bodyLeft, bodyTop, bodyWidth, bodySize * heightScale];
+  }
+
+  // The original costume is the one silhouette for every level. Make one
+  // padded contour stamp from its real alpha; only its opacity changes in play.
+  const infinityArtSize = 512, infinityAuraPad = 46;
+  let infinityAuraTexture;
+  function infinityArmor() {
+    if (infinityAuraTexture) return infinityAuraTexture;
+    const source = formBodyImages.infinity;
+    if (!source?.complete || !source.naturalWidth) return null;
+    const pad = infinityAuraPad, size = infinityArtSize + pad * 2;
+    const mask = document.createElement('canvas'), halo = document.createElement('canvas');
+    mask.width = mask.height = halo.width = halo.height = size;
+    const m = mask.getContext('2d'), ctx = halo.getContext('2d');
+    m.drawImage(source, pad, pad, infinityArtSize, infinityArtSize);
+    m.globalCompositeOperation = 'source-in';
+    const ink = m.createLinearGradient(64, 95, size - 40, size - 65);
+    for (const [stop, tone] of [[0,'#83cef9'],[.26,'#d4bbff'],[.48,'#ad76ff'],[.74,'#e5acff'],[1,'#c287ff']]) ink.addColorStop(stop,tone);
+    m.fillStyle = ink;
+    m.fillRect(0,0,size,size);
+
+    ctx.shadowColor = '#9251ff'; ctx.shadowBlur = 32; ctx.globalAlpha = .9;
+    ctx.drawImage(mask,0,0);
+    ctx.shadowColor = '#d4a9ff'; ctx.shadowBlur = 13; ctx.globalAlpha = .92;
+    ctx.drawImage(mask,0,0);
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    for (let i=0; i<14; i++) {
+      const t = i*Math.PI/7;
+      ctx.drawImage(mask, 7.7*Math.cos(t), 7.7*Math.sin(t));
+    }
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.drawImage(source, pad, pad, infinityArtSize, infinityArtSize);
+    infinityAuraTexture = halo;
+    return halo;
+  }
+
+  function drawInfinityArmor(target, radius, timestamp, reduced) {
+    const aura = infinityArmor();
+    if (!aura) return;
+    const [x,y,w,h] = referenceBodyRect(radius, formBodyImages.infinity);
+    const padding = w * infinityAuraPad / infinityArtSize;
+    target.save();
+    target.globalAlpha *= reduced ? .88 : .84 + Math.sin(timestamp / 489) * .15;
+    target.drawImage(aura,x-padding,y-padding,w+padding*2,h+padding*2);
+    target.restore();
   }
 
   function drawSpectralBodyAura(targetCtx, radius, image, timestamp, strength, part='outer') {
@@ -1029,6 +1079,7 @@
     faceScaleX = 1, faceScaleY = 1, faceOffsetY = 0, chewCycleMs = 0, ghostAura = 0,
     appearance = 'classic', bodyTint = '', bodyFilter = '', poisoned = false,
     bodyVariant = '', bodyBlend = null, irisTint = '', cheekFilter = '', mouthStyle = '', hideFace = false,
+    infinityStage = 0, reducedMotion = false,
     nanoEyeOpenness = null, psionicsEyes = false, phantomEyes = false, sporesEyes = false,
     fireEyes = false, electricEyes = false, frostEyes = false, cosmosEyes = false, glitchEyes = false,
     glitchFaceLevel = 0, accessoryVitals = null, accessoryAuraEvent = null, fallSpeed = 0
@@ -1121,7 +1172,7 @@
     const usesDefaultPalette = Array.isArray(colors)
       && colors.length === defaultColors.length
       && colors.every((color, index) => color === defaultColors[index]);
-    preloadAppearance({ bodyVariant, fireEyes, electricEyes, frostEyes, cosmosEyes,
+    preloadAppearance({ bodyVariant, infinityAura:infinityStage >= 3, fireEyes, electricEyes, frostEyes, cosmosEyes,
       psionicsEyes, phantomEyes, sporesEyes, nanoEyeOpenness, glitchEyes, glitchFaceLevel });
     const variantBodyImage = formBodyReady[bodyVariant] ? formBodyImages[bodyVariant] : null;
     const activeBodyImage = variantBodyImage || referenceBodyImage;
@@ -1162,6 +1213,7 @@
     const reactive = window.SlimeReactiveAccessories;
     if (!hideFace) reactive?.drawBehind(targetCtx, accessory, layerState);
     if (typeof backLayer === 'function') backLayer(targetCtx, layerState);
+    if (bodyVariant === 'infinity' && variantBodyImage && infinityStage >= 3) drawInfinityArmor(targetCtx, radius, timestamp, reducedMotion);
 
     if (ghostAura > 0) {
       if (useReferenceBody) {

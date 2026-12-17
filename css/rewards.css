@@ -973,26 +973,31 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
 }
 .reward-day.is-final .reward-prize-shadow {left:4%;bottom:8%;width:46%;height:15%}
 .is-final .reward-cell-prize {inset:0 1.5% 0 55%}
-/* Thumbnails use the same charged shells as the close-up. The optical
-   center, not the transparent canvas edges, is placed beside the slime. */
+/* Only the optical core belongs near the portrait; the soft halo is free
+   to overlap the backdrop. Keep each pole outside the slime's silhouette. */
 .reward-infinity-orb {
   position:absolute;display:block;z-index:3;top:56%;margin-top:calc(var(--orb-size)/-2);
   width:var(--orb-size);height:var(--orb-size);pointer-events:none;
-  --orb-size:clamp(33px,13.7cqw,52px);
+  --orb-size:clamp(35px,13.7cqw,52px);
+  --orb-drift:1.55px;--orb-counter:-1.55px;
 }
-.reward-infinity-orb.orb-blue {left:var(--orb-center,15%);margin-left:calc(var(--orb-size)/-2)}
-.reward-infinity-orb.orb-red {right:var(--orb-center,15%);margin-right:calc(var(--orb-size)/-2);top:52%}
+.reward-infinity-orb.orb-blue {left:16.5%;margin-left:calc(var(--orb-size)/-2)}
+.reward-infinity-orb.orb-red {right:17%;margin-right:calc(var(--orb-size)/-2);top:50%;--orb-drift:-1.35px;--orb-counter:1.35px}
 @container reward-window (max-height:600px) {
-  .reward-infinity-pair {--orb-center:17.5%}
-  .reward-infinity-orb {--orb-size:clamp(28px,13cqw,35px)}
+  .reward-infinity-orb {--orb-size:clamp(29px,13cqw,35px)}
 }
 .is-future .reward-infinity-orb {filter:saturate(.89) brightness(.92)}
 .is-received:not(.is-revealing) .reward-infinity-orb {filter:grayscale(1) brightness(.82)}
 @media (prefers-reduced-motion:no-preference) {
-  .reward-day:not(.is-received) .reward-infinity-orb {animation:reward-pole-float 2.85s ease-in-out infinite}
-  .reward-day:not(.is-received) .reward-infinity-orb.orb-red {animation-delay:-1.22s;animation-duration:3.1s}
+  .reward-day:not(.is-received) .reward-infinity-orb {animation:reward-pole-drift 5.2s ease-in-out infinite}
+  .reward-day:not(.is-received) .reward-infinity-orb.orb-red {animation-delay:-1.7s;animation-duration:6.1s}
 }
-@keyframes reward-pole-float {0%,100%{translate:0 1px}50%{translate:0 -4px}}
+@keyframes reward-pole-drift {
+  0%,100% {transform:translate(0,1.3px)}
+  25% {transform:translate(var(--orb-drift),-.6px)}
+  50% {transform:translate(0,-2.5px)}
+  75% {transform:translate(var(--orb-counter),-.6px)}
+}
 
 .reward-fusion-layer {position:absolute;inset:0;z-index:1;pointer-events:none;isolation:isolate}
 /* A close-up of the actual day-seven avatar and its gameplay energy.

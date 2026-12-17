@@ -1,5 +1,4 @@
-/* The interior is opaque. The layer outside the metal border is the same
-   light scrim as the wardrobe, without painting over the corners. */
+/* Fill behind the metal slices so the scene cannot show through the rim. */
 html body #panelOverlay:has(> .panel-modal .mutation-lab-v2.lab-redesign.lab-refit) {
   background: rgb(18 49 67 / .18) !important;
   backdrop-filter: none !important;
@@ -7,7 +6,7 @@ html body #panelOverlay:has(> .panel-modal .mutation-lab-v2.lab-redesign.lab-ref
 html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-refit) {
   box-shadow: none !important;
   background: #125675 !important;
-  background-clip: padding-box !important;
+  background-clip: border-box !important;
   border-image: url('../assets/ui/lab-panel-metal.webp') 68 / 43px / 0 stretch !important;
 }
 @media (max-width: 360px) {
@@ -360,3 +359,6 @@ html body #panelOverlay .lab-refit .lab-synthesis-station button.lab-synth-arrow
   :is([data-reactor-state='charging'],[data-reactor-state='shutdown']) .lab-synthesis-machine[data-refit] .lab-core-reactor img,
   [data-reactor-state='shutdown'] .lab-core-reactor :is(i,.lab-core-flare,.lab-core-seat) { animation: none; }
 }
+
+/* The departing dish is just its still artwork. The live effects belong to the incoming dish. */
+.lab-synthesis-station .lab-synth-food-ghost { pointer-events:none; }

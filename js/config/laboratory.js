@@ -10,7 +10,7 @@
     fire: 'assets/powers/fire/ui/background.webp',
     frost: 'assets/powers/frost/ui/background.webp',
     glitch: 'assets/legacy/powers/glitch/ui/background.webp',
-    infinity: 'assets/powers/infinity/ui/background.webp',
+    infinity: 'assets/powers/infinity/ui/lab-violet-field.webp',
     nano: 'assets/powers/techno/ui/background.webp',
     phantom: 'assets/legacy/powers/phantom/ui/background.webp',
     telekinesis: 'assets/powers/psionics/ui/background.webp'

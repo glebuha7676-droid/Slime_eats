@@ -7,7 +7,7 @@
   const nodes=new Map(),sprites=new Map();
   let active=[],pending=0,dirty=true,last=0,origin=0,painted=0,lastCost=0,started=false,suspended=false;
   const canvas=()=>document.createElement('canvas');
-  const limits=()=>coarse.matches||Math.min(innerWidth,innerHeight)<540||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
+  const limits=()=>document.documentElement.classList.contains("manual-performance")||coarse.matches||Math.min(innerWidth,innerHeight)<540||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
   function dishSource(img,id){
     const src=img.currentSrc||img.src;
     if(sprites.has(src)){const s=sprites.get(src);sprites.delete(src);sprites.set(src,s);return s;}

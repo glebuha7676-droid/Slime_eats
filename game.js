@@ -46,6 +46,7 @@
   const PURIFICATION = window.SlimeCorePurification;
   const ENERGY = window.SlimeAnomalyEnergy;
   const ULTIMATE_COOLDOWN = window.SlimeUltimateCooldown;
+  const HOME_SETTINGS = window.SlimeHomeSettings;
   const EVAC = window.SlimeEvacuation;
   defaultSave.planetCampaign = PLANETS.normalize(null);
   // The illustrated home has no lesson yet: fresh and reset saves must be playable.
@@ -232,7 +233,7 @@
     menuSlimeCanvas: $('#menuSlimeCanvas'), menuSlimeMouth: $('#menuSlimeMouth'),
     foodInside: $('#foodInside'), levelButtons: $('#levelButtons'), levelDepthLabel: $('#levelDepthLabel'),
     healthCompare: $('#healthCompare'), damageCompare: $('#damageCompare'), shieldCompare: $('#shieldCompare'),
-    startDropLabel: $('#startDropLabel'), adminMenuBtn: $('#adminMenuBtn'), adminToolsOverlay: $('#adminToolsOverlay'),
+    startDropLabel: $('#startDropLabel'), homeMenuBtn: $('#homeMenuBtn'), homeMenuOverlay: $('#homeMenuOverlay'), adminToolsOverlay: $('#adminToolsOverlay'),
     closeAdminToolsBtn: $('#closeAdminToolsBtn'), adminUnlockAllBtn: $('#adminUnlockAllBtn'),
     adminPlanetName: $('#adminPlanetName'), adminPlanetInfection: $('#adminPlanetInfection'),
     adminUnlockInfectedBtn: $('#adminUnlockInfectedBtn'), adminLowerInfectionBtn: $('#adminLowerInfectionBtn'),
@@ -950,13 +951,13 @@
     renderOnboardingQuest();
     const adminOpen = !els.adminToolsOverlay?.classList.contains('hidden');
     const runMenuOpen = !els.runMenuOverlay?.classList.contains('hidden');
-    const suspended = adminOpen || runMenuOpen;
+    const suspended = adminOpen || runMenuOpen || HOME_SETTINGS.isOpen();
     if (els.tutorialSkipBtn) els.tutorialSkipBtn.hidden = !active;
     if (els.tutorialRunSkipBtn) els.tutorialRunSkipBtn.hidden = !active;
     const needsAdminAccess = els.app.inert || ['gift', 'second-gift', 'upgrade-summary'].includes(save.tutorialStep) || Boolean(tutorialMemoState);
     if (els.tutorialAdminBtn) els.tutorialAdminBtn.hidden = (!active && !tutorialMemoState) || suspended || !needsAdminAccess || document.body.dataset.screen === 'drop';
-    if (els.tutorialAdminBtn && !els.tutorialAdminBtn.hidden && els.adminMenuBtn) {
-      const gear = els.adminMenuBtn.getBoundingClientRect();
+    if (els.tutorialAdminBtn && !els.tutorialAdminBtn.hidden && els.homeMenuBtn) {
+      const gear = els.homeMenuBtn.getBoundingClientRect();
       els.tutorialAdminBtn.style.cssText = `left:${gear.left}px;top:${gear.top}px;right:auto;width:${gear.width}px;height:${gear.height}px`;
     }
     if (els.tutorialPauseBtn) els.tutorialPauseBtn.hidden = (!active && !tutorialMemoState) || suspended || document.body.dataset.screen !== 'drop' || (!['controls','dodge'].includes(save.tutorialStep) && !tutorialMemoState);
@@ -1055,7 +1056,7 @@
   function tutorialInputAllowed(target) {
     if (!tutorialActive() && !tutorialMemoState) return true;
     if (!(target instanceof Element)) return false;
-    if (target.closest('#tutorialAdminBtn,#tutorialPauseBtn,#adminMenuBtn,#endRunBtn')) return true;
+    if (target.closest('#tutorialAdminBtn,#tutorialPauseBtn,#homeMenuBtn,#endRunBtn,#homeMenuOverlay')) return true;
     if (!els.adminToolsOverlay?.classList.contains('hidden')) return !tutorialActive() || Boolean(target.closest('#tutorialSkipBtn,#closeAdminToolsBtn'));
     if (!els.runMenuOverlay?.classList.contains('hidden')) return Boolean(target.closest('#runMenuOverlay'));
     if(window.SlimeTutorialIntro?.active)return Boolean(target.closest(window.SlimeTutorialIntro.instruction?.[0]||'.tutorial-no-target'));
@@ -1076,14 +1077,14 @@
   }
 
   function blockTutorialInput(event) {
-    if(window.SlimeTutorialIntro?.active&&els.adminToolsOverlay.classList.contains('hidden')&&!event.target.closest?.('#tutorialAdminBtn,#adminMenuBtn')){
+    if(window.SlimeTutorialIntro?.active&&els.adminToolsOverlay.classList.contains('hidden')&&!event.target.closest?.('#tutorialAdminBtn,#homeMenuBtn,#homeMenuOverlay')){
       if(event.type==='pointerdown'||(event.type==='click'&&event.detail===0))window.SlimeTutorialIntro.accept(event.target);
       event.preventDefault();event.stopImmediatePropagation();return;
     }
     if(tutorialMemoState?.kind==='controls'&&event.target.closest?.('#fallLeftBtn,#fallRightBtn'))return;
     if (tutorialMemoState?.kind === 'ability' && event.target.closest?.('#abilityBtn')) return;
     if (tutorialMemoState && els.adminToolsOverlay.classList.contains('hidden') && els.runMenuOverlay.classList.contains('hidden')
-        && !event.target.closest?.('#tutorialAdminBtn,#tutorialPauseBtn,#adminMenuBtn,#endRunBtn')) {
+        && !event.target.closest?.('#tutorialAdminBtn,#tutorialPauseBtn,#homeMenuBtn,#endRunBtn,#homeMenuOverlay')) {
       event.preventDefault(); event.stopImmediatePropagation();
       if (event.type === 'click' && event.target.closest?.('#tutorialMemoNext')) closeOnboardingMemo();
       return;
@@ -1094,7 +1095,7 @@
   }
 
   function blockTutorialKey(event) {
-    if(window.SlimeTutorialIntro?.active&&els.adminToolsOverlay.classList.contains('hidden')&&!document.activeElement?.closest?.('#tutorialAdminBtn,#adminMenuBtn')){
+    if(window.SlimeTutorialIntro?.active&&els.adminToolsOverlay.classList.contains('hidden')&&!document.activeElement?.closest?.('#tutorialAdminBtn,#homeMenuBtn,#homeMenuOverlay')){
       if(event.key==='Tab')return;
       if(['Enter',' ','Spacebar'].includes(event.key)&&!event.repeat)window.SlimeTutorialIntro.accept(document.activeElement);
       event.preventDefault();event.stopImmediatePropagation();return;
@@ -1676,7 +1677,7 @@
 
   function isAppleMobileDevice() { return appleMobilePerformanceMode; }
 
-  function isLowPowerDevice() { return lowPowerPerformanceMode; }
+  function isLowPowerDevice() { return lowPowerPerformanceMode || HOME_SETTINGS?.performanceMode(); }
 
   let graphicsBudget = 1;
   let graphicsCost = 0;
@@ -1910,7 +1911,7 @@
   }
 
   function visibleInteractionLayer() {
-    return [els.adOverlay, els.gameCompleteOverlay, els.runMenuOverlay, els.resultOverlay, els.adminToolsOverlay, els.panelOverlay]
+    return [els.adOverlay, els.gameCompleteOverlay, els.runMenuOverlay, els.resultOverlay, els.adminToolsOverlay, els.homeMenuOverlay, els.panelOverlay]
       .find(layer => layer && !layer.classList.contains('hidden')) || null;
   }
 
@@ -1923,7 +1924,7 @@
     els.app.inert = modalOpen;
     els.homeScreen.inert = modalOpen || screen !== 'home';
     els.dropScreen.inert = modalOpen || screen !== 'drop';
-    [els.panelOverlay, els.adminToolsOverlay, els.runMenuOverlay, els.resultOverlay, els.gameCompleteOverlay, els.adOverlay].forEach(layer => {
+    [els.panelOverlay, els.adminToolsOverlay, els.homeMenuOverlay, els.runMenuOverlay, els.resultOverlay, els.gameCompleteOverlay, els.adOverlay].forEach(layer => {
       if (layer) layer.inert = layer !== activeLayer;
     });
     document.body.classList.toggle('ui-modal-open', pauseScene);
@@ -1936,7 +1937,7 @@
 
   function initializeInteractionLayers() {
     const observer = new MutationObserver(syncInteractionLayers);
-    [els.panelOverlay, els.adminToolsOverlay, els.runMenuOverlay, els.resultOverlay, els.gameCompleteOverlay, els.adOverlay].forEach(layer => {
+    [els.panelOverlay, els.adminToolsOverlay, els.homeMenuOverlay, els.runMenuOverlay, els.resultOverlay, els.gameCompleteOverlay, els.adOverlay].forEach(layer => {
       if (layer) observer.observe(layer, { attributes: true, attributeFilter: ['class'] });
     });
     observer.observe(document.body, { childList: true });
@@ -2946,7 +2947,7 @@
     const playableAnomaly = screen === 'drop' && run && !run.ended && !run.paused && !run.corePreview
       && PLANETS.forWorld(run.worldId)?.id === 'source';
     const track = screen === 'home' && !document.body.classList.contains('room-launch-active') ? 'menu' : playableAnomaly ? 'anomaly' : null;
-    setMusic(document.hidden || !save.sound || windowSuspended || platformSuspended || adInFlight ? null : track,options);
+    setMusic(document.hidden || !save.sound || windowSuspended || platformSuspended || adInFlight || HOME_SETTINGS.exited() ? null : track,options);
   }
 
   function newDraft() {
@@ -4529,7 +4530,7 @@
     els.toggleRunSoundBtn.classList.toggle('is-muted', !save.sound);
     els.toggleRunSoundBtn.setAttribute('aria-pressed', String(!save.sound));
     els.runSoundIcon?.classList.toggle('is-muted', !save.sound);
-    els.runSoundLabel.textContent = save.sound ? 'ЗВУК ВКЛЮЧЁН' : 'ЗВУК ВЫКЛЮЧЕН';
+    els.runSoundLabel.textContent = save.sound ? HOME_SETTINGS.label('ЗВУК ВКЛЮЧЁН', 'SOUND ON') : HOME_SETTINGS.label('ЗВУК ВЫКЛЮЧЕН', 'SOUND OFF');
   }
 
   function pauseRun({ allowPortal = false } = {}) {
@@ -4598,7 +4599,7 @@
     if (!tutorialMemoState) resumeRun();
   }
 
-  function toggleRunSound() {
+  function toggleGameSound() {
     save.sound = !save.sound;
     if (!save.sound) stopAllSounds();
     persist();
@@ -4684,7 +4685,7 @@
     const anomalyPool = elementalAbilityType === 'anomaly' ? unlockedAnomalyCasts() : null;
     if(anomalyPool)anomalyPool.forEach(warmRunEffectArt);
     else warmRunEffectArt(elementalAbilityType);
-    if (infinityStage) window.SlimeAvatarRenderer.preloadAppearance({bodyVariant:'infinity'});
+    if (infinityStage) window.SlimeAvatarRenderer.preloadAppearance({bodyVariant:'infinity',infinityCostume:true});
     if (anomalyPool) {
       void window.SlimeAvatarRenderer.preloadAppearance({ bodyVariant: elementalBodyVariant(categoryVisuals) });
       for (const type of anomalyPool) projectSprite(abilityEmblemPath(type));
@@ -14264,7 +14265,7 @@
   function preloadMenuAppearance(levels) {
     const bodyVariant = levels.infinity ? 'infinity' : elementalBodyVariant(levels);
     return Promise.all([
-      window.SlimeAvatarRenderer.preloadAppearance({ bodyVariant,
+      window.SlimeAvatarRenderer.preloadAppearance({ bodyVariant, infinityCostume:levels.infinity>0,
         fireEyes: bodyVariant === 'fireUltra', electricEyes: bodyVariant === 'electricUltra',
         frostEyes: bodyVariant === 'frostUltra', cosmosEyes: bodyVariant === 'cosmosUltra',
         sporesEyes: bodyVariant === 'sporesUltra', psionicsEyes: levels.telekinesis >= 3,
@@ -14523,7 +14524,7 @@
           if(!p.front)window.SlimePhantomEffects.spirit(menuSlimeCtx,p,radius*.5,i,timestamp,Math.min(1,categoryVisual.phantom));
         }
       }
-      if (infinity) drawInfinityAvatar(menuSlimeCtx, menuAvatarOptions);
+      if (infinity) drawInfinityAvatar(menuSlimeCtx, menuAvatarOptions, menuVisual.infinity);
       else drawElementalSlimeAvatar(menuSlimeCtx, menuAvatarOptions, categoryVisual, timestamp);
       menuSlimeCtx.restore();
     }
@@ -15898,8 +15899,10 @@
     }
   }
 
-  function drawInfinityAvatar(target, pose) {
+  function drawInfinityAvatar(target, pose, level = run?.infinity?.stage || 1) {
+    const stage = clamp(Math.floor(level + .0001), 1, 3);
     drawSlimeAvatar(target, {...pose, skin:'classic', appearance:'cute-v2', bodyVariant:'infinity',
+      infinityStage:stage, reducedMotion:menuReducedMotion,
       colors:SKINS[0].colors, faceColor:'#092d53', faceOffsetY:-pose.radius*.075, aura:''});
   }
 
@@ -17149,6 +17152,7 @@
     const pane = $('#labSynthesisPane');
     if (!pane || pane.hidden || (!adminInfiniteResearch && available < cost)) return;
 
+    pane.querySelectorAll('.lab-synth-food-ghost').forEach(ghost => ghost.remove());
     mutationAnimating = true;
     const token = ++mutationAnimationToken;
     const status = pane.querySelector('.lab-synthesis-status');
@@ -17235,6 +17239,7 @@
       const bar = progress.firstElementChild;
       let forming = false;
       await window.SlimeLabSynthesisAnimation?.play(pane.querySelector('.lab-tray'), {
+        flavor: id,
         isActive,
         onProgress(fraction) {
           bar.style.transform = `scaleX(${fraction})`;
@@ -17364,26 +17369,95 @@
 
     setLaboratoryView(laboratoryView, { animate: false });
 
-    const selectSynthesis = (id, focusSelector) => {
-      if (mutationAnimating) return;
+    const synthPane = $('#labSynthesisPane.lab-synthesis-station');
+    let shownSynthesisId = synthesisMutation?.id, pendingSynthesisId = '', previewTicket = 0;
+    let departingDish = null, dishEntrance = null;
+    const setPurchaseAvailability = () => {
+      const button = synthPane?.querySelector('#labUnlockMutation');
+      if (button) button.disabled = Boolean(pendingSynthesisId) ||
+        (!adminInfiniteResearch && save.researchUnits + save.mutationProgress < currentMutationCost());
+    };
+    const selectSynthesis = async (id, focusSelector) => {
+      if (!synthPane || mutationAnimating || !candidates.some(mutation => mutation.id === id && !mutationLevel(id))) return;
+      const ticket = ++previewTicket;
+      const mutation = mutationById(id);
+      const tray = synthPane.querySelector('.lab-tray');
+      if (!mutation || !tray) return;
       $('#labSynthesisPicker[open]')?.close();
-      if (!laboratorySynthesisResult && id === synthesisMutation?.id) {
-        $('#labSynthesisPane .lab-synth-socket')?.focus({ preventScroll:true });
+      if (!laboratorySynthesisResult && id === shownSynthesisId) {
+        pendingSynthesisId = '';
+        setPurchaseAvailability();
+        $(focusSelector)?.focus({ preventScroll:true });
         return;
       }
-      laboratorySynthesisResult = null;
-      laboratorySynthesisId = id;
-      sound('uiSelect');
-      renderRecipesPanel();
-      const socket = $('#labSynthesisPane .lab-dock-emblem');
-      if (socket && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        socket.animate([
-          { opacity:0,transform:'translateY(-12px) scale(.72) rotate(-12deg)' },
-          { opacity:1,transform:'translateY(0) scale(1.04) rotate(0)' },
-          { opacity:1,transform:'none' }
-        ], { duration:340,easing:'ease-out' });
-        $('#labSynthesisPane .lab-core-reactor').classList.add('just-switched');
+      pendingSynthesisId = id;
+      setPurchaseAvailability();
+      const template = document.createElement('template');
+      template.innerHTML = laboratoryFoodMarkup(id,1);
+      const incoming = template.content.firstElementChild;
+      const foodImage = incoming?.querySelector('.lab-tray-food-art');
+      const badge = new Image();
+      badge.src = laboratoryEmblem(id);
+      // Decode on the active document; a template owner document is inert.
+      // Keep the old preview until both images are ready.
+      if (incoming) document.adoptNode(incoming);
+      const ready = await Promise.all([foodImage, badge].map(image => image?.decode().then(() => true, () => false)));
+      if (ticket !== previewTicket) return;
+      pendingSynthesisId = '';
+      if (!synthPane.isConnected || synthPane.hidden || els.panelOverlay.classList.contains('hidden') ||
+          mutationAnimating || !ready.every(Boolean)) {
+        if (synthPane.isConnected && !mutationAnimating) setPurchaseAvailability();
+        return;
       }
+
+      laboratorySynthesisResult = null;
+      laboratorySynthesisId = shownSynthesisId = id;
+      synthPane.dataset.synthesisPhase = 'idle';
+      delete synthPane.dataset.synthesisRevealed;
+      delete synthPane.dataset.synthesisFlow;
+      delete synthPane.dataset.reactorState;
+      synthPane.querySelector('.lab-synth-summary h3').textContent = mutation.name;
+      const description = synthPane.querySelector('.lab-synth-summary p');
+      description.textContent = LAB_ABILITY_COPY[id]?.[1] || '';
+      description.title = description.textContent;
+      const socket = synthPane.querySelector('.lab-synth-socket');
+      socket.dataset.emblem = id;
+      socket.querySelector('.lab-dock-emblem').src = badge.src;
+      socket.setAttribute('aria-label', `Выбрать силу. Сейчас ${mutation.name}, закрыта`);
+      synthPane.querySelector('.lab-synthesis-status').textContent = 'Сила ещё закрыта';
+      synthPane.querySelectorAll('[data-synthesis-candidate]').forEach(option => {
+        option.setAttribute('aria-pressed', String(option.dataset.synthesisCandidate === id));
+      });
+      const action = synthPane.querySelector('.lab-synth-action button');
+      const cost = currentMutationCost(), available = save.researchUnits + save.mutationProgress;
+      action.id = 'labUnlockMutation';
+      action.dataset.unlockMutation = id;
+      delete action.dataset.synthesized;
+      action.innerHTML = `<b>Синтезировать</b>${laboratoryCurrency(cost)}`;
+      synthPane.querySelector('.lab-synth-hint').textContent = adminInfiniteResearch || available >= cost
+        ? 'Блюдо откроет эту силу' : `Не хватает ${cost - available} осколков`;
+      const otherRecipes = candidates.filter(option => !mutationLevel(option.id)).length > 1;
+      synthPane.querySelectorAll('[data-synthesis-step]').forEach(button => { button.disabled = !otherRecipes; });
+      setPurchaseAvailability();
+
+      // The casing, tray and arrow nodes are never rebuilt. Both recipes
+      // occupy exactly the same centered anchor; only opacity changes.
+      departingDish?.remove();
+      dishEntrance?.cancel();
+      const previous = tray.querySelector('.lab-tray-food');
+      tray.append(incoming);
+      if (previous && !menuReducedMotion && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        departingDish = previous;
+        previous.classList.add('lab-synth-food-ghost');
+        previous.querySelector('.lab-food-effects')?.remove();
+        previous.querySelector('.dish-vfx-anchor')?.remove();
+        const exit = previous.animate([{ opacity:1 },{ opacity:0 }], { duration:155,fill:'forwards',easing:'ease-out' });
+        exit.finished.then(() => previous.remove(), () => previous.remove());
+        dishEntrance = incoming.animate([{ opacity:.42 },{ opacity:1 }], { duration:155,easing:'ease-out' });
+      } else {
+        previous?.remove();
+      }
+      sound('uiSelect');
       $(focusSelector)?.focus({ preventScroll:true });
     };
     const synthesisPicker = $('#labSynthesisPicker');
@@ -17413,7 +17487,7 @@
     $$('[data-synthesis-step]').forEach(button => button.addEventListener('click', () => {
       const step = Number(button.dataset.synthesisStep);
       const remaining = candidates.filter(option => !mutationLevel(option.id));
-      const index = remaining.findIndex(option => option.id === synthesisMutation?.id);
+      const index = remaining.findIndex(option => option.id === (pendingSynthesisId || shownSynthesisId));
       const nextIndex = index < 0 ? (step > 0 ? 0 : remaining.length - 1) : (index + step + remaining.length) % remaining.length;
       const next = remaining[nextIndex];
       if (next) {
@@ -17437,7 +17511,7 @@
           const pane = $('#labMutationsPane');
           pane?.querySelector('[data-lab-chooser]')?.focus({ preventScroll:true });
           if (pane && animatePicker()) {
-            pane.querySelectorAll('.lab-large-emblem > img, .lab-skill-name, .lab-development-list, .lab-tray').forEach(element => {
+            pane.querySelectorAll('.lab-large-emblem > img, .lab-skill-name, .lab-development-list, .lab-tray-food').forEach(element => {
               element.animate([
                 { opacity:.58, transform:'translateY(4px)' },
                 { opacity:1, transform:'none' }
@@ -17683,6 +17757,7 @@
       if (outgoing?.naturalWidth && incoming?.naturalWidth && tray.isConnected && !els.panelOverlay.classList.contains('hidden')) {
         sound('evolutionCharge', { flavor: id });
         await window.SlimeLabFoodMorph?.play(tray, outgoing, incoming, {
+          flavor: id,
           isActive: () => tray.isConnected && tray.classList.contains('is-evolving') && !els.panelOverlay.classList.contains('hidden'),
           onReveal: () => { playedReveal = true; sound('evolutionReady', { flavor: id }); feedback([9, 16, 10]); }
         });
@@ -18114,7 +18189,7 @@
       commit:()=>persist({refreshUI:false}),onChange:()=>updatePersistentUI(),sound,primeSound:preloadWardrobeAudio,formatBalance:formatCompactNumber,
       drawAvatar:(target,options,timestamp)=>{
         if (menuCategoryLevels().infinity) {
-          drawInfinityAvatar(target,{...options,accessory:options.accessory ?? save.wardrobe?.accessory,timestamp});
+          drawInfinityAvatar(target,{...options,accessory:options.accessory ?? save.wardrobe?.accessory,timestamp},menuCategoryLevels().infinity);
           return;
         }
         const selected=skinById(save.selectedSkin);
@@ -18609,7 +18684,6 @@
     syncAdminPlanetUI();
     lastFocusedElement = document.activeElement;
     els.adminToolsOverlay.classList.remove('hidden');
-    els.adminMenuBtn?.setAttribute('aria-expanded', 'true');
     syncInteractionLayers();
     requestAnimationFrame(() => els.adminToolsOverlay.querySelector('.admin-settings')?.focus({ preventScroll: true }));
     sound('uiOpen');
@@ -18621,7 +18695,6 @@
     if (!els.adminToolsOverlay || els.adminToolsOverlay.classList.contains('hidden')) return;
     els.adminToolsOverlay.classList.add('hidden');
     sound('uiClose');
-    els.adminMenuBtn?.setAttribute('aria-expanded', 'false');
     syncInteractionLayers();
     if (document.body.dataset.screen === 'home') renderHomeConsole();
     if (lastFocusedElement?.focus) lastFocusedElement.focus({ preventScroll: true });
@@ -18828,6 +18901,23 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) clearKeyboardFocus(); });
     document.addEventListener('pointerdown', blockTutorialInput, true);
     document.addEventListener('click', blockTutorialInput, true);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && HOME_SETTINGS.isOpen() && visibleInteractionLayer() === els.homeMenuOverlay) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        HOME_SETTINGS.back();
+        return;
+      }
+      if (event.code !== 'KeyQ' || document.body.dataset.screen !== 'home' || event.repeat || event.isComposing
+        || event.altKey || event.ctrlKey || event.metaKey || event.target.closest?.('input:not([type=radio]),textarea,select,[contenteditable="true"]')) return;
+      if (HOME_SETTINGS.exited() || adInFlight || menuLaunchInProgress || corePreviewMode) return;
+      const top = visibleInteractionLayer();
+      if (top && ![els.adminToolsOverlay, els.homeMenuOverlay, els.panelOverlay].includes(top)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (top === els.adminToolsOverlay) closeAdminTools();
+      else openAdminTools();
+    }, true);
     document.addEventListener('keydown', blockTutorialKey, true);
     document.addEventListener('slime:ui-visibility',refreshRewardsPanel);
     els.tutorialAdminBtn?.addEventListener('click', openAdminTools);
@@ -18889,7 +18979,17 @@
     els.endlessModeBtn?.addEventListener('click', () => selectHomeMode('endless'));
     els.startDropBtn?.addEventListener('click', () => { void beginRoomLaunch(); });
     els.startEndlessBtn?.addEventListener('click', () => { void beginRoomLaunch({ endless: true }); });
-    els.adminMenuBtn?.addEventListener('click', openAdminTools);
+    HOME_SETTINGS.bind({
+      canOpen: () => document.body.dataset.screen === 'home' && !visibleInteractionLayer() && !adInFlight && !menuLaunchInProgress,
+      onOpen: () => {syncInteractionLayers(); sound('uiOpen'); queueTutorialRender();},
+      onClose: () => {syncInteractionLayers(); sound('uiClose'); queueTutorialRender(); syncBackgroundMusic({gesture:true});},
+      onExit: () => {persist({refreshUI:false}); flushCloudSave(true); stopAllSounds(); syncBackgroundMusic(); yandexPlatform?.gameplay.stop();},
+      onLayoutChange: () => {syncPerformanceMode();},
+      onLanguageChange: updateRunSoundControl,
+      soundEnabled: () => save.sound,
+      onToggleSound: toggleGameSound,
+      onSelect: () => {sound('uiSelect'); feedback(5);}
+    });
     $('#adminCorePreviewBtn')?.addEventListener('click', openCorePreview);
     els.closeAdminToolsBtn?.addEventListener('click', closeAdminTools);
     els.adminToolsOverlay?.addEventListener('click', event => { if (event.target === els.adminToolsOverlay) closeAdminTools(); });
@@ -18951,7 +19051,7 @@
     });
     els.endRunBtn.addEventListener('click', openRunMenu);
     els.resumeRunBtn?.addEventListener('click', continueRunFromMenu);
-    els.toggleRunSoundBtn?.addEventListener('click', toggleRunSound);
+    els.toggleRunSoundBtn?.addEventListener('click', toggleGameSound);
     $$('[data-run-layout]').forEach(button => button.addEventListener('click', () => chooseRunControlLayout(button.dataset.runLayout)));
     els.restartRunBtn?.addEventListener('click', restartCurrentRun);
     els.finishRunBtn?.addEventListener('click', finishRunFromMenu);

@@ -29,12 +29,12 @@
       bodyVariant:'infinity',emotion,emotionTime:.35,gazeX,faceColor:'#092d53',faceOffsetY:-radius*.075});
   }
   function paintSpecial(root){
-    // Share the cast's exact energy material. Rasterize the two small
-    // portraits once; their idle motion is only a compositor transform.
-    for(const orb of root?.querySelectorAll('canvas[data-reward-orb]')||[]){
+    // Use the cast's original lit shell without the cast-only outer arcs or
+    // sparks. The reward card floats this still bitmap on the compositor.
+    for(const orb of root?.querySelectorAll('canvas[data-reward-orb]:not([data-painted])')||[]){
       const ctx=orb.getContext('2d'),kind=orb.dataset.rewardOrb;
-      ctx.clearRect(0,0,orb.width,orb.height);
-      poleField(ctx,orb.width/2,orb.height/2,25,kind,kind==='blue'?168:460,1);
+      window.SlimeInfinity.drawEnergyOrb(ctx,orb.width/2,orb.height/2,26,kind,kind==='blue'?168:460,false,1,false);
+      orb.dataset.painted='';
     }
     const canvas=root?.querySelector('.reward-infinity-pet canvas');
     const renderer=window.SlimeAvatarRenderer;

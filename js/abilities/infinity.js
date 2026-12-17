@@ -240,7 +240,7 @@
     }
   }
 
-  function orb(ctx, x, y, r, kind, age, reduced, opacity = 1) {
+  function orb(ctx, x, y, r, kind, age, reduced, opacity = 1, ornaments = true) {
     if (r < 1 || opacity <= 0) return;
     const palette = SHOTS[kind];
     const angle = reduced ? .7 : age / (kind === 'blue' ? -144 : 166);
@@ -278,13 +278,15 @@
       ctx.fill();
       ctx.restore();
     }
-    ctx.lineCap = 'round';
-    ctx.lineWidth = Math.max(.8, r * .024);
-    ctx.strokeStyle = palette.light;
-    ctx.beginPath(); ctx.arc(x, y, r * 1.10, angle - .85, angle - .05);
-    ctx.moveTo(x + r * 1.10 * Math.cos(angle + 2.53), y + r * 1.10 * Math.sin(angle + 2.53));
-    ctx.arc(x, y, r * 1.10, angle + 2.53, angle + 3.48); ctx.stroke();
-    if (!reduced) sparks(ctx, x, y, r, age, kind === 'purple' ? 16 : 10, palette.light, blue);
+    if (ornaments) {
+      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(.8, r * .024);
+      ctx.strokeStyle = palette.light;
+      ctx.beginPath(); ctx.arc(x, y, r * 1.10, angle - .85, angle - .05);
+      ctx.moveTo(x + r * 1.10 * Math.cos(angle + 2.53), y + r * 1.10 * Math.sin(angle + 2.53));
+      ctx.arc(x, y, r * 1.10, angle + 2.53, angle + 3.48); ctx.stroke();
+      if (!reduced) sparks(ctx, x, y, r, age, kind === 'purple' ? 16 : 10, palette.light, blue);
+    }
     ctx.restore();
   }
 

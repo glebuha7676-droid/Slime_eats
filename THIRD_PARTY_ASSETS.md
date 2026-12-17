@@ -33,3 +33,8 @@ Attribution is not required; it is included here to keep the project provenance 
 | `slime-hit.ogg` | `impactSoft_medium_000.ogg` | Impact Sounds |
 | `slime-hit-hard.ogg` | `impactSoft_heavy_002.ogg` | Impact Sounds |
 | `block-break.ogg` | `impactMining_001.ogg` | Impact Sounds |
+
+## Menu language flags
+
+- Source: [flag-icons v7.5.0](https://github.com/lipis/flag-icons/tree/v7.5.0), 4:3 SVG set by Panayiotis Lipiridis and contributors.
+- License: [MIT](assets/ui/language-flags/LICENSE.txt). Twelve selected flags were rendered as lossless 64×48 WebP files for offline use. The flags indicate representative locales, not country availability.
