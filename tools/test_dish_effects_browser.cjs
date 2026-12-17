@@ -47,7 +47,11 @@ const cook=()=>{const r=window.SlimeDishEffects.status(),c=[...document.querySel
    assert(Math.abs(fit.fitRatio-fit.expected)<.03,JSON.stringify(fit));
    assert(Math.abs(fit.fxLeft)<1.5&&Math.abs(fit.bottom)<1.5,JSON.stringify(fit));
    if(['nano','cloning','telekinesis'].includes(family))assert.equal(fit.expected,1);
-   if(id==='mochi'||family==='anomaly'||family==='infinity')assert(fit.fitRatio<.84,JSON.stringify(fit));
+   // Only the largest portions retain a modest reduction.
+   const serving={bigBurger:.96,mochi:.92,lavaDessert:.96,
+     infinityDaifuku:.97,infinityDaifukuDuo:.95,infinityDaifukuTrio:.94,
+     anomalyCore1:.89,anomalyCore2:.89,anomalyCore3:.89};
+   assert.equal(fit.expected, serving[id]||1, JSON.stringify(fit));
 
    assert(q.active<2&&q.surfaces===2,JSON.stringify({id,q}));
    if(width!==320&&stage===3)await page.screenshot({path:out+'/'+width+'-'+family+'.png'});

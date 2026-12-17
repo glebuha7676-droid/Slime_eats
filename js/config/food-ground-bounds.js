@@ -5,11 +5,9 @@ window.SlimeFoodGroundBounds = Object.freeze({"watermelon":[1254,1254,186,29,105
 // approved Techno, Psionics and Spores at their existing visual scale.
 (() => {
   const serving = Object.freeze({
-    watermelon:.89, bigBurger:.83, mochi:.78,
-    hotDog:.87, flamingPopcorn:.90, lavaDessert:.85,
-    absoluteZero:.88, doublePopsicle:.89, lollipops:.89,
-    infinityDaifuku:.73, infinityDaifukuDuo:.80, infinityDaifukuTrio:.82,
-    anomalyCore1:.68, anomalyCore2:.68, anomalyCore3:.68
+    bigBurger:.96, mochi:.92, lavaDessert:.96,
+    infinityDaifuku:.97, infinityDaifukuDuo:.95, infinityDaifukuTrio:.94,
+    anomalyCore1:.89, anomalyCore2:.89, anomalyCore3:.89
   });
   window.SlimeDishPlacement=Object.freeze({scale:id=>serving[id]||1});
 })();
