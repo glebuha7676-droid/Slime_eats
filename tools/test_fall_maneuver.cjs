@@ -8,7 +8,7 @@ const energy = fs.readFileSync('tools/test_anomaly_energy.cjs', 'utf8').match(/c
 const helpers = home + energy + `
 window.__thrustQA = {
   start(empty = true) {
-    __energyQA.start('fire', 1);
+    __energyQA.start('fire', 3);
     cancelAnimationFrame(run.animationId);
     run.energyPickups = [];
     if (empty) {
@@ -154,10 +154,10 @@ window.__thrustQA = {
     assert(await ability.isEnabled(), 'Ability is ready at the start');
     await ability.click();
     const cast = await page.evaluate(() => __thrustQA.state());
-    assert.equal(cast.energy, 80);
-    assert.equal(await page.locator('#anomalyEnergy.is-spend .anomaly-energy-delta').textContent(), '−20%');
+    assert.equal(cast.energy, 100);
+    assert.equal(await page.locator('#anomalyEnergy.is-spend').count(), 0);
     assert(await ability.isDisabled());
-    assert.match(await page.locator('#abilityPercent').textContent(), /^10 с$/);
+    assert.match(await page.locator('#abilityPercent').textContent(), /^15 с$/);
     assert.equal(await page.evaluate(at => __thrustQA.tryAbility(at - 1), cast.at), false);
     await page.evaluate(() => __thrustQA.hitRock());
     assert.equal((await page.evaluate(() => __thrustQA.state())).at, cast.at, 'Breaking rock leaves the deadline alone');
@@ -170,8 +170,8 @@ window.__thrustQA = {
     await page.evaluate(() => __thrustQA.resume());
     assert((await page.evaluate(() => __thrustQA.state())).at >= cast.at + 200);
     await page.evaluate(() => { __thrustQA.start(); __thrustQA.setEnergy(19); });
-    assert(await ability.isDisabled());
-    assert.equal(await page.evaluate(() => __thrustQA.tryAbility(performance.now())), false);
+    assert(await ability.isEnabled());
+    assert.equal(await page.evaluate(() => __thrustQA.tryAbility(performance.now())), true);
     assert.equal((await page.evaluate(() => __thrustQA.state())).energy, 19);
 
     await page.setViewportSize({ width: 320, height: 568 });

@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const CONFIG = Object.freeze({ strengthCost: 20, durationMs: 10000 });
+  const CONFIG = Object.freeze({ durationMs: 15000 });
 
   function remaining(run, timestamp) {
     return Math.max(0, (run.ultimateReadyAt || 0) - timestamp);

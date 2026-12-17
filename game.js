@@ -1480,7 +1480,7 @@
         if ((fire ? canCastActiveAttack(timestamp) : canActivateElementalAbility(timestamp)) && !run.tutorialAbilityPrompted) {
           run.tutorialAbilityPrompted = true;
           setTutorialRunHint('ability', fire ? 'Огненная вспышка' : 'Суперсила готова',
-            fire ? 'Нажми кнопку с огнём, чтобы поджечь блоки под собой.' : 'Нажми кнопку внизу. Приём тратит 20% Силы и снова доступен через 10 секунд.', {duration:5000});
+            fire ? 'Нажми кнопку с огнём, чтобы поджечь блоки под собой.' : 'Нажми кнопку внизу. Суперсила снова доступна через 15 секунд и не тратит здоровье.', {duration:5000});
         }
       }
     }else if(!busy){
@@ -4803,7 +4803,6 @@
       frostFlake: null,
       electricDashReadyAt: 0,
       electricDash: null,
-      phoenixChargedFromDepth: 0,
       elementalAbilityActive: '',
       stagedUltimate: null,
       elementalAbilityUntil: 0,
@@ -10703,26 +10702,19 @@
     if (!type || !ELEMENTAL_ABILITY_DURATION_MS[type] || run.ended || run.paused || run.coreEncounter
       || run.evacuation || run.portalEntry || run.portalTransitioning || run.ultimateIntro
       || run.glitchChoice || run.mechSuit) return false;
+    if (!adminInfiniteUltimate && ULTIMATE_COOLDOWN.remaining(run, timestamp) > 0) return false;
     if (run.anomaly) return run.ultimateStage === 3 && fallControlsAvailable()
-      && !run.elementalAbilityActive && !borrowedAttackInProgress(timestamp)
-      && (adminInfiniteUltimate || (ULTIMATE_COOLDOWN.remaining(run, timestamp) === 0
-        && run.energy >= ULTIMATE_COOLDOWN.CONFIG.strengthCost));
+      && !run.elementalAbilityActive && !borrowedAttackInProgress(timestamp);
     if (type === 'cloning') return false;
     if (type === 'telekinesis' && (run.ultimateStage < 3 || run.psionicShot)) return false;
     if (type === 'nano' && (run.ultimateStage < 3 || run.nanoBurst)) return false;
     if (type === 'cosmos' && (run.ultimateStage < 3 || cosmosHeavyActive(run, timestamp))) return false;
     if (type === 'fire') return run.ultimateStage === 3 && !run.elementalAbilityActive
-      && !run.fireFlash && (adminInfiniteUltimate || phoenixCharge(run) >= 1);
+      && !run.fireFlash;
     if (type === 'frost' && (run.ultimateStage < 3 || run.frostFlake || run.frostStorm)) return false;
     if (type === 'electric' && (run.ultimateStage < 3 || run.electricDash?.endedAt === null || run.electricStorm)) return false;
     if (type === 'infinity' && (run.infinity.stage < 3 || run.infinity.cast || run.infinity.shieldStopUntil > timestamp)) return false;
-    return adminInfiniteUltimate || (!run.elementalAbilityActive
-      && ULTIMATE_COOLDOWN.remaining(run, timestamp) === 0 && run.energy >= ULTIMATE_COOLDOWN.CONFIG.strengthCost);
-  }
-
-  function phoenixCharge(currentRun) {
-    const depth = currentRun.maxDepth - (currentRun.phoenixChargedFromDepth || 0);
-    return clamp(depth / (currentRun.world.targetDepth / 3), 0, 1);
+    return adminInfiniteUltimate || !run.elementalAbilityActive;
   }
 
   function activeAttackReadyAt(currentRun) {
@@ -10874,23 +10866,11 @@
     if (!canActivateElementalAbility(timestamp)) return false;
     const anomaly = run.anomaly;
     const type = anomaly ? anomaly.ultimate : run.elementalAbilityType;
-    if (type === 'fire' && !anomaly) {
-      run.phoenixChargedFromDepth = run.maxDepth;
-      commitElementalAbility(type, timestamp, run.slime.x, run.slime.y);
-      return true;
-    }
     if (!anomaly && type === 'glitch' && run.ultimateProfile?.kind === 'glitchDisarm' && !findGlitchDisarmTarget()) {
       impact('НЕТ КОЛЮЧЕК ВПЕРЕДИ');
       return false;
     }
-    if (!adminInfiniteUltimate) {
-      ENERGY.change(run, -ULTIMATE_COOLDOWN.CONFIG.strengthCost, 'ability', timestamp);
-      ULTIMATE_COOLDOWN.start(run, timestamp);
-      if (run.energy <= 0) {
-        endRun(false, 'Сила закончилась');
-        return true;
-      }
-    }
+    if (!adminInfiniteUltimate) ULTIMATE_COOLDOWN.start(run, timestamp);
     if (anomaly) {
       run.ultimateProfile = ULTIMATE_STAGES.get(type, 3);
       anomaly.ultimate = rollAnomalyCast(anomaly.pool, type);
@@ -11128,7 +11108,6 @@
     els.abilityBtn.toggleAttribute('data-anomaly', Boolean(run.anomaly));
     if (run.anomaly) syncAnomalyAbilityPreview(els.abilityBtn, run.anomaly.ultimate, true);
     setRunAttribute(els.abilityBtn, 'data-ultimate-stage', String(run.ultimateStage || run.ultimateProfile?.stage || 3));
-    const isFire = run.elementalAbilityType === 'fire';
     const showElemental = Boolean(run.elementalAbilityType)
       && run.elementalAbilityType !== 'cloning'
       && (!['fire', 'frost', 'electric', 'infinity', 'telekinesis', 'nano', 'cosmos', 'anomaly'].includes(run.elementalAbilityType) || run.ultimateStage === 3);
@@ -11151,25 +11130,19 @@
         glitch: 'ГЛИТЧ'
       };
       const ready = canActivateElementalAbility(now);
-      const cooldownMs = isFire || adminInfiniteUltimate ? 0 : ULTIMATE_COOLDOWN.remaining(run, now);
-      const enoughStrength = isFire || adminInfiniteUltimate || run.energy >= ULTIMATE_COOLDOWN.CONFIG.strengthCost;
-      const percent = isFire ? (adminInfiniteUltimate ? 100 : Math.floor(100 * phoenixCharge(run)))
-        : 100 * (1 - cooldownMs / ULTIMATE_COOLDOWN.CONFIG.durationMs);
-      const cooldownLabel = cooldownMs > 0 ? `${Math.ceil(cooldownMs / 1000)} с`
-        : isFire && percent < 100 && !elementalActive && !run.ultimateIntro ? `${percent}%` : '';
+      const cooldownMs = adminInfiniteUltimate ? 0 : ULTIMATE_COOLDOWN.remaining(run, now);
+      const percent = 100 * (1 - cooldownMs / ULTIMATE_COOLDOWN.CONFIG.durationMs);
+      const cooldownLabel = cooldownMs > 0 ? `${Math.ceil(cooldownMs / 1000)} с` : '';
       if (els.abilityPercent.textContent !== cooldownLabel) els.abilityPercent.textContent = cooldownLabel;
       if (els.abilityPercent.hidden === Boolean(cooldownLabel)) els.abilityPercent.hidden = !cooldownLabel;
-      els.abilityBtn.style.setProperty('--ability', `${enoughStrength || cooldownMs ? percent : 0}%`);
+      els.abilityBtn.style.setProperty('--ability', `${percent}%`);
       if (els.abilityBtn.disabled === ready) els.abilityBtn.disabled = !ready;
       els.abilityBtn.classList.toggle('is-charged', ready);
       els.abilityBtn.classList.toggle('is-ready', ready);
       const active = Boolean(elementalActive || run.ultimateIntro) && !adminInfiniteUltimate;
       els.abilityBtn.classList.toggle('is-active', active);
-      window.SlimeRunAbilityHud.render(run, { ready, active, cooldownMs, enoughStrength, depthCharge: isFire, freeCast:adminInfiniteUltimate, source: runAbilityEmblem(type || 'anomaly') });
-      const status = isFire ? ready ? 'готово' : active ? 'действует' : `заряд ${percent}%`
-        : ready ? adminInfiniteUltimate ? 'готово' : '20% Силы'
-        : cooldownLabel ? `перезарядка ${cooldownLabel}`
-          : active ? 'действует' : enoughStrength ? 'ожидание' : 'нужно 20% Силы';
+      window.SlimeRunAbilityHud.render(run, { ready, active, cooldownMs, freeCast:adminInfiniteUltimate, source: runAbilityEmblem(type || 'anomaly') });
+      const status = ready ? 'готово' : cooldownLabel ? `перезарядка ${cooldownLabel}` : active ? 'действует' : 'ожидание';
       const label = !type ? ANOMALY_EMPTY_LABEL : run.anomaly && type !== 'infinity' ? ULTIMATE_STAGES.get(type, 3).name : labels[type];
       setRunAttribute(els.abilityBtn, 'aria-label', type ? `${label} · ${status}` : label);
       const title = run.anomaly ? label : '';
@@ -19221,7 +19194,6 @@
         run.electricStormBolts = [];
         run.electricStormHits = [];
         run.phoenixUltimate = null;
-        run.phoenixChargedFromDepth = 0;
         run.electricImpactAt = -Infinity;
         run.elementalAbilityActive = '';
         run.stagedUltimate = null;

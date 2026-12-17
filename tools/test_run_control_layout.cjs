@@ -17,18 +17,17 @@ const hook=base+`window.__controlsQA={
     session.foods=[foodForMutation(id,stage)];recalcStats();
     startDrop({fromPortal:true});cancelAnimationFrame(run.animationId);
     run.launchEntryStartedAt=0;run.launchEntryUntil=0;run.lastTime=performance.now();run.nextFrameAt=0;
-    this.ready();
+    updateRunUI();
     // Move the view onto live grid art without changing control mechanics.
     if(preview){run.cameraY=480;run.slime.y=run.cameraY+235;run.slime.x=VIEW_W*.55;}
     renderCanvas(performance.now());
   },
-  ready(){run.maxDepth=Math.max(run.maxDepth||0,run.world.targetDepth/3+2);updateRunUI();},
   stop(){cancelAnimationFrame(run.animationId);},
   repaint(){renderCanvas(performance.now());},
   play(){run.lastTime=0;run.animationId=requestAnimationFrame(gameFrame);},
   state(){return {layout:save.runControlLayout,steer:fallSteeringVector().x,buttons:run.steer.pointers.size,
     energy:run.energy,active:!!(run.phoenixUltimate||run.ultimateIntro||run.elementalAbilityActive),
-    charge:run.phoenixChargedFromDepth||0,attack:!!(run.fireFlash||run.electricDash),paused:run.paused,type:run.elementalAbilityType};},
+    attack:!!(run.fireFlash||run.electricDash),paused:run.paused,type:run.elementalAbilityType};},
   clearAttack(){run.fireFlash=null;run.fireFlashReadyAt=0;updateRunUI();}
 };`;
 const body=source.replace('  init().catch(error => {',()=>hook+'  init().catch(error => {');

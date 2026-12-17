@@ -1,4 +1,4 @@
-/* The round ultimate shows its cost and announces the first ready state. */
+/* The round ultimate shows readiness and announces the first ready state. */
 (() => {
   'use strict';
   let owner,control,button,state,cue,announced=false,wasReady=false;
@@ -12,7 +12,7 @@
     cue.addEventListener('animationend',event=>{if(event.target===cue)cue.hidden=true;});
     button.addEventListener('pointerdown',()=>{if(!button.disabled)cue.hidden=true;});
   }
-  function render(run,{ready=false,active=false,cooldownMs=0,enoughStrength=true,visible=true,depthCharge=false,freeCast=false,source=''}={}){
+  function render(run,{ready=false,active=false,cooldownMs=0,visible=true,freeCast=false,source=''}={}){
     mount();
     if(owner!==run){owner=run;announced=false;wasReady=false;cue.hidden=true;void cue.offsetWidth;button.classList.remove('ability-became-ready');}
     const blocked=!!(run.coreEncounter||run.evacuation||run.ended||run.mechSuit||run.ultimateIntro);
@@ -20,8 +20,7 @@
     attr(control,'data-state',ready?'ready':active?'active':cooldownMs?'cooldown':'unavailable');
     const paused=String(Boolean(run.paused));
     attr(control,'data-paused',paused);attr(cue,'data-paused',paused);
-    hide(state,freeCast || (depthCharge ? active : !ready&&(active||cooldownMs>0||enoughStrength)));
-    text(state,depthCharge ? ready ? 'ФЕНИКС ГОТОВ' : 'ЗАРЯД ЗА СПУСК' : ready?'−20% СИЛЫ':'НУЖНО 20%');
+    hide(state,freeCast || !ready);
     if(ready&&!wasReady){
       button.classList.remove('ability-became-ready');void button.offsetWidth;button.classList.add('ability-became-ready');
     }
