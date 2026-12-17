@@ -346,25 +346,55 @@
      }
    }
  };
+ // Techno A: an amber request flashes, two real Techno drones answer,
+ // briefly inspect the food, then lift away. No full-size bar across the dish.
+ let probeArt;
+ const readPulse=(t,side)=>{
+   const u=f(t*.38+(side===1?.43:0));
+   return s((u-.22)/.17)*(1-s((u-.62)/.20));
+ };
+ function probeCone(c,x,y,xx,yy,alpha){
+   if(alpha<.03)return;
+   const length=Math.hypot(xx-x,yy-y);
+   c.save();c.translate(x,y);c.rotate(Math.atan2(yy-y,xx-x));
+   const g=linear(c,0,0,length,0,[[0,'#d9fbffdd'],[.29,'#98f1ffad'],[.68,'#6be8ff7e'],[1,'#54e7ff11']]);
+   c.globalAlpha=alpha*.79;
+   mark(c,g,p=>{p.moveTo(0,-2.8);p.quadraticCurveTo(length*.5,-6,length,-12);p.quadraticCurveTo(length+5,0,length,12);p.quadraticCurveTo(length*.52,6,0,2.8);p.closePath();});
+   c.restore();
+ }
  recipes.nano=(c,L,B,t,hot,low)=>{
-   const {w,h}=B,cycle=f(t*.43),scan=edgeFade(cycle);
+   const {w,h}=B;
    if(L===0){
-     point(c,'sea',0,h*.36,w*1.29,.34,.43);
-     for(let j=0;j<7;j++){
-       const wave=(.5+.5*cos(cycle*TAU-j*.69))**3,a=.27+wave*.60,x=(j-3)*w*.172,y=h*.50+4*Math.abs(j-3)/3;
-       track(c,j%3===0?'honeyLed':'sea',x,y,15+wave*4,4+wave,0,a);
-       point(c,j%3===0?'honeyLed':'sea',x,y,23,a*.23,.45);
-     }
-   }else if(L===1){
-     const x=w*(cycle-.5)*1.30;
-     track(c,'sea',x,h*.02,w*.99,w*.15,-.95,scan*(.53+hot*.20));
-     track(c,'iceTip',x-4,h*.036,w*.76,w*.035,-.95,scan*.39);
-   }else{
-     for(const d of [-1,1]){
-       const u=f(cycle+d*.22),b=s(u),a=edgeFade(u)*.72;
-       const x=d*(w*.50+7)+sin(u*5+d)*3,y=h*(.31-.60*b);
-       track(c,'sea',x,y,17,5,0,a);
-       point(c,'honeyLed',x+d*9,y,8,a);
+     point(c,'sea',0,h*.36,w*1.39,.38+hot*.11,.50);
+     point(c,'honeyLed',0,h*.51,w*.82,.40,.19);
+   }
+   for(const d of [-1,1]){
+     const phase=f(t*.38+(d>0?.43:0)),focus=readPulse(t,d),climb=s(phase/.20),back=s((phase-.78)/.22);
+     const x=d*(w*.54+20-11*focus)+(6+5*back)*sin(t*1.54+d),y=h*(-.28+.32*focus+.075*d)+sin(t*2.0+d)*9+14*(1-climb);
+     const sx=d*w*.35,sy=h*(-.11+.32*focus)+5*d;
+     if(L===0){
+       point(c,'sea',x,y,62,.32+focus*.36);
+       point(c,'honeyLed',x+d*8,y+8,29,.26+focus*.27);
+     }else if(L===1){
+       point(c,'sea',sx,sy,45,.28*focus,.83);
+       track(c,'honey',sx,sy+3,33,3,-.24*d,.37*focus);
+     }else {
+       probeCone(c,x-d*6,y+4,sx,sy,focus*(.87+hot*.13));
+       point(c,'sea',sx,sy,37,.57*focus);
+       track(c,'honeyLed',sx,sy,23,4,.63*d,.52*focus);
+       if(probeArt?.complete && probeArt.naturalWidth){
+         c.save();c.globalCompositeOperation='source-over';
+         lay(c,probeArt,x,y,51-4*focus,32-2*focus,d*(-.12+.31*focus),.91);
+         c.restore();
+       }
+       point(c,'sea',x,y+3,24,.24+.38*focus,.76);
+       point(c,'honeyLed',x+d*11,y-3,13,.4+focus*.29,.83);
+       const pulse=s((phase-.39)/.12)*(1-s((phase-.62)/.16));
+       for(let j=0;j<(low?2:4);j++){
+         const k=f(t*.70+j*.245),e=edgeFade(k);
+         const px=sx+d*(12+k*(27+j*7)),py=sy+(j-1.6)*8-16*k;
+         star(c,j%2?'honeyLed':'sea',px,py,3.8+j*.40,pulse*e,.39,.61);
+       }
      }
    }
  };
@@ -560,5 +590,5 @@
    }
    c.restore();
  }
- window.SlimeDishArt=Object.freeze({recipes,point,armor});
+ window.SlimeDishArt=Object.freeze({recipes,point,armor,setTechnoDrone(image){probeArt=image;}});
 })();

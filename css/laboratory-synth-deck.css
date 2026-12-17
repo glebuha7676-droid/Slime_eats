@@ -143,8 +143,8 @@ html body #panelOverlay > .panel-modal:has(.mutation-lab-v2.lab-redesign.lab-ref
 .lab-synthesis-machine[data-refit] .lab-tray-food {
   left: 58%;
   bottom: 24.7%;
-  width: 43%;
-  height: 26.5%;
+  width: 47%;
+  height: 29%;
 }
 .lab-synthesis-machine[data-refit] .lab-chamber-node { display: none; }
 /* The core sprite has 5 transparent pixels on every side of its 120px canvas. */

@@ -108,6 +108,23 @@ try{for(const cfg of [{w:390,h:844},{w:320,h:568,reduced:true},{w:844,h:390,land
  const after=await state();assert(after.mutations.includes(mutation));assert.equal(after.mutations.length,before.mutations.length+1);assert.equal(after.r,before.r-cost);
  await p.waitForFunction(()=>getComputedStyle(document.querySelector('.lab-synth-lock')).visibility==='hidden');
  assert.equal(await p.locator('.lab-dock-emblem').evaluate(e=>getComputedStyle(e).filter),'none');
+ const platter=await pane.locator('.lab-tray-food').evaluate(host=>{
+   const im=host.querySelector('.lab-tray-food-art');
+   const [w,h,l,t,r,b]=SlimeFoodGroundBounds[host.dataset.foodId];
+   const measure=()=>{
+     const rect=im.getBoundingClientRect();
+     return {height:rect.height*(b-t)/h,bottom:rect.top+rect.height*b/h,center:rect.left+rect.width*(l+r)/2/w};
+   };
+   const after=measure();
+   host.style.width='43%'; host.style.height='26.5%';
+   const before=measure();
+   host.style.removeProperty('width'); host.style.removeProperty('height');
+   return {before,after,foot:host.getBoundingClientRect().bottom,left:host.getBoundingClientRect().left+host.getBoundingClientRect().width/2};
+ });
+ assert(platter.after.height/platter.before.height>1.08&&platter.after.height/platter.before.height<1.11,JSON.stringify(platter));
+ assert(Math.abs(platter.after.bottom-platter.before.bottom)<.5&&Math.abs(platter.after.bottom-platter.foot)<1&&Math.abs(platter.after.center-platter.left)<1,JSON.stringify(platter));
+ await p.waitForFunction(()=>document.querySelector('#labSynthesisPane .dish-vfx-anchor:not([hidden])'));
+
  if(!cfg.landscape)await p.screenshot({path:output+'/ready-'+label+'.png'});
  const readyPicker=p.locator('#labSynthesisPicker');
  await flap.tap();

@@ -1,4 +1,4 @@
-/* V7 food effects on the existing dish art, without extra image requests. */
+/* Shared dish effects, painted on demand from the preloaded artwork. */
 (() => {
   'use strict';
   const art=window.SlimeDishArt;
@@ -122,7 +122,7 @@
       const img=m.parentElement?.querySelector(cssImage);
       const drag=m.closest('.food-drag-ghost');
       const visible=!!img&&(!modal||modal.contains(m))&&(!dragging||!!drag)&&
-        !m.closest('[hidden],.hidden,.drag-source,.food-picked,.awaiting-dispense,.lab-tray.is-locked,.is-evolving,.is-evolution-frozen')&&(old?.inView!==false||!!drag)&&
+        !m.closest('[hidden],.hidden,.drag-source,.food-picked,.awaiting-dispense,.lab-tray.is-locked,.is-evolving,.is-evolution-frozen,[data-synthesis-phase]:not([data-synthesis-phase="ready"])')&&(old?.inView!==false||!!drag)&&
         !!img.getClientRects().length;
       if(!visible){if(old){old.back.anchor.hidden=true;old.front.anchor.hidden=true;}continue;}
       if(old&&old.img!==img)remove(old);
@@ -147,7 +147,7 @@
     if(!last||now-last>=interval-1){
       last=last&&now-last<interval*4?now-((now-last+.65)%interval):now;const start=performance.now(),t=(now-origin)/1000+.94;
       for(const o of active){
-        if(!o.m.isConnected||o.m.closest('.drag-source,.food-picked,.hidden,[hidden]')){dirty=true;continue;}
+        if(!o.m.isConnected||o.m.closest('.drag-source,.food-picked,.hidden,[hidden],[data-synthesis-phase]:not([data-synthesis-phase="ready"])')){dirty=true;continue;}
         if(!o.m.closest('.is-evolution-frozen')||!o.lit)paint(o,t);
       }
       lastCost=lastCost*.75+(performance.now()-start)*.25;
@@ -173,7 +173,7 @@
         [...r.addedNodes,...r.removedNodes].some(relevant)))wake();
     });
     tree.observe(document.body,{attributes:true,attributeFilter:['class','data-screen'],childList:true});
-    for(const p of document.querySelectorAll('.overlay'))tree.observe(p,{attributes:true,attributeFilter:['class','hidden'],childList:p.id==='panelOverlay',subtree:p.id==='panelOverlay'});
+    for(const p of document.querySelectorAll('.overlay'))tree.observe(p,{attributes:true,attributeFilter:['class','hidden','data-synthesis-phase'],childList:p.id==='panelOverlay',subtree:p.id==='panelOverlay'});
     for(const p of document.querySelectorAll('#foodChoices,#stomachQuickSlots'))tree.observe(p,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
     document.addEventListener('visibilitychange',wake);
     reduced.addEventListener('change',wake);

@@ -19117,7 +19117,10 @@
       renderDraft();
       persist();
     } else newDraft();
+    const dishDrone = projectSprite(NANO_DRONE_SPRITE);
+    window.SlimeDishArt?.setTechnoDrone(dishDrone);
     const startupSprites = Object.values(window.SlimeGameAssets.ensureWorldSprites(session?.worldId || save.world || 1) || {});
+    startupSprites.push(dishDrone);
     startupSprites.push(...ensureWorldBackgroundLayers(session?.worldId || save.world || 1).map(layer => layer.image));
     preloadInterfaceAudio();
     await window.SlimeBootLoader?.finish(yandexPlatform, startupSprites, {
