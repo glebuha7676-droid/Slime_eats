@@ -29,11 +29,25 @@
       bodyVariant:'infinity',emotion,emotionTime:.35,gazeX,faceColor:'#092d53',faceOffsetY:-radius*.075});
   }
   function paintSpecial(root){
-    // Use the cast's original lit shell without the cast-only outer arcs or
-    // sparks. The reward card floats this still bitmap on the compositor.
+    // The reward card floats a small prepainted bitmap on the compositor.
     for(const orb of root?.querySelectorAll('canvas[data-reward-orb]:not([data-painted])')||[]){
-      const ctx=orb.getContext('2d'),kind=orb.dataset.rewardOrb;
-      window.SlimeInfinity.drawEnergyOrb(ctx,orb.width/2,orb.height/2,26,kind,kind==='blue'?168:460,false,1,false);
+      const ctx=orb.getContext('2d'),blue=orb.dataset.rewardOrb==='blue';
+      const x=orb.width/2,y=orb.height/2,r=31;
+      const tones=blue
+        ? ['#e4fdff','#9befff','#39baff','#286af1','#203390','62,150,255']
+        : ['#fff0f8','#ffb3cf','#ff646f','#ed3153','#8d164b','255,62,107'];
+      // A softly lit cartoon volume, not the thin combat crescents or streaks.
+      const halo=ctx.createRadialGradient(x,y,0,x,y,r*1.72);
+      halo.addColorStop(0,'rgba('+tones[5]+',.66)');
+      halo.addColorStop(.63,'rgba('+tones[5]+',.35)');
+      halo.addColorStop(1,'rgba('+tones[5]+',0)');
+      ctx.fillStyle=halo;ctx.fillRect(0,0,orb.width,orb.height);
+      const volume=ctx.createRadialGradient(x-r*.36,y-r*.41,r*.02,x,y,r);
+      tones.slice(0,5).forEach((color,index)=>volume.addColorStop([0,.27,.54,.79,1][index],color));
+      ctx.fillStyle=volume;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+      const lip=ctx.createRadialGradient(x+r*.36,y+r*.60,0,x+r*.36,y+r*.60,r*.60);
+      lip.addColorStop(0,'rgba('+tones[5]+',.90)');lip.addColorStop(1,'rgba('+tones[5]+',0)');
+      ctx.save();ctx.clip();ctx.fillStyle=lip;ctx.fillRect(x-r,y-r,2*r,2*r);ctx.restore();
       orb.dataset.painted='';
     }
     const canvas=root?.querySelector('.reward-infinity-pet canvas');

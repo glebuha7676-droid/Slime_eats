@@ -979,10 +979,10 @@ html body .rewards-tabs .rewards-notification {--signal-x:92%;--signal-y:27%;wid
   position:absolute;display:block;z-index:3;top:56%;margin-top:calc(var(--orb-size)/-2);
   width:var(--orb-size);height:var(--orb-size);pointer-events:none;
   --orb-size:clamp(35px,13.7cqw,52px);
-  --orb-drift:1.55px;--orb-counter:-1.55px;
+  --orb-drift:2.1px;--orb-counter:-2.1px;
 }
 .reward-infinity-orb.orb-blue {left:16.5%;margin-left:calc(var(--orb-size)/-2)}
-.reward-infinity-orb.orb-red {right:17%;margin-right:calc(var(--orb-size)/-2);top:50%;--orb-drift:-1.35px;--orb-counter:1.35px}
+.reward-infinity-orb.orb-red {right:17%;margin-right:calc(var(--orb-size)/-2);top:50%;--orb-drift:-1.75px;--orb-counter:1.75px}
 @container reward-window (max-height:600px) {
   .reward-infinity-orb {--orb-size:clamp(29px,13cqw,35px)}
 }

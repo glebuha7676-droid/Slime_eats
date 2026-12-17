@@ -311,6 +311,11 @@ html body #panelOverlay:has(.lab-refit, .wardrobe) #panelTitle .mutation-panel-b
 .lab-refit .is-gray,
 .lab-tray.is-locked .lab-tray-food-art { filter: grayscale(1) brightness(.86); }
 .lab-development-pane.is-locked::before { filter: grayscale(1); }
+/* Keep the finished blue / purple / red composition recognizable before
+   day seven; the emblem, dish, and stage locks still show ownership. */
+.lab-development-pane.is-locked[data-mutation-id='infinity']::before {
+  filter: saturate(.83) brightness(.84);
+}
 .lab-stage-locked-icon { display: block; width: 24px; height: 29px; object-fit: contain; }
 
 .lab-refit .lab-action {
@@ -522,6 +527,10 @@ html body #panelOverlay .lab-refit .lab-choose.is-selected#mutationChooseBtn {
 .lab-picker { z-index: 5; width: min(360px,calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 12px; border: 3px solid #8ec6d9; border-radius: 18px; background: #194c67; color: #f6fcff; box-shadow: 0 12px 35px #07182aad; font-family: 'Slime Nunito',sans-serif; }
 .lab-picker[open] { display: flex; flex-direction: column; gap: 8px; }
 .lab-picker::backdrop { background: #071827b8; }
+@media (prefers-reduced-motion: no-preference) {
+  #labMutationPicker::backdrop { transition: background-color 116ms ease-in; }
+  #labMutationPicker[data-motion='exit']::backdrop { background-color: transparent; }
+}
 .lab-picker header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
 .lab-picker h3 { font-size: 22px; font-weight: 1000; }
 .lab-picker header button { flex: none; width: 44px; height: 44px; border: 2px solid #8b3e50; border-radius: 13px; background: #f67f83; color: white; font-size: 22px; cursor: pointer; }
@@ -569,7 +578,7 @@ html:not([data-pointer-navigation]) .lab-refit :is(button,h4):focus-visible { ou
 
 @container lab-window (max-height: 540px) {
   .lab-development-pane, .lab-synthesis-simple { gap: 4px; }
-  .lab-development-pane { grid-template-rows: minmax(144px,1.05fr) minmax(152px,1.17fr) minmax(0,1fr); }
+  .lab-development-pane { grid-template-rows: minmax(163px,1.05fr) minmax(152px,1.17fr) minmax(0,1fr); }
   .lab-large-emblem { width: min(100%,113px); }
   .lab-skill-name { gap: 4px; }
   .lab-skill-hero .lab-skill-name { grid-template-rows: 30px minmax(2.2em,max-content) 28px 44px; gap: 3px; }

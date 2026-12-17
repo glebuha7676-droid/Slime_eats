@@ -14579,7 +14579,7 @@
     const menuFrameInterval = menuMutationReveal || mealActive ? (isLowPowerDevice() ? 24 : 15)
       : menuPetpet.active || menuTapEmotion.clicks.length || menuSlimePlay.hits.length || timestamp<Math.max(menuSlimePlay.until,menuSlimePlay.captionAt+menuSlimePlay.captionFor) ? (isLowPowerDevice()?24:15)
       : isMobileDevice() ? 42 : isLowPowerDevice() ? 36 : 32;
-    if (document.hidden || platformSuspended || windowSuspended || timestamp - menuSlimeLastFrame < menuFrameInterval) return;
+    if (document.hidden || platformSuspended || timestamp - menuSlimeLastFrame < menuFrameInterval) return;
     menuSlimeLastFrame = timestamp;
     drawMenuSlime(timestamp);
   }
@@ -16951,7 +16951,13 @@
     if (window.SlimeHomeConsole) {
       const button = $('#mutationChooseBtn');
       if (button) button.disabled = true;
-      void selectHomeMutation(id, {fromLaboratory:true}).then(() => renderRecipesPanel());
+      const pane = $('#labMutationsPane');
+      void selectHomeMutation(id, {fromLaboratory:true}).then(() => {
+        if (!pane?.isConnected || pane.dataset.mutationId !== id || els.panelOverlay.classList.contains('hidden')) return;
+        patchLaboratoryDevelopment(mutationById(id), {
+          food:pane.querySelector('.lab-tray-food:not(.lab-tray-incoming,[data-lab-outgoing])')
+        });
+      });
       return;
     }
     if (!mutationById(id) || stomachIsFull() || session?.offerTransition) return;
@@ -17097,6 +17103,61 @@
     </section>`;
   }
 
+  function patchLaboratoryDevelopment(mutation, { food, animate = false, evolved = false } = {}) {
+    const pane = $('#labMutationsPane');
+    const tray = pane?.querySelector('.lab-tray');
+    if (!tray) return;
+    const template = document.createElement('template');
+    template.innerHTML = renderLaboratoryDevelopment(mutation);
+    const next = template.content.firstElementChild;
+    const nextTray = next.querySelector('.lab-tray');
+    const old = tray.querySelector('.lab-tray-food:not(.lab-tray-incoming,[data-lab-outgoing])');
+    const oldArt = old?.querySelector('.lab-tray-food-art');
+    const oldFilter = oldArt && getComputedStyle(oldArt).filter;
+    const hoverClock = old?.querySelector('.lab-food-hover')?.getAnimations().find(a => a.animationName === 'lab-food-levitate')?.currentTime;
+    tray.querySelectorAll('.lab-tray-food[data-lab-outgoing]').forEach(node => node.remove());
+    pane.dataset.mutationId = next.dataset.mutationId;
+    pane.dataset.mutationLevel = next.dataset.mutationLevel;
+    pane.classList.toggle('is-locked', next.classList.contains('is-locked'));
+    pane.style.setProperty('--lab-scene', next.style.getPropertyValue('--lab-scene'));
+    for (const selector of ['.lab-skill-hero', '.lab-development-list']) {
+      pane.querySelector(selector).replaceWith(next.querySelector(selector));
+    }
+    for (const attribute of ['class', 'role', 'aria-label', 'aria-hidden', 'data-food-stage']) {
+      const value = nextTray.getAttribute(attribute);
+      if (value === null) tray.removeAttribute(attribute);
+      else tray.setAttribute(attribute, value);
+    }
+    const incoming = food || nextTray.querySelector('.lab-tray-food');
+    for (const node of tray.querySelectorAll('.lab-tray-incoming')) {
+      if (node !== incoming) node.remove();
+    }
+    if (!incoming) { old?.remove(); return pane; }
+    incoming.classList.remove('lab-tray-incoming');
+    const hover = incoming.querySelector('.lab-food-hover');
+    hover.removeAttribute('data-morph-vfx');
+    hover.style.removeProperty('--lab-morph-offset');
+    hover.style.removeProperty('--lab-morph-vfx');
+    if (!tray.contains(incoming)) tray.append(incoming);
+    const levitate = hover.getAnimations().find(a => a.animationName === 'lab-food-levitate');
+    if (levitate) levitate.currentTime = evolved ? 0 : (hoverClock ?? 0);
+
+    if (animate && old && old !== incoming) {
+      old.dataset.labOutgoing = '';
+      if (oldArt) oldArt.style.filter = oldFilter;
+      old.setAttribute('aria-hidden', 'true');
+      old.querySelectorAll('.lab-food-effects, .dish-vfx-anchor').forEach(node => node.remove());
+      old.animate([{ opacity:1 }, { opacity:0 }], { duration:215, easing:'ease-in-out', fill:'forwards' })
+        .finished.then(() => old.remove(), () => old.remove());
+      incoming.animate([{ opacity:0 }, { opacity:1 }], { duration:215, easing:'ease-in-out' });
+    } else if (old !== incoming) old?.remove();
+    const canvas = tray.querySelector('.lab-evolution-visual');
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    window.SlimeDishEffects?.refresh();
+    queueTutorialRender();
+    return pane;
+  }
+
   function renderLaboratorySynthesis(mutation, candidates) {
     const exhausted = !mutation;
     const id = mutation?.id;
@@ -17152,7 +17213,6 @@
     const pane = $('#labSynthesisPane');
     if (!pane || pane.hidden || (!adminInfiniteResearch && available < cost)) return;
 
-    pane.querySelectorAll('.lab-synth-food-ghost').forEach(ghost => ghost.remove());
     mutationAnimating = true;
     const token = ++mutationAnimationToken;
     const status = pane.querySelector('.lab-synthesis-status');
@@ -17371,7 +17431,6 @@
 
     const synthPane = $('#labSynthesisPane.lab-synthesis-station');
     let shownSynthesisId = synthesisMutation?.id, pendingSynthesisId = '', previewTicket = 0;
-    let departingDish = null, dishEntrance = null;
     const setPurchaseAvailability = () => {
       const button = synthPane?.querySelector('#labUnlockMutation');
       if (button) button.disabled = Boolean(pendingSynthesisId) ||
@@ -17440,23 +17499,9 @@
       synthPane.querySelectorAll('[data-synthesis-step]').forEach(button => { button.disabled = !otherRecipes; });
       setPurchaseAvailability();
 
-      // The casing, tray and arrow nodes are never rebuilt. Both recipes
-      // occupy exactly the same centered anchor; only opacity changes.
-      departingDish?.remove();
-      dishEntrance?.cancel();
-      const previous = tray.querySelector('.lab-tray-food');
-      tray.append(incoming);
-      if (previous && !menuReducedMotion && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        departingDish = previous;
-        previous.classList.add('lab-synth-food-ghost');
-        previous.querySelector('.lab-food-effects')?.remove();
-        previous.querySelector('.dish-vfx-anchor')?.remove();
-        const exit = previous.animate([{ opacity:1 },{ opacity:0 }], { duration:155,fill:'forwards',easing:'ease-out' });
-        exit.finished.then(() => previous.remove(), () => previous.remove());
-        dishEntrance = incoming.animate([{ opacity:.42 },{ opacity:1 }], { duration:155,easing:'ease-out' });
-      } else {
-        previous?.remove();
-      }
+      // A locked recipe owns decoded art for the materialization animation,
+      // but never paints it while browsing, even for one animation frame.
+      tray.querySelector('.lab-tray-food')?.replaceWith(incoming);
       sound('uiSelect');
       $(focusSelector)?.focus({ preventScroll:true });
     };
@@ -17497,32 +17542,32 @@
       }
     }));
     const picker = $('#labMutationPicker');
-    let pickerTrigger, pickerMotion;
+    const developmentPane = $('#labMutationsPane');
+    let pickerTrigger, pickerMotion, developmentTicket = 0;
     const animatePicker = () => !menuReducedMotion && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const closeDevelopmentPicker = (id = '') => {
       if (!picker.open || picker.dataset.motion === 'exit') return;
-      const finish = () => {
+      const ticket = ++developmentTicket;
+      const choice = id && id !== selectedLaboratoryMutationId ? mutationById(id) : null;
+      const template = document.createElement('template');
+      if (choice) template.innerHTML = laboratoryFoodMarkup(choice.id, mutationLevel(choice.id) || 1, { particlesOnly:true });
+      const incoming = template.content.firstElementChild;
+      if (incoming) document.adoptNode(incoming);
+      const artwork = incoming?.querySelector('.lab-tray-food-art');
+      const decode = artwork?.decode().catch(() => {});
+      const finish = async () => {
         if (!picker.isConnected || !picker.open || els.panelOverlay.classList.contains('hidden')) return;
         picker.close();
-        if (id && id !== selectedMutation.id) {
-          selectedLaboratoryMutationId = id;
-          sound('uiSelect');
-          renderRecipesPanel();
-          const pane = $('#labMutationsPane');
-          pane?.querySelector('[data-lab-chooser]')?.focus({ preventScroll:true });
-          if (pane && animatePicker()) {
-            pane.querySelectorAll('.lab-large-emblem > img, .lab-skill-name, .lab-development-list, .lab-tray-food').forEach(element => {
-              element.animate([
-                { opacity:.58, transform:'translateY(4px)' },
-                { opacity:1, transform:'none' }
-              ], { id:'lab-development-swap', duration:190, easing:'cubic-bezier(.22,.74,.3,1)' });
-            });
-          }
-        }
+        if (!choice) return;
+        await decode;
+        if (ticket !== developmentTicket || !developmentPane.isConnected || developmentPane.hidden ||
+            els.panelOverlay.classList.contains('hidden') || mutationUpgrading || !artwork?.naturalWidth) return;
+        selectedLaboratoryMutationId = choice.id;
+        sound('uiSelect');
+        patchLaboratoryDevelopment(choice, { food:incoming, animate:animatePicker() })?.querySelector('[data-lab-chooser]')?.focus({ preventScroll:true });
       };
-      if (!animatePicker()) { finish(); return; }
-      // Preserve the actual in-flight pose if the player immediately
-      // dismisses the picker, instead of snapping it open before closing.
+      if (!animatePicker()) { void finish(); return; }
+      // Preserve the actual in-flight pose if dismissed mid-entrance.
       const current = getComputedStyle(picker);
       const from = { opacity:current.opacity, transform:current.transform };
       pickerMotion?.cancel();
@@ -17531,26 +17576,44 @@
         { id:'lab-development-picker-exit', duration:116, easing:'ease-in', fill:'forwards' });
       pickerMotion.finished.then(finish, () => {});
     };
-    $$('[data-lab-chooser]').forEach(button => button.addEventListener('click', () => {
-      if (!picker.isConnected || picker.open) return;
-      pickerTrigger = button;
-      picker.querySelectorAll('[data-lab-mutation]').forEach(item => {
-        item.setAttribute('aria-pressed', String(item.dataset.labMutation === selectedMutation.id));
-      });
-      sound('uiOpen');
-      picker.showModal();
-      picker.querySelector('[aria-pressed="true"]')?.focus({ preventScroll:true });
-      if (animatePicker()) {
-        picker.dataset.motion = 'enter';
-        pickerMotion = picker.animate([
-          { opacity:0, transform:'translateY(8px) scale(.971)' },
-          { opacity:1, transform:'none' }
-        ], { id:'lab-development-picker-enter', duration:170, easing:'cubic-bezier(.17,.8,.28,1)' });
-        pickerMotion.finished.then(() => {
-          if (picker.dataset.motion === 'enter') delete picker.dataset.motion;
-        }, () => {});
+    developmentPane?.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button || mutationAnimating || mutationUpgrading) return;
+      const id = developmentPane.dataset.mutationId;
+      if (button.matches('[data-open-stage]')) {
+        requestMutationEvolution(id, Number(button.dataset.openStage), button);
+      } else if (button.id === 'mutationChooseBtn') {
+        setActiveConveyorMutation(id);
+      } else if (button.id === 'labGoSynthesis') {
+        laboratorySynthesisResult = null;
+        laboratorySynthesisId = id;
+        laboratoryView = 'synthesis';
+        renderRecipesPanel();
+        $('#labSynthesisTab')?.focus({ preventScroll:true });
+      } else if (button.id === 'labGoRewards') {
+        rewardsTab = 'daily';
+        renderPanel('rewards');
+      } else if (button.matches('[data-lab-chooser]') && picker.isConnected && !picker.open) {
+        ++developmentTicket;
+        pickerTrigger = button;
+        picker.querySelectorAll('[data-lab-mutation]').forEach(item => {
+          item.setAttribute('aria-pressed', String(item.dataset.labMutation === id));
+        });
+        sound('uiOpen');
+        picker.showModal();
+        picker.querySelector('[aria-pressed="true"]')?.focus({ preventScroll:true });
+        if (animatePicker()) {
+          picker.dataset.motion = 'enter';
+          pickerMotion = picker.animate([
+            { opacity:0, transform:'translateY(8px) scale(.971)' },
+            { opacity:1, transform:'none' }
+          ], { id:'lab-development-picker-enter', duration:170, easing:'cubic-bezier(.17,.8,.28,1)' });
+          pickerMotion.finished.then(() => {
+            if (picker.dataset.motion === 'enter') delete picker.dataset.motion;
+          }, () => {});
+        }
       }
-    }));
+    });
     picker.addEventListener('keydown', event => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
@@ -17596,19 +17659,6 @@
     capsuleButton?.addEventListener('lostpointercapture', stopMutationFeedHold);
     if (capsuleButton) window.SlimeSynthReactor?.mount(capsuleButton);
     $('#mutationSynthesizeBtn')?.addEventListener('click', () => startMutationSynthesis(capsuleButton));
-    $('#mutationUpgradeBtn')?.addEventListener('click', event => requestMutationEvolution(selectedMutation.id, Number(event.currentTarget.dataset.openStage), event.currentTarget));
-    $('#mutationChooseBtn')?.addEventListener('click', () => setActiveConveyorMutation(selectedMutation.id));
-    $('#labGoSynthesis')?.addEventListener('click', () => {
-      laboratorySynthesisResult = null;
-      laboratorySynthesisId = selectedMutation.id;
-      laboratoryView = 'synthesis';
-      renderRecipesPanel();
-      $('#labSynthesisTab')?.focus({ preventScroll:true });
-    });
-    $('#labGoRewards')?.addEventListener('click', () => {
-      rewardsTab = 'daily';
-      renderPanel('rewards');
-    });
     $('#labUnlockMutation, #labEquipSynthesized')?.addEventListener('click', async event => {
       const button = event.currentTarget;
       if (button.dataset.unlockMutation) {
@@ -17750,6 +17800,7 @@
     if (tray && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const controls = $$('.lab-refit .lab-view-tabs, #labMutationsPane .lab-skill-hero, #labMutationsPane .lab-development-list');
       controls.forEach(control => { control.inert = true; });
+      tray.querySelectorAll('.lab-tray-food[data-lab-outgoing]').forEach(node => node.remove());
       tray.insertAdjacentHTML('beforeend', laboratoryFoodMarkup(id, level + 1, { incoming: true, particlesOnly: true }));
       const outgoing = tray.querySelector('.lab-tray-food:not(.lab-tray-incoming) .lab-tray-food-art');
       const incoming = tray.querySelector('.lab-tray-incoming .lab-tray-food-art');
@@ -17773,7 +17824,22 @@
       void settleConveyorArrival(menuReducedMotion);
     } else updatePersistentUI();
     if (!els.panelOverlay.classList.contains('hidden') && $('#labMutationsPane')) {
-      renderRecipesPanel();
+      if (tray?.isConnected && selectedLaboratoryMutationId === id) {
+        patchLaboratoryDevelopment(mutationById(id), {
+          food:tray.querySelector('.lab-tray-incoming'), evolved:playedReveal
+        });
+        const balance = $('#mutationPanelBalance');
+        if (balance) balance.textContent = adminInfiniteResearch ? '∞' : formatCompactNumber(save.researchUnits);
+        els.panelTitle.querySelector('.mutation-panel-balance')?.setAttribute('aria-label',
+          adminInfiniteResearch ? 'Бесконечные осколки Аномалии' : `Осколки Аномалии: ${save.researchUnits}`);
+        const synthAction = $('#labUnlockMutation:not([aria-busy])');
+        if (synthAction && !mutationAnimating) {
+          const missing = currentMutationCost() - save.researchUnits - save.mutationProgress;
+          synthAction.disabled = !adminInfiniteResearch && missing > 0;
+          const hint = $('#labSynthesisPane .lab-synth-hint');
+          if (hint) hint.textContent = synthAction.disabled ? `Не хватает ${missing} осколков` : 'Блюдо откроет эту силу';
+        }
+      }
       if (playedReveal) {
         $('#labMutationsPane .lab-development-row.is-current')?.animate([
           { boxShadow: 'inset 0 0 20px #fff4b6a8, 0 0 12px #ffdf8077' },
@@ -19089,7 +19155,10 @@
         autoResumeRunAfterVisibility = false;
         resumeRun();
       }
-      if (!document.hidden) syncBackgroundMusic();
+      if (!document.hidden) {
+        if (document.body.dataset.screen === 'home' && !visibleInteractionLayer()) startMenuSlimeLoop();
+        syncBackgroundMusic();
+      }
     });
     window.addEventListener('pagehide', () => {
       persist();
@@ -19130,13 +19199,11 @@
     window.addEventListener('blur', clearFallSteering);
     window.addEventListener('blur', () => {
       windowSuspended = true;
-      window.SlimeDishEffects?.suspend(true);
       stopAllSounds();
       autoResumeRunAfterVisibility = pauseRun({ allowPortal: true }) || autoResumeRunAfterVisibility;
     });
     window.addEventListener('focus', () => {
       windowSuspended = false;
-      window.SlimeDishEffects?.suspend(platformSuspended);
       if (!document.hidden && !platformSuspended && autoResumeRunAfterVisibility) {
         autoResumeRunAfterVisibility = false;
         resumeRun();
@@ -19158,7 +19225,7 @@
       },
       onResume: () => {
         platformSuspended = false;
-        window.SlimeDishEffects?.suspend(windowSuspended);
+        window.SlimeDishEffects?.suspend(false);
         if (!document.hidden && !windowSuspended && autoResumeRunAfterVisibility) {
           autoResumeRunAfterVisibility = false;
           resumeRun();
@@ -19210,7 +19277,8 @@
         }
       }
     });
-    drawMenuSlime(performance.now());
+    if (document.body.dataset.screen === 'home' && !visibleInteractionLayer()) startMenuSlimeLoop();
+    window.SlimeDishEffects?.refresh();
     restoreTutorial();
     checkOnboardingProgress();
     window.SlimeGameDebug = {

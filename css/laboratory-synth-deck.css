@@ -360,5 +360,5 @@ html body #panelOverlay .lab-refit .lab-synthesis-station button.lab-synth-arrow
   [data-reactor-state='shutdown'] .lab-core-reactor :is(i,.lab-core-flare,.lab-core-seat) { animation: none; }
 }
 
-/* The departing dish is just its still artwork. The live effects belong to the incoming dish. */
-.lab-synthesis-station .lab-synth-food-ghost { pointer-events:none; }
+/* Keep predecoded recipe art available for the effect, but never render it while locked. */
+.lab-synthesis-station[data-synthesis-phase='idle'] .lab-tray-food { visibility: hidden; }
