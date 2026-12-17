@@ -116,12 +116,12 @@ try{for(const cfg of [{w:390,h:844},{w:320,h:568,reduced:true},{w:844,h:390,land
      return {height:rect.height*(b-t)/h,bottom:rect.top+rect.height*b/h,center:rect.left+rect.width*(l+r)/2/w};
    };
    const after=measure();
-   host.style.width='43%'; host.style.height='26.5%';
+   host.style.width='47%'; host.style.height='29%';
    const before=measure();
    host.style.removeProperty('width'); host.style.removeProperty('height');
    return {before,after,foot:host.getBoundingClientRect().bottom,left:host.getBoundingClientRect().left+host.getBoundingClientRect().width/2};
  });
- assert(platter.after.height/platter.before.height>1.08&&platter.after.height/platter.before.height<1.11,JSON.stringify(platter));
+ assert(platter.after.height/platter.before.height>1.05&&platter.after.height/platter.before.height<1.085,JSON.stringify(platter));
  assert(Math.abs(platter.after.bottom-platter.before.bottom)<.5&&Math.abs(platter.after.bottom-platter.foot)<1&&Math.abs(platter.after.center-platter.left)<1,JSON.stringify(platter));
  await p.waitForFunction(()=>document.querySelector('#labSynthesisPane .dish-vfx-anchor:not([hidden])'));
 

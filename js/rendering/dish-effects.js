@@ -143,7 +143,11 @@
     if(dirty)reconcile();
     if(!active.length){origin=0;last=0;return;}
     if(!origin)origin=now;
-    const interval=lastCost>10?50:limits()?1000/24:1000/30;
+    // Give the inexpensive scan motion a steadier cadence when it is the
+    // only visible effect. Keep the existing pressure cap for heavier art.
+    const singleScan=active.length===1&&active[0].fx==='nano';
+    const limited=limits(),scanRate=limited?30:lastCost<3.5?60:30;
+    const interval=lastCost>10?50:singleScan?1000/scanRate:limited?1000/24:1000/30;
     if(!last||now-last>=interval-1){
       last=last&&now-last<interval*4?now-((now-last+.65)%interval):now;const start=performance.now(),t=(now-origin)/1000+.94;
       for(const o of active){

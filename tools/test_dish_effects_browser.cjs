@@ -29,6 +29,23 @@ const cook=()=>{const r=window.SlimeDishEffects.status(),c=[...document.querySel
   await page.waitForFunction(()=>window.__dishQA&&document.documentElement.classList.contains('app-ready'),null,{timeout:85000});
   await page.evaluate(()=>__dishQA.setup());
   const ids=await page.evaluate(()=>__dishQA.foods());assert.equal(ids.length,24);
+  const scan=await page.evaluate(()=>{
+    const recipe=SlimeDishArt.recipes.nano,ctx=document.createElement('canvas').getContext('2d');
+    function sample(t){
+      const xy=[];
+      ctx.drawImage=function(image){
+        if(!image.src?.includes('/techno/effects/drone.webp'))return;
+        const {e,f}=this.getTransform();xy.push([e,f]);
+      };
+      recipe(ctx,2,{w:228,h:192},t,0,true);
+      return xy;
+    }
+    const wraps=[(2-.43)/.36,2/.36];
+    const pairs=wraps.map(t=>[sample(t-1/120),sample(t+1/120)]);
+    return {count:pairs[0][0].length,gap:Math.max(...pairs.flatMap(([l,r])=>l.map(([x,y],i)=>Math.hypot(x-r[i][0],y-r[i][1]))))};
+  });
+  assert(scan.count===2&&scan.gap<.5,JSON.stringify(scan));
+
   for(const [id,family,stage] of ids){
    await page.evaluate(id=>__dishQA.show(id),id);
    await page.waitForFunction(id=>document.querySelector('#foodChoices [data-dish-id="'+id+'"]')&&[...document.querySelectorAll('#foodChoices .dish-vfx-anchor:not([hidden]) canvas')].some(c=>c.width!==300&&c.width>1&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>8)),id,{timeout:5000});

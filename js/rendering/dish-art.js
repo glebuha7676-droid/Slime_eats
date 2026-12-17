@@ -19,7 +19,7 @@
    const cv=document.createElement('canvas'),n=cv.width=cv.height=128,p=cv.getContext('2d'),
      g=p.createRadialGradient(64,64,0,64,64,64),[a,b,c]=palettes[key];
    const rgba=(v,A)=>'rgba('+v.join(',')+','+A+')';
-   for(const [x,v,k] of (fog?[[0,a,.50],[.28,b,.36],[.66,b,.14],[1,c,0]]:[[0,a,.95],[.14,a,.88],[.35,b,.63],[.62,c,.24],[1,c,0]]))g.addColorStop(x,rgba(v,k));
+   for(const [x,v,k] of (fog?[[0,a,.58],[.28,b,.39],[.66,b,.115],[1,c,0]]:[[0,a,1],[.14,a,.96],[.35,b,.71],[.62,c,.20],[1,c,0]]))g.addColorStop(x,rgba(v,k));
    p.fillStyle=g;p.fillRect(0,0,n,n);stamp.set(id,cv);return cv;
  }
  function point(c,key,x,y,size,alpha,ratio=1,angle=0,fog=false){
@@ -130,8 +130,8 @@
          c.moveTo(-5,-33);c.lineTo(0,-28);c.lineTo(5,-33);c.stroke();c.restore();
        }
      }
-     c.shadowColor='#69d6fc84';c.shadowBlur=5;branches('#2e8cce',8.4);
-     c.shadowBlur=0;branches('#a6e9ff',5.7);branches('#f3fcff',3.3);
+     c.shadowColor='#6ed8ff75';c.shadowBlur=5;branches('#337fc3',8.8);
+     c.shadowBlur=0;branches('#9cdefd',6.3);branches('#f8fdff',4.0);
    });
  }
  function sporeBrush(warm){
@@ -155,8 +155,9 @@
    // Constant, gentle downward fall; every flake fades in and out away from the bounds.
    for(let j=0;j<n;j++){
      const u=frac(t,j,n,.32+.06*seed(j,13)),d=j%2?1:-1,k=seed(j,3);
-     const x=d*w*(.25+.35*k)+sin(t*.72+j*.94+u*3.1)*(6+3*k),y=h*(-.68+u*1.36);
-     const a=edgeFade(u)*(.62+.25*k+hot*.08),size=9+11*k;
+     const lane=j%5===0?.14:.27+.22*k;
+     const x=d*w*lane+sin(t*.77+j*.94+u*3.1)*(4+3*k),y=h*(-.59+u*1.17);
+     const a=edgeFade(u)*(.75+.23*k+hot*.08),size=10+12*k;
      const m=j%4===0?size*.55:size;
      lay(c,fl,x,y,m,m,j*.52+t*(j%2?-.33:.31),a);
    }
@@ -273,7 +274,7 @@
      point(c,'ember',0,h*.25,w*1.31,.24+hot*.08,.59);
      point(c,'toast',0,0,w*1.22,.19+hot*.10,.87);
      const {picture,wide,tall,top}=fireVolume(B,t,low,hot);
-     c.save();c.globalCompositeOperation='source-over';c.globalAlpha=.87;
+     c.save();c.globalCompositeOperation='source-over';c.globalAlpha=.93;
      c.drawImage(picture,-wide/2,top,wide,tall);c.restore();
    }else if(L===1){
      point(c,'honey',0,h*.52,w*.86,.115+hot*.06,.24);
@@ -349,16 +350,15 @@
  // Techno A: an amber request flashes, two real Techno drones answer,
  // briefly inspect the food, then lift away. No full-size bar across the dish.
  let probeArt;
- const readPulse=(t,side)=>{
-   const u=f(t*.38+(side===1?.43:0));
-   return s((u-.22)/.17)*(1-s((u-.62)/.20));
- };
+ // The scan envelope and the return both settle before the cycle wraps.
+ // Keep position AND velocity continuous at the next pass.
+ const scannerFocus=u=>s((u-.17)/.23)*(1-s((u-.59)/.30));
  function probeCone(c,x,y,xx,yy,alpha){
-   if(alpha<.03)return;
+   if(alpha<.006)return;
    const length=Math.hypot(xx-x,yy-y);
    c.save();c.translate(x,y);c.rotate(Math.atan2(yy-y,xx-x));
    const g=linear(c,0,0,length,0,[[0,'#d9fbffdd'],[.29,'#98f1ffad'],[.68,'#6be8ff7e'],[1,'#54e7ff11']]);
-   c.globalAlpha=alpha*.79;
+   c.globalAlpha=alpha*.91;
    mark(c,g,p=>{p.moveTo(0,-2.8);p.quadraticCurveTo(length*.5,-6,length,-12);p.quadraticCurveTo(length+5,0,length,12);p.quadraticCurveTo(length*.52,6,0,2.8);p.closePath();});
    c.restore();
  }
@@ -369,8 +369,9 @@
      point(c,'honeyLed',0,h*.51,w*.82,.40,.19);
    }
    for(const d of [-1,1]){
-     const phase=f(t*.38+(d>0?.43:0)),focus=readPulse(t,d),climb=s(phase/.20),back=s((phase-.78)/.22);
-     const x=d*(w*.54+20-11*focus)+(6+5*back)*sin(t*1.54+d),y=h*(-.28+.32*focus+.075*d)+sin(t*2.0+d)*9+14*(1-climb);
+     const phase=f(t*.36+(d>0?.43:0)),focus=scannerFocus(phase);
+     const x=d*(w*.54+20-13*focus)+7*sin(t*1.42+d),
+       y=h*(-.25+.27*focus+.075*d)+sin(t*1.78+d)*7;
      const sx=d*w*.35,sy=h*(-.11+.32*focus)+5*d;
      if(L===0){
        point(c,'sea',x,y,62,.32+focus*.36);
@@ -564,7 +565,7 @@
    g=linear(k,w*(.10+wave*.23),h*.10,w*.78,h*.94,[[0,'#bbefff'],[.28,'#7ecaff'],[.58,'#6874e8'],[.80,'#8e82e5'],[1,'#d4b8ff']]);
    layer(glass,g,.58+hot*.12);
    g=linear(k,0,h*.14,w,h*.75,[[0,'#aecbff23'],[.27,'#a2d4ffbd'],[.48,'#d8f6ffdf'],[.65,'#aeb2fb91'],[1,'#c5a5ff48']]);
-   layer(edge,g,.79+beat*.12);
+   layer(edge,g,.84+beat*.12);
    g=linear(k,0,h*.04,w*.78,h*.97,[[0,'#e4faffc3'],[.20,'#a1f2ffc2'],[.42,'#e6f4ff31'],[.63,'#7ba1ff14'],[1,'#c8afffb2']]);
    layer(silk,g,.79);
    const i=f(.65+t*.29)*points.length,pi=Math.floor(i),mix=i-pi;

@@ -393,19 +393,19 @@ html body #panelOverlay .lab-refit .lab-choose.is-selected#mutationChooseBtn {
 /* Development has a full-width tray. Grow its plated food from the
    existing pedestal, not the center of the sprite's transparent canvas. */
 .lab-development-pane > .lab-tray {
-  --development-dish-height: min(72%, 138px);
+  --development-dish-height: min(76%, 146px);
   --development-tray-drop: 3px;
   --development-glow-headroom: 15px;
 }
 /* Keep the daifuku in proportion to its relatively tall silhouette. */
 .lab-development-pane:where([data-mutation-id='infinity']) > .lab-tray {
-  --development-dish-height: min(52%, 122px);
+  --development-dish-height: min(55%, 129px);
 }
 .lab-development-pane > .lab-tray > .lab-tray-machine {
   bottom: calc(-13px - var(--development-tray-drop));
 }
 .lab-development-pane > .lab-tray > .lab-tray-food {
-  width: min(59%, 208px);
+  width: min(62%, 220px);
   bottom: calc(var(--tray-width) * .2 - 8px - var(--development-tray-drop));
   /* Keep space above the food for the top edge of its glow. */
   height: min(var(--development-dish-height), max(1px, calc(100% - var(--tray-width) * .2 + 8px + var(--development-tray-drop) - var(--development-glow-headroom))));
