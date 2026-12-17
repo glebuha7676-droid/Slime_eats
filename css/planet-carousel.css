@@ -116,3 +116,28 @@ html body.home-console #app #homeScreen .planet-card.is-recycling{transition:non
   .planet-card.is-revealing .planet-sphere{transform:none}
   .planet-card.is-revealing .planet-phase-bloom{display:none}
 }
+
+/* Each shallow pin is a real 25-point threshold, not a division of current HP. */
+.planet-hp-pin[data-threshold='25'] { left:25%; }
+.planet-hp-pin[data-threshold='50'] { left:50%; }
+.planet-hp-pin[data-threshold='75'] { left:75%; }
+.has-territories .planet-hp-pin { opacity:.69; background:linear-gradient(180deg,#d1ffefa0,#7dd4be7d 55%,#16485d); box-shadow:1px 0 #092432; }
+.has-territories .planet-hp-track[data-territory-pulse='75'] [data-threshold='75'],
+.has-territories .planet-hp-track[data-territory-pulse='50'] [data-threshold='50'],
+.has-territories .planet-hp-track[data-territory-pulse='25'] [data-threshold='25'] {
+  opacity:1; background:#fff3ae; box-shadow:0 0 7px 2px #ffee9ebb;
+}
+.planet-card.has-territory-art img.planet-image { visibility:hidden; }
+.planet-card .planet-territory-image { transform:scale(var(--planet-territory-scale,1.30)); }
+.planet-card[data-planet='candy'] .planet-territory-image { --planet-territory-scale:1.04; }
+.planet-card[data-planet='magma'] .planet-territory-image { --planet-territory-scale:1.05; }
+.home-planets-panel.is-compact .planet-territory-image { --planet-territory-scale:1.19; }
+.home-planets-panel.is-compact [data-planet='candy'] .planet-territory-image { --planet-territory-scale:.93; }
+.home-planets-panel.is-compact [data-planet='magma'] .planet-territory-image { --planet-territory-scale:.98; }
+.planet-card.is-territory-revealing .planet-phase-bloom {
+  opacity:calc(var(--planet-reveal-light,0) * .44);
+}
+.home-planets-panel.is-cleansing .planet-subtitle { opacity:1; }
+
+/* The legacy two-stage seam pulse stays on the Asteroid only. */
+.home-planets-panel.has-territories.is-phase-turn .planet-hp-pin::after { display:none; }

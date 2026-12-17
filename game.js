@@ -3756,6 +3756,7 @@
         save.planetCampaign = PLANETS.acknowledge(save.planetCampaign, id);
         persist({ refreshUI: false });
       },
+      onTerritoryCue: kind => sound(kind === 'charge' ? 'evolutionCharge' : 'mealFlash'),
       onRewardImpact: (event, planet) => {
         sound('hitSoft');
         if (homeRewardFlight?.planetEventId === event.id) playHomeRewardFlight(planet);
